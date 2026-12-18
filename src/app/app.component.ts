@@ -2170,6 +2170,8 @@ export class AppComponent {
     }
     return { level: 'monitor', title: 'No clear strategic advantage yet', detail: 'The engineer is monitoring tyre life, gaps, weather and neutralisations. Reassess next lap as the picture changes.', action: 'REVIEW PIT OPTIONS' };
   }
+  /** The last lap is done and the result waits to be saved. */
+  get liveRaceOver(): boolean { return this.liveRaceActive && !!this.pendingRace && this.liveRaceLap >= (this.pendingRace.totalLaps || 0); }
   get liveFantasyPositions(): string {
     const entries = this.liveRaceLapSnapshot?.entries.filter(entry => entry.fantasy) ?? [];
     return entries.length ? entries.map(entry => `P${entry.position}`).join(' · ') : '—';
