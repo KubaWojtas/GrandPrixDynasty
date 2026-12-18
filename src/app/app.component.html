@@ -439,7 +439,9 @@
           <div class="market-split" role="tabpanel" *ngIf="staffTab === 'hire'">
             <div class="market-main">
               <section class="ui-card" aria-label="Available specialists"><div class="ui-head"><h2>Available specialists</h2><small>Signing is 10% of salary</small></div>
-                <div class="market-junior" *ngFor="let candidate of staffOffers">
+                <div class="market-filters staff-hire-filters"><small>Show</small><div class="ui-switch" role="group" aria-label="Filter specialists by role"><button type="button" [attr.aria-pressed]="staffHireRoleFilter === 'all'" (click)="staffHireRoleFilter = 'all'">All {{ staffOffers.length }}</button><button type="button" *ngFor="let role of staffRoleCards" [attr.aria-pressed]="staffHireRoleFilter === role.key" (click)="staffHireRoleFilter = role.key">{{ role.title }} {{ staffOfferCount(role.key) }}</button></div></div>
+                <p class="ui-soft" *ngIf="!filteredStaffOffers.length">Nobody for this role is on the market right now.</p>
+                <div class="market-junior" *ngFor="let candidate of filteredStaffOffers">
                   <div class="ui-row"><strong class="market-rating">{{ candidate.rating }}</strong><div><b>{{ candidate.name }}, {{ staffRoleLabel(candidate.role) | lowercase }}</b><small>{{ staffOfferEffect(candidate) }}</small><small>{{ shortMoney(candidate.annualSalary) }} a year · {{ shortMoney(staffHiringCost(candidate)) }} to sign{{ staffRoster[candidate.role] ? ' · replaces ' + staffRoster[candidate.role]?.name + ' (10% exit fee)' : '' }}</small></div>
                     <div class="ui-actions market-row-actions"><button type="button" class="ui-link" (click)="commissionStaffScoutReport(candidate)" [disabled]="!!staffScoutingReports[candidate.id] || !canCommissionStaffScoutReport(candidate)">{{ staffScoutingReports[candidate.id] ? 'Report done' : 'Report, €75k' }}</button><button type="button" class="ui-btn" [class.ui-btn-main]="!staffRoster[candidate.role]" (click)="negotiateStaffHire(candidate)" [disabled]="!canHireStaff(candidate)">{{ staffRoster[candidate.role] ? 'Replace' : 'Hire' }}</button></div>
                   </div>

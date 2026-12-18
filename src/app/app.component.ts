@@ -645,6 +645,11 @@ export class AppComponent {
   pendingSponsorTerms: {baseFactor:number;bonusFactor:number;label:string;visibilityRequirement?:'standard'|'showcase'} | null = null;
   sponsorCounterofferActive = false;
   sponsorBidRejected = false;
+  /** Which role the staff hire list shows. */
+  staffHireRoleFilter: StaffRole | 'all' = 'all';
+  /** Specialists for the chosen role, best rated first. */
+  get filteredStaffOffers(): TeamStaffOffer[] { return this.staffOffers.filter(offer => this.staffHireRoleFilter === 'all' || offer.role === this.staffHireRoleFilter).sort((a, b) => b.rating - a.rating || a.annualSalary - b.annualSalary); }
+  staffOfferCount(role: StaffRole): number { return this.staffOffers.filter(offer => offer.role === role).length; }
   /** Whether the player has promised a yearly sponsor showcase in the open sponsor talks. */
   sponsorShowcaseOffered = false;
   sponsorManualGuarantee = 0;
