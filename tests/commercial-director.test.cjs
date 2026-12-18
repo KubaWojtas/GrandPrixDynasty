@@ -1,0 +1,12 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8'));
+const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
+test('Adds a commercial director dashboard and core business metrics', () => { for (const field of ['commercialFanPopularity','commercialMerchandiseLevel','commercialCampaignsUsed','commercialBusinessNews','commercialBiddingHeat']) assert.match(app, new RegExp(field)); assert.match(app, /get commercialAppeal\(\)/); });
+test('commercial actions have costs, weekend gating and round-level limits', () => { assert.match(app, /canRunCommercialAction\(action:'merchandise'\|'fans'\|'bids'\)/); assert.match(app, /this\.canManageTeamOrders&&this\.careerBudget>=costs\[action\]/); assert.match(app, /this\.recordFinance\(action==='merchandise'\?'Commercial merchandise launch'/); });
+test('merchandise operation produces race-linked finance income', () => { assert.match(app, /settleMerchandiseRevenue\(raceName:string\)/); assert.match(app, /merchandise & fan revenue/); assert.match(app, /this\.settleMerchandiseRevenue\(race\.name\)/); });
+test('commercial state persists compatibly in career saves', () => { for (const field of ['commercialFanPopularity:this.commercialFanPopularity','commercialMerchandiseLevel:this.commercialMerchandiseLevel','commercialCampaignsUsed:this.commercialCampaignsUsed','commercialBusinessNews:this.commercialBusinessNews','commercialBiddingHeat:this.commercialBiddingHeat']) assert.ok(app.includes(field), `missing ${field}`); assert.match(app, /this\.commercialFanPopularity=Number\.isFinite\(parsed\.commercialFanPopularity\)/); });
+test('commercial director actions are visible and responsive', () => { assert.match(app, /<h2>Fans &amp; merchandise<\/h2>/); assert.match(app, /commercialActionLabel\('merchandise'\)/); assert.match(css, /Commercial director and team business/); assert.match(css, /@media\(max-width:850px\)\{\.commercial-business-metrics/); });

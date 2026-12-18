@@ -1,0 +1,125 @@
+/**
+ * Changing a car's pit plan while the race is being played lap by lap.
+ * The plan is stored in the lap snapshots: each one holds how many stops the car has made and which tyre it is on.
+ */
+import { isRainTyre, shouldChangeWornTyres } from './tyre-life';
+import { extraSafetyCarStop, neutralisedStopChance, type NeutralisationKind } from './pit-wall';
+
+type PlannedCar = { name: string; fantasy: boolean; pitStops: number; tyre: string };
+type PlannedLap = { lap: number; entries: PlannedCar[]; events: string[] };
+type CarKey = { name: string; fantasy: boolean };
+
+const carOn = (lap: PlannedLap | undefined, car: CarKey): PlannedCar | undefined =>
+  lap?.entries.find(entry => entry.name === car.name && entry.fantasy === car.fantasy);
+
+export type NextStop = {
+  /** Lap of the next planned stop, or Infinity when none is left. */
+  lap: number;
+  /** True when that stop is only there to change between dry and rain tyres. */
+  weatherChange: boolean;
+};
+
+/**
+ * The next stop the car still has in its plan after `stopsMade` stops, counting from `fromLap`.
+ * `currentTyre` is the tyre the car is on, or the one about to be fitted.
+ */
+export function nextPlannedStop(laps: readonly PlannedLap[], car: CarKey, fromLap: number, stopsMade: number, currentTyre: string): NextStop {
+  for (const lap of laps) {
+    if (lap.lap < fromLap) continue;
+    const planned = carOn(lap, car);
+    if (planned && planned.pitStops > stopsMade) return { lap: lap.lap, weatherChange: isRainTyre(planned.tyre) !== isRainTyre(currentTyre) };
+  }
+  return { lap: Number.POSITIVE_INFINITY, weatherChange: false };
+}
+
+/** Laps the new tyres have to last if the car stops on `lap`. */
+export function newStintLength(laps: readonly PlannedLap[], car: CarKey, lap: number, stopsMade: number, next: NextStop, totalLaps: number): number {
+  const until = next.weatherChange ? next.lap : nextPlannedStop(laps, car, lap, stopsMade + 1, '').lap;
+  return Math.max(1, Math.min(totalLaps, until) - lap);
+}
+
+/**
+ * Makes the car stop on `lap`. The next planned stop is used up, so the car does not stop twice for the same reason;
+ * a stop that was planned for a change of weather stays, because that one is still needed.
+ * Returns the race-log lines of a cancelled stop, already removed from the coming laps.
+ */
+export function stopNow(laps: readonly PlannedLap[], car: CarKey, lap: number, stopsMade: number, tyre: string, next: NextStop): string[] {
+  const usesPlannedStop = Number.isFinite(next.lap) && !next.weatherChange;
+  for (const planned of laps) {
+    if (planned.lap < lap) continue;
+    const entry = carOn(planned, car);
+    if (!entry) continue;
+    if (entry.pitStops <= stopsMade || (usesPlannedStop && entry.pitStops === stopsMade + 1)) { entry.pitStops = stopsMade + 1; entry.tyre = tyre; }
+    else if (!usesPlannedStop) entry.pitStops += 1;
+  }
+  if (!usesPlannedStop || next.lap <= lap) return [];
+  const before = new Set(laps.find(planned => planned.lap === next.lap - 1)?.events ?? []);
+  const cancelled = (laps.find(planned => planned.lap === next.lap)?.events ?? []).filter(event =>
+    !before.has(event) && event.includes(car.name) && /pits on lap|^PIT EXIT:|^PIT WALL:|^STRATEGY:/.test(event));
+  for (const planned of laps) if (planned.lap >= next.lap) planned.events = planned.events.filter(event => !cancelled.includes(event));
+  return cancelled;
+}
+
+/**
+ * The car is out of the race on `lap`. Everything the plan still had in store for it is dropped, except a Safety Car
+ * that other laps depend on. Returns the race-log lines that no longer happen, already removed from the coming laps.
+ */
+export function withdrawCar(laps: readonly PlannedLap[], car: CarKey, lap: number): string[] {
+  const before = new Set(laps.find(planned => planned.lap === lap)?.events ?? []);
+  const cancelled = new Set<string>();
+  for (const planned of laps) {
+    if (planned.lap <= lap) continue;
+    for (const event of planned.events) if (!before.has(event) && event.includes(car.name) && !/SAFETY CAR deployed/.test(event)) cancelled.add(event);
+  }
+  for (const planned of laps) if (planned.lap > lap) planned.events = planned.events.filter(event => !cancelled.has(event));
+  return [...cancelled];
+}
+
+/** Keeps the car out on its current tyres: every stop still in the plan is dropped. */
+export function cancelPlannedStops(laps: readonly PlannedLap[], car: CarKey, lap: number, stopsMade: number, tyre: string): void {
+  for (const planned of laps) {
+    const entry = planned.lap > lap ? carOn(planned, car) : undefined;
+    if (entry) { entry.pitStops = stopsMade; entry.tyre = tyre; }
+  }
+}
+
+/** The tyres a car really used, in order, for example "M → H". */
+export function tyresUsed(laps: readonly PlannedLap[], car: CarKey): string {
+  const used: string[] = [];
+  let stops = -1;
+  for (const lap of laps) {
+    const entry = carOn(lap, car);
+    if (entry && entry.pitStops > stops) { used.push(entry.tyre[0]); stops = entry.pitStops; }
+  }
+  return used.join(' → ');
+}
+
+export type LiveStopReason = 'neutralisation' | 'worn-tyres';
+
+/** Should a rival car stop on this lap, given what is really happening in the race? Null means: follow the plan. */
+export function liveStopReason(i: {
+  lap: number;
+  totalLaps: number;
+  tyre: string;
+  tyreAge: number;
+  /** How fast this car wears its tyres; 1 is average. */
+  wear: number;
+  /** Seconds a normal stop costs. */
+  pitLoss: number;
+  next: NextStop;
+  neutralisation: NeutralisationKind;
+  decisionRoll: number;
+  /** Laps since the Safety Car or VSC came out. Teams judge it by their situation on that first lap, so they all stop together. */
+  lapsSinceDeployed?: number;
+}): LiveStopReason | null {
+  const lapsRemaining = i.totalLaps - i.lap, since = i.lapsSinceDeployed ?? 0;
+  if (i.neutralisation && lapsRemaining > 2) {
+    // A stop for rain that has not arrived yet is unknown to the team, so it does not count as a stop that is due.
+    const stopDue = Number.isFinite(i.next.lap) && !i.next.weatherChange;
+    if (stopDue && i.decisionRoll < neutralisedStopChance({ neutralisationType: i.neutralisation, tyre: i.tyre, tyreAge: i.tyreAge - since, lapsToPlannedStop: i.next.lap - i.lap + since })) return 'neutralisation';
+    if (!stopDue && extraSafetyCarStop({ neutralisationType: i.neutralisation, tyreAge: i.tyreAge - since, lapsRemaining: lapsRemaining + since, decisionRoll: i.decisionRoll })) return 'neutralisation';
+  }
+  // Worn tyres alone justify a stop only when stopping now beats both waiting longer and staying out until the next stop or the flag.
+  const lapsOnOldTyres = Math.min(i.next.lap, i.totalLaps) - i.lap;
+  return shouldChangeWornTyres({ tyre: i.tyre, tyreAge: i.tyreAge, wear: i.wear, laps: lapsOnOldTyres, pitLoss: i.pitLoss }) ? 'worn-tyres' : null;
+}

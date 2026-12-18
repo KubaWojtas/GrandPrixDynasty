@@ -1,0 +1,118 @@
+/**
+ * Inbox rules: how a message is filed, how long a decision stays open,
+ * what happens when it is ignored and how much correspondence is kept.
+ */
+
+export type InboxCategory = 'race' | 'medical' | 'drivers' | 'staff' | 'commercial' | 'board' | 'technical' | 'paddock';
+
+export const INBOX_CATEGORIES: { key: InboxCategory; label: string; icon: string }[] = [
+  { key: 'race', label: 'Race reports', icon: '🏁' },
+  { key: 'drivers', label: 'Drivers & academy', icon: '♟' },
+  { key: 'staff', label: 'Staff', icon: '★' },
+  { key: 'commercial', label: 'Sponsors & money', icon: '€' },
+  { key: 'board', label: 'Board & owners', icon: '♜' },
+  { key: 'technical', label: 'Car development', icon: '⚙' },
+  { key: 'paddock', label: 'Paddock news', icon: '◎' },
+  { key: 'medical', label: 'Medical', icon: '✚' },
+];
+
+const DRIVER_ACTIONS = new Set([
+  'scout-driver', 'academy-scout', 'academy-recruit', 'academy-development', 'driver-market', 'driver-contract-counteroffer',
+  'rival-driver-approach', 'rival-driver-offer', 'driver-demand', 'star-retention-choice', 'agent-media-response',
+  'driver-media-response', 'driver-discipline', 'driver-release-request',
+]);
+
+/** Files a message under one of the inbox categories, from its legacy category, sender, subject and decision. */
+export function classifyCareerMail(category: string, sender: string, subject = '', actionKind?: string): InboxCategory {
+  if (INBOX_CATEGORIES.some(item => item.key === category) && category !== 'race' && category !== 'medical') return category as InboxCategory;
+  if (category === 'race' || /^race (engineering|operations)$/i.test(sender)) return 'race';
+  if (category === 'medical' || /doctor|medical/i.test(sender)) return 'medical';
+  if (actionKind === 'sponsor-sign' || actionKind === 'sponsor-renewal') return 'commercial';
+  if (actionKind === 'regulation-review' || actionKind === 'rival-engineering-response') return 'technical';
+  if (actionKind && DRIVER_ACTIONS.has(actionKind)) return 'drivers';
+  const text = `${sender} ${subject}`;
+  if (/board|owner|ownership|investor|team principal office|governance|employment terms/i.test(sender)) return 'board';
+  if (/driver|agent|academy|talent scout|performance coach|youth/i.test(sender)) return 'drivers';
+  if (/technical|engineering|development|regulation|aero|wind tunnel/i.test(sender)) return 'technical';
+  if (/commercial|sponsor|finance|insurance|legal|partner/i.test(sender)) return 'commercial';
+  if (/staff|director|recruit|succession|operations|hire|appointment/i.test(text)) return 'staff';
+  if (/paddock|rival|press|historian|market|media/i.test(sender)) return 'paddock';
+  return category === 'training' ? 'drivers' : 'staff';
+}
+
+/** Senders whose news-only messages are bundled into a single paddock digest per race weekend. */
+export function isDigestMail(category: InboxCategory, hasAction: boolean, sender = ''): boolean {
+  return category === 'paddock' && !hasAction && !/team principal/i.test(sender);
+}
+
+/** Decisions that never expire on their own: they lock the weekend or run their own negotiation clock. */
+export function decisionExpires(actionKind: string, driverResponse?: string): boolean {
+  if (actionKind === 'required-briefing') return false;
+  if (actionKind === 'rival-driver-offer' && driverResponse) return false;
+  return true;
+}
+
+/** Number of race weekends a decision stays open. */
+export const DECISION_WINDOW_RACES = 2;
+
+/** Round before which a decision raised at `round` must be answered (capped at the final round). */
+export function respondByRound(round: number, seasonRaceCount: number): number {
+  return Math.max(1, Math.min(seasonRaceCount, round + DECISION_WINDOW_RACES));
+}
+
+/** What happens when the decision is left unanswered. */
+export function ignoredDecisionOutcome(actionKind: string): { text: string; loyalty: number; motivation: number } {
+  switch (actionKind) {
+    case 'driver-demand': return { text: 'The driver felt ignored. Loyalty and motivation dropped, and the request was withdrawn.', loyalty: -5, motivation: -4 };
+    case 'driver-release-request': return { text: 'No answer was given, so the release request stands rejected. The driver is unhappy about the silence.', loyalty: -6, motivation: -3 };
+    case 'rival-driver-approach': return { text: 'You did not respond, so the driver kept talking to the rival. Loyalty dropped.', loyalty: -4, motivation: -1 };
+    case 'rival-driver-offer': return { text: 'The transfer offer lapsed without an answer. The driver stays, but noticed the silence.', loyalty: -2, motivation: 0 };
+    case 'driver-media-response': case 'agent-media-response': return { text: 'The team stayed silent and the press filled the gap. The driver felt unsupported.', loyalty: -3, motivation: -2 };
+    case 'driver-discipline': return { text: 'The case was dropped without action. The driver takes it as tolerance and motivation dips slightly.', loyalty: 0, motivation: -2 };
+    case 'star-retention-choice': return { text: 'No budget decision was made, so neither the retention package nor the car investment went ahead.', loyalty: -4, motivation: -2 };
+    case 'driver-contract-counteroffer': return { text: 'The counter-offer lapsed. Contract talks can be reopened from the driver screen.', loyalty: -2, motivation: 0 };
+    case 'sponsor-sign': case 'sponsor-renewal': return { text: 'The sponsor moved on after hearing nothing back. Talks can still be opened from the sponsor screen while the deal is listed.', loyalty: 0, motivation: 0 };
+    default: return { text: 'The opportunity lapsed without a decision.', loyalty: 0, motivation: 0 };
+  }
+}
+
+/** Driver whose relationship is affected when a decision lapses. */
+export function decisionAffectsDriver(actionKind: string): boolean {
+  return ['driver-demand', 'driver-release-request', 'rival-driver-approach', 'rival-driver-offer', 'driver-media-response', 'agent-media-response', 'driver-discipline', 'star-retention-choice', 'driver-contract-counteroffer'].includes(actionKind);
+}
+
+export const INBOX_SEASON_LIMIT = 150;
+export const INBOX_ARCHIVE_PER_SEASON = 60;
+export const INBOX_ARCHIVE_SEASONS = 4;
+
+type TrimmableMail = { seasonYear: number; action?: { resolved?: boolean } };
+
+/**
+ * Keeps every open decision and the current season's mail (newest first), plus a limited archive of earlier seasons.
+ * Nothing that still needs an answer is ever dropped.
+ */
+export function trimCareerMail<T extends TrimmableMail>(mails: T[], currentYear: number): T[] {
+  const perSeason = new Map<number, number>();
+  return mails.filter(mail => {
+    if (mail.action && !mail.action.resolved) return true;
+    const used = perSeason.get(mail.seasonYear) ?? 0;
+    const limit = mail.seasonYear >= currentYear ? INBOX_SEASON_LIMIT : currentYear - mail.seasonYear > INBOX_ARCHIVE_SEASONS ? 0 : INBOX_ARCHIVE_PER_SEASON;
+    if (used >= limit) return false;
+    perSeason.set(mail.seasonYear, used + 1);
+    return true;
+  });
+}
+
+/** In-game date label for a mail, e.g. "8 Mar 2026". */
+export function careerMailDateLabel(iso: string): string {
+  const date = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** Subject line for a race debrief, about the player's own team. */
+export function raceDebriefSubject(raceName: string, drivers: { name: string; position: number; status: string }[], points: number): string {
+  const lastName = (name: string) => name.split(' ').slice(-1)[0];
+  const finishes = drivers.map(driver => `${lastName(driver.name)} ${/dnf|retired|dsq|crash/i.test(driver.status) ? 'DNF' : 'P' + driver.position}`).join(', ');
+  return `${raceName}: ${finishes || 'race classified'} · ${points > 0 ? '+' + points : 'no'} pts`;
+}

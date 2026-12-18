@@ -1,1 +1,81 @@
-# GrandPrixDynasty
+# Grand Prix Dynasty
+
+A multi-season motorsport career management and race simulation game. Take over a constructor, manage drivers, staff, sponsors, facilities and car development, and turn race results into a championship campaign. A casual mode with a historical fantasy draft is also included.
+
+## Run locally
+
+Requirements: Node.js 20.11 or newer, and npm.
+
+```bash
+npm install
+npm start
+```
+
+Open the local URL printed by the Angular CLI (by default `http://localhost:4200`).
+
+`npm run build` makes a production build with the configured bundle-size budgets.
+
+## Backend (optional: accounts and cloud saves)
+
+The game runs entirely in the browser and autosaves to local storage. The Spring Boot backend in `backend/` adds accounts and cloud saves.
+
+1. Start PostgreSQL, for example with `docker compose up -d`.
+2. Set these environment variables for the backend process: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` (at least 32 bytes; generate one with `openssl rand -base64 48` and never commit it). Optionally set `JWT_ISSUER`, `JWT_TTL_SECONDS` and `CORS_ALLOWED_ORIGIN=http://localhost:4200`.
+3. Start the backend from `backend/` with Maven on Java 21. Flyway applies the database migrations. The backend refuses to start without a valid `JWT_SECRET`.
+4. With the frontend running, register or sign in from the account panel. The frontend expects the backend at `http://localhost:8080`.
+
+Uploading a career to the cloud is always an explicit action. Loading a cloud save first backs up the current browser save.
+
+## Cars, cost cap and rule changes
+
+Every car has an engine, an aero and a chassis strength. Together they make the car rating, and the difference between them decides which circuits suit the car. The player and the rivals follow the same rules, in `src/app/domain/car-design.ts`:
+
+- **Cost cap:** a team can spend at most €40M a season on upgrades, R&D packages and rebuilds. Wages, drivers and facilities do not count.
+- **New parts:** every upgrade goes through analysis, the factory and a test (`src/app/domain/part-development.ts`). Each area works on one part at a time, at most three areas at once, and the factory and the test rig take one part at a time. About one in three parts fails its first test and goes back for repairs. Rivals have setbacks too.
+- **Buildings:** the owner has to agree in a meeting (`src/app/domain/owner-talks.ts`). Trust, the right argument, the cash and earlier projects decide. At most two a season, and four weeks of silence after a no.
+- **Drivers:** a driver only joins a team whose car is close enough to the best one, and two stars do not share a team (`src/app/domain/driver-market.ts`). Rivals follow the same rule.
+- **Driver types:** every driver is a type (qualifying specialist, tyre whisperer, rain master, street fighter, the wall, the professor, raw talent or all-rounder) with clear strengths and weaknesses at the same rating (`src/app/domain/driver-types.ts`). Known drivers always keep their own type. All ten skills count for every car: racecraft and defending decide passes, rain skill counts on any wet lap, and the best feedback in a team helps its setup and its part tests.
+- **Passing and qualifying:** a car that catches a queue has to pass the cars in it one by one (`settleRunningOrder` in `src/app/domain/race-risk.ts`). In every part of qualifying each driver gets two fast laps and the better one counts. Teams answer a Safety Car once, on the lap it comes out, and fit a tyre for the laps it really has to last.
+- **Hidden scores:** professionalism, ambition, pressure, temperament and teamwork, each from 1 to 20 (`src/app/domain/driver-character.ts`). You see only the personality that fits them best, but on track a driver is a mix. A professional driver reaches more of their potential, and good mentoring raises professionalism. A full scouting report mentions what stands out.
+- **Personality and mood:** every driver, rivals included, has a character that shows on track (`src/app/domain/driver-mindset.ts`): a hothead goes for more gaps but hits more cars, a future champion is at their best in a title fight, a team player lets a faster teammate through. Mood follows what the car could do and is worth up to about a tenth of a second a lap either way. Teammates in a tense garage fight each other; team orders decide who gives way, unless a proud driver refuses.
+- **Damage:** contact comes from real fights for position, running wide or debris, and no two hits are the same (`src/app/domain/car-damage.ts`). A damaged front wing, floor, sidepod, suspension, rear wing or tyre each has its own severity, time loss and side effects. A stop fits a new nose or tyre; the rest stays damaged until the flag. The stewards can punish the driver who caused it.
+- **Driver careers:** every winter young drivers grow towards their potential and drivers from 32 decline, faster each year (`src/app/domain/driver-ageing.ts`). Each driver also has a hidden career path: about 15% peak early, and about 10% are late bloomers who keep improving until about 33 and decline later. A full scouting report can hint at it. Three rookies arrive per season; one in eight can become one of the very best. New drivers always get an unused name (`src/app/domain/driver-names.ts`).
+- **Winter:** half of the upgrade levels go. Part of that work stays in the new car, and every car loses some ground, so a team has to keep developing.
+- **Major rule changes:** every two to four years new rules throw away part of one area of every car, announced a year ahead. Strong areas lose the most, and teams with the same engine supplier share an engine change. A rebuild costs €12M under the cap and wins back 10% to 95%.
+- **Money:** at the end of a season the owners take 70% of the cash above €60M.
+
+`npm run audit:balance` shows in seconds how these numbers shape the grid; `npm run test:giant` checks them in whole careers.
+
+## Tests and audits
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Node regression suite in `tests/` |
+| `npm run test:career` | Deterministic long-career, multi-season and economy simulation labs |
+| `Giant Test.bat` (double-click, Windows) | The same giant test with a menu: quick, normal, big, continue, or open the last report. Every run gets its own folder in `giant-test-results` |
+| `npm run test:giant -- --careers 100` | Plays complete ten-season careers with the real game code and reports balance and broken states. 1,000 careers take well over an hour; a stopped run continues where it left off, so use a new `--out <folder>` after changing the game |
+| `npm run audit` | Project audit (`-- --json` for machine-readable output) |
+| `npm run audit:integration` | Cross-system checks: finance, ownership, season archive, persistence |
+| `npm run audit:balance` | 100-seed, 10-season rival and balance diagnostics |
+| `npm run audit:release` | Release-readiness checks |
+| `npm run audit:cloud-save`, `audit:security`, `audit:cloud-sync` | Backend and cloud-save checks |
+| `npm run check:release` | All of the above in sequence |
+
+On Windows, if `npm test` reports that it cannot find `tests/*.test.cjs`, run `node --test tests/*.test.cjs` from Git Bash instead.
+
+## Project layout
+
+- `src/app/app.component.ts`: the root component's state (fields) and computed values (getters).
+- `src/app/features/`: the component's methods, one file per area of the game (driver market, sponsors, live race, persistence and so on). Each file is mixed into `AppComponent`, and each method runs with `this` bound to the component.
+- `src/app/domain/`: pure game rules with no Angular dependencies (classification, finance, pricing, save and load, and more). Tests load these directly.
+- `tests/helpers/real-game.cjs`: runs the real game in Node, so a test can play whole races (see `tests/race-engine-behaviour.test.cjs`).
+- `src/app/dock/`: the navigation dock components.
+- `src/app/app.models.ts`: shared types.
+- `scripts/`: simulation labs and audits.
+- `backend/`: Spring Boot API for accounts and cloud saves.
+
+## Known limitations
+
+- Career data lives in the browser's local storage, so clearing browser storage removes the local career. Use export or cloud saves as a backup.
+- Accounts have no email verification, password reset or rate limiting yet, so the backend is not ready for public hosting.
+- Much of the test suite checks source text rather than behaviour. New logic should go in `src/app/domain/` with behavioural tests.

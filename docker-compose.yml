@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: f1-draft-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: f1draft
+      POSTGRES_USER: f1draft
+      POSTGRES_PASSWORD: f1draft_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - f1draft_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U f1draft -d f1draft"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  f1draft_pgdata:

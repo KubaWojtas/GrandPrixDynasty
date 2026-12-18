@@ -1,0 +1,13 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
+const html = fs.readFileSync('src/app/app.component.html','utf8');
+const models = fs.readFileSync('src/app/app.models.ts','utf8');
+test('rival academy prospects carry a team and development profile',()=>{assert.match(models,/RivalAcademyProspect = AcademyProspect & \{ team:string; discoveredYear:number; annualDevelopment:number;/);});
+test('rival academies recruit and develop prospects deterministically each season',()=>{assert.match(ts,/processRivalAcademyEcosystem\(\):void/);assert.match(ts,/rival-academy-intake/);assert.match(ts,/rival-growth/);assert.match(ts,/rival-loan-decision/);assert.match(ts,/rivalAcademyProcessedYears\.includes\(this\.seasonYear\)/);});
+test('user can sign a prospect from a rival academy with compensation',()=>{assert.match(ts,/canRecruitRivalAcademyProspect/);assert.match(ts,/recruitRivalAcademyProspect/);assert.match(ts,/Rival academy signing/);});
+test('rival approaches offer retain, reject and accept decisions',()=>{assert.match(ts,/resolveRivalAcademyOffer\(offerId:string,choice:'retain'\|'accept'\|'decline'\)/);assert.match(ts,/Academy retention/);assert.match(ts,/Academy transfer compensation/);assert.match(ts,/recordFinance\(`Academy transfer compensation · \$\{junior\.name\}`, offer\.fee,'income'\)/);});
+test('rival poaching is generated for promising academy drivers',()=>{assert.match(ts,/rival-academy-poach/);assert.match(ts,/RivalAcademyOffer/);});
+test('academy market UI exposes rival prospects and offer decisions',()=>{assert.match(html,/Other academies/);assert.match(html,/resolveRivalAcademyOffer\(offer\.id,'retain'\)/);assert.match(html,/resolveRivalAcademyOffer\(offer\.id,'accept'\)/);assert.match(html,/recruitRivalAcademyProspect/);});
+test('rival academy state is saved and migrated safely',()=>{assert.match(ts,/rivalAcademyProspects:this\.rivalAcademyProspects/);assert.match(ts,/parsed\?\.rivalAcademyProspects/);assert.match(ts,/parsed\?\.rivalAcademyOffers/);});

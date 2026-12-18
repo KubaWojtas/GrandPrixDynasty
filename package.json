@@ -1,0 +1,41 @@
+{
+  "name": "grand-prix-dynasty",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "ng serve --host 0.0.0.0",
+    "build": "ng build",
+    "test": "node --test tests/*.test.cjs",
+    "audit": "node scripts/project-audit.cjs",
+    "test:career": "node scripts/full-career-simulation-lab.cjs && node scripts/multi-season-balance-lab.cjs && node scripts/economy-development-balance-lab.cjs",
+    "test:giant": "node scripts/career-giant-test.cjs",
+    "audit:balance": "node scripts/career-balance-audit.cjs",
+    "audit:integration": "node scripts/career-integration-audit.cjs",
+    "audit:release": "node scripts/release-readiness-audit.cjs",
+    "check:release": "npm test && npm run test:career && npm run audit:integration && npm run audit:balance && npm run audit:release && npm run audit:cloud-save && npm run audit:security && npm run audit:cloud-sync",
+    "audit:cloud-save": "node scripts/cloud-save-architecture-audit.cjs",
+    "audit:security": "node scripts/account-security-audit.cjs",
+    "audit:cloud-sync": "node scripts/cloud-sync-audit.cjs"
+  },
+  "dependencies": {
+    "@angular/animations": "^19.2.0",
+    "@angular/common": "^19.2.0",
+    "@angular/compiler": "^19.2.0",
+    "@angular/core": "^19.2.0",
+    "@angular/forms": "^19.2.0",
+    "@angular/platform-browser": "^19.2.0",
+    "@angular/router": "^19.2.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^19.2.0",
+    "@angular/cli": "^19.2.0",
+    "@angular/compiler-cli": "^19.2.0",
+    "typescript": "~5.7.2"
+  },
+  "engines": {
+    "node": ">=20.11.1"
+  }
+}

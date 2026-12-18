@@ -1,0 +1,224 @@
+import { contractDecisionStage } from '../domain/contract-expiry';
+import type { AppComponent } from '../app.component';
+
+export type DockSection = 'team' | 'car' | 'business' | 'season';
+export type DockSubPage = { section: DockSection; tab: string; carView?: string; label: string; icon: string; badge: number; note: string; active: boolean };
+export type DockNextStep = { label: string; hint: string; icon: string; urgent: boolean; key: string };
+
+/** Returns the previous value when nothing changed, so the template sees a stable object between checks. */
+const stableCache = new WeakMap<object, Map<string, { json: string; value: unknown }>>();
+export function stable<T>(owner: object, key: string, value: T): T {
+  let cache = stableCache.get(owner);
+  if (!cache) { cache = new Map(); stableCache.set(owner, cache); }
+  const json = JSON.stringify(value);
+  const previous = cache.get(key);
+  if (previous && previous.json === json) return previous.value as T;
+  cache.set(key, { json, value });
+  return value;
+}
+
+const SECTION_TITLES: Record<DockSection, string> = { team: 'Team & personnel', car: 'Car', business: 'Finances', season: 'Season' };
+
+/**
+ * The bottom dock: a pop-up menu of each section's pages with live badges, and the "Next step" button
+ * that always runs the next sensible action of the career.
+ * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
+ */
+export class DockFeature {
+  /** Alerts from the notification centre, counted per dock page. Inbox mail has its own badge. */
+  dockAlertCounts(this: AppComponent): Record<string, number> {
+    const counts: Record<string, number> = {};
+    const bump = (key: string) => counts[key] = (counts[key] ?? 0) + 1;
+    for (const item of this.notificationCenterItems) {
+      if (item.mailId || item.id.startsWith('mail-')) continue;
+      if (item.id.startsWith('contract-')) bump('team:contracts');
+      else if (item.id.startsWith('staff-move-')) bump('team:staff');
+      else if (item.id.startsWith('sponsor-')) bump('business:sponsors');
+      else if (item.id.startsWith('project-')) bump('car:development');
+      else if (item.tab === 'drivers') bump('team:drivers');
+      else if (item.tab === 'staff') bump('team:staff');
+      else if (item.tab === 'market') bump('team:market');
+      else if (item.tab === 'development') bump('car:development');
+    }
+    return counts;
+  }
+
+  /** Every page of a dock section, with a badge and a one-line note when something there needs attention. */
+  dockSubPages(this: AppComponent, section: DockSection): DockSubPage[] { return stable(this, `pages:${section}`, this.buildDockSubPages(section)); }
+
+  buildDockSubPages(this: AppComponent, section: DockSection): DockSubPage[] {
+    const alerts = this.dockAlertCounts();
+    const count = (key: string) => alerts[key] ?? 0;
+    const page = (tab: string, label: string, icon: string, badge: number, note: string, active: boolean, carView?: string): DockSubPage => ({ section, tab, carView, label, icon, badge, note, active });
+    if (section === 'team') return [
+      page('team', 'Overview', '▦', 0, 'Line-up, leadership and board confidence', this.activeTab === 'team' && this.careerHqTab === 'teamOverview'),
+      page('drivers', 'Drivers', '♙', count('team:drivers'), count('team:drivers') ? 'A driver needs your attention' : 'Morale, form and relationships', this.activeTab === 'drivers'),
+      page('staff', 'Staff', '★', count('team:staff'), this.staffCareerMoves.length ? `${this.staffCareerMoves.length} outside offer${this.staffCareerMoves.length === 1 ? '' : 's'} for your staff` : 'Key personnel and succession', this.activeTab === 'staff'),
+      page('market', 'Academy & market', '⇄', count('team:market'), this.marketNegotiationTalk ? 'Transfer talks in progress' : 'Scouting, academy and transfers', this.activeTab === 'market'),
+      page('contracts', 'Contracts', '▤', this.expiringTeamContractCount, this.expiringTeamContractCount ? `${this.expiringTeamContractCount} contract${this.expiringTeamContractCount === 1 ? '' : 's'} expiring` : 'All agreements secured', this.activeTab === 'team' && this.isContractsDestination()),
+    ];
+    if (section === 'car') {
+      const onCar = this.activeTab === 'development';
+      return [
+        page('development', 'Car specification', '▣', 0, 'Performance by area', onCar && this.carViewTab === 'spec', 'spec'),
+        page('development', 'Development', '⚙', count('car:development'), count('car:development') ? 'An upgrade is about to be delivered' : `${this.developmentProjects.length} active project${this.developmentProjects.length === 1 ? '' : 's'}`, onCar && this.carViewTab === 'development', 'development'),
+        page('development', 'Evolution', '↗', 0, 'How the car has developed', onCar && this.carViewTab === 'history', 'history'),
+        page('development', 'Rivals', '◎', 0, 'Rival development watch', onCar && this.carViewTab === 'rivals', 'rivals'),
+        page('development', 'Regulations', '§', 0, 'Current and upcoming rules', onCar && this.carViewTab === 'regulations', 'regulations'),
+        page('team', 'Facilities', '⌂', 0, 'Factory and infrastructure', this.activeTab === 'team' && this.careerHqTab === 'team'),
+      ];
+    }
+    if (section === 'business') {
+      const sponsorAlerts = count('business:sponsors');
+      return [
+        page('finances', 'Overview', '€', 0, `Budget ${Math.round(this.careerBudget / 1e6)}M`, this.careerHqTab === 'finances'),
+        page('cashFlow', 'Cash flow', '↗', 0, 'Income and spending per race', this.careerHqTab === 'cashFlow'),
+        page('commitments', 'Commitments', '◷', 0, 'Salaries and fixed costs', this.careerHqTab === 'commitments'),
+        page('sponsors', 'Sponsors', '◎', sponsorAlerts, sponsorAlerts ? `${sponsorAlerts} sponsor${sponsorAlerts === 1 ? '' : 's'} need attention` : `${this.sponsorContracts.length} active deal${this.sponsorContracts.length === 1 ? '' : 's'}`, this.careerHqTab === 'sponsors'),
+        page('transactions', 'Transactions', '▤', 0, 'Every payment in and out', this.careerHqTab === 'transactions'),
+        page('reports', 'Reports', '▥', 0, 'Season finance reports', this.careerHqTab === 'reports'),
+      ];
+    }
+    const boardCalls = Number(this.canResolveBoardGovernance) + Number(this.investorOfferStatus === 'pending') + Number(this.managerJobOffers.length > 0);
+    const decision = this.activeCalendarDecisionEvent;
+    const raceWeekNow = !this.seasonComplete && (this.calendarDaysUntilRaceWeekend === 0 || this.qualifyingRound === this.nextRound || !!this.qualifyingStage || this.liveRaceActive);
+    return [
+      page('calendar', 'Calendar', '▦', decision && !decision.resolved ? 1 : 0, decision && !decision.resolved ? 'A calendar decision is waiting' : this.seasonComplete ? 'Season finished' : this.calendarDaysUntilRaceWeekend === 0 ? `${this.nextRace.name} GP · race week now` : `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, this.activeTab === 'calendar'),
+      page('race', 'Race weekend', '🏁', raceWeekNow ? 1 : 0, raceWeekNow ? `${this.nextRace.name} GP weekend is on` : 'Qualifying, strategy and the race', this.activeTab === 'race'),
+      page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Championship tables', this.activeTab === 'standings'),
+      page('analysis', 'Statistics', '▥', 0, 'Season data and trends', this.activeTab === 'analysis'),
+      page('careerHistory', 'Career history', '★', 0, 'Past seasons and legacy', this.activeTab === 'career' && this.careerHqTab === 'seasonFinance'),
+      page('careerLegacy', 'Board & your job', '♜', boardCalls, boardCalls ? 'The board or another team waits for an answer' : 'Season goal, contract and owners', this.activeTab === 'career' && this.careerHqTab === 'legacy'),
+      page('history', 'Regulations', '⚖', 0, 'Sporting and technical rules', this.activeTab === 'history' && this.careerHqTab === 'regulations'),
+    ];
+  }
+
+  /** Total badge for a dock icon. */
+  dockSectionBadge(this: AppComponent, section: DockSection): number {
+    return this.dockSubPages(section).reduce((sum, page) => sum + (page.section === 'season' && page.tab === 'race' ? 0 : page.badge), 0);
+  }
+
+  dockSectionTitle(this: AppComponent, section: DockSection): string { return SECTION_TITLES[section]; }
+
+  /** Opens the pop-up menu above the hovered dock icon. */
+  onDockHover(this: AppComponent, event: Event): void {
+    if (this.dockTouchMode()) return;
+    const target = event.target as HTMLElement | null;
+    const host = target?.closest?.('[data-dock-section]') as HTMLElement | null;
+    const section = host?.getAttribute('data-dock-section') as DockSection | '' | null;
+    if (!host || !section) { this.scheduleDockFlyoutClose(); return; }
+    this.cancelDockFlyoutClose();
+    if (this.dockFlyoutSection === section) return;
+    const button = host.querySelector('.dock-item') as HTMLElement | null;
+    this.dockFlyoutX = this.clampDockFlyoutX(button ?? host);
+    this.dockFlyoutSection = section;
+  }
+
+  clampDockFlyoutX(this: AppComponent, element: HTMLElement): number {
+    const rect = element.getBoundingClientRect();
+    const width = typeof window === 'undefined' ? 1280 : window.innerWidth;
+    return Math.max(150, Math.min(width - 150, rect.left + rect.width / 2));
+  }
+
+  scheduleDockFlyoutClose(this: AppComponent): void {
+    this.cancelDockFlyoutClose();
+    this.dockFlyoutTimer = setTimeout(() => { this.dockFlyoutSection = ''; this.dockFlyoutTimer = null; }, 220);
+  }
+
+  cancelDockFlyoutClose(this: AppComponent): void { if (this.dockFlyoutTimer) { clearTimeout(this.dockFlyoutTimer); this.dockFlyoutTimer = null; } }
+
+  closeDockFlyout(this: AppComponent): void { this.cancelDockFlyoutClose(); this.dockFlyoutSection = ''; }
+
+  /** Touch screens have no hover: a tap opens the section and shows its pages. */
+  dockTouchMode(this: AppComponent): boolean { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: none)').matches; }
+
+  /** Dock icon tap or click: go to the section, and on touch screens also show its pages. */
+  selectDockSection(this: AppComponent, section: DockSection | 'hq' | 'inbox', tab: string): void {
+    const wasOpen = this.dockFlyoutSection === section;
+    this.navigateDock(section, tab);
+    if (section !== 'hq' && section !== 'inbox' && this.dockTouchMode()) {
+      const host = typeof document === 'undefined' ? null : document.querySelector(`[data-dock-section="${section}"]`) as HTMLElement | null;
+      if (host) this.dockFlyoutX = this.clampDockFlyoutX(host.querySelector('.dock-item') as HTMLElement ?? host);
+      this.dockFlyoutSection = wasOpen ? '' : section;
+    } else this.closeDockFlyout();
+  }
+
+  openDockSubPage(this: AppComponent, page: DockSubPage): void {
+    this.navigateDock(page.section, page.tab);
+    if (page.carView) this.carViewTab = page.carView as typeof this.carViewTab;
+    this.closeDockFlyout();
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** The single most useful next action for the career right now. */
+  dockNextStep(this: AppComponent): DockNextStep | null { return stable(this, 'next-step', this.buildDockNextStep()); }
+
+  buildDockNextStep(this: AppComponent): DockNextStep | null {
+    if (!this.careerStarted) return null;
+    if (this.careerDismissed) return { key: 'job-offers', label: 'Find a new team', hint: `${this.managerJobOffers.length} job offer${this.managerJobOffers.length === 1 ? '' : 's'}`, icon: '♜', urgent: true };
+    if (this.liveRaceActive && this.activeTab === 'race') return null;
+    if (this.liveRaceActive) return { key: 'live-race', label: 'Back to the race', hint: `${this.nextRace.name} GP is live`, icon: '🏁', urgent: true };
+    if (this.seasonComplete) {
+      if (this.offseasonActive) return { key: 'offseason', label: 'Continue off-season', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
+      return { key: 'awards', label: 'Season awards', hint: 'Review the season and start the next year', icon: '🏆', urgent: true };
+    }
+    if (this.hasUnresolvedPreRaceBriefings && this.activeTab === 'inbox') return { key: 'file-briefings', label: 'File briefings', hint: `Acknowledge all ${this.unresolvedPreRaceBriefings.length} and unlock the weekend`, icon: '✓', urgent: true };
+    if (this.hasUnresolvedPreRaceBriefings) return { key: 'briefings', label: 'Read briefings', hint: `${this.unresolvedPreRaceBriefings.length} required before qualifying`, icon: '⚠', urgent: true };
+    if (this.pendingDepartmentDispute) return { key: 'dispute', label: 'Settle dispute', hint: 'A department dispute blocks the calendar', icon: '⚑', urgent: true };
+    const decision = this.activeCalendarDecisionEvent;
+    if (decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
+    if (this.canManageTeamOrders) {
+      const lastChance = contractDecisionStage(this.racesLeftThisSeason()) === 'must-decide';
+      // Before the last race it waits for an answer. Earlier it is a reminder: it steps aside on the contracts page
+      // and while an agent refuses to talk. It also steps aside on the race weekend screen: the car wear reminder leads
+      // there, and the two would otherwise send the player back and forth.
+      const onContracts = this.activeTab === 'race' || (this.activeTab === 'team' && this.isContractsDestination());
+      const undecided = this.undecidedDriverContracts().filter(driver => lastChance || (!onContracts && !this.contractTalkOnCooldown({ kind: 'driver-contract', target: driver.displayName || driver.name })));
+      if (undecided.length) return { key: 'driver-contracts', label: undecided.length > 1 ? 'Drivers leaving' : 'Driver leaving', hint: `Renew or release ${undecided.map(driver => (driver.displayName || driver.name).split(' ').slice(-1)[0]).join(' and ')}`, icon: '⚠', urgent: true };
+    }
+    const injured = this.driverNeedingCover();
+    if (injured && this.calendarDaysUntilRaceWeekend === 0 && this.qualifyingRound !== this.nextRound) return { key: 'cover', label: 'Choose a reserve', hint: `${injured} cannot race`, icon: '⚠', urgent: true };
+    if (this.qualifyingRound === this.nextRound) {
+      if (!this.strategyScreenOpen || this.activeTab !== 'race') return { key: 'strategy', label: 'Set strategy', hint: `Tyres and pit stops for ${this.nextRace.name} GP`, icon: '◐', urgent: false };
+      return { key: 'start-race', label: 'Start race', hint: `${this.nextRace.name} GP · lights out`, icon: '🏁', urgent: true };
+    }
+    const brokenEngine = this.fantasyDriverAssets.find(asset => this.powerUnitState(asset).engineBroken);
+    if (brokenEngine) return { key: 'engine', label: 'Replace engine', hint: `${brokenEngine.displayName || brokenEngine.name}'s engine failed · ${this.enginePenaltyLabel(brokenEngine).toLowerCase()}`, icon: '⚙', urgent: true };
+    // A gentle reminder before qualifying: a worn part can still be swapped for free within the season allocation.
+    // It points to the garage panel once; on the race weekend screen the flow moves on, so stretching a part stays a choice.
+    if (this.activeTab !== 'race' && !this.qualifyingStage) {
+      const worn = this.fantasyDriverAssets.find(asset => (this.engineChangeAdvised(asset) && this.canReplaceEngine(asset) && this.enginePenaltyLabel(asset) === 'NO PENALTY') || (this.gearboxChangeAdvised(asset) && this.canReplaceGearbox(asset) && this.gearboxPenaltyLabel(asset) === 'NO PENALTY'));
+      if (worn) { const state = this.powerUnitState(worn); const part = this.engineChangeAdvised(worn) ? `engine at ${Math.round(state.engineWearPercent)}%` : `gearbox at ${Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
+    }
+    if (this.qualifyingStage) return { key: 'qualifying', label: 'Continue qualifying', hint: `${this.nextRace.name} GP · Q${this.qualifyingStage} next`, icon: '⏱', urgent: false };
+    if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Go to race week', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
+    if (this.gameMode === 'casual') return { key: 'casual-race', label: 'Race weekend', hint: `Simulate the ${this.nextRace.name} GP`, icon: '🏁', urgent: false };
+    return { key: 'qualifying', label: 'Run qualifying', hint: `${this.nextRace.name} GP · Q1 to Q3`, icon: '⏱', urgent: false };
+  }
+
+  runDockNextStep(this: AppComponent): void {
+    const step = this.dockNextStep();
+    this.closeDockFlyout();
+    if (!step) return;
+    switch (step.key) {
+      case 'live-race': this.navigateDock('season', 'race'); break;
+      case 'offseason': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;
+      case 'awards': this.navigateDock('hq', 'career'); this.openSeasonAwardsBeforeRollover(); break;
+      case 'briefings': this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (this.unresolvedPreRaceBriefings[0]) this.openCareerMail(this.unresolvedPreRaceBriefings[0].id); break;
+      case 'file-briefings': this.acknowledgeAllRequiredBriefings(); break;
+      case 'cover': this.openHomePlace({ section: 'season', tab: 'race', scrollTo: '.reserve-substitution-controls' }); return;
+      case 'service':
+      case 'engine': this.navigateDock('season', 'race'); setTimeout(() => document.querySelector('.power-unit-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
+      case 'driver-contracts': this.navigateDock('team', 'contracts'); break;
+      case 'dispute': this.navigateDock('team', 'staff'); setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
+      case 'job-offers': this.navigateDock('season', 'careerLegacy'); setTimeout(() => document.querySelector('.manager-job-market')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
+      case 'calendar-decision': this.navigateDock('season', 'calendar'); break;
+      case 'strategy': this.navigateDock('season', 'race'); this.openStrategyScreen(); break;
+      case 'start-race': this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); break;
+      case 'travel': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;
+      case 'casual-race': this.navigateDock('season', 'race'); this.playCasualRace(); break;
+      default: this.navigateDock('season', 'race'); this.runFullQualifying();
+    }
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}

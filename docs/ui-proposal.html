@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand Prix Dynasty · UI proposal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+:root {
+  color-scheme: dark;
+  --bg: #090b10; --surface: #11151d; --raised: #1a202b; --line: #262d39;
+  --text: #f4f5f7; --soft: #a9b2c1; --accent: #f53b45; --good: #4cc38a; --warn: #e5b053;
+  --small: 13px; --body: 15px; --title: 19px; --big: 34px;
+  font: 400 var(--body)/1.45 Inter, Arial, sans-serif; color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; display: grid; grid-template-columns: 196px minmax(0, 1fr); min-height: 100vh; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+h1 { font: 700 30px/1 'Barlow Condensed', sans-serif; }
+h2 { font: 700 var(--title)/1.2 'Barlow Condensed', sans-serif; }
+small, .soft { color: var(--soft); font-size: var(--small); }
+b { font-weight: 600; }
+
+nav { background: var(--surface); border-right: 1px solid var(--line); padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+.team { padding: 0 12px 20px; }
+.team strong { display: block; font: 700 24px/1 'Barlow Condensed', sans-serif; }
+nav button { padding: 11px 12px; border-radius: 8px; color: var(--soft); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+nav button:hover { background: var(--raised); color: var(--text); }
+nav button[aria-current=page] { background: var(--raised); color: var(--text); box-shadow: inset 3px 0 var(--accent); }
+nav i { font-style: normal; font-size: var(--small); background: var(--accent); color: #fff; border-radius: 99px; padding: 0 7px; }
+
+header { display: flex; align-items: center; gap: 32px; padding: 18px 32px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
+header h1 { margin-right: auto; }
+.fact b { display: block; }
+.primary { background: var(--accent); color: #fff; font-weight: 700; padding: 11px 20px; border-radius: 8px; }
+.primary small { display: block; color: #fff; font-weight: 400; }
+.plain { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-weight: 600; white-space: nowrap; }
+.plain:hover { background: var(--raised); }
+
+main { padding: 24px 32px 48px; max-width: 1240px; }
+section[hidden] { display: none; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stack { display: grid; gap: 20px; }
+.card { background: var(--surface); border-radius: 12px; padding: 20px 22px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.link { color: var(--soft); font-size: var(--small); font-weight: 600; }
+.link:hover { color: var(--text); }
+.row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.row > div { flex: 1; min-width: 0; }
+.row > div small { display: block; }
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.numbers strong { display: block; font: 700 var(--big)/1.15 'Barlow Condensed', sans-serif; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 8px 0; }
+td:first-child { width: 34px; color: var(--soft); }
+td:last-child { text-align: right; font-weight: 600; }
+tr.me td { color: var(--text); font-weight: 700; background: var(--raised); }
+tr.me td:first-child { padding-left: 8px; } tr.me td:last-child { padding-right: 8px; }
+.bar { height: 6px; border-radius: 99px; background: var(--raised); overflow: hidden; margin-top: 6px; }
+.bar span { display: block; height: 100%; background: var(--warn); }
+
+.people { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start; }
+.person { width: 100%; display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 10px; }
+.person strong { font: 700 28px/1 'Barlow Condensed', sans-serif; }
+.person small { display: block; }
+.person[aria-pressed=true] { background: var(--raised); }
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin: 16px 0 18px; }
+.tabs button { padding: 10px 0; color: var(--soft); font-weight: 600; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected=true] { color: var(--text); border-color: var(--accent); }
+.note { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 16px; }
+
+@media (max-width: 900px) {
+  body { display: block; padding-bottom: 68px; }
+  nav { position: fixed; inset: auto 0 0; height: auto; flex-direction: row; overflow-x: auto; padding: 8px; border: 0; border-top: 1px solid var(--line); z-index: 2; }
+  .team { display: none; }
+  header { flex-wrap: wrap; gap: 12px 20px; padding: 14px 16px; }
+  header h1 { width: 100%; }
+  main { padding: 16px; }
+  .grid, .people { grid-template-columns: minmax(0, 1fr); }
+  .numbers { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <div class="team"><strong>Williams</strong><small>2026 season</small></div>
+  <button data-page="hq" aria-current="page">Home</button>
+  <button data-page="other">Inbox <i>1</i></button>
+  <button data-page="drivers">Team <i>2</i></button>
+  <button data-page="other">Car</button>
+  <button data-page="other">Finances</button>
+  <button data-page="other">Season</button>
+  <button data-page="other">Search</button>
+</nav>
+<div>
+  <header>
+    <h1 id="title">Home</h1>
+    <div class="fact"><small>Today</small><b>22 Nov 2026</b></div>
+    <div class="fact"><small>Next race</small><b>Qatar, 5 days</b></div>
+    <div class="fact"><small>Budget</small><b>€11.5m</b></div>
+    <button class="primary" data-page="drivers">Decide on your drivers<small>Two contracts are ending</small></button>
+  </header>
+  <main>
+    <section id="hq">
+      <div class="grid">
+        <div class="stack">
+          <div class="card">
+            <div class="head"><h2>Needs your decision</h2><button class="link" data-page="other">All items</button></div>
+            <div class="row"><div><b>Alex Albon's contract is ending</b><small>Last chance before the Qatar Grand Prix</small></div><button class="plain" data-page="drivers">Open talks</button></div>
+            <div class="row"><div><b>Carlos Sainz's contract is ending</b><small>Last chance before the final race</small></div><button class="plain" data-page="drivers">Open talks</button></div>
+            <div class="row"><div><b>Albon's gearbox is worn out</b><small>A fresh one is free, with no grid penalty</small></div><button class="plain" data-page="other">Check car</button></div>
+          </div>
+          <div class="card numbers">
+            <div><small>Championship</small><strong>P10</strong></div>
+            <div><small>Car</small><strong>80</strong></div>
+            <div><small>Reliability</small><strong>82%</strong></div>
+            <div><small>Board</small><strong>71</strong></div>
+          </div>
+          <div class="card">
+            <div class="head"><h2>News</h2><button class="link" data-page="other">Inbox</button></div>
+            <div class="row"><div><b>Las Vegas: Sainz P9, Albon P11</b><small>Two points in the rain. Verstappen won.</small></div><small>22 Nov</small></div>
+            <div class="row"><div><b>Aston Martin mock your recent form</b><small>They finished ahead of you 13 races in a row</small></div><small>22 Nov</small></div>
+            <div class="row"><div><b>São Paulo: Sainz P20, Albon P21</b><small>No points</small></div><small>8 Nov</small></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="head"><h2>Around you</h2><button class="link" data-page="other">Standings</button></div>
+            <table id="table"></table>
+            <small>Final 2026 points, used here as an example</small>
+          </div>
+          <div class="card">
+            <div class="head"><h2>Your drivers</h2><button class="link" data-page="drivers">Manage</button></div>
+            <div class="row"><div><b>Alex Albon</b><small>Morale 51, settled</small><div class="bar"><span style="width:51%"></span></div></div></div>
+            <div class="row"><div><b>Carlos Sainz</b><small>Morale 56, settled</small><div class="bar"><span style="width:56%"></span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="drivers" hidden>
+      <div class="people">
+        <div class="card" style="padding:10px">
+          <button class="person" data-driver="albon" aria-pressed="true"><strong>85</strong><span><b>Alex Albon</b><small>Contract ending</small></span></button>
+          <button class="person" data-driver="sainz" aria-pressed="false"><strong>88</strong><span><b>Carlos Sainz</b><small>Contract ending</small></span></button>
+        </div>
+        <div class="card">
+          <h1 id="name"></h1>
+          <p class="soft" id="kind"></p>
+          <div class="tabs" role="tablist" aria-label="Driver">
+            <button role="tab" data-tab="overview">Overview</button>
+            <button role="tab" data-tab="talks">Talks</button>
+            <button role="tab" data-tab="training">Training</button>
+            <button role="tab" data-tab="history">History</button>
+          </div>
+          <div id="panel" role="tabpanel"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="other" hidden><div class="card"><h2>Not part of this example</h2><p class="soft">Only Home and Team are worked out here. The other pages would follow the same pattern.</p></div></section>
+
+    <p class="note soft">Design example with data from the 2026 Williams test season. Nothing here changes the game.</p>
+  </main>
+</div>
+<script>
+const $ = selector => document.querySelector(selector), all = selector => [...document.querySelectorAll(selector)];
+$('#table').innerHTML = [[6, 'Alpine', 29], [7, 'Cadillac', 21], [8, 'Haas', 12], [9, 'Williams', 12], [10, 'Audi', 11], [11, 'Racing Bulls', 11]]
+  .map(([place, team, points]) => `<tr${team === 'Williams' ? ' class="me"' : ''}><td>${place}</td><td>${team}</td><td>${points}</td></tr>`).join('');
+
+const row = (title, text, action) => `<div class="row"><div><b>${title}</b><small>${text}</small></div>${action ? `<button class="plain">${action}</button>` : ''}</div>`;
+const drivers = {
+  albon: { name: 'Alex Albon', kind: 'The Team Player', morale: 51, mood: 'A little slower and more mistakes than usual', style: 'Lets a faster teammate through and follows team orders', quote: 'I’d like some clarity about my place in the team over the next few seasons.' },
+  sainz: { name: 'Carlos Sainz', kind: 'The Perfectionist', morale: 56, mood: 'No effect on track', style: 'Few mistakes and little contact, but waits for a sure pass', quote: '' },
+};
+const tabs = {
+  overview: d => row(`Morale ${d.morale}`, d.mood) + row('On track', d.style) + row('Contract', 'Ends after this season', 'Open talks'),
+  talks: d => (d.quote ? `<p>“${d.quote}”</p><br>` : '') + row('Discuss their future', 'One of two conversations this season', 'Talk') + row('Offer your support', 'Helps when morale is low', 'Talk') + row('Show the other topics', 'Leadership, commitment', 'More'),
+  training: () => row('Qualifying', 'One session between races', 'Train') + row('Race pace', 'One session between races', 'Train') + row('Composure', 'One session between races', 'Train'),
+  history: () => row('Las Vegas Grand Prix', 'Morale after the race') + row('São Paulo Grand Prix', 'Morale after the race'),
+};
+let driver = 'albon', tab = 'overview';
+function showDriver() {
+  $('#name').textContent = drivers[driver].name; $('#kind').textContent = drivers[driver].kind;
+  $('#panel').innerHTML = tabs[tab](drivers[driver]);
+  all('[data-driver]').forEach(b => b.setAttribute('aria-pressed', b.dataset.driver === driver));
+  all('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+}
+function showPage(page) {
+  all('main > section').forEach(s => s.hidden = s.id !== page);
+  $('#title').textContent = { hq: 'Home', drivers: 'Drivers', other: 'Other pages' }[page];
+  all('nav button').forEach(b => b.removeAttribute('aria-current'));
+  $(`nav [data-page=${page}]`).setAttribute('aria-current', 'page');
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('button'); if (!button) return;
+  if (button.dataset.page) showPage(button.dataset.page);
+  if (button.dataset.driver) { driver = button.dataset.driver; showDriver(); }
+  if (button.dataset.tab) { tab = button.dataset.tab; showDriver(); }
+});
+showDriver();
+</script>
+</body>
+</html>

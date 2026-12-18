@@ -1,0 +1,12 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const app = (require('./helpers/component-source.cjs').readComponent(path.join(__dirname, '../src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(__dirname, '../src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8'));
+const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
+test('Career HQ exposes season board objectives and confidence', () => { assert.match(app, /<h2>The board<\/h2>/); assert.match(app, /boardConfidence/); assert.match(app, /value="top10"/); assert.match(app, /value="top6"/); assert.match(app, /value="top3"/); assert.match(app, /value="title"/); });
+test('board objective locks once season starts', () => { assert.match(app, /completedRaces\.length>0\|\|this\.seasonComplete\|\|this\.careerDismissed/); });
+test('season review rewards achieved objectives and penalises misses', () => { assert.match(app, /reviewBoardContract\(\)/); assert.match(app, /this\.boardConfidence=Math\.min\(100,this\.boardConfidence\+/); assert.match(app, /this\.boardConfidence=Math\.max\(0,this\.boardConfidence-/); });
+test('dismissal requires sustained low confidence or severe financial crisis', () => { assert.match(app, /this\.boardConfidence<20&&this\.boardPoorSeasons>=2\|\|financialCrisis&&this\.boardConfidence<12/); assert.match(app, /careerDismissed=true/); assert.match(app, /Dismissal confirmed/); });
+test('board agreement and dismissal persist with safe defaults', () => { assert.match(app, /boardSeasonGoal:this\.boardSeasonGoal/); assert.match(app, /boardConfidence:this\.boardConfidence/); assert.match(app, /boardPoorSeasons:this\.boardPoorSeasons/); assert.match(app, /careerDismissed:this\.careerDismissed/); assert.match(app, /boardLastReviewYear:this\.boardLastReviewYear/); });
+test('board panel is responsive and supports reduced motion', () => { assert.match(css, /\.board-contract-grid/); assert.match(css, /@media\(max-width:680px\)\{\.board-contract-grid/); assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\.board-confidence-meter span/); });

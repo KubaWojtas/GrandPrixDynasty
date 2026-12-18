@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+.angular/
+backend/target/
+
+# Editor settings
+.idea/
+.vscode/
+
+# Local test output
+giant-test-results/
+
+# Environment files (keep the example)
+.env
+.env.*
+!.env.example

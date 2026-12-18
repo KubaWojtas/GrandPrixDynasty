@@ -1,0 +1,13 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const models = fs.readFileSync('src/app/app.models.ts','utf8');
+const component = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
+const template = fs.readFileSync('src/app/app.component.html','utf8');
+test('academy drivers persist personality and emotional state',()=>{ for(const field of ['personality?','motivation?','confidence?','rivalry?','rivalryPartnerId?','personalityReviewYear?','lastPersonalityInterventionYear?']) assert.ok(models.includes(field),field); });
+test('junior personalities are deterministic and cover distinct archetypes',()=>{ for(const type of ['ambitious','methodical','fiery','team-player','quiet']) assert.ok(component.includes(type)); assert.match(component,/academy-personality\|\$\{junior\.id\}/); });
+test('annual review creates rivalries and detects reserve-seat frustration',()=>{ assert.match(component,/processAcademyPersonalityReviews/); assert.match(component,/reserveAhead/); assert.match(component,/rivalryPartnerId/); });
+test('motivation influences academy development pace',()=>{ assert.match(component,/mindset>=80/); assert.match(component,/mindset<35/); });
+test('mentoring is a budgeted once-per-season intervention',()=>{ assert.match(component,/mentorAcademyJunior/); assert.match(component,/lastPersonalityInterventionYear===this\.seasonYear/); assert.match(component,/100000/); });
+test('academy cards expose personality, motivation and rivalry without a new tab',()=>{ assert.match(template,/academyPersonalityLabel\(junior\)/); assert.match(template,/academyRivalryLabel\(junior\)/); assert.match(template,/mentorAcademyJunior\(junior\)/); });
+test('legacy academy saves receive safe personality defaults',()=>{ assert.match(component,/personality:\['ambitious','methodical','fiery','team-player','quiet'\]/); assert.match(component,/motivation:Math\.max/); });
