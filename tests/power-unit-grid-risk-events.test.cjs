@@ -16,7 +16,7 @@ test('Applies penalties to grid order and shows the starting grid on race timing
   assert.match(app, /raceGridPositionForResult/);
   assert.match(app, /<th>Quali<\/th><th>Grid<\/th>/);
   assert.match(app, /startingGridPosition:entry\.gridPosition/);
-  assert.match(app, /Your cars started/);
+  assert.match(app, /<small>from <ng-container \*ngFor="let driver of fantasyDriverAssets; let last = last">P\{\{ startingGridPosition\(driver\) \}\}/);
   assert.match(app, /<th>Pos<\/th><th>Grid<\/th><th>Driver<\/th>/);
 });
 
