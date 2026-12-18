@@ -645,6 +645,8 @@ export class AppComponent {
   pendingSponsorTerms: {baseFactor:number;bonusFactor:number;label:string;visibilityRequirement?:'standard'|'showcase'} | null = null;
   sponsorCounterofferActive = false;
   sponsorBidRejected = false;
+  /** The driver whose release the player is about to confirm on the contracts page. */
+  driverReleaseConfirm = '';
   /** Whether the player has promised a yearly sponsor showcase in the open sponsor talks. */
   sponsorShowcaseOffered = false;
   sponsorManualGuarantee = 0;
