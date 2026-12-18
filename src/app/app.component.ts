@@ -16,7 +16,7 @@ import * as circuits from './domain/circuits';
 import * as lapPace from './domain/lap-pace';
 import * as finance from './domain/finance';
 import * as pricing from './domain/pricing';
-import { mostRaceWins } from './domain/season-awards';
+import { constructorsAward, mostRaceWins, standingsNote } from './domain/season-awards';
 import { startingGridSnapshot } from './domain/starting-grid';
 import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
@@ -1841,7 +1841,7 @@ export class AppComponent {
     const podiumCount = allFantasyResults.filter(result => result.position > 0 && result.position <= 3).length;
     const raceCount = this.completedRaces.length;
     return [
-      {icon:'🏆', title:'Constructors\' championship', winner:this.seasonComplete ? (this.finalFantasyStanding ? `P${this.finalFantasyStanding.position} · ${this.teamName || 'My Fantasy Team'}` : (this.teamName || 'My Fantasy Team')) : (this.teamName || 'My Fantasy Team'), detail:`${this.fantasyTotal} points after ${raceCount} of ${this.seasonRaceCount} rounds${this.seasonComplete ? ' · final classification' : ' · current total'}`},
+      constructorsAward(this.championshipStandings, this.teamName || 'My Team', raceCount, this.seasonRaceCount, this.seasonComplete),
       {icon:'🏎️', title:'Top team driver', winner:bestDriver ? (bestDriver.asset.displayName || bestDriver.asset.name) : 'Awaiting results', detail:bestDriver ? `${bestDriver.stats.points} points · ${bestDriver.stats.wins} win${bestDriver.stats.wins===1?'':'s'}` : 'Race results will decide this award'},
       {icon:'🥇', title:'Most race wins', winner:mostWins ? mostWins.names.join(' & ') : 'Awaiting results', detail:mostWins ? `${mostWins.wins} win${mostWins.wins===1?'':'s'}${mostWins.names.length>1?' each':''}${mostWins.teams.length ? ` · ${mostWins.teams.join(' & ')}` : ''}` : 'Race results will decide this award'},
       {icon:'📈', title:'Best team weekend', winner:bestWeekend ? bestWeekend.name : 'No race completed', detail:bestWeekend ? `${bestWeekend.fantasyPoints} team points · Round ${bestWeekend.round}` : 'Your strongest round will appear here'},
@@ -1889,7 +1889,7 @@ export class AppComponent {
     const totals = this.constructors.map(team => ({name:team.name, points:this.completedRaces.reduce((sum,race) => sum + race.results.filter(r => r.team === team.name).reduce((p,r) => p + r.points,0),0)}));
     return totals.sort((a,b) => b.points-a.points || a.name.localeCompare(b.name));
   }
-  get driverStandings(): {name:string;team:string;points:number;fantasy?:boolean}[] {
+  get driverStandings(): {name:string;team:string;points:number;fantasy?:boolean;note?:string}[] {
     // In a career a driver takes their points along: to another team, to yours, and while somebody else has the seat.
     const scores = seasonScores(this.completedRaces, this.careerStarted);
     const fantasyDrivers = this.fantasyDriverAssets.map(asset => ({name:asset.displayName ?? asset.name,team:this.teamName || 'My Fantasy Team',fantasy:true,points:(this.careerStarted ? scores.get(asset.displayName ?? asset.name)?.points : this.fantasyDriverPoints(asset.displayName ?? asset.name)) ?? 0}));
@@ -1901,7 +1901,7 @@ export class AppComponent {
     const teamInTable = (name: string, now: string): string => { const last = scores.get(name); return this.careerStarted && this.seasonComplete && last && !last.own ? last.team : now; };
     const realDrivers = this.constructors.flatMap(team => team.drivers.filter(driver => !fantasyNames.has(driver.name.trim().toLocaleLowerCase())).map(driver => ({name:driver.name,team:teamInTable(driver.name, team.name),fantasy:false,points:scores.get(driver.name)?.points ?? 0})));
     const listed = new Set([...realDrivers, ...fantasyDrivers].map(row => row.name.trim().toLocaleLowerCase()));
-    const withoutSeat = this.careerStarted ? [...scores].filter(([name]) => !listed.has(name.trim().toLocaleLowerCase())).map(([name,score]) => ({name,team:score.own ? this.teamName || 'My Team' : score.team,fantasy:false,points:score.points})) : [];
+    const withoutSeat = this.careerStarted ? [...scores].filter(([name]) => !listed.has(name.trim().toLocaleLowerCase())).map(([name,score]) => ({name,team:score.own ? this.teamName || 'My Team' : score.team,fantasy:false,points:score.points,note:standingsNote(name, this.completedRaces)})) : [];
     return [...realDrivers, ...fantasyDrivers, ...withoutSeat].sort((a,b) => b.points-a.points || a.name.localeCompare(b.name) || Number(!!a.fantasy)-Number(!!b.fantasy));
   }
   get dataCentreDriverOptions(): {name:string;team:string;rating:number;fantasy:boolean}[] {
@@ -1928,7 +1928,7 @@ export class AppComponent {
   }
   /** The top of the final table, and always your own team with its real position. */
   get finalConstructorRows(): {position:number;name:string;points:number;fantasy?:boolean}[] { return this.championshipStandings.map((row,index)=>({...row,position:index+1})).filter(row=>row.position<=5||row.fantasy); }
-  get careerHqDriverLeaderboard(): {position:number;name:string;team:string;points:number;fantasy?:boolean}[] {
+  get careerHqDriverLeaderboard(): {position:number;name:string;team:string;points:number;fantasy?:boolean;note?:string}[] {
     const rows=this.driverStandings;
     const selected=[...rows.slice(0,6),...rows.filter(row=>row.fantasy)];
     const unique=Array.from(new Map(selected.map(row=>[`${row.name}|${row.team}`,row])).values());
