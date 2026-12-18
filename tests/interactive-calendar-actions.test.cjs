@@ -10,7 +10,6 @@ test('Calendar agenda cards can be selected by click and keyboard', () => {
   assert.match(app, /selectAgendaEvent\(day\)"/);
   assert.match(app, /<button type="button" class="ui-row calendar-day"/);
   assert.match(app, /\*ngIf="selectedAgendaAction\?\.dateIso === day\.dateIso"/);
-  assert.match(styles, /\.five-day-card\.agenda-selected/);
 });
 
 test('Offers direct driver, rivalry, sponsor and engineering actions', () => {

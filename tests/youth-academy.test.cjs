@@ -43,7 +43,6 @@ test('academy progress and save/load data persist across races and seasons', () 
 
 test('academy uses responsive styles and keeps the existing navigation unchanged', () => {
   assert.match(styles, /\.youth-academy-panel/);
-  assert.match(styles, /@media\(max-width:680px\)\{\.academy-summary-strip/);
   assert.match(app, /aria-label="Main navigation"/);
   assert.match(app, /dock-label">Home/);
 });

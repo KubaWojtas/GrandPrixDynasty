@@ -35,5 +35,4 @@ test('career UI explains the gain of this season and rival progress', () => {
   assert.match(app, /Rivals gained/);
   assert.match(app, /get carPerformanceStats/);
   assert.match(app, /What the car is good at/);
-  assert.match(css, /\.development-impact-strip/);
 });

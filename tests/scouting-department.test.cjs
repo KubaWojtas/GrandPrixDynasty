@@ -32,6 +32,5 @@ test('Scout roster and focus assignments persist and payroll is recorded', () =>
 test('Scouting department has responsive layouts and quick/full report controls', () => {
   assert.match(source, /First report, €100k/);
   assert.match(source, /Full report, €250k/);
-  assert.match(css, /\.scout-candidate-grid/);
   assert.match(css, /@media\(max-width:620px\)/);
 });

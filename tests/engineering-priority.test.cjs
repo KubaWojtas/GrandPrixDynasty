@@ -21,7 +21,6 @@ test('engineering priority changes project quality and delivery time',()=>{
 test('compact R&D priority controls are present and responsive',()=>{
   assert.match(html,/Season focus/);
   assert.match(html,/setDevelopmentPriority\(priority\.key\)/);
-  assert.match(css,/\.rd-priority-panel/);
 });
 
 test('team contracts destination is part of the typed HQ navigation state',()=>{

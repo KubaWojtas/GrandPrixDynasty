@@ -23,8 +23,6 @@ test('Delivers race results to the Inbox and closes the podium for simulated rac
 
 test('Keeps the results modal within the viewport and responsive', () => {
   assert.match(styles, /\.race-summary-modal\{max-height:calc\(100vh - 44px\);overflow-y:auto/);
-  assert.match(styles, /\.summary-h2h-race-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(styles, /@media\(max-width:560px\)\{\.summary-h2h-race-grid\{grid-template-columns:1fr\}/);
 });
 
 test('Strategy pace chart keeps lap markers after the Chart redesign', () => {

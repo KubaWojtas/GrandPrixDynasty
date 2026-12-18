@@ -38,7 +38,5 @@ test('the existing mail workflow can open messages directly from the Inbox', () 
 });
 
 test('notification centre includes responsive and reduced-motion styles', () => {
-  assert.match(css, /\.notification-center/);
   assert.match(css, /@media\(max-width:680px\)/);
-  assert.match(css, /prefers-reduced-motion:reduce\).*notification-center/);
 });

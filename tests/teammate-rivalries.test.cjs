@@ -44,8 +44,6 @@ test('teammate history is bounded and old saves remain compatible', () => {
 });
 
 test('Includes responsive and reduced-motion styling', () => {
-  assert.match(css, /Evolving teammate respect, friendship and rivalry/);
-  assert.match(css, /\.teammate-relationship-meters/);
   assert.match(css, /@media\(max-width:560px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });

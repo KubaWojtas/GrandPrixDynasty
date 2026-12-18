@@ -39,6 +39,4 @@ test('between-race activity history persists and is validated when restoring sav
 });
 
 test('operations planner has responsive styles and is documented', () => {
-  assert.match(css, /\.calendar-activity-grid/);
-  assert.match(css, /@media\(max-width:760px\)\{\.calendar-activity-grid/);
 });

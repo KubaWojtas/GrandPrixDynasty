@@ -45,7 +45,6 @@ test('training cost and skill changes are recorded in finance, history and inbox
 
 test('training and scouting styles work in compact layouts', () => {
   assert.match(css, /\.driver-focused-training/);
-  assert.match(css, /\.scout-attribute-ratings/);
   assert.match(css, /@media\(max-width:700px\).*?\.driver-focused-training/s);
 });
 

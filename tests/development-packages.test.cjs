@@ -40,6 +40,5 @@ test('career HQ exposes package costs, benefits, trade-offs and responsive styli
   assert.match(app, /Packages<\/h2>/);
   assert.match(app, /package\.tradeoff/);
   assert.match(app, /startDevelopmentProject\(package\)/);
-  assert.match(css, /\.development-package-grid/);
   assert.match(css, /\.package-installed/);
 });

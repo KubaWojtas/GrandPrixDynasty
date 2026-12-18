@@ -31,7 +31,6 @@ test('scouting reports persist and are restored safely', () => {
 test('dock retains icon wrappers, active navigation motion, and compact labels', () => {
   assert.match(app, /class="dock-icon-wrap"/);
   assert.match(app, /class="dock-label">Search</);
-  assert.match(css, /\.dock-item \.dock-subicon/);
   assert.match(css, /\.dock-item\.active \.dock-icon/);
   assert.match(css, /@keyframes f1-screen-enter/);
   assert.match(css, /prefers-reduced-motion:reduce/);

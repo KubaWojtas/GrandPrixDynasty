@@ -1,9 +1,1 @@
 
-/* Compact off-season transfer window */
-.offseason-window-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.offseason-market-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.2))}.offseason-market-row>div{display:grid;gap:3px;min-width:0}.offseason-market-row small{display:block;font-size:.72rem;opacity:.72}.offseason-market-row strong{white-space:nowrap;font-size:.88rem}.offseason-market-row .secondary-btn{white-space:nowrap}@media(max-width:760px){.offseason-window-columns{grid-template-columns:1fr}.offseason-market-row{grid-template-columns:minmax(0,1fr) auto}.offseason-market-row button{grid-column:1/-1;justify-self:start}}
-
-.succession-seat-note{display:block;margin-top:6px;padding:8px 10px;border-left:3px solid var(--accent,#d7a84b);background:rgba(215,168,75,.08);border-radius:4px;color:var(--text-secondary,#aab2bf);font-size:.78rem;line-height:1.4}
-
-/* Compact academy-to-F1 pathway comparison */
-.academy-market-comparison{margin:9px 0;padding:9px 11px;border:1px solid var(--border-subtle,rgba(255,255,255,.1));border-radius:9px;background:var(--surface-soft,rgba(255,255,255,.025));display:grid;gap:5px}.academy-market-comparison .personality-evolution-heading{margin:0 0 2px}.academy-market-comparison .academy-growth-line{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:12px}.academy-market-comparison .academy-growth-line span{color:var(--text-muted,#9aa0aa)}.academy-market-comparison .academy-growth-line b{text-align:right;font-weight:650}.academy-promotion-note{display:block;margin-top:5px}
-@media(max-width:760px){.academy-market-comparison .academy-growth-line{align-items:flex-start;flex-direction:column;gap:2px}.academy-market-comparison .academy-growth-line b{text-align:left}}

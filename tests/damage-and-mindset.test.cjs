@@ -253,5 +253,5 @@ test('your engineer asks about each damaged front wing once', () => {
 
 test('on a phone the race controls do not cover the decision you have to make', () => {
   const css = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../src/styles.css'), 'utf8');
-  assert.ok(css.lastIndexOf('.live-race-sticky-banner{position:static}') > css.lastIndexOf('.live-race-sticky-banner{position:sticky'));
+  assert.doesNotMatch(css, /\.race-(call|controls)\{[^}]*position:(sticky|fixed)/);
 });

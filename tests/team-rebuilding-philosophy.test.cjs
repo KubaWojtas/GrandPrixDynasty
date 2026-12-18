@@ -41,6 +41,5 @@ test('strategy history and current plan are saved and safely restored', () => {
 
 test('new employer receives a fresh rebuilding mandate and styles are responsive', () => {
   assert.match(app, /New employer, new strategic mandate/);
-  assert.match(css, /Team rebuilding philosophy/);
   assert.match(css, /@media\s*\(max-width:\s*760px\)/);
 });

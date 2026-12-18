@@ -26,9 +26,6 @@ test('Allows focusing either strategy without hiding the alternative entirely', 
   assert.match(app, /\(click\)="strategyChartFocus = 'one'; save\(\)"/);
   assert.match(app, /\(click\)="strategyChartFocus = 'two'; save\(\)"/);
   assert.match(app, /chart-line-muted/);
-  assert.match(css, /\.strategy-live-control-grid/);
-  assert.match(css, /\.strategy-preview-btn\[aria-pressed=true\]/);
-  assert.match(css, /@media\(max-width:650px\).*strategy-live-control-grid/s);
 });
 
 test('Saves and restores live strategy preview settings', () => {

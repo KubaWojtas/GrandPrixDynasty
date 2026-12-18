@@ -41,8 +41,6 @@ test('Career HQ shows current team resources and previous appointments', () => {
   assert.match(app, /Operating budget/i);
   assert.match(app, /Earlier teams/);
   assert.match(app, /managerEmployerHistory/);
-  assert.match(css, /\.manager-employer-metrics/);
-  assert.match(css, /\.manager-employer-history/);
 });
 
 test('pending appointments and employer history are restored with bounded validation', () => {

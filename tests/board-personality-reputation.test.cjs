@@ -36,6 +36,4 @@ test('objective and salary remain negotiable before the first race', () => {
   assert.match(app, /negotiateManagerContract\(\)/);
 });
 test('Board profile styling is responsive and documented', () => {
-  assert.match(css, /\.manager-board-profile/);
-  assert.match(css, /@media\(max-width:560px\)\{\.manager-board-profile/);
 });

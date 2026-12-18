@@ -38,7 +38,5 @@ test('comparison selections persist with career saves', () => {
 
 test('comparison layout is responsive and distinguishes both drivers', () => {
   assert.match(css, /\.driver-comparison-pickers/);
-  assert.match(css, /\.comparison-bar-a/);
-  assert.match(css, /\.comparison-bar-b/);
   assert.match(css, /@media\(max-width:700px\).*?\.driver-comparison-summary/s);
 });

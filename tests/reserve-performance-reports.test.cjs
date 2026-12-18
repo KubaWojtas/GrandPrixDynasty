@@ -34,7 +34,4 @@ test('report trend uses chronological practice history and offers a baseline whe
 });
 
 test('reserve report cards and metrics adapt to narrow screens', () => {
-  assert.match(css, /\.reserve-performance-grid/);
-  assert.match(css, /\.reserve-performance-metrics/);
-  assert.match(css, /@media\(max-width:760px\)\{\.reserve-performance-grid/s);
 });

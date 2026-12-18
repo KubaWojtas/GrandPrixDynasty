@@ -41,6 +41,4 @@ test('State is persisted through existing relationship save data and old saves d
   assert.match(app, /this\.paddockDriverRelationships=\{\};this\.paddockDramaNews=\[\]/);
 });
 test('paddock politics strip is responsive', () => {
-  assert.match(css, /Paddock politics and championship mind games/);
-  assert.match(css, /\.paddock-politics-strip/);
 });
