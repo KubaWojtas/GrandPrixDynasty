@@ -136,13 +136,15 @@ export class RaceSimulationFeature {
     // Plan dry strategies; rain can force an extra stop and a compound change.
     for (const entry of entries) {
       const selectedStrategy = entry.fantasy ? (this.fantasyStrategyChoices[entry.driver.name] ?? 'balanced') : 'balanced';
-      entry.plannedStops = selectedStrategy === 'aggressive' ? 2 : selectedStrategy === 'conservative' ? 1 : (entry.fantasy ? (this.strategyTwoStopTotal < this.strategyOneStopTotal ? 2 : 1) : aiStopCount(entry));
+      entry.plannedStops = selectedStrategy === 'aggressive' ? 2 : selectedStrategy === 'conservative' ? 1 : (entry.fantasy ? (this.strategyChartFocus === 'two' ? 2 : 1) : aiStopCount(entry));
       const chosenStartTyre = entry.fantasy ? (this.fantasyStartingTyres[entry.driver.name] ?? this.strategyChartStartingTyre) as Compound : (selectedStrategy === 'aggressive' ? 'Soft' : selectedStrategy === 'conservative' ? 'Hard' : 'Medium');
       entry.tyre = startsWet ? (heavyRain ? 'Wet' : 'Intermediate') : chosenStartTyre;
       entry.pitLaps = entry.plannedStops === 1
         // Your cars stop on the best lap for their own starting tyre, unless you set a lap yourself.
-        ? [Math.max(8, Math.min(laps - 5, entry.fantasy ? (this.customStrategyPitLapOne || lapPace.bestOneStopLap(laps, this.strategyWearFactor, ['Soft','Medium','Hard'].includes(chosenStartTyre) ? chosenStartTyre as lapPace.DryCompound : undefined)) : lapPace.bestOneStopLap(laps, this.strategyWearFactor, ['Soft','Medium','Hard'].includes(chosenStartTyre) ? chosenStartTyre as lapPace.DryCompound : undefined) + Math.round((random() - 0.5) * 6)))]
-        : [Math.max(7, Math.round(laps * (entry.fantasy ? 0.32 : 0.29 + random() * 0.08))), Math.max(14, Math.round(laps * (entry.fantasy ? 0.66 : 0.63 + random() * 0.08)))];
+        ? [Math.max(8, Math.min(laps - 5, entry.fantasy ? (this.strategyCustomLap(this.customStrategyPitLapOne) || lapPace.bestOneStopLap(laps, this.strategyWearFactor, ['Soft','Medium','Hard'].includes(chosenStartTyre) ? chosenStartTyre as lapPace.DryCompound : undefined)) : lapPace.bestOneStopLap(laps, this.strategyWearFactor, ['Soft','Medium','Hard'].includes(chosenStartTyre) ? chosenStartTyre as lapPace.DryCompound : undefined) + Math.round((random() - 0.5) * 6)))]
+        // Your cars stop on the laps of your two-stop plan.
+        : entry.fantasy ? [Math.max(7, this.strategyPitLapTwoA), Math.max(14, this.strategyPitLapTwoB)]
+        : [Math.max(7, Math.round(laps * (0.29 + random() * 0.08))), Math.max(14, Math.round(laps * (0.63 + random() * 0.08)))];
       // Rival teams use different pit windows rather than copying a fixed schedule.
       // Faster cars starting behind the pack lean toward an undercut; cars starting in clean air
       // can extend the stint for an overcut. The seeded race RNG keeps this repeatable.
@@ -169,7 +171,11 @@ export class RaceSimulationFeature {
       if (!startsWet) {
         const stops = [0, ...entry.pitLaps, laps];
         const stints = stops.slice(1).map((stop, index) => stop - stops[index]);
-        entry.compoundPlan = lapPace.planDryCompounds(stints, entry.fantasy ? entry.tyre as lapPace.DryCompound : undefined, entryWear(entry));
+        // Your cars use the tyres of your plan after each stop; a plan on one compound changes its last tyre, as the rules ask.
+        const planTyres = entry.fantasy ? this.strategyPlanTyres(stints.length === 3 ? 'two' : 'one').slice(1) : [];
+        entry.compoundPlan = entry.fantasy && stints.length > 1 && stints.length <= 3
+          ? this.withTwoDryCompounds([entry.tyre as lapPace.DryCompound, ...planTyres.slice(0, stints.length - 1)], stints[stints.length - 1])
+          : lapPace.planDryCompounds(stints, entry.fantasy ? entry.tyre as lapPace.DryCompound : undefined, entryWear(entry));
         entry.tyre = entry.compoundPlan[0];
       }
       entry.strategy = startsWet ? (heavyRain ? 'W → W' : 'I → I') : entry.compoundPlan.map(tyre => tyre[0]).join(' → ');
@@ -268,7 +274,9 @@ export class RaceSimulationFeature {
             // chosen for the laps it really has to last.
             const plannedTyre = entry.compoundPlan[entry.pitStops];
             const nextStop = Math.min(laps, ...entry.pitLaps.filter(stop => stop > lap));
-            entry.tyre = lapPace.compoundForNextStint(entry.compoundPlan.slice(0, entry.pitStops), nextStop - lap, nextStop === laps, entryWear(entry));
+            // Your cars keep the planned tyre when they stop on a planned lap.
+            const keepPlan = entry.fantasy && !!plannedTyre && entry.pitLaps.includes(lap) && (nextStop < laps || entry.compoundPlan.slice(0, entry.pitStops).some(tyre => tyre !== plannedTyre));
+            entry.tyre = keepPlan ? plannedTyre : lapPace.compoundForNextStint(entry.compoundPlan.slice(0, entry.pitStops), nextStop - lap, nextStop === laps, entryWear(entry));
             entry.compoundPlan[entry.pitStops] = entry.tyre;
             if (!plannedTyre) entry.strategy += ` → ${entry.tyre[0]}`;
             else if (plannedTyre !== entry.tyre) entry.strategy = entry.strategy.split(' → ').map((tyre, index) => index === entry.pitStops ? entry.tyre[0] : tyre).join(' → ');

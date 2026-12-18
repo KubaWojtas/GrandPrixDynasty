@@ -303,6 +303,8 @@ export const restoreSaved = {
   customStrategyPitLapOne(parsed: any) { return Number(parsed.customStrategyPitLapOne) || 0; },
   customStrategyPitLapTwoA(parsed: any) { return Number(parsed.customStrategyPitLapTwoA) || 0; },
   customStrategyPitLapTwoB(parsed: any) { return Number(parsed.customStrategyPitLapTwoB) || 0; },
+  strategyLaterTyres(parsed: any) { const dry = (list: any, fallback: string[]) => Array.isArray(list) && list.length === fallback.length && list.every((tyre: any) => ['Soft','Medium','Hard'].includes(tyre)) ? list : fallback; return { one: dry(parsed.strategyLaterTyres?.one, ['Hard']), two: dry(parsed.strategyLaterTyres?.two, ['Medium', 'Hard']) }; },
+  strategyPlanRound(parsed: any) { return Number(parsed.strategyPlanRound) || 0; },
   handledRaceDecisionKeys(parsed: any) { return parsed.handledRaceDecisionKeys ?? []; },
   fantasyStrategyChoices(parsed: any) { return parsed.fantasyStrategyChoices ?? {}; },
   fantasyStartingTyres(parsed: any) { return parsed.fantasyStartingTyres ?? {}; },

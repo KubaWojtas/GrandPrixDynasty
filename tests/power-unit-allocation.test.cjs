@@ -44,7 +44,7 @@ test('awkward race moments are gone', () => {
   assert.doesNotMatch(read('src/app/features/race-finish.feature.ts'), /fantasy drivers/);
   assert.match(read('src/app/features/race-finish.feature.ts'), /neutralisedPitCall\(this: AppComponent, kind: 'safety-car' \| 'vsc'\)/);
   assert.match(read('src/app/features/power-units.feature.ts'), /\?\? this\.strategyChartStartingTyre; \}/, 'default tyre follows the engineer plan');
-  assert.match(read('src/app/features/race-simulation.feature.ts'), /this\.customStrategyPitLapOne \|\| lapPace\.bestOneStopLap\(laps, this\.strategyWearFactor/);
+  assert.match(read('src/app/features/race-simulation.feature.ts'), /this\.strategyCustomLap\(this\.customStrategyPitLapOne\) \|\| lapPace\.bestOneStopLap\(laps, this\.strategyWearFactor/);
   assert.match(read('src/app/features/dock.feature.ts'), /key: 'service', label: 'Check car wear'/);
   const mail = read('src/app/features/career-mail.feature.ts');
   assert.match(mail, /Weekend goal: \$\{/);

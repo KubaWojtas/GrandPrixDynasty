@@ -22,7 +22,7 @@ test('Makes driver controls more prominent and responsive', () => {
 });
 
 test('Retains the live strategy simulator', () => {
-  assert.match(app, /Try other pit laps/);
+  assert.match(app, /Build the \{\{ strategyChartFocus === 'two' \? 'two-stop' : 'one-stop' \}\} plan/);
   assert.match(app, /strategyChartPoints\('one'\)/);
   assert.match(app, /strategyChartPoints\('two'\)/);
 });

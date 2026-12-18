@@ -1619,21 +1619,30 @@
               <small>Starting tyre</small>
               <div class="race-choice" role="group" [attr.aria-label]="'Starting tyre for ' + (asset.displayName || asset.name)"><button type="button" *ngFor="let tyre of ['Soft','Medium','Hard']" [attr.aria-pressed]="startingTyreChoice(asset) === tyre" (click)="setStartingTyre(asset, tyre)">{{ tyre }}</button></div>
               <small>Approach</small>
-              <div class="race-choice" role="group" [attr.aria-label]="'Race strategy for ' + (asset.displayName || asset.name)"><button type="button" [attr.aria-pressed]="strategyChoice(asset) === 'conservative'" (click)="setStrategyChoice(asset, 'conservative')">Careful, 1 stop</button><button type="button" [attr.aria-pressed]="strategyChoice(asset) === 'balanced'" (click)="setStrategyChoice(asset, 'balanced')">Balanced</button><button type="button" [attr.aria-pressed]="strategyChoice(asset) === 'aggressive'" (click)="setStrategyChoice(asset, 'aggressive')">Attacking, 2 stops</button></div>
+              <div class="race-choice" role="group" [attr.aria-label]="'Race strategy for ' + (asset.displayName || asset.name)"><button type="button" [attr.aria-pressed]="strategyChoice(asset) === 'conservative'" (click)="setStrategyChoice(asset, 'conservative')">Careful, 1 stop</button><button type="button" [attr.aria-pressed]="strategyChoice(asset) === 'balanced'" (click)="setStrategyChoice(asset, 'balanced')">Our plan</button><button type="button" [attr.aria-pressed]="strategyChoice(asset) === 'aggressive'" (click)="setStrategyChoice(asset, 'aggressive')">Attacking, 2 stops</button></div>
             </div>
           </div>
           <div class="money-note"><b>{{ strategyTwoStopTotal < strategyOneStopTotal ? 'Two stops look quicker' : 'One stop looks quicker' }}, by {{ (strategyTwoStopTotal < strategyOneStopTotal ? strategyOneStopTotal - strategyTwoStopTotal : strategyTwoStopTotal - strategyOneStopTotal) | number:'1.1-1' }} s</b><small>{{ strategyTwoStopTotal < strategyOneStopTotal ? strategyTwoStopSummary : strategyOneStopSummary }} Weather, traffic and crashes can change the best call.</small></div>
           <div class="race-plans">
-            <button type="button" class="race-plan" [attr.aria-pressed]="strategyChartFocus === 'one'" (click)="strategyChartFocus = 'one'; save()"><small>One stop{{ strategyOneStopTotal <= strategyTwoStopTotal ? ' · quickest' : '' }}</small><b>{{ strategyOneStopTitle }}</b><small>{{ strategyOneStopSummary }}</small><strong>{{ strategyOneStopTotal | number:'1.1-1' }} s lost</strong></button>
-            <button type="button" class="race-plan" [attr.aria-pressed]="strategyChartFocus === 'two'" (click)="strategyChartFocus = 'two'; save()"><small>Two stops{{ strategyTwoStopTotal < strategyOneStopTotal ? ' · quickest' : '' }}</small><b>{{ strategyTwoStopTitle }}</b><small>{{ strategyTwoStopSummary }}</small><strong>{{ strategyTwoStopTotal | number:'1.1-1' }} s lost</strong></button>
+            <button type="button" class="race-plan" [attr.aria-pressed]="strategyChartFocus === 'one'" (click)="strategyChartFocus = 'one'; save()"><small>One stop{{ strategyOneStopTotal <= strategyTwoStopTotal ? ' · quickest' : '' }}{{ strategyChartFocus === 'one' ? ' · our plan' : '' }}</small><b>{{ strategyOneStopTitle }}</b><small>{{ strategyOneStopSummary }}</small><strong>{{ strategyOneStopTotal | number:'1.1-1' }} s lost</strong></button>
+            <button type="button" class="race-plan" [attr.aria-pressed]="strategyChartFocus === 'two'" (click)="strategyChartFocus = 'two'; save()"><small>Two stops{{ strategyTwoStopTotal < strategyOneStopTotal ? ' · quickest' : '' }}{{ strategyChartFocus === 'two' ? ' · our plan' : '' }}</small><b>{{ strategyTwoStopTitle }}</b><small>{{ strategyTwoStopSummary }}</small><strong>{{ strategyTwoStopTotal | number:'1.1-1' }} s lost</strong></button>
           </div>
-          <h3 class="drivers-sub">Try other pit laps</h3>
-          <div class="race-sliders">
-            <label><small>First tyre</small><select [(ngModel)]="strategyChartStartingTyre" (ngModelChange)="save()"><option value="Soft">Soft</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select></label>
-            <label><small>One stop: pit on lap {{ strategyPitLapOne }}</small><input type="range" [min]="2" [max]="strategyRaceLaps - 2" step="1" [(ngModel)]="strategyPitLapOne" (ngModelChange)="save()"/></label>
-            <label><small>Two stops: first on lap {{ strategyPitLapTwoA }}</small><input type="range" [min]="2" [max]="strategyRaceLaps - 4" step="1" [(ngModel)]="strategyPitLapTwoA" (ngModelChange)="save()"/></label>
-            <label><small>Two stops: second on lap {{ strategyPitLapTwoB }}</small><input type="range" [min]="strategyPitLapTwoA + 2" [max]="strategyRaceLaps - 1" step="1" [(ngModel)]="strategyPitLapTwoB" (ngModelChange)="save()"/></label>
-          </div>
+          <section class="strategy-builder" aria-labelledby="strategy-builder-title">
+            <h3 class="drivers-sub" id="strategy-builder-title">Build the {{ strategyChartFocus === 'two' ? 'two-stop' : 'one-stop' }} plan</h3>
+            <p class="ui-soft">Pick the tyre for each stint and move the stops. The time lost updates at once. Drivers on "Our plan" race it; their own starting tyre above still counts.</p>
+            <ng-container *ngFor="let stint of strategyPlanStints(strategyChartFocus); let i = index; let last = last">
+              <div class="strategy-stint">
+                <div><b>Stint {{ i + 1 }}</b><small>Laps {{ stint.from }}–{{ stint.to }} · {{ stint.laps }} laps</small></div>
+                <div class="race-choice" role="group" [attr.aria-label]="'Tyre for stint ' + (i + 1)"><button type="button" *ngFor="let tyre of dryTyres" [class]="'tyre-' + (tyre | lowercase)" [attr.aria-pressed]="stint.tyre === tyre" (click)="setStrategyStintTyre(strategyChartFocus, i, tyre)">{{ tyre }}</button></div>
+              </div>
+              <div class="strategy-stop" *ngIf="!last">
+                <small>Pit stop {{ i + 1 }}</small>
+                <div class="strategy-stepper"><button type="button" (click)="moveStrategyPit(strategyChartFocus, i, -1)" [attr.aria-label]="'Pit stop ' + (i + 1) + ' one lap earlier'">−</button><b>Lap {{ stint.to }}</b><button type="button" (click)="moveStrategyPit(strategyChartFocus, i, 1)" [attr.aria-label]="'Pit stop ' + (i + 1) + ' one lap later'">+</button></div>
+              </div>
+            </ng-container>
+            <div class="money-note strategy-effect"><b>This plan loses {{ strategyTotalLoss(strategyChartFocus) | number:'1.1-1' }} s to tyres and stops</b><small>{{ strategyTotalLoss(strategyChartFocus) <= strategyTotalLoss(strategyChartFocus === 'one' ? 'two' : 'one') ? 'Quicker' : 'Slower' }} than the {{ strategyChartFocus === 'one' ? 'two-stop' : 'one-stop' }} plan by {{ strategyPlanGap | number:'1.1-1' }} s.{{ strategyPlanTyreRuleApplied(strategyChartFocus) ? ' A dry race needs two different tyres, so the last stint uses ' + strategyPlanStints(strategyChartFocus)[strategyPlanStints(strategyChartFocus).length - 1].tyre + '.' : '' }}</small>
+              <div class="ui-actions"><button type="button" class="ui-btn" (click)="setQuickestStrategyLaps(strategyChartFocus)">Quickest laps for these tyres</button></div></div>
+          </section>
           <h3 class="drivers-sub">How the tyres slow down</h3>
           <div class="race-legend"><span><i class="legend-one"></i>One stop, lap {{ strategyPitLapOne }}</span><span><i class="legend-two"></i>Two stops, laps {{ strategyPitLapTwoA }} and {{ strategyPitLapTwoB }}</span><small>Higher means slower</small></div>
           <div class="race-chart">
