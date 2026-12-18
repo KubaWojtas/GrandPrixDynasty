@@ -647,6 +647,11 @@ export class AppComponent {
   sponsorBidRejected = false;
   /** The driver whose release the player is about to confirm on the contracts page. */
   driverReleaseConfirm = '';
+  /** Which role the staff hire list shows. */
+  staffHireRoleFilter: StaffRole | 'all' = 'all';
+  /** Specialists for the chosen role, best rated first. */
+  get filteredStaffOffers(): TeamStaffOffer[] { return this.staffOffers.filter(offer => this.staffHireRoleFilter === 'all' || offer.role === this.staffHireRoleFilter).sort((a, b) => b.rating - a.rating || a.annualSalary - b.annualSalary); }
+  staffOfferCount(role: StaffRole): number { return this.staffOffers.filter(offer => offer.role === role).length; }
   /** Whether the player has promised a yearly sponsor showcase in the open sponsor talks. */
   sponsorShowcaseOffered = false;
   sponsorManualGuarantee = 0;

@@ -1329,7 +1329,8 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 .market>.ui-tabs{margin-bottom:-4px}
 .market-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:start}
 .market-main,.market-side{display:grid;gap:20px;min-width:0}
-.market-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:4px 0 6px}.market-filters .ui-switch{margin:0}.market-filters .ui-switch button{flex:none;padding:0 12px;white-space:nowrap}
+.market-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:4px 0 6px}.market-filters .ui-switch{margin:0}
+.staff-hire-filters .ui-switch{flex-wrap:wrap;height:auto;max-width:100%}.market-filters .ui-switch button{flex:none;padding:0 12px;white-space:nowrap}
 .ui-card .market-rating{flex:none;width:34px;font:700 24px/1 'Barlow Condensed',sans-serif}
 .market-driver,.market-junior{border-top:1px solid var(--ui-line)}.market-driver>.ui-row,.market-junior>.ui-row{border-top:0}
 .ui-row>.market-row-actions{flex:none;align-items:center;justify-content:flex-end}
