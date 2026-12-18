@@ -20,7 +20,7 @@ test('Race view keeps the compact race-critical timing tower', () => {
 
 test('Telemetry is shown on its own tab with detailed car condition', () => {
   assert.match(app, /class=\"live-telemetry-page\" \*ngIf=\"liveRaceView === 'telemetry'\"/);
-  assert.match(app, /Tyre life<\/th><th class="num">Fuel<\/th><th class="num">Engine<\/th><th class="num">Gearbox<\/th><th>Damage<\/th>/);
+  assert.match(app, /Tyre life<\/th><th class="num">Fuel<\/th><th class="num">Engine health<\/th><th class="num">Gearbox health<\/th><th>Damage<\/th>/);
 });
 
 test('Pit wall includes radio and race control', () => {

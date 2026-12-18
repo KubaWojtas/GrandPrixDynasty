@@ -355,8 +355,8 @@ export class LiveRaceFeature {
       const lapsRemaining = (this.pendingRace.totalLaps ?? snapshot.lap) - snapshot.lap;
       const wetNow = this.rainOnLap(this.pendingRace, snapshot.lap);
       if (car.tyreAge >= 9 && lapsRemaining > 2 && car.pitStops < 2) add('tyres', car.name, `Tyres are ${car.tyreAge} laps old with ${lapsRemaining} laps remaining. The pit window is open; a stop could protect your pace.`, 'pit');
-      if ((car.engineWearPercent ?? 0) >= 60) add('damage', car.name, `Engine wear is at ${(car.engineWearPercent ?? 0).toFixed(0)}%. Reliability risk is rising; consider a more conservative pace.`, 'conserve');
-      if ((car.gearboxWearPercent ?? 0) >= 65) add('damage', car.name, `Gearbox wear has reached ${(car.gearboxWearPercent ?? 0).toFixed(0)}%. Shift performance is beginning to cost lap time.`, 'conserve');
+      if ((car.engineWearPercent ?? 0) >= 60) add('damage', car.name, `Engine health is down to ${(100 - (car.engineWearPercent ?? 0)).toFixed(0)}%. Reliability risk is rising; consider a more conservative pace.`, 'conserve');
+      if ((car.gearboxWearPercent ?? 0) >= 65) add('damage', car.name, `Gearbox health is down to ${(100 - (car.gearboxWearPercent ?? 0)).toFixed(0)}%. Shift performance is beginning to cost lap time.`, 'conserve');
       if ((car.fuelPercent ?? 100) <= 12 && lapsRemaining > 0) add('strategy', car.name, `Fuel reserve is low at ${(car.fuelPercent ?? 0).toFixed(0)}%. Conserve pace to protect the finish.`, 'conserve');
       else if (car.tyreAge >= 6 && car.tyre !== 'Intermediate' && car.tyre !== 'Wet') add('tyres', car.name, `Tyres have reached lap ${car.tyreAge} of the stint. Manage the degradation and consider conserving pace.`, 'conserve');
       if (wetNow && car.tyre !== 'Intermediate' && car.tyre !== 'Wet' && lapsRemaining > 1) add('weather', car.name, 'Grip is changing. Slicks may become a liability if the rain persists; box for intermediates if the track is wet enough.', 'weather-pit');
