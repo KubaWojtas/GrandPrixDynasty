@@ -82,7 +82,7 @@ export class PersistenceFeature {
     } finally { input.value = ''; }
   }
 
-  save(this: AppComponent): void { if (this.careerResetInProgress) return; if (this.raceFastForwarding) return; this.resolveOverdueSponsorActivations(); try { const payload = saveLoad.buildSavePayload(this); this.persistSavePayload(payload); } catch { this.saveStatus = 'Save failed · storage unavailable'; this.saveFailing = true; } }
+  save(this: AppComponent): void { if (this.careerResetInProgress) return; if (this.raceFastForwarding) return; this.resolveOverdueSponsorActivations(); this.settleCareerMailActions(); try { const payload = saveLoad.buildSavePayload(this); this.persistSavePayload(payload); } catch { this.saveStatus = 'Save failed · storage unavailable'; this.saveFailing = true; } }
   normalizeSavedRace(this: AppComponent, race: Race): Race {
     const combined = [...(race.results ?? []), ...(race.fantasyResults ?? [])]
       .sort((a,b) => a.position-b.position || Number(a.fantasy)-Number(b.fantasy) || a.name.localeCompare(b.name));
