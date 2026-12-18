@@ -76,9 +76,9 @@ export class HomeFeature {
       const name = driver.displayName || driver.name, state = this.powerUnitState(driver);
       const part = state.engineBroken || this.engineChangeAdvised(driver) ? 'engine' : this.gearboxChangeAdvised(driver) ? 'gearbox' : '';
       if (!part) continue;
-      const wear = Math.round(part === 'engine' ? state.engineWearPercent : state.gearboxWearPercent);
+      const health = 100 - Math.round(part === 'engine' ? state.engineWearPercent : state.gearboxWearPercent);
       const penalty = part === 'engine' ? this.enginePenaltyLabel(driver) : this.gearboxPenaltyLabel(driver);
-      add(`part-${name}`, state.engineBroken ? `${name}'s engine has failed` : `${name}'s ${part} is worn (${wear}%)`, penalty === 'NO PENALTY' ? 'A fresh one is free, with no grid penalty' : `A fresh one costs ${parseInt(penalty.slice(1), 10)} places on the grid`, 'Check car', state.engineBroken, { section: 'season', tab: 'race', scrollTo: '.power-unit-panel' });
+      add(`part-${name}`, state.engineBroken ? `${name}'s engine has failed` : `${name}'s ${part} is worn (${health}% health)`, penalty === 'NO PENALTY' ? 'A fresh one is free, with no grid penalty' : `A fresh one costs ${parseInt(penalty.slice(1), 10)} places on the grid`, 'Check car', state.engineBroken, { section: 'season', tab: 'race', scrollTo: '.power-unit-panel' });
     }
     if (this.investorOfferStatus === 'pending') add('investor', `${this.investorName} wants to buy in`, `${this.shortMoney(this.investorOfferCapital)} for a majority of the team`, 'Respond', false, board);
     if (this.managerJobOffers.length) add('offers', `${this.managerJobOffers.length} team${this.managerJobOffers.length === 1 ? ' wants' : 's want'} to hire you`, this.managerJobOffers.map(offer => offer.team).join(', '), 'See offers', false, board);
@@ -148,7 +148,7 @@ export class HomeFeature {
     const broken = engines.find(item => item.state.engineBroken);
     if (broken) return `${broken.name}'s engine failed`;
     const worst = engines.sort((a, b) => b.state.engineWearPercent - a.state.engineWearPercent)[0];
-    return worst ? `Engine wear up to ${Math.round(worst.state.engineWearPercent)}%` : '';
+    return worst ? `Engine health down to ${100 - Math.round(worst.state.engineWearPercent)}%` : '';
   }
 
   homeDevelopmentNote(this: AppComponent): string {

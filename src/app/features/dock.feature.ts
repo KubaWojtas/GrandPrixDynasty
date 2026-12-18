@@ -189,7 +189,7 @@ export class DockFeature {
     // It points to the garage panel once; on the race weekend screen the flow moves on, so stretching a part stays a choice.
     if (this.activeTab !== 'race' && !this.qualifyingStage) {
       const worn = this.fantasyDriverAssets.find(asset => (this.engineChangeAdvised(asset) && this.canReplaceEngine(asset) && this.enginePenaltyLabel(asset) === 'NO PENALTY') || (this.gearboxChangeAdvised(asset) && this.canReplaceGearbox(asset) && this.gearboxPenaltyLabel(asset) === 'NO PENALTY'));
-      if (worn) { const state = this.powerUnitState(worn); const part = this.engineChangeAdvised(worn) ? `engine at ${Math.round(state.engineWearPercent)}%` : `gearbox at ${Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
+      if (worn) { const state = this.powerUnitState(worn); const part = this.engineChangeAdvised(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
     }
     if (this.qualifyingStage) return { key: 'qualifying', label: 'Continue qualifying', hint: `${this.nextRace.name} GP · Q${this.qualifyingStage} next`, icon: '⏱', urgent: false };
     if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Go to race week', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
