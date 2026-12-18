@@ -1635,3 +1635,30 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
   .dock-next-step-floating:hover{transform:translateX(-50%)}
   .toast{bottom:138px!important;right:8px;left:8px;max-width:none}.app-shell::after{height:165px}
 }
+
+/* Driver profile: opens over any page from a driver's name or from search. */
+.name-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s}
+.name-link:hover,.name-link:focus-visible{text-decoration-color:currentColor}
+.driver-profile-backdrop{position:fixed;inset:0;z-index:1250;display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px 24px;overflow-y:auto;background:rgba(4,7,12,.78);backdrop-filter:blur(8px)}
+.driver-profile{width:min(1100px,100%);display:grid;gap:14px;padding:20px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.driver-profile-head{display:flex;align-items:center;gap:16px}
+.driver-profile-head>div{display:grid;gap:3px;flex:1;min-width:0}
+.driver-profile-head h2{margin:0;font-size:26px}
+.driver-profile-rating{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:var(--ui-raised);font-size:28px}
+.driver-profile-close{align-self:flex-start}
+.driver-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.driver-profile-grid .ui-card{margin:0}
+.driver-profile-grid h3{margin:0}
+.driver-profile-skill{display:grid;grid-template-columns:130px 1fr 40px;align-items:center;gap:10px;padding:5px 0}
+.driver-profile-skill .ui-bar{max-width:none;margin:0}
+.driver-profile-skill b{text-align:right}
+.driver-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.driver-profile-stats>div{display:grid;gap:2px;padding:10px;border-radius:10px;background:var(--ui-raised)}
+.driver-profile-stats b{font-size:20px}
+.driver-profile-races{font-size:13px}
+@media(max-width:760px){
+  .driver-profile-backdrop{padding:0}
+  .driver-profile{min-height:100%;border-radius:0;padding:16px}
+  .driver-profile-grid{grid-template-columns:1fr}
+  .driver-profile-skill{grid-template-columns:110px 1fr 36px}
+}

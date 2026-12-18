@@ -64,6 +64,7 @@ export class NavigationFeature {
   executeCommand(this: AppComponent, item: CommandPaletteItem): void {
     if(item.action==='qualifying') { this.activeTab='race'; this.expandedDockGroup=''; this.closeCommandPalette(); this.runFullQualifying(); return; }
     if(item.action==='strategy') { this.activeTab='race'; this.expandedDockGroup=''; this.closeCommandPalette(); this.openStrategyScreen(); return; }
+    if(item.action==='driver-profile' && item.driverName) { this.openDriverProfile(item.driverName); return; }
     if(item.action==='simulate-season') { this.closeCommandPalette(); this.simulateFullSeason(); return; }
     if(item.tab) this.activeTab=item.tab as typeof this.activeTab;
     // Resolve the owning navigation destination as well as the content tab.
