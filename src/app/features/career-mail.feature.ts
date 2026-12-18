@@ -218,6 +218,32 @@ export class CareerMailFeature {
     const rival=this.rivalPaddockCards[0];
     if(rival)this.addCareerActionMail(`rival-intelligence-${this.seasonYear}`,'Paddock intelligence',`${rival.name}: development watch`,`${rival.name} is rated ${Math.round(rival.rating*10)/10}/100 and is prioritising ${this.packageCategoryLabel(rival.focus).toLowerCase()}. Latest engineering note: ${rival.lastDecision} Attend the talent summit to strengthen your own paddock network and reduce signing costs this season.`,{kind:'paddock-action',targetId:'talent-summit',label:'Attend talent summit · €350K'});
   }
+  /** Closes inbox decisions whose deal was settled elsewhere (signed, renewed, released or withdrawn), so their buttons go away. */
+  settleCareerMailActions(this: AppComponent): void {
+    for (const mail of this.careerMail) {
+      const action = mail.action;
+      if (!action || action.resolved) continue;
+      let result = '';
+      if (action.kind === 'sponsor-sign' && !this.sponsorOffers.some(offer => offer.id === action.targetId)) {
+        const signed = this.sponsorContracts.find(deal => deal.id === action.targetId);
+        result = signed ? `${signed.name} signed.` : 'Offer closed: the sponsor has moved on.';
+      } else if (action.kind === 'sponsor-renewal') {
+        const deal = this.sponsorContracts.find(item => item.id === action.targetId);
+        if (!deal) result = 'Sponsor contract ended.';
+        else if (deal.remainingRaces > 3) result = `${deal.name} renewed.`;
+      } else if (action.kind === 'driver-contract-counteroffer') {
+        const driver = this.fantasyDriverAssets.find(asset => (asset.displayName || asset.name) === action.targetId);
+        if (!driver) result = 'The driver has left the team.';
+        else if (this.contractState(driver).racesRemaining > this.seasonRaceCount) result = 'Contract renewed.';
+        else if (this.departureAccepted(driver)) result = 'You agreed to let the driver go at the end of the season.';
+      } else if (action.kind === 'scout-driver' && !this.careerDriverMarket.some(driver => driver.id === action.targetId)) {
+        result = 'The driver is no longer on the market.';
+      } else if (action.kind === 'academy-recruit' && !this.academyProspects.some(prospect => prospect.id === action.targetId)) {
+        result = 'The prospect is no longer available.';
+      }
+      if (result) { action.resolved = true; action.result = result; }
+    }
+  }
   executeCareerMailAction(this: AppComponent, id:string): void {
     const mail=this.careerMail.find(item=>item.id===id); const action=mail?.action;
     if(!mail||!action||action.resolved)return;
@@ -237,16 +263,16 @@ export class CareerMailFeature {
       else{openTeam();this.toast='This prospect is no longer available, the academy is full, or funds are insufficient.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='sponsor-sign'){
       const offer=this.sponsorOffers.find(item=>item.id===action.targetId);
-      if(offer&&this.canSignSponsor(offer)){if(!offer.negotiated){this.negotiateSponsor(offer);action.result='Negotiation opened. Choose terms and return to the Inbox to sign the revised offer.';}else{this.signSponsor(offer);action.resolved=true;action.result=`${offer.name} signed. Contract income will be paid after races.`;this.addCareerMail('management','Commercial director',`${offer.name} agreement signed`,`The partnership is now active for ${offer.termRaces} race weekends.`);}}
+      if(offer&&this.canSignSponsor(offer)){if(!offer.negotiated){this.negotiateSponsor(offer);action.result='Negotiation opened. Choose terms and return to the Inbox to sign the revised offer.';action.label='Sign the revised offer';}else{this.signSponsor(offer);action.resolved=true;action.result=`${offer.name} signed. Contract income will be paid after races.`;this.addCareerMail('management','Commercial director',`${offer.name} agreement signed`,`The partnership is now active for ${offer.termRaces} race weekends.`);}}
       else{openFinance();this.toast='That sponsor offer is no longer available. Review current commercial offers.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='driver-contract-counteroffer'){
       const driver=this.fantasyDriverAssets.find(asset=>(asset.displayName||asset.name)===action.targetId);
       const contract=driver?this.contractState(driver):undefined;
-      if(driver&&contract&&contract.racesRemaining<=this.seasonRaceCount){this.beginDriverContractNegotiation(driver);action.result='Multi-step contract talks opened. Choose a package and confirm the terms in the negotiation window.';}
+      if(driver&&contract&&contract.racesRemaining<=this.seasonRaceCount){this.beginDriverContractNegotiation(driver);action.result='Multi-step contract talks opened. Choose a package and confirm the terms in the negotiation window.';action.label='Continue contract talks';}
       else{openTeam();this.toast='The contract negotiation is no longer available.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='sponsor-renewal'){
       const deal=this.sponsorContracts.find(item=>item.id===action.targetId);
-      if(deal&&deal.remainingRaces<=3){this.beginSponsorRenewal(deal);action.result='Renewal talks opened. Choose the financial structure and respond to the sponsor.';}
+      if(deal&&deal.remainingRaces<=3){this.beginSponsorRenewal(deal);action.result='Renewal talks opened. Choose the financial structure and respond to the sponsor.';action.label='Continue renewal talks';}
       else{openFinance();this.toast='This sponsor contract is no longer eligible for early renewal.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='academy-development'){
       const junior=this.academyRoster.find(item=>item.id===action.targetId);
