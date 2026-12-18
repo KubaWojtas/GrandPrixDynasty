@@ -46,7 +46,8 @@ test('dry races use at least two compounds, and a chosen start tyre is kept', ()
   assert.deepEqual(lapPace.planDryCompounds([18, 19, 20]), ['Soft', 'Soft', 'Medium']);
   assert.deepEqual(lapPace.planDryCompounds([28, 29], 'Soft'), ['Soft', 'Medium']);
   assert.deepEqual(lapPace.planDryCompounds([57]), ['Hard']);
-  assert.match(sim, /entry\.compoundPlan = lapPace\.planDryCompounds\(stints, entry\.fantasy \? entry\.tyre as lapPace\.DryCompound : undefined, entryWear\(entry\)\)/);
+  assert.match(sim, /: lapPace\.planDryCompounds\(stints, entry\.fantasy \? entry\.tyre as lapPace\.DryCompound : undefined, entryWear\(entry\)\);/);
+  assert.match(sim, /this\.withTwoDryCompounds\(\[entry\.tyre as lapPace\.DryCompound, \.\.\.planTyres\.slice\(0, stints\.length - 1\)\], stints\[stints\.length - 1\]\)/);
 });
 
 test('each career, and each season in it, has its own race-weekend luck', () => {

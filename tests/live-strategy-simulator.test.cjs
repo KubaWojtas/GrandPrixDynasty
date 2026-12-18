@@ -7,11 +7,10 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Exposes live starting compound and pit-window controls', () => {
-  assert.match(app, /Try other pit laps/);
-  assert.match(app, /\[\(ngModel\)\]="strategyChartStartingTyre"/);
-  assert.match(app, /\[\(ngModel\)\]="strategyPitLapOne"/);
-  assert.match(app, /\[\(ngModel\)\]="strategyPitLapTwoA"/);
-  assert.match(app, /\[\(ngModel\)\]="strategyPitLapTwoB"/);
+  assert.match(app, /\*ngFor="let stint of strategyPlanStints\(strategyChartFocus\); let i = index; let last = last"/);
+  assert.match(app, /\(click\)="setStrategyStintTyre\(strategyChartFocus, i, tyre\)"/);
+  assert.match(app, /\(click\)="moveStrategyPit\(strategyChartFocus, i, -1\)"/);
+  assert.match(app, /\(click\)="moveStrategyPit\(strategyChartFocus, i, 1\)"/);
 });
 
 test('Graph and estimated time losses use the same live tyre-age model', () => {

@@ -1542,6 +1542,11 @@ export class AppComponent {
   customStrategyPitLapOne = 0;
   customStrategyPitLapTwoA = 0;
   customStrategyPitLapTwoB = 0;
+  /** The tyres after each stop in the one-stop and two-stop plans; the first tyre is strategyChartStartingTyre. */
+  strategyLaterTyres: { one: lapPace.DryCompound[]; two: lapPace.DryCompound[] } = { one: ['Hard'], two: ['Medium', 'Hard'] };
+  /** The round the custom pit laps and tyres were set for. At any other race the plan starts from the defaults. */
+  strategyPlanRound = 0;
+  readonly dryTyres: lapPace.DryCompound[] = ['Soft', 'Medium', 'Hard'];
   handledRaceDecisionKeys: string[] = [];
   autoRaceHandle: ReturnType<typeof setInterval> | null = null;
   /** Playback speed of the race: 1 is about a second per lap. */
@@ -1799,30 +1804,34 @@ export class AppComponent {
     // Unless the player sets a lap, stop on the quickest lap for this circuit, forecast and wing level.
     const startTyre = ['Soft','Medium','Hard'].includes(this.strategyChartStartingTyre) ? this.strategyChartStartingTyre as lapPace.DryCompound : undefined;
     const fallback = lapPace.bestOneStopLap(this.strategyRaceLaps, this.strategyWearFactor, startTyre);
-    return this.clampStrategyLap(this.customStrategyPitLapOne || fallback, 2, Math.max(2, this.strategyRaceLaps - 2));
+    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapOne) || fallback, 2, Math.max(2, this.strategyRaceLaps - 2));
   }
-  set strategyPitLapOne(value: number) { this.customStrategyPitLapOne = this.clampStrategyLap(Number(value) || 2, 2, Math.max(2, this.strategyRaceLaps - 2)); }
+  set strategyPitLapOne(value: number) { this.claimStrategyPlan(); this.customStrategyPitLapOne = this.clampStrategyLap(Number(value) || 2, 2, Math.max(2, this.strategyRaceLaps - 2)); }
   get strategyPitLapTwoA(): number {
     const fallback = Math.round(this.strategyRaceLaps * 0.29);
-    return this.clampStrategyLap(this.customStrategyPitLapTwoA || fallback, 2, Math.max(2, this.strategyRaceLaps - 4));
+    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapTwoA) || fallback, 2, Math.max(2, this.strategyRaceLaps - 4));
   }
   set strategyPitLapTwoA(value: number) {
+    this.claimStrategyPlan();
     this.customStrategyPitLapTwoA = this.clampStrategyLap(Number(value) || 2, 2, Math.max(2, this.strategyRaceLaps - 4));
     if (this.customStrategyPitLapTwoB && this.customStrategyPitLapTwoB < this.customStrategyPitLapTwoA + 2) this.customStrategyPitLapTwoB = Math.min(this.strategyRaceLaps - 1, this.customStrategyPitLapTwoA + 2);
   }
   get strategyPitLapTwoB(): number {
     const fallback = Math.round(this.strategyRaceLaps * 0.65);
     const min = Math.min(this.strategyRaceLaps - 1, this.strategyPitLapTwoA + 2);
-    return this.clampStrategyLap(this.customStrategyPitLapTwoB || fallback, min, Math.max(min, this.strategyRaceLaps - 1));
+    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapTwoB) || fallback, min, Math.max(min, this.strategyRaceLaps - 1));
   }
   set strategyPitLapTwoB(value: number) {
+    this.claimStrategyPlan();
     const min = Math.min(this.strategyRaceLaps - 1, this.strategyPitLapTwoA + 2);
     this.customStrategyPitLapTwoB = this.clampStrategyLap(Number(value) || min, min, Math.max(min, this.strategyRaceLaps - 1));
   }
-  get strategyOneStopTitle(): string { return `${this.strategyChartStartingTyre} → Hard · pit lap ${this.strategyPitLapOne}`; }
-  get strategyTwoStopTitle(): string { return `${this.strategyChartStartingTyre} → Medium → Hard · laps ${this.strategyPitLapTwoA} & ${this.strategyPitLapTwoB}`; }
-  get strategyOneStopSummary(): string { return `One pit stop on lap ${this.strategyPitLapOne}; ${this.strategyChartStartingTyre.toLowerCase()} tyre degradation before the stop, then a hard-tyre run to the finish.`; }
-  get strategyTwoStopSummary(): string { return `Two stops on laps ${this.strategyPitLapTwoA} and ${this.strategyPitLapTwoB}; three stints trade extra pit-lane time for younger tyres.`; }
+  /** Seconds between the one-stop and the two-stop plan. */
+  get strategyPlanGap(): number { return Math.abs(this.strategyOneStopTotal - this.strategyTwoStopTotal); }
+  get strategyOneStopTitle(): string { return `${this.strategyPlanTyres('one').join(' → ')} · pit lap ${this.strategyPitLapOne}`; }
+  get strategyTwoStopTitle(): string { return `${this.strategyPlanTyres('two').join(' → ')} · laps ${this.strategyPitLapTwoA} & ${this.strategyPitLapTwoB}`; }
+  get strategyOneStopSummary(): string { const [first, second] = this.strategyPlanTyres('one'); return `One pit stop on lap ${this.strategyPitLapOne}: ${first.toLowerCase()} tyres to the stop, then ${second.toLowerCase()} to the finish.`; }
+  get strategyTwoStopSummary(): string { return `Two stops on laps ${this.strategyPitLapTwoA} and ${this.strategyPitLapTwoB}: three shorter stints on younger tyres, for one extra trip through the pit lane.`; }
   /** How fast tyres age in the strategy planner: forecast temperature, circuit and the weekend wing level. */
   get strategyWearFactor(): number { return lapPace.trackTemperatureFactor(this.weekendForecast[2]?.temperature ?? 25) * this.nextCircuitProfile.tyreWear * circuitProfiles.WING_SETUPS[this.effectiveWingLevel].tyreWear; }
   get strategyOneStopTotal(): number { return this.strategyTotalLoss('one'); }

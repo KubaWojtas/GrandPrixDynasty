@@ -31,10 +31,81 @@ export class WeekendAndStatsFeature {
     return lap - this.strategyPitLapTwoB;
   }
   strategyCompoundAt(this: AppComponent, kind: 'one'|'two', lap: number): string {
-    if (kind === 'one') return lap <= this.strategyPitLapOne ? this.strategyChartStartingTyre : 'Hard';
-    if (lap <= this.strategyPitLapTwoA) return this.strategyChartStartingTyre;
-    if (lap <= this.strategyPitLapTwoB) return 'Medium';
-    return 'Hard';
+    return this.strategyPlanTyres(kind)[this.strategyPlanStops(kind).filter(stop => lap > stop).length];
+  }
+  /** A custom pit lap counts only at the race it was set for. */
+  strategyCustomLap(this: AppComponent, lap: number): number { return this.strategyPlanRound === this.nextRound ? lap : 0; }
+  /** Start a fresh plan when the player first changes it at a new race, so laps from another circuit are not reused. */
+  claimStrategyPlan(this: AppComponent): void {
+    if (this.strategyPlanRound === this.nextRound) return;
+    this.customStrategyPitLapOne = 0; this.customStrategyPitLapTwoA = 0; this.customStrategyPitLapTwoB = 0;
+    this.strategyLaterTyres = { one: ['Hard'], two: ['Medium', 'Hard'] };
+    this.strategyPlanRound = this.nextRound;
+  }
+  strategyPlanStops(this: AppComponent, kind: 'one'|'two'): number[] { return kind === 'one' ? [this.strategyPitLapOne] : [this.strategyPitLapTwoA, this.strategyPitLapTwoB]; }
+  /**
+   * The tyre for every stint of a plan. A dry race needs two different compounds, so a plan on one compound
+   * gets the best other tyre for its last stint, as the race does.
+   */
+  strategyPlanTyres(this: AppComponent, kind: 'one'|'two'): lapPace.DryCompound[] {
+    const start = (['Soft','Medium','Hard'].includes(this.strategyChartStartingTyre) ? this.strategyChartStartingTyre : 'Soft') as lapPace.DryCompound;
+    const later = this.strategyPlanRound === this.nextRound ? this.strategyLaterTyres[kind] : (kind === 'one' ? ['Hard'] : ['Medium', 'Hard']) as lapPace.DryCompound[];
+    const stints = kind === 'one' ? 1 : 2;
+    const tyres = [start, ...Array.from({ length: stints }, (_, index) => later[index] ?? 'Hard')];
+    return this.withTwoDryCompounds(tyres, this.strategyRaceLaps - this.strategyPlanStops(kind)[stints - 1]);
+  }
+  withTwoDryCompounds(this: AppComponent, tyres: lapPace.DryCompound[], lastStintLaps: number): lapPace.DryCompound[] {
+    if (tyres.length < 2 || tyres.some(tyre => tyre !== tyres[0])) return tyres;
+    return [...tyres.slice(0, -1), lapPace.bestCompoundForStint(Math.max(1, lastStintLaps), [tyres[0]], this.strategyWearFactor)];
+  }
+  /** Whether the player picked one compound for every stint, so the last one was changed to follow the rules. */
+  strategyPlanTyreRuleApplied(this: AppComponent, kind: 'one'|'two'): boolean {
+    const later = this.strategyPlanRound === this.nextRound ? this.strategyLaterTyres[kind] : [];
+    return later.length > 0 && [this.strategyChartStartingTyre, ...later.slice(0, kind === 'one' ? 1 : 2)].every(tyre => tyre === this.strategyChartStartingTyre);
+  }
+  strategyPlanStints(this: AppComponent, kind: 'one'|'two'): { tyre: lapPace.DryCompound; from: number; to: number; laps: number }[] {
+    const stops = this.strategyPlanStops(kind);
+    return this.strategyPlanTyres(kind).map((tyre, index) => {
+      const from = index ? stops[index - 1] + 1 : 1;
+      const to = stops[index] ?? this.strategyRaceLaps;
+      return { tyre, from, to, laps: to - from + 1 };
+    });
+  }
+  setStrategyStintTyre(this: AppComponent, kind: 'one'|'two', stint: number, tyre: lapPace.DryCompound): void {
+    this.claimStrategyPlan();
+    if (stint === 0) this.strategyChartStartingTyre = tyre;
+    else { const later = [...this.strategyLaterTyres[kind]]; later[stint - 1] = tyre; this.strategyLaterTyres = { ...this.strategyLaterTyres, [kind]: later }; }
+    this.save();
+  }
+  moveStrategyPit(this: AppComponent, kind: 'one'|'two', stop: number, laps: number): void {
+    if (kind === 'one') this.strategyPitLapOne = this.strategyPitLapOne + laps;
+    else if (stop === 0) this.strategyPitLapTwoA = this.strategyPitLapTwoA + laps;
+    else this.strategyPitLapTwoB = this.strategyPitLapTwoB + laps;
+    this.save();
+  }
+  /** Set the pit laps of a plan to the quickest laps for its tyres, using the same lap model as the chart. */
+  setQuickestStrategyLaps(this: AppComponent, kind: 'one'|'two'): void {
+    const laps = this.strategyRaceLaps;
+    const tyres = this.strategyPlanTyres(kind);
+    const stintCost = (tyre: lapPace.DryCompound) => {
+      const costs = [0];
+      for (let age = 1; age <= laps; age++) costs.push(costs[age - 1] + lapPace.compoundPace(tyre) - lapPace.compoundPace('Soft') + lapPace.compoundWear(age * this.strategyWearFactor, tyre));
+      return costs;
+    };
+    const cost = tyres.map(stintCost);
+    if (kind === 'one') {
+      let best = 2, bestLoss = Infinity;
+      for (let stop = 2; stop <= laps - 2; stop++) { const loss = cost[0][stop] + cost[1][laps - stop]; if (loss < bestLoss) { best = stop; bestLoss = loss; } }
+      this.strategyPitLapOne = best;
+    } else {
+      let bestA = 2, bestB = 4, bestLoss = Infinity;
+      for (let first = 2; first <= laps - 4; first++) for (let second = first + 2; second <= laps - 1; second++) {
+        const loss = cost[0][first] + cost[1][second - first] + cost[2][laps - second];
+        if (loss < bestLoss) { bestA = first; bestB = second; bestLoss = loss; }
+      }
+      this.strategyPitLapTwoA = bestA; this.strategyPitLapTwoB = bestB;
+    }
+    this.save();
   }
   /**
    * Time lost on a lap against a fresh Soft, using the race engine's compound pace and wear for this circuit,

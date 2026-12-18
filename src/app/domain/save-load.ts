@@ -116,7 +116,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'gameModeChosen', 'activeTab', 'raceBattleMode', 'wingLevelChoice', 'marketNegotiationTalk', 'contractTalkCooldowns', 'seasonRivalTeam', 'seasonRivalYear', 'weekendGoalLog', 'aiPowerUnits', 'teamOrganisationRating', 'teamName', 'showSeasonSummary', 'showRaceSummary',
   'raceSummaryView', 'lastRaceSummary', 'completedRaces', 'pendingRace', 'pendingRaceDecision', 'racePaceMode',
   'teamRadioMessages', 'strategyPlannerOpen', 'selectedStrategyDriver', 'strategyChartStartingTyre',
-  'strategyChartFocus', 'customStrategyPitLapOne', 'customStrategyPitLapTwoA', 'customStrategyPitLapTwoB',
+  'strategyChartFocus', 'customStrategyPitLapOne', 'customStrategyPitLapTwoA', 'customStrategyPitLapTwoB', 'strategyLaterTyres', 'strategyPlanRound',
   'handledRaceDecisionKeys', 'fantasyStrategyChoices', 'fantasyStartingTyres', 'liveRaceActive', 'liveRaceLap',
   'fantasyRoster', 'qualifyingResults', 'fantasyQualifyingResults', 'qualifyingRound', 'qualifyingStage',
   'qualifyingPool', 'qualifyingSessionResults', 'q1Results', 'q2Results', 'q3Results', 'draftStep',
