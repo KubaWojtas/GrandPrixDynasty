@@ -22,21 +22,32 @@ type StandingRow = { name: string; points: number; fantasy?: boolean };
  * where your team stands. It never names your team as the winner unless it really leads.
  */
 export function constructorsAward(standings: StandingRow[], teamName: string, racesRun: number, seasonRaces: number, seasonComplete: boolean): { icon: string; title: string; winner: string; detail: string } {
+  const progressSoFar = seasonComplete ? 'final classification' : `after ${racesRun} of ${seasonRaces} rounds`;
+  // Before anyone has scored, the table is only sorted by name: nobody leads yet.
+  if (!standings.length || racesRun === 0 || standings[0].points <= 0) return { icon: '🏆', title: 'Constructors\' championship', winner: 'Awaiting results', detail: progressSoFar };
   const leader = standings[0];
   const ownIndex = standings.findIndex(row => row.fantasy);
   const own = ownIndex < 0 ? null : standings[ownIndex];
-  const leaderName = leader ? (leader.fantasy ? `${teamName} (your team)` : leader.name) : 'Awaiting results';
-  const winner = !leader ? leaderName : seasonComplete ? leaderName : `${leaderName} leads`;
-  const yours = !own ? '' : own === leader ? `${seasonComplete ? 'Champions' : 'Leading'} with ${own.points} point${own.points === 1 ? '' : 's'}` : `You: P${ownIndex + 1} with ${own.points} point${own.points === 1 ? '' : 's'}`;
+  const points = (row: StandingRow) => `${row.points} point${row.points === 1 ? '' : 's'}`;
+  // A team level on points with yours at the top shares the lead; the order of a tie says nothing.
+  const sharedLead = !!own && own !== leader && own.points === leader.points;
+  const leaderName = leader.fantasy ? `${teamName} (your team)` : leader.name;
+  const winner = sharedLead ? `${teamName} (your team) and ${leader.name} level` : seasonComplete ? leaderName : `${leaderName} leads`;
+  const yours = !own ? '' : own === leader ? `${seasonComplete ? 'Champions' : 'Leading'} with ${points(own)}` : sharedLead ? `Level at the top with ${points(own)}` : `You: P${ownIndex + 1} with ${points(own)}`;
   const progress = seasonComplete ? 'final classification' : `after ${racesRun} of ${seasonRaces} rounds`;
   return { icon: '🏆', title: 'Constructors\' championship', winner, detail: [yours, progress].filter(Boolean).join(' · ') };
 }
 
 type EntryRace = { results?: { name: string }[]; fantasyResults?: { name: string }[] };
 
-/** Why a driver without a race seat is still in the drivers' table: a stand-in, or someone who has left. */
+/**
+ * Why a driver without a race seat is still in the drivers' table. Someone who started the season's first race
+ * held a seat and has left; anyone who only joined later and has no seat now was a stand-in.
+ * Races are in calendar order.
+ */
 export function standingsNote(name: string, races: EntryRace[]): string {
-  const started = races.filter(race => [...(race.results ?? []), ...(race.fantasyResults ?? [])].some(result => result.name === name)).length;
+  const raced = (race: EntryRace) => [...(race.results ?? []), ...(race.fantasyResults ?? [])].some(result => result.name === name);
+  const started = races.filter(raced).length;
   const count = `${started} race${started === 1 ? '' : 's'}`;
-  return started * 2 < races.length ? `stand-in, ${count}` : `left the team, ${count}`;
+  return races.length && raced(races[0]) ? `left the team, ${count}` : `stand-in, ${count}`;
 }
