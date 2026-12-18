@@ -1568,7 +1568,10 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:14px 0 6px}.race-controls label{display:grid;gap:4px}
 .race-live select{min-height:38px;padding:6px 10px;border:1px solid #394254;border-radius:8px;background:var(--ui-raised);color:var(--ui-text);font:400 14px/1.3 Inter,Arial,sans-serif;color-scheme:dark}
 .race-playback{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.race-speeds{display:flex;gap:4px}
-.race-status{display:block;margin-bottom:12px}.ui-tabs.race-views{margin:4px 0 14px}
+.race-status{display:block;margin-bottom:12px}
+/* The live header keeps its height from lap to lap, so the timing below never jumps. */
+.race-pitwall-row>div>small:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.9em}
+@media(max-width:760px){.race-pitwall-row>div>small:last-child{-webkit-line-clamp:4;min-height:5.8em}.race-status{min-height:2.9em}}.ui-tabs.race-views{margin:4px 0 14px}
 .race-live :is(.eyebrow,.race-control-kicker,.decision-eyebrow,.strategy-option-kicker,.race-event-type,.subsection-heading .muted,th){letter-spacing:0!important;text-transform:none!important}
 .race-live :is(small,span,em,p,td,th,li,summary,.eyebrow,label,button){font-size:max(13px,1em)}
 .race-live :is(.panel-inset,.live-timing-panel,.live-event-panel,.team-radio-panel,.strategy-planner-live,.strategy-counterfactual,.live-telemetry-page){border-color:var(--ui-line);background:none;box-shadow:none}
