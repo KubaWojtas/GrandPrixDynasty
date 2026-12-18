@@ -355,7 +355,7 @@
         </section>
         <section class="staff-page staff-management-panel" *ngIf="careerHqTab === 'staff'" aria-label="Staff">
           <section class="ui-card staff-decisions department-dispute-panel" *ngIf="pendingDepartmentDispute || staffCareerMoves.length" aria-label="Needs your decision"><div class="ui-head"><h2>Needs your decision</h2></div>
-            <div class="staff-decision" *ngFor="let dispute of departmentDisputes.slice(0,3)" [hidden]="dispute.resolved">
+            <div class="staff-decision" *ngIf="pendingDepartmentDispute as dispute">
               <b>{{ dispute.title }}</b><small>{{ dispute.summary }}</small>
               <div class="staff-positions"><div><small>Technical director</small><span>{{ dispute.technicalPosition }}</span></div><div><small>Race engineer</small><span>{{ dispute.racePosition }}</span></div><div><small>Sporting director</small><span>{{ dispute.sportingPosition }}</span></div></div>
               <div class="ui-actions"><button type="button" class="ui-btn" (click)="resolveDepartmentDispute('aero')" [disabled]="careerBudget < 900000">Back aerodynamics, €900k</button><button type="button" class="ui-btn" (click)="resolveDepartmentDispute('reliability')" [disabled]="careerBudget < 750000">Back reliability, €750k</button><button type="button" class="ui-btn ui-btn-main" (click)="resolveDepartmentDispute('balanced')">Find a compromise</button></div>
@@ -431,7 +431,7 @@
               </section>
               <section class="ui-card" *ngIf="staffNews.length || departmentDisputes.length" aria-label="Staff news"><div class="ui-head"><h2>Staff news</h2></div>
                 <div class="ui-row" *ngFor="let item of staffNews.slice(0,4)"><div><small>{{ item }}</small></div></div>
-                <div class="ui-row" *ngFor="let dispute of departmentDisputes.slice(0,3)" [hidden]="!dispute.resolved"><div><b>{{ dispute.title }}</b><small>{{ dispute.outcome }}</small></div><small>{{ dispute.date }}</small></div>
+                <div class="ui-row" *ngFor="let dispute of settledDepartmentDisputes"><div><b>{{ dispute.title }}</b><small>{{ dispute.outcome }}</small></div><small>{{ dispute.date }}</small></div>
               </section>
             </div>
           </div>

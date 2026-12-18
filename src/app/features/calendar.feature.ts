@@ -80,6 +80,9 @@ export class CalendarFeature {
   maybeGenerateDepartmentDispute(this: AppComponent, date:Date):void {
     const iso=this.careerCalendarDateIso;
     if(this.departmentDisputeDates.includes(iso)||this.pendingDepartmentDispute)return;
+    // At most one disagreement every three weeks, however tense the relationship between departments is.
+    const lastDispute=this.departmentDisputeDates.reduce((latest,day)=>day>latest?day:latest,'');
+    if(lastDispute&&(date.getTime()-Date.parse(`${lastDispute}T12:00:00Z`))<21*86400000)return;
     const td=this.staffRoster.technicalDirector, engineer=this.staffRoster.raceEngineer, sporting=this.staffRoster.sportingDirector;
     if(!td||!engineer||!sporting)return;
     const weeks=Math.floor((date.getTime()-Date.UTC(date.getUTCFullYear(),0,1))/604800000);

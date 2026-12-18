@@ -1068,6 +1068,7 @@ export class AppComponent {
     for(const report of this.developmentReports.slice(0,3)){const dateIso=this.calendarDateIsoForRound(report.round,report.year);if(dateIso&&dateIso<=this.careerCalendarDateIso)add(dateIso,`${report.packageName} · upgrade installed`,`Completed technical upgrade. ${report.statLabel} changed from ${(report.beforeStat??0).toFixed(1)} to ${(report.afterStat??0).toFixed(1)}.`,'development');}
     return events.sort((a,b)=>a.dateIso.localeCompare(b.dateIso)||a.title.localeCompare(b.title)).slice(0,10);
   }
+  get settledDepartmentDisputes(): DepartmentDispute[] { return this.departmentDisputes.filter(item=>item.resolved).slice(0,3); }
   get pendingDepartmentDispute(): DepartmentDispute | null { return this.departmentDisputes.find(item=>!item.resolved) || null; }
   get activeCalendarDecisionEvent():CalendarDecisionEvent|null {
     // These decisions belong to a race weekend. After the last race nobody can answer them, and an open one would stop the winter.
