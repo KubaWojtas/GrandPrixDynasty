@@ -1145,6 +1145,10 @@ export class AppComponent {
   get canSetDevelopmentPriority(): boolean { return this.careerStarted && !this.seasonComplete && this.developmentPriorityYear !== this.seasonYear && this.paddockActionsAvailable && this.careerBudget >= 500_000; }
   get managedCarLapTimeGain(): number { return this.facilities.simulator * 0.008 * ((this.facilityCondition.simulator??100)/100) + Math.max(0,this.staffEffectiveRating('raceEngineer')-60)*0.0006; }
   get totalRivalDevelopment(): number { return this.rivalPaddockCards.reduce((sum, team) => sum + team.development, 0); }
+  /** The rival car bars zoom in on the range the grid actually covers, so a one-point gap is visible. */
+  get rivalBarRange(): { min: number; max: number } { const ratings = [...this.rivalPaddockCards.map(rival => rival.rating), this.effectiveConstructorRating]; return { min: Math.floor(Math.min(...ratings) - 2), max: Math.ceil(Math.max(...ratings) + 0.5) }; }
+  rivalBarPercent(rating: number): number { const range = this.rivalBarRange; return Math.max(0, Math.min(100, (rating - range.min) / Math.max(1, range.max - range.min) * 100)); }
+  rivalGapLabel(rating: number): string { const gap = Math.round((rating - this.effectiveConstructorRating) * 10) / 10; return gap === 0 ? 'level with you' : gap > 0 ? `${gap.toFixed(1)} ahead of you` : `${Math.abs(gap).toFixed(1)} behind you`; }
   get rivalPaddockCards(): RivalPaddockCard[] {
     return this.constructors.filter(team => team.name !== this.selectedCareerConstructorName).map(team => {
       const profile = this.rivalTeamProfiles[team.name] ?? this.defaultRivalProfile(team.name, this.seasonYear);

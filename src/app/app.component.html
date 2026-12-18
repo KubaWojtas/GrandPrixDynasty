@@ -1205,10 +1205,11 @@
             <div class="market-split" *ngIf="carViewTab === 'rivals'">
               <div class="market-main">
                 <section class="ui-card" aria-label="Rival cars"><div class="ui-head"><h2>Rival cars</h2><small>Estimates</small></div>
+                  <p class="ui-soft car-rival-legend"><i class="car-rival-you-key"></i>The white line is your car ({{ effectiveConstructorRating | number:'1.0-1' }}). Bars run from {{ rivalBarRange.min }} to {{ rivalBarRange.max }}.</p>
                   <div class="car-rival" *ngFor="let rival of rivalPaddockCards">
-                    <div class="market-line"><b><i class="car-dot" [style.background]="rival.color"></i>{{ rival.name }}</b><b>{{ rival.rating | number:'1.0-1' }}</b></div>
-                    <span class="ui-bar"><span [style.width.%]="rival.rating" [style.background]="rival.color"></span></span>
-                    <small class="ui-soft">Engine {{ carAreaStrength(rival.name, 'engine') }}, aero {{ carAreaStrength(rival.name, 'aero') }}, chassis {{ carAreaStrength(rival.name, 'chassis') }} · working on {{ packageCategoryLabel(rival.focus) | lowercase }}, level {{ rival.focusLevel }} of 5 · {{ rival.regulationStatus }}</small>
+                    <div class="market-line"><b><i class="car-dot" [style.background]="rival.color"></i>{{ rival.name }}</b><b>{{ rival.rating | number:'1.0-1' }} <small [class.money-out]="rival.rating > effectiveConstructorRating" [class.money-in]="rival.rating < effectiveConstructorRating">{{ rivalGapLabel(rival.rating) }}</small></b></div>
+                    <span class="ui-bar car-rival-bar"><span [style.width.%]="rivalBarPercent(rival.rating)" [style.background]="rival.color"></span><i class="car-rival-you" [style.left.%]="rivalBarPercent(effectiveConstructorRating)" title="Your car"></i></span>
+                    <small class="ui-soft">Engine {{ carAreaStrength(rival.name, 'engine') }} (you {{ carAreaStrength(selectedCareerConstructorName, 'engine') }}), aero {{ carAreaStrength(rival.name, 'aero') }} (you {{ carAreaStrength(selectedCareerConstructorName, 'aero') }}), chassis {{ carAreaStrength(rival.name, 'chassis') }} (you {{ carAreaStrength(selectedCareerConstructorName, 'chassis') }}) · working on {{ packageCategoryLabel(rival.focus) | lowercase }}, level {{ rival.focusLevel }} of 5 · {{ rival.regulationStatus }}</small>
                   </div>
                 </section>
               </div>
