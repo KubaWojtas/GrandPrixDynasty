@@ -89,7 +89,7 @@ export type NegotiationFlow = { kind:'driver-talk'|'driver-contract'|'staff-cont
 /** One salary negotiation in the contract talks modal: the other side's position and the player's current offer. */
 export type ContractTalk = { demand:number; floor:number; preferredYears:number; maxYears:number; concession:number; patience:number; finalWarning:boolean; offerSalary:number; offerYears:number; offers:number; tone?:'accepted'|'close'|'gap'|'lowball'|'walked-away'; counter?:{salary:number;years:number;final:boolean}; agreed?:{salary:number;years:number}; };
 /** The agent's position in a driver market negotiation; saved with the rest of the market talks. */
-export type MarketNegotiationTalk = { floor:number; preferredYears:number; concession:number; patience:number; finalWarning:boolean; counterYears:number }; 
+export type MarketNegotiationTalk = { floor:number; preferredYears:number; concession:number; patience:number; finalWarning:boolean; counterYears:number; /** The salary of the agent's own counter that the player accepted: a deal at this figure stands, even against a rival package. */ agreedSalary?:number }; 
 export type CalendarWindowActivity = { kind:'rd-validation'|'scouting'|'sponsor-relations'; label:string; cost:number; result:string; year:number; round:number; };
 export type RealWorldCalendarEvent = { round:number|null; date:string; country:string; name:string; circuit:string; status:'Scheduled'|'Cancelled'; dateIso:string|null; };
 export type DriverHealthStatus = { driverName:string; condition:'injury'|'illness'; severity:'minor'|'moderate'|'major'; roundsRemaining:number; lapPenalty:number; startedYear:number; startedRound:number; note:string };
