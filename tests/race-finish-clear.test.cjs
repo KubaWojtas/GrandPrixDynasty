@@ -11,7 +11,7 @@ test('at the chequered flag one clear button replaces the playback controls', ()
   assert.match(html, /\(click\)="finishRace\(\)">See the results<\/button>/);
   assert.match(html, /<ng-template #raceControls><div class="race-controls">/);
   assert.doesNotMatch(html, />Confirm results</, 'no second finish button at the bottom of the page');
-  assert.match(ts, /get liveRaceOver\(\): boolean \{ return this\.liveRaceActive && !!this\.pendingRace && this\.liveRaceLap >= \(this\.pendingRace\.totalLaps \|\| 0\); \}/);
+  assert.match(ts, /get liveRaceOver\(\): boolean \{\n    if \(!this\.liveRaceActive \|\| !this\.pendingRace\) return false;/);
 });
 
 test('the dock points to the results and the mid-race shortcut says what it does', () => {

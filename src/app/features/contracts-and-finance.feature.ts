@@ -49,14 +49,14 @@ export class ContractsAndFinanceFeature {
   /** What releasing a driver costs: half of the salary still owed for the seasons after this one. Free when the contract ends this season. */
   driverReleaseSettlement(this: AppComponent, driver: FantasyAsset): number { const contract = this.contractState(driver); const seasonsAfter = Math.max(0, Math.ceil((contract.racesRemaining - this.racesLeftThisSeason()) / Math.max(1, this.seasonRaceCount))); return Math.round(contract.annualSalary * seasonsAfter * 0.5 / 10_000) * 10_000; }
   /** A released driver races until the end of the season and then leaves; the seat is filled at the season rollover. */
-  driverReleased(this: AppComponent, driver: FantasyAsset): boolean { return this.departureAccepted(driver) && this.contractState(driver).racesRemaining <= this.racesLeftThisSeason(); }
-  canReleaseDriver(this: AppComponent, driver: FantasyAsset): boolean { return this.careerStarted && !this.seasonComplete && this.canManageTeamOrders && !this.driverReleased(driver) && (driver.displayName || driver.name) !== this.raceDaySubstitution?.reserveName; }
+  driverReleased(this: AppComponent, driver: FantasyAsset): boolean { return this.contractState(driver).releasedYear === this.seasonYear; }
+  canReleaseDriver(this: AppComponent, driver: FantasyAsset): boolean { return this.careerStarted && !this.seasonComplete && this.canManageTeamOrders && !this.departureAccepted(driver) && (driver.displayName || driver.name) !== this.raceDaySubstitution?.reserveName; }
   releaseDriverContract(this: AppComponent, driver: FantasyAsset): void {
     if (!this.canReleaseDriver(driver)) return;
     const name = driver.displayName || driver.name, contract = this.contractState(driver), fee = this.driverReleaseSettlement(driver);
     if (this.careerBudget < fee) { this.toast = `Releasing ${name} costs ${this.shortMoney(fee)}; the budget is too low.`; setTimeout(() => this.toast = '', 3500); return; }
     if (fee > 0) this.recordFinance(`Contract settlement · ${name}`, fee, 'expense');
-    contract.racesRemaining = this.racesLeftThisSeason(); contract.contractEndYear = this.seasonYear; contract.departureAcceptedYear = this.seasonYear;
+    contract.racesRemaining = this.racesLeftThisSeason(); contract.contractEndYear = this.seasonYear; contract.departureAcceptedYear = this.seasonYear; contract.releasedYear = this.seasonYear;
     this.driverReleaseConfirm = '';
     this.driverMarketNews = [`${name} will leave ${this.selectedCareerConstructorName} after the season${fee ? ` after a ${this.shortMoney(fee)} settlement` : ''}.`, ...this.driverMarketNews].slice(0, 12);
     this.toast = `${name} is released and leaves after the season.`; setTimeout(() => this.toast = '', 3500);
@@ -66,7 +66,8 @@ export class ContractsAndFinanceFeature {
   /** Leaving drivers the player has neither re-signed nor agreed to let go. */
   undecidedDriverContracts(this: AppComponent): FantasyAsset[] { return this.driversLeavingAfterSeason().filter(driver => !this.departureAccepted(driver)); }
   toggleDriverDeparture(this: AppComponent, driver: FantasyAsset): void {
-    if (!this.canManageTeamOrders) return;
+    // A paid release is final: the settlement is spent and the contract already ends with the season.
+    if (!this.canManageTeamOrders || this.driverReleased(driver)) return;
     const contract = this.contractState(driver);
     contract.departureAcceptedYear = this.departureAccepted(driver) ? undefined : this.seasonYear;
     this.save();

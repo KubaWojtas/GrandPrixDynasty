@@ -68,7 +68,7 @@ export class CareerMailFeature {
   }
   /** Consequence shown on an open decision. */
   careerMailIgnoreOutcome(this: AppComponent, mail:CareerMail): string { return mail.action&&!mail.action.resolved&&decisionExpires(mail.action.kind,mail.action.driverResponse)?ignoredDecisionOutcome(mail.action.kind).text:''; }
-  driverContractStatus(this: AppComponent, driver: FantasyAsset): string { const contract=this.contractState(driver); return contract.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : contract.racesRemaining <= this.seasonRaceCount ? 'RENEWAL WINDOW' : 'SECURED'; }
+  driverContractStatus(this: AppComponent, driver: FantasyAsset): string { const contract=this.contractState(driver); if (this.departureAccepted(driver)) return 'LEAVING'; return contract.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : contract.racesRemaining <= this.seasonRaceCount ? 'RENEWAL WINDOW' : 'SECURED'; }
   staffContractStatus(this: AppComponent, staff: TeamStaff): string { return staff.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : staff.racesRemaining <= 6 ? 'RENEWAL WINDOW' : 'SECURED'; }
   acknowledgeRequiredBriefing(this: AppComponent, mailId:string): void { const mail=this.careerMail.find(item=>item.id===mailId); if(!mail||mail.action?.kind!=='required-briefing'||mail.action.resolved)return;mail.read=true;mail.action.resolved=true;mail.action.result='Briefing acknowledged and filed. You may proceed once all required pre-race messages are complete.';this.save();this.toast='Required briefing acknowledged.';setTimeout(()=>this.toast='',2500); }
   createRequiredPreRaceBriefings(this: AppComponent): void {
@@ -232,7 +232,9 @@ export class CareerMailFeature {
         if (!deal) result = 'Sponsor contract ended.';
         else if (deal.remainingRaces > 3) result = `${deal.name} renewed.`;
       } else if (action.kind === 'driver-contract-counteroffer') {
-        const driver = this.fantasyDriverAssets.find(asset => (asset.displayName || asset.name) === action.targetId);
+        // A driver who misses a race is out of the roster while a stand-in covers, but is still on the team.
+        const cover = this.raceDaySubstitution?.unavailableDriverName === action.targetId ? this.raceDaySubstitution?.originalAsset : undefined;
+        const driver = this.fantasyDriverAssets.find(asset => (asset.displayName || asset.name) === action.targetId) ?? cover;
         if (!driver) result = 'The driver has left the team.';
         else if (this.contractState(driver).racesRemaining > this.seasonRaceCount) result = 'Contract renewed.';
         else if (this.departureAccepted(driver)) result = 'You agreed to let the driver go at the end of the season.';

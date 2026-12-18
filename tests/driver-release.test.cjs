@@ -7,9 +7,9 @@ const contracts = fs.readFileSync('src/app/features/contracts-and-finance.featur
 
 test('every driver on the contracts page can be released after a confirmation', () => {
   assert.match(html, /\(click\)="driverReleaseConfirm = driverReleaseConfirm === driverName\(driver\) \? '' : driverName\(driver\)" \[disabled\]="!canReleaseDriver\(driver\)">Release<\/button>/);
-  assert.match(html, /<div class="money-note warn contracts-release" \*ngIf="driverReleaseConfirm === driverName\(driver\) && !driverReleased\(driver\)"><b>Release \{\{ driverName\(driver\) \}\}\?<\/b>/);
+  assert.match(html, /<div class="money-note warn contracts-release" \*ngIf="driverReleaseConfirm === driverName\(driver\) && !departureAccepted\(driver\)"><b>Release \{\{ driverName\(driver\) \}\}\?<\/b>/);
   assert.match(html, /\(click\)="releaseDriverContract\(driver\)"/);
-  assert.match(html, /driverReleased\(driver\) \? 'Leaves after the season'/);
+  assert.match(html, /departureAccepted\(driver\) \? 'Leaves after the season'/);
 });
 
 test('a release costs half of the salary owed after this season and ends the contract with the season', () => {
