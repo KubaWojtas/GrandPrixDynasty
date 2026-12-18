@@ -156,6 +156,7 @@ export class DockFeature {
   buildDockNextStep(this: AppComponent): DockNextStep | null {
     if (!this.careerStarted) return null;
     if (this.careerDismissed) return { key: 'job-offers', label: 'Find a new team', hint: `${this.managerJobOffers.length} job offer${this.managerJobOffers.length === 1 ? '' : 's'}`, icon: '♜', urgent: true };
+    if (this.liveRaceOver) return { key: 'race-results', label: 'See the results', hint: 'Chequered flag · save the points', icon: '🏁', urgent: true };
     if (this.liveRaceActive && this.activeTab === 'race') return null;
     if (this.liveRaceActive) return { key: 'live-race', label: 'Back to the race', hint: `${this.nextRace.name} GP is live`, icon: '🏁', urgent: true };
     if (this.seasonComplete) {
@@ -202,6 +203,7 @@ export class DockFeature {
     if (!step) return;
     switch (step.key) {
       case 'live-race': this.navigateDock('season', 'race'); break;
+      case 'race-results': this.finishRace(); break;
       case 'offseason': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;
       case 'awards': this.navigateDock('hq', 'career'); this.openSeasonAwardsBeforeRollover(); break;
       case 'briefings': this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (this.unresolvedPreRaceBriefings[0]) this.openCareerMail(this.unresolvedPreRaceBriefings[0].id); break;
