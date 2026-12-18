@@ -14,6 +14,7 @@ import type {
   Race,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
+import { retirementOf, type Retirement } from '../domain/retirement';
 
 /** From this temperature on, engines wear faster. */
 const HOT_DAY = 30;
@@ -477,6 +478,10 @@ export class LiveRaceFeature {
    * The pre-generated snapshot supplies the scheduled neutralisation/incident envelope, while
    * pace, tyre degradation, elapsed time, traffic and order are recalculated from live state. */
   /** Adds a live race event to the lap snapshot and the race log once; repeats are ignored. */
+  /** Why one of the cars is out of the live race, as far as the race has been shown. */
+  liveRetirement(this: AppComponent, name: string): Retirement | null { return retirementOf(name, this.pendingRace?.raceEvents ?? [], this.liveRaceLap); }
+  /** Your drivers who are out of the live race, with the cause, for the banner above your cars. */
+  get liveOwnRetirements(): (Retirement & { name: string })[] { const self = this as unknown as AppComponent; return self.liveOwnCars.filter(car => car.status === 'DNF').map(car => { const out = self.liveRetirement(car.name); return out ? { name: car.name, ...out } : { name: car.name, lap: self.liveRaceLap, cause: 'Retired', explanation: '' }; }); }
   logLiveRaceEvent(this: AppComponent, planned: RaceLapSnapshot, race: Race, event: string): void {
     if (!planned.events.includes(event)) planned.events.push(event);
     if (!(race.raceEvents ?? []).includes(event)) race.raceEvents = [...(race.raceEvents ?? []), event];
