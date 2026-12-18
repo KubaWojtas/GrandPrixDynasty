@@ -41,3 +41,8 @@ test('race decisions, radio and the post-race window use the calm look', () => {
   for (const call of ['openRaceDebrief()', 'backToRaceResults()', 'openRaceReportInInbox()', 'dismissRaceSummary()', "applyCareerDebriefChoice(raceSummary,'reliability')"]) assert.ok(summary.includes(call), call);
   assert.doesNotMatch(summary.slice(0, summary.indexOf('</section>')), />[A-Z][A-Z ]{6,}</);
 });
+
+test('the pit options driver box always shows the driver the panel is about', () => {
+  assert.match(race, /<select \[ngModel\]="selectedStrategyEntry\?\.name" \(ngModelChange\)="selectedStrategyDriver=\$event; save\(\)"/);
+  assert.doesNotMatch(race, /\[\(ngModel\)\]="selectedStrategyDriver"/);
+});
