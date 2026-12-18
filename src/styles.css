@@ -1211,7 +1211,8 @@
 .goal-reward{padding:4px 9px;border-radius:7px;background:rgba(74,222,128,.12);color:#86efac;font-size:11px;font-weight:800}
 .goal-difficulty{padding:3px 8px;border-radius:7px;font-size:9px;font-weight:800;letter-spacing:.1em;background:rgba(255,255,255,.07)}
 .goal-difficulty[data-difficulty="hard"]{color:#ff8a92}.goal-difficulty[data-difficulty="medium"]{color:#f5c45b}.goal-difficulty[data-difficulty="easy"]{color:#86efac}
-.compact-timing-table tr.rival-row{box-shadow:inset 3px 0 0 #60a5fa;background:rgba(96,165,250,.06)}
+.ui-table tr.rival-row{box-shadow:inset 3px 0 0 #60a5fa;background:rgba(96,165,250,.06)}
+.ui-card .season-tag.rival-tag,.season-tag.rival-tag{margin-left:6px;color:#93c5fd}
 .engineer-pit-call{display:flex;flex-direction:column;gap:3px;margin:0 0 8px;padding:10px 12px;border:1px solid rgba(74,222,128,.4);border-radius:10px;background:rgba(74,222,128,.08)}
 .engineer-pit-call b{font-size:10px;letter-spacing:.12em;color:#86efac}.engineer-pit-call span{font-size:13px;font-weight:700;color:#e8edf3}
 .organisation-cost-note{margin:0 0 12px;padding:10px 14px;border-left:3px solid #60a5fa;border-radius:8px;background:rgba(96,165,250,.07);font-size:12px;line-height:1.5;color:var(--muted,#c3c9d2)}

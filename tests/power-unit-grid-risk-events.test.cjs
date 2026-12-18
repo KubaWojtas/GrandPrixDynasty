@@ -14,7 +14,7 @@ test('Applies penalties to grid order and shows the starting grid on race timing
   assert.match(app, /const grid = this\.qualifyingDisplayResults\.map\(result => \({\.\.\.result}\)\)/);
   assert.match(app, /GRID PENALTY: \${name} drops/);
   assert.match(app, /raceGridPositionForResult/);
-  assert.match(app, /<th>Quali<\/th><th>Grid<\/th>/);
+  assert.match(app, /starts P\{\{ raceGridPositionForResult\(q\) \}\} · grid penalty/);
   assert.match(app, /startingGridPosition:entry\.gridPosition/);
   assert.match(app, /<small>from <ng-container \*ngFor="let driver of fantasyDriverAssets; let last = last">P\{\{ startingGridPosition\(driver\) \}\}/);
   assert.match(app, /<th>Pos<\/th><th>Grid<\/th><th>Driver<\/th>/);
