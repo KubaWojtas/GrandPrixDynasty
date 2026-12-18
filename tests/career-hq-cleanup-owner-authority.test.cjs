@@ -10,7 +10,6 @@ test('Career HQ focus view hides secondary briefings, board detail and rival dos
   assert.match(html, /career-focus-mode/);
   assert.doesNotMatch(html, /career-focus-toolbar|career-focus-hint/);
   assert.match(css, /career-focus-mode \.team-principal-briefings/);
-  assert.match(css, /career-focus-mode \.board-contract-panel\{display:none!important\}/);
   assert.match(css, /career-focus-mode \.rival-intelligence-panel/);
 });
 

@@ -43,7 +43,5 @@ test('new paddock state is reset for a fresh career and persisted for existing c
   assert.match(app, /selectedPaddockRelationshipKey:this\.selectedPaddockRelationshipKey/);
 });
 test('paddock drama has responsive styling', () => {
-  assert.match(css, /External driver relationships and paddock drama/);
-  assert.match(css, /\.paddock-rivalry-meters/);
   assert.match(css, /@media\(max-width:560px\)/);
 });

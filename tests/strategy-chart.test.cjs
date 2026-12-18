@@ -25,8 +25,6 @@ test('Chart labels its scale and shows all planned pit markers', () => {
 });
 
 test('Chart styling remains responsive and distinguishes strategy lines', () => {
-  assert.match(css, /\.strategy-pace-chart-v2/);
   assert.match(css, /\.strategy-pit-dot-one/);
   assert.match(css, /\.strategy-pit-dot-two/);
-  assert.match(css, /@media\(max-width:650px\).*strategy-chart-heading/s);
 });

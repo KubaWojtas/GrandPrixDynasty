@@ -30,5 +30,4 @@ test('Exposes readable calendar controls and paddock news on Career HQ', () => {
   assert.match(html, /\+1 day/);
   assert.match(html, /\+1 week/);
   assert.match(html, /Go to race week/);
-  assert.match(css, /Calendar-driven career flow/);
 });

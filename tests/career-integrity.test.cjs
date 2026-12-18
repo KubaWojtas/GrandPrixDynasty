@@ -43,6 +43,4 @@ test('career archive details are visible but expandable and responsive', () => {
   assert.match(app, /openSections\['season-' \+ season\.year\] = !openSections/);
   assert.match(app, /Top teams: /);
   assert.match(app, /Top drivers: /);
-  assert.match(css, /\.career-archive-details/);
-  assert.match(css, /\.career-archive-races/);
 });

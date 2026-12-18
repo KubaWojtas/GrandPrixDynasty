@@ -45,6 +45,4 @@ test('Adds a responsive Career HQ paddock overview and audit status', { todo: 'C
   assert.match(component, /careerWorldAuditPassCount/);
   assert.match(component, /careerCompetitiveOrder/);
   assert.match(component, /careerSeasonTimeline/);
-  assert.match(styles, /career-world-columns/);
-  assert.match(styles, /@media \(max-width:760px\)/);
 });

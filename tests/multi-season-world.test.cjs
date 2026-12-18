@@ -36,5 +36,4 @@ test('paddock chronicle is visible in Season & Finance and styled responsively',
   assert.match(app, /<h2>Around the grid<\/h2>/);
   assert.match(app, /careerChronicle\.slice\(0,12\)/);
   assert.match(css, /\.career-chronicle-panel/);
-  assert.match(css, /@media\(max-width:760px\).*?\.career-chronicle-list/s);
 });

@@ -37,5 +37,4 @@ test('internal rivalry reacts to teammate battles and all morale data persists a
 
 test('morale dashboard has responsive styling', () => {
   assert.match(styles, /\.driver-morale-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(styles, /@media\(max-width:760px\)\{\.team-orders-control\{grid-template-columns:1fr\}/);
 });

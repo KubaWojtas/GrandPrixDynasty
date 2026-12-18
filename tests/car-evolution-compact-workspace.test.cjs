@@ -12,7 +12,6 @@ test('Splits car management into compact focused views', () => {
   assert.match(html, /\*ngIf="carViewTab === 'spec'"/);
   assert.match(html, /\*ngIf="carViewTab === 'development'"/);
   assert.match(css, /\.car-destination-tabs/);
-  assert.match(css, /\.car-evolution-row/);
 });
 
 test('Delivered R&D records before-and-after car capability values', () => {

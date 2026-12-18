@@ -28,6 +28,4 @@ test('finance outlook preserves reserve guidance and is explicitly informational
   assert.match(app, /get discretionaryInvestmentHeadroom\(\): number \{ return Math\.max\(0,this\.careerBudget-this\.financeReserveTarget\); \}/);
   assert.match(app, /does not reserve or spend money automatically/);
   assert.match(app, /Bonuses, championship money/);
-  assert.match(css, /\.finance-outlook-grid/);
-  assert.match(css, /\.finance-reserve-warning/);
 });

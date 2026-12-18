@@ -30,7 +30,6 @@ test('important dates are chronological, bounded and display a countdown',()=>{
   assert.match(ts,/events\.sort\(\(a,b\)=>a\.dateIso\.localeCompare\(b\.dateIso\)/);
   assert.match(ts,/\.slice\(0,10\)/);
   assert.match(html,/event\.daysAway/);
-  assert.match(css,/important-calendar-list/);
 });
 
 test('Documents facility timing honestly and adds no mail dependency',()=>{

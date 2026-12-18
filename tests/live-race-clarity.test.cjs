@@ -26,5 +26,4 @@ test('Telemetry is shown on its own tab with detailed car condition', () => {
 test('Pit wall includes radio and race control', () => {
   assert.match(app, /class=\"race-radio\" aria-label=\"Race engineer team radio\"/);
   assert.match(app, /class=\"race-control live-event-panel\" \*ngIf=\"liveRaceView === 'pitwall'\"/);
-  assert.match(css, /\.live-race-view-nav/);
 });

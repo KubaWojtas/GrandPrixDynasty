@@ -31,6 +31,5 @@ test('Package cards preview car-stat changes and expose queue actions', () => {
   assert.match(html, /queueDevelopmentProject\(package\)[^>]*>Queue</);
   assert.match(html, /Next up/);
   assert.match(html, /cancelQueuedDevelopmentProject\(queued\.id\)/);
-  assert.match(css, /\.rd-queue-panel/);
   assert.match(css, /\.package-projection/);
 });

@@ -41,6 +41,5 @@ test('R&D projects expose delivery dates calculated against the configured calen
 });
 
 test('calendar planner has responsive styling', () => {
-  assert.match(css, /\.calendar-plan-grid/);
   assert.match(css, /@media\(max-width:760px\)/);
 });

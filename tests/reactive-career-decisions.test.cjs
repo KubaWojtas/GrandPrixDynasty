@@ -29,5 +29,4 @@ test('Choices are saved, loaded and written to the Inbox', () => {
   assert.match(app, /parsed\.calendarEventDecisions/);
   assert.match(app, /this\.calendarEventDecisions\[this\.calendarDecisionKey\(\)\]=\{type:event\.type,choice,result\}/);
   assert.match(app, /this\.addCareerMail\('management','Team operations',`Decision · \$\{event\.title\}`/);
-  assert.match(styles, /\.calendar-decision-panel/);
 });

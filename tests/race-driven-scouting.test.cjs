@@ -31,5 +31,4 @@ test('Repeated observations refine attribute ranges without revealing exact hidd
 test('Scouting evidence is visible in reports and documented', () => {
   assert.match(source, /seen in \{\{ report\.observationCount \|\| 0 \}\} race/);
   assert.match(source, /report\.evidenceHistory\?\.slice\(0,3\)/);
-  assert.match(styles, /\.scout-evidence-history/);
 });

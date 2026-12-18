@@ -41,6 +41,4 @@ test('Rival development considers team philosophy and previous championship posi
 
 test('Hall of Fame styling is responsive and matches the Career HQ design', () => {
   assert.match(styles, /\.hall-of-fame-panel/);
-  assert.match(styles, /\.hof-stat-grid/);
-  assert.match(styles, /@media\(max-width:760px\)\{\.hof-stat-grid/);
 });

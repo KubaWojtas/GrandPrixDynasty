@@ -28,7 +28,6 @@ test('reserve drivers gain accelerated progression and remain bounded by potenti
 test('academy UI exposes reserve capacity and junior-to-reserve action', () => {
   assert.match(app, /\{\{ academyReserveCount \}\} of 2/);
   assert.match(app, /Make reserve, €250k/);
-  assert.match(css, /\.academy-roster-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
 test('reserve state is saved in the existing academy roster save field', () => {

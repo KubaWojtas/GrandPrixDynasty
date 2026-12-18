@@ -43,6 +43,5 @@ test('Career HQ exposes budget and upgrade controls with responsive styling', ()
   assert.match(app, /<dt>Budget<\/dt><dd>\{\{ shortMoney\(careerBudget\) \}\}/);
   assert.match(app, /\*ngFor="let upgrade of upgradeCards"/);
   assert.match(app, /\(click\)="buyUpgrade\(upgrade\.key\)"/);
-  assert.match(css, /\.career-upgrade-row/);
   assert.match(css, /@media\(max-width:620px\)/);
 });

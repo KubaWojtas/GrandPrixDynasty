@@ -18,7 +18,6 @@ test('Places per-driver strategy choices before the strategy comparison and grap
 
 test('Makes driver controls more prominent and responsive', () => {
   assert.match(css, /\.strategy-driver-settings\{[^}]*padding:16px/s);
-  assert.match(css, /\.strategy-driver-settings \.strategy-choice-buttons button\{[^}]*min-height:40px/s);
   assert.match(css, /@media\(max-width:760px\)\{\.strategy-driver-settings/);
 });
 

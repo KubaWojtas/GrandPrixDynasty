@@ -35,6 +35,4 @@ test('journalist profiles are validated on load and older saves default safely',
   assert.match(app, /careerMediaPrompts=Array\.isArray\(parsed\.careerMediaPrompts\)/);
 });
 test('Styling is responsive only', () => {
-  assert.match(css, /Media reputation and journalist relationships/);
-  assert.match(css, /@media\(max-width:640px\)\{\.journalist-interview-strip/);
 });

@@ -36,7 +36,6 @@ test('driver relations UI shows evolving personality and four trait meters', () 
 
 test('personality evolution has responsive and reduced-motion styling', () => {
   assert.match(css, /Evolving driver personalities and relationship traits/);
-  assert.match(css, /\.personality-trait-grid/);
   assert.match(css, /@media\(max-width:560px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });

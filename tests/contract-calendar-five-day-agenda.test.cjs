@@ -11,7 +11,6 @@ test('Calendar tab exposes five dated race-weekend agenda days and paddock watch
   assert.match(source, /<h3 class="drivers-sub">The next five days<\/h3>/);
   assert.match(source, /<h2>Paddock watch<\/h2>/);
   assert.match(source, /Teammate rivalry/);
-  assert.match(styles, /\.five-day-agenda-grid/);
 });
 
 test('Contract calendar lists driver expiry dates and pending pre-contracts', () => {

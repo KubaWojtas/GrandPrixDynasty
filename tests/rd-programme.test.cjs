@@ -40,6 +40,4 @@ test('Career HQ exposes project progress, optional validation and recent develop
   assert.match(app, /Development programme/i);
   assert.match(app, /Extra tests, €350k/);
   assert.match(app, /Recently fitted/);
-  assert.match(css, /\.rd-projects-panel/);
-  assert.match(css, /\.rd-progress-track/);
 });

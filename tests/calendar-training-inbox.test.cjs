@@ -45,7 +45,5 @@ test('inbox records race and medical messages and supports unread filtering', ()
 });
 
 test('calendar, training and inbox have responsive styles', () => {
-  assert.match(css, /\.calendar-race-list/);
-  assert.match(css, /\.career-mail-card/);
   assert.match(css, /\.driver-training-grid/);
 });

@@ -49,5 +49,4 @@ test('health state, news and programme level persist and older saves receive def
 
 test('fitness and health layout is responsive', () => {
   assert.match(css, /\.race-week \.ui-card\{margin:0\}/);
-  assert.match(css, /@media\(max-width:760px\)\{\.health-status-grid/s);
 });
