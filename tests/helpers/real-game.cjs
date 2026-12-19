@@ -10,7 +10,7 @@ const http = new Proxy({}, { get: () => () => stream });
 const offline = () => { const failed = Promise.reject(new Error('offline')); failed.catch(() => {}); return failed; };
 const decorator = () => () => {};
 const angular = new Proxy({}, { get: (_, name) => name === '__esModule' ? true
-  : /^(Component|HostListener|Injectable|Input|Output|ViewChild)$/.test(String(name)) ? decorator
+  : /^(Component|Directive|HostListener|Injectable|Input|Output|ViewChild)$/.test(String(name)) ? decorator
   : name === 'inject' ? () => http
   : name === 'firstValueFrom' || name === 'lastValueFrom' ? offline
   : /^[a-z]/.test(String(name)) ? () => stream : class {} });

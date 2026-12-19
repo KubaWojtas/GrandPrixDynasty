@@ -1,13 +1,16 @@
 import type { AppComponent } from '../app.component';
-import type { CareerMarketDriver, DriverCareerMilestone } from '../app.models';
+import type { CareerMarketDriver } from '../app.models';
+import { careerMoments, playedStory, realBiography, type DriverMoment } from '../domain/driver-biography';
+import { careerStartYear, driverHistory, historyTotals, type DriverHistorySeason } from '../domain/driver-history';
 import { driverSeasonStats, estimatedAttribute, type DriverSeasonStats } from '../domain/driver-profile';
+import { DRIVER_TYPES } from '../domain/driver-types';
 
 export type DriverProfileView = {
   name: string; team: string; age: number; rating: number; potential: string; type: string; typeSummary: string;
   own: boolean; exact: boolean;
   attributes: { label: string; value: number }[];
   season: DriverSeasonStats;
-  seasons: number; experience: number; milestones: DriverCareerMilestone[];
+  history: DriverHistorySeason[]; totals: { titles: number; wins: number; points: number }; biography: string[]; moments: DriverMoment[];
   contract: { label: string; value: string }[]; health: string;
   market: CareerMarketDriver | null;
 };
@@ -17,8 +20,28 @@ export type DriverProfileView = {
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class DriverProfileFeature {
-  openDriverProfile(this: AppComponent, name: string): void { if (!name) return; this.driverProfileName = name; this.commandPaletteOpen = false; }
+  openDriverProfile(this: AppComponent, name: string): void { if (!name) return; this.driverProfileName = name; this.driverProfileTab = 'overview'; this.commandPaletteOpen = false; }
+  /** Every driver whose name can be clicked; the profile on the screen does not link to itself. */
+  driverNamesInGame(this: AppComponent): string[] {
+    const names = new Set([
+      ...this.constructors.flatMap(team => team.drivers.map(driver => driver.name)), ...this.fantasyDriverAssets.map(asset => asset.displayName || asset.name),
+      ...this.careerDriverMarket.map(driver => driver.name), ...this.academyRoster.map(driver => driver.name), ...Object.keys(this.driverCareerProfiles),
+    ]);
+    names.delete(this.driverProfileName);
+    return [...names];
+  }
   closeDriverProfile(this: AppComponent): void { this.driverProfileName = ''; }
+
+  /** The real story, then what happened in this career, then the driving style. Never mentions hidden potential. */
+  driverBiography(this: AppComponent, name: string, age: number, team: string, history: DriverHistorySeason[], careerStart: number): string[] {
+    const real = realBiography(name, careerStart);
+    const home = team === 'Free Agent' ? 'without a team' : team === 'Academy' ? 'in an academy' : team === 'Retired' ? 'retired' : `with ${team}`;
+    const intro = real.length ? real : [`${name} is ${age} years old and ${home}.${history.length ? '' : ' A first Formula 1 race is still to come.'}`];
+    const played = playedStory(history, careerStart);
+    const type = DRIVER_TYPES[this.driverType(name)];
+    const style = this.driverType(name) === 'complete' ? 'an all-rounder without a clear weak spot.' : `${type.label.toLowerCase()}. Strong points: ${type.strong}. Weak points: ${type.weak}.`;
+    return [...intro, ...(played.length ? [`In this career: ${played.join(' ')}`] : []), `Driving style: ${style}`];
+  }
 
   driverProfileView(this: AppComponent): DriverProfileView | null {
     const name = this.driverProfileName;
@@ -63,14 +86,24 @@ export class DriverProfileFeature {
         { label: 'Salary', value: `About ${this.shortMoney(market.annualSalary)} a year` },
       );
     }
+    const season = driverSeasonStats(name, this.completedRaces);
+    const history = driverHistory(name, this.careerSeasonHistory, this.seasonYear);
+    if (season.starts && !history.some(row => row.year === this.seasonYear)) {
+      const place = this.driverStandings.findIndex(row => row.name === name);
+      history.push({ year: this.seasonYear, team, position: place < 0 ? null : place + 1, points: season.points, wins: season.wins, running: !this.seasonComplete });
+    }
+    const age = info?.age ?? career.age;
+    const careerStart = careerStartYear(this.careerSeasonHistory, this.seasonYear);
+    const events = this.driverCareerMilestones(name).filter(item => item.event === 'retirement' || item.achievement === 'Paddock rivalry').map(item => ({ year: item.year, text: item.summary }));
+    const moments = [...events, ...careerMoments(name, history, careerStart, this.careerSeasonHistory, this.completedRaces, this.seasonYear)].sort((a, b) => b.year - a.year);
     const health = this.driverHealthStatus(name);
     return {
-      name, team, age: info?.age ?? career.age, rating,
+      name, team, age, rating,
       potential: own || team === 'Academy' ? String(profile.potential) : this.driverComparisonPotentialLabel(name),
       type: this.driverTypeLabel(name), typeSummary: this.driverTypeSummary(name),
       own: !!own, exact: measured, attributes,
-      season: driverSeasonStats(name, this.completedRaces),
-      seasons: career.seasons, experience: career.experience, milestones: this.driverCareerMilestones(name).slice(0, 6),
+      season, history: history.slice().reverse(), totals: historyTotals(history), moments,
+      biography: this.driverBiography(name, age, team, history, careerStart),
       contract, health: health ? `${health.condition === 'illness' ? 'Ill' : 'Injured'}, out ${health.roundsRemaining} race${health.roundsRemaining === 1 ? '' : 's'}` : '',
       market: !own && market && market.currentTeam !== 'Retired' ? market : null,
     };
