@@ -165,7 +165,7 @@ const BIOGRAPHY_BY_KEY = byKey(BIOGRAPHIES);
 const FIRST_WIN_BY_KEY = byKey(FIRST_WINS);
 
 const joined = (items: (string | number)[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-const raceLabel = (name: string) => /\bGP\b|Grand Prix/i.test(name) ? name : `${name} GP`;
+export const raceLabel = (name: string) => /\bGP\b|Grand Prix/i.test(name) ? name : `${name} GP`;
 
 export function hasRealBiography(name: string): boolean { return BIOGRAPHY_BY_KEY.has(historyKey(name)); }
 

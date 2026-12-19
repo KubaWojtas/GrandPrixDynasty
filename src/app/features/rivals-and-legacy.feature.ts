@@ -286,6 +286,8 @@ export class RivalsAndLegacyFeature {
       if(!changed)continue;
       const reunited=nextA===nextB;
       pair.teamA=nextA;pair.teamB=nextB;
+      // A move is only a story when there was something between them.
+      if(this.driverBond(pair.driverA,pair.driverB)?.level==='neutral'&&!pair.contacts)continue;
       const title=reunited?'Former rivals reunite as teammates':'A rivalry crosses team boundaries';
       const detail=reunited?`${pair.driverA} and ${pair.driverB} have joined ${nextA}. Their previous on-track battles now become an internal team-mate comparison.`:`${pair.driverA} and ${pair.driverB} continue their rivalry from ${nextA} and ${nextB}. Their history follows them into a new chapter.`;
       this.recordPaddockStory(pair,title,detail,reunited?'negative':'neutral');
@@ -295,7 +297,7 @@ export class RivalsAndLegacyFeature {
       this.careerCalendarNews=this.careerCalendarNews.slice(0,30);
     }
     const notable=this.hallOfFameDriverRivalries[0];
-    if(notable&&this.paddockDriverRelationships[this.paddockRelationshipKey(notable.driverA,notable.driverB)]?.history?.[0]?.year===this.seasonYear){const detail=`The rivalry between ${notable.driverA} and ${notable.driverB} has become one of the defining contests of this generation, with ${notable.battles} recorded close battles.`;this.paddockDramaNews=[detail,...this.paddockDramaNews].slice(0,12);this.addCareerMail('management','Paddock historian','A rivalry defines a generation',detail);}
+    if(notable&&notable.battles>=10&&this.paddockDriverRelationships[this.paddockRelationshipKey(notable.driverA,notable.driverB)]?.history?.[0]?.year===this.seasonYear){const detail=`The rivalry between ${notable.driverA} and ${notable.driverB} has become one of the defining contests of this generation, with ${notable.battles} recorded close battles.`;this.paddockDramaNews=[detail,...this.paddockDramaNews].slice(0,12);this.addCareerMail('management','Paddock historian','A rivalry defines a generation',detail);}
   }
   driverPersonalityState(this: AppComponent, name:string):DriverPersonalityState {
     const saved=this.driverPersonalityStates[name];

@@ -56,12 +56,12 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
   assert.equal(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 10 })['Runs until'], 'End of 2026 (this season)');
 });
 
-test('the profile has three tabs, and the long lists scroll inside their own card', () => {
-  for (const tab of ['overview', 'contract', 'career']) {
+test('the profile has four tabs, and the long lists scroll inside their own card', () => {
+  for (const tab of ['overview', 'contract', 'relationships', 'career']) {
     assert.ok(html.includes(`(click)="driverProfileTab = '${tab}'"`), tab);
     assert.ok(html.includes(`*ngIf="driverProfileTab === '${tab}'"`), tab);
   }
   const css = fs.readFileSync('src/styles.css', 'utf8');
-  assert.equal((html.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 3, 'all three lists can be scrolled with the keyboard');
+  assert.equal((html.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 4, 'all four lists can be scrolled with the keyboard');
   assert.match(css, /\.driver-profile-history\{max-height:410px\}/);
 });

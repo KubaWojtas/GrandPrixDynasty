@@ -61,9 +61,13 @@ export function acceptedCarGap(driverRating: number): number {
   return 3 + Math.max(0, 98 - driverRating);
 }
 
-/** Why a driver will not join a team, or null when they are willing to talk. The same for the player and for rivals. */
-export function transferRefusal(i: { driverRating: number; carGap: number; teammateRating: number }): 'car' | 'teammate' | null {
+/**
+ * Why a driver will not join a team, or null when they are willing to talk. The same for the player and for rivals.
+ * `feud`: the new teammate is someone they cannot stand.
+ */
+export function transferRefusal(i: { driverRating: number; carGap: number; teammateRating: number; feud?: boolean }): 'car' | 'feud' | 'teammate' | null {
   if (i.carGap > acceptedCarGap(i.driverRating)) return 'car';
+  if (i.feud) return 'feud';
   return i.driverRating >= STAR_RATING && i.teammateRating >= STAR_RATING ? 'teammate' : null;
 }
 

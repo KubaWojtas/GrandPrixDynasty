@@ -255,7 +255,7 @@ export class ContractTalksFeature {
       rivalInterest: agent.rivalInterest,
       loyalty: this.driverRenewalLoyalty(name),
       morale: this.driverMoraleValue(name),
-      salaryAdjustment: personality.salaryAdjustment - bonusOffset,
+      salaryAdjustment: personality.salaryAdjustment - bonusOffset + this.teammateSalaryShift(name, this.ownSeatOf(name)),
       packageAdjustment: personality.packageAdjustment,
     });
     return Math.max(demand, contractNegotiation.roundSalary(this.driverNoCutSalary(name), true));

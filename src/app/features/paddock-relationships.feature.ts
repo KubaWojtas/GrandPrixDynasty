@@ -10,6 +10,8 @@ import type {
   DriverHealthStatus,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
+import { raceLabel } from '../domain/driver-biography';
+import * as relations from '../domain/driver-relationships';
 
 /**
  * Driver health, teammate and paddock relationships, media and morale.
@@ -158,23 +160,37 @@ export class PaddockRelationshipsFeature {
   paddockRelationshipKey(this: AppComponent, a:string,b:string):string { return [a,b].sort((x,y)=>x.localeCompare(y)).join('::'); }
   paddockRelationshipLabel(this: AppComponent, pair:PaddockDriverRelationship):string { if(pair.tension>=70&&pair.warmth<35)return 'Bitter enemies';if(pair.tension>=52)return 'Intense rivalry';if(pair.warmth>=68&&pair.tension<35)return 'Paddock friends';if(pair.respect>=68)return 'Mutual respect';return 'Competitive acquaintances'; }
   recordPaddockStory(this: AppComponent, pair:PaddockDriverRelationship,title:string,detail:string,impact:'positive'|'negative'|'neutral'):void { pair.events++;pair.latestStory=detail;pair.history.unshift({year:this.seasonYear,round:Math.max(1,Math.min(24,this.nextRound)),title,detail,impact});pair.history=pair.history.slice(0,8);this.paddockDramaNews=[`${title}: ${detail}`,...this.paddockDramaNews].slice(0,12); }
+  /**
+   * Drivers of different teams after a race. The rivals are in `results` and your own two drivers in `fantasyResults`,
+   * so both are needed. A clean close finish builds respect, contact builds tension, and tension cools down again.
+   * Only contact, a rivalry that becomes serious and paddock politics are stories: a close finish is normal racing.
+   */
   processPaddockRelationshipsAfterRace(this: AppComponent, race:Race):void {
-    const results=(race.fantasyResults??[]).filter(r=>r&&typeof r.name==='string'&&typeof r.team==='string').sort((a,b)=>(a.position>0?a.position:99)-(b.position>0?b.position:99));
-    const candidates=results.slice(0,18);
-    for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
-      const a=candidates[i],b=candidates[j];if(!a.team||!b.team||a.team===b.team||a.name===b.name)continue;
-      const close=a.status==='DNF'||b.status==='DNF'?false:(a.position>0&&b.position>0&&Math.abs(a.position-b.position)<=1);if(!close)continue;
+    const entries=new Map([...(race.results??[]),...(race.fantasyResults??[])].filter(r=>r&&typeof r.name==='string'&&typeof r.team==='string').map(r=>[r.name,r]));
+    const results=[...entries.values()].sort((a,b)=>(a.position>0?a.position:99)-(b.position>0?b.position:99));
+    const contacts=(race.raceEvents??[]).filter(event=>event.startsWith('CONTACT:'));
+    const touched=new Set<string>(),where=raceLabel(race.name);
+    for(let i=0;i<results.length;i++)for(let j=i+1;j<results.length;j++){
+      const a=results[i],b=results[j];if(!a.team||!b.team||a.team===b.team||a.name===b.name)continue;
+      const close=a.status==='DNF'||b.status==='DNF'?false:(a.position>0&&b.position>0&&Math.abs(a.position-b.position)<=1);
+      const contact=contacts.some(event=>event.includes(a.name)&&event.includes(b.name));if(!close&&!contact)continue;
       const key=this.paddockRelationshipKey(a.name,b.name),processed=`${this.seasonYear}-${race.round}-${key}`;let pair=this.paddockDriverRelationships[key];
-      if(!pair)pair=this.paddockDriverRelationships[key]={key,driverA:a.name,driverB:b.name,teamA:a.team,teamB:b.team,respect:48,warmth:42,tension:18,battles:0,events:0,lastProcessedKey:'',latestStory:'Their on-track story is just beginning.',history:[]};
-      if(pair.lastProcessedKey===processed)continue;pair.lastProcessedKey=processed;pair.battles++;pair.respect=Math.min(100,pair.respect+3);
-      const margin=Math.abs(a.position-b.position);let title='',detail='',impact:'positive'|'negative'|'neutral'='neutral';
-      if(pair.battles>=3&&pair.tension>=40){pair.tension=Math.min(100,pair.tension+4);title='A rivalry catches fire';detail=`${a.name} and ${b.name} were close again at ${race.name}. Repeated wheel-to-wheel comparisons are turning their contest into a paddock talking point.`;impact='negative';}
-      else {pair.tension=Math.min(100,pair.tension+2);title='A close on-track contest';detail=`${a.name} (${a.team}) and ${b.name} (${b.team}) finished within ${margin} position. Respect is growing, but neither wants to give ground.`;}
-      pair.teamA=a.team;pair.teamB=b.team;pair.alliance=pair.alliance||'neutral';pair.politicalPressure=Math.max(0,Math.min(100,(pair.politicalPressure||0)-1));pair.championshipPressure=this.paddockChampionshipPressure(pair);if(pair.alliance==='ally'){pair.warmth=Math.min(100,pair.warmth+1);pair.tension=Math.max(0,pair.tension-1);}if((pair.politicalPressure||0)>=60){pair.tension=Math.min(100,pair.tension+2);title='Championship mind games spill onto the track';detail+=` Championship pressure is high, and earlier paddock politics have made this contest more personal.`;impact='negative';}this.recordPaddockStory(pair,title,detail,impact);
+      if(!pair)pair=this.paddockDriverRelationships[key]={key,driverA:a.name,driverB:b.name,teamA:a.team,teamB:b.team,...relations.NEW_PADDOCK_PAIR,contacts:0,battles:0,events:0,lastProcessedKey:'',latestStory:'Their on-track story is just beginning.',history:[]};
+      touched.add(key);if(pair.lastProcessedKey===processed)continue;pair.lastProcessedKey=processed;
+      pair.teamA=this.paddockRelationshipTeam(pair.driverA,a,b);pair.teamB=this.paddockRelationshipTeam(pair.driverB,a,b);
+      const before=pair.tension;Object.assign(pair,relations.paddockAfterRace(pair,{close,contact}));
+      pair.alliance=pair.alliance||'neutral';pair.politicalPressure=Math.max(0,Math.min(100,(pair.politicalPressure||0)-1));pair.championshipPressure=this.paddockChampionshipPressure(pair);
+      if(pair.alliance==='ally'){pair.warmth=Math.min(100,pair.warmth+1);pair.tension=Math.max(0,pair.tension-1);}
+      if((pair.politicalPressure||0)>=60){pair.tension=Math.min(100,pair.tension+2);this.recordPaddockStory(pair,'Championship mind games spill onto the track',`${a.name} and ${b.name} met again at the ${where}. Championship pressure is high, and earlier paddock politics have made this contest more personal.`,'negative');}
+      else if(before<relations.SERIOUS_TENSION&&pair.tension>=relations.SERIOUS_TENSION)this.recordPaddockStory(pair,'A rivalry catches fire',`${a.name} and ${b.name} ${contact?'hit each other':'were close again'} at the ${where}. Their contest is turning personal.`,'negative');
+      else if(contact)this.recordPaddockStory(pair,'Contact on track',`${a.name} (${a.team}) and ${b.name} (${b.team}) touched at the ${where}. Both blame the other.`,'negative');
+      else pair.latestStory=`${a.name} and ${b.name} finished right behind each other at the ${where}, after a clean fight.`;
     }
-    this.paddockDriverRelationships=Object.fromEntries(Object.entries(this.paddockDriverRelationships).sort((a,b)=>b[1].events-a[1].events).slice(0,100));
+    if(race.round%2===0)for(const pair of Object.values(this.paddockDriverRelationships))if(!touched.has(pair.key))pair.tension=relations.cooledTension(pair.tension);
+    this.paddockDriverRelationships=Object.fromEntries(Object.entries(this.paddockDriverRelationships).sort((a,b)=>relations.paddockWeight(b[1])-relations.paddockWeight(a[1])).slice(0,relations.MAX_PADDOCK_PAIRS));
   }
-  paddockChampionshipPressure(this: AppComponent, pair:PaddockDriverRelationship):number { const points=(name:string)=>this.completedRaces.reduce((sum,race)=>sum+((race.fantasyResults||[]).find(result=>result.name===name)?.points||0),0);const a=points(pair.driverA),b=points(pair.driverB),gap=Math.abs(a-b);if(a+b===0)return 0;return Math.max(0,Math.min(100,Math.round(100-gap/4))); }
+  paddockRelationshipTeam(this: AppComponent, name:string,a:{name:string;team:string},b:{name:string;team:string}):string { return name===a.name?a.team:b.team; }
+  paddockChampionshipPressure(this: AppComponent, pair:PaddockDriverRelationship):number { const points=(name:string)=>this.completedRaces.reduce((sum,race)=>sum+([...(race.fantasyResults||[]),...(race.results||[])].find(result=>result.name===name)?.points||0),0);const a=points(pair.driverA),b=points(pair.driverB),gap=Math.abs(a-b);if(a+b===0)return 0;return Math.max(0,Math.min(100,Math.round(100-gap/4))); }
   paddockPoliticsLabel(this: AppComponent, pair:PaddockDriverRelationship):string { return pair.alliance==='ally'?'Informal allies':pair.alliance==='target'?'Political targets':'No declared alignment'; }
   respondToPaddockPolitics(this: AppComponent, key:string,choice:'back'|'restraint'|'weaponize'):void { if(!this.canManageTeamOrders){this.toast='Paddock politics can only be handled between race weekends.';return;}const pair=this.paddockDriverRelationships[key];if(!pair)return;pair.alliance=pair.alliance||'neutral';pair.politicalPressure=Math.max(0,Math.min(100,pair.politicalPressure||0));pair.championshipPressure=this.paddockChampionshipPressure(pair);if(choice==='back'){pair.alliance='ally';pair.warmth=Math.min(100,pair.warmth+7);pair.respect=Math.min(100,pair.respect+3);pair.tension=Math.max(0,pair.tension-3);this.teamReputation=Math.min(100,this.teamReputation+1);this.recordPaddockStory(pair,'Your team backs a paddock rival',`You publicly defended ${pair.driverA} and ${pair.driverB} against criticism. The move signals sporting solidarity, though rivals may remember your position.`,'positive');this.toast='Public backing issued. An informal alliance is developing.';}else if(choice==='restraint'){pair.politicalPressure=Math.max(0,pair.politicalPressure-18);pair.tension=Math.max(0,pair.tension-7);pair.warmth=Math.min(100,pair.warmth+3);this.recordPaddockStory(pair,'Call for restraint',`You urged ${pair.driverA} and ${pair.driverB} to keep championship ambitions separate from personal attacks. Tension eased, at the cost of some media spectacle.`,'positive');this.toast='You called for restraint. Political pressure has eased.';}else{pair.alliance='target';pair.politicalPressure=Math.min(100,pair.politicalPressure+22+(pair.championshipPressure>=70?8:0));pair.tension=Math.min(100,pair.tension+8);pair.warmth=Math.max(0,pair.warmth-5);this.recordPaddockStory(pair,'Championship mind games',`You framed ${pair.driverA} and ${pair.driverB} as threats to each other. With championship pressure at ${pair.championshipPressure||0}/100, the comments may sharpen their next battle but risk backlash.`,'negative');this.toast='Mind games deployed. Rivalry pressure increased.';}this.save();}
   respondToPaddockRelationship(this: AppComponent, key:string,choice:'praise'|'challenge'):void {
