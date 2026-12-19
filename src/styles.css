@@ -1652,6 +1652,8 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-profile-skill{display:grid;grid-template-columns:130px 1fr 40px;align-items:center;gap:10px;padding:5px 0}
 .driver-profile-skill .ui-bar{max-width:none;margin:0}
 .driver-profile-skill b{text-align:right}
+.driver-profile-term{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--ui-line)}
+.driver-profile-term b{text-align:right}
 .driver-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .driver-profile-stats>div{display:grid;gap:2px;padding:10px;border-radius:10px;background:var(--ui-raised)}
 .driver-profile-stats b{font-size:20px}

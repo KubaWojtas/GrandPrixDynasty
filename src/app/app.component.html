@@ -2188,7 +2188,7 @@
             <p class="ui-soft" *ngIf="!profile.milestones.length">No milestones recorded yet. Season reviews, transfers and titles appear here.</p>
           </section>
           <section class="ui-card" aria-label="Contract"><div class="ui-head"><h3>Contract</h3></div>
-            <div class="ui-row" *ngFor="let line of profile.contract"><div><b>{{ line }}</b></div></div>
+            <div class="driver-profile-term" *ngFor="let term of profile.contract"><small>{{ term.label }}</small><b>{{ term.value }}</b></div>
             <p class="ui-soft" *ngIf="!profile.contract.length">No contract details known.</p>
             <div class="ui-actions">
               <button type="button" class="ui-btn ui-btn-main" *ngIf="profile.own" (click)="manageDriverFromProfile(profile.name)">Manage {{ profile.name }}</button>
