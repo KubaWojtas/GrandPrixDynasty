@@ -42,11 +42,11 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
   const { DriverProfileFeature } = loadTs('src/app/features/driver-profile.feature.ts');
   const view = market => {
     const game = {
-      driverProfileName: 'Ana', fantasyDriverAssets: [], careerDriverMarket: [market], driverStandings: [], driverScoutReports: {}, completedRaces: [],
+      driverProfileName: 'Ana', careerSeasonHistory: [], fantasyDriverAssets: [], careerDriverMarket: [market], driverStandings: [], driverScoutReports: {}, completedRaces: [],
       driverAttributeDefinitions: [], seasonYear: 2026, seasonRaceCount: 23,
       driverComparisonInfo: () => null, driverCareerProfile: () => ({ age: 22, seasons: 0, experience: 0 }), driverAttributeProfile: () => ({ attributes: {}, potential: 85 }),
       shortMoney: value => `${value / 1_000_000}M`, driverMarketSigningBonus: driver => driver.signingBonus, driverHealthStatus: () => null,
-      driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverCareerMilestones: () => [],
+      driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverCareerMilestones: () => [], driverType: () => 'complete', driverBiography: DriverProfileFeature.prototype.driverBiography,
     };
     return Object.fromEntries(DriverProfileFeature.prototype.driverProfileView.call(game).contract.map(term => [term.label, term.value]));
   };
@@ -54,4 +54,14 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
   assert.deepEqual(view({ ...driver, currentTeam: 'Free Agent', racesRemaining: 0 }), { Team: 'None, free agent', 'Asking salary': 'About 2.5M a year', 'Signing bonus': 'About 0.3M' });
   assert.deepEqual(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 30 }), { Team: 'Ferrari', 'Runs until': 'End of 2027 (2 seasons)', Salary: 'About 2.5M a year' });
   assert.equal(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 10 })['Runs until'], 'End of 2026 (this season)');
+});
+
+test('the profile has three tabs, and the long lists scroll inside their own card', () => {
+  for (const tab of ['overview', 'contract', 'career']) {
+    assert.ok(html.includes(`(click)="driverProfileTab = '${tab}'"`), tab);
+    assert.ok(html.includes(`*ngIf="driverProfileTab === '${tab}'"`), tab);
+  }
+  const css = fs.readFileSync('src/styles.css', 'utf8');
+  assert.equal((html.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 3, 'all three lists can be scrolled with the keyboard');
+  assert.match(css, /\.driver-profile-history\{max-height:410px\}/);
 });

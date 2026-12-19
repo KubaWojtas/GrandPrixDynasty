@@ -1639,6 +1639,8 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 /* Driver profile: opens over any page from a driver's name or from search. */
 .name-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s}
 .name-link:hover,.name-link:focus-visible{text-decoration-color:currentColor}
+.on-driver-name,.on-driver-name *{cursor:pointer!important}
+::highlight(driver-name){text-decoration:underline}
 .driver-profile-backdrop{position:fixed;inset:0;z-index:1250;display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px 24px;overflow-y:auto;background:rgba(4,7,12,.78);backdrop-filter:blur(8px)}
 .driver-profile{width:min(1100px,100%);display:grid;gap:14px;padding:20px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .driver-profile-head{display:flex;align-items:center;gap:16px}
@@ -1654,13 +1656,30 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-profile-skill b{text-align:right}
 .driver-profile-term{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--ui-line)}
 .driver-profile-term b{text-align:right}
+.driver-profile-term:last-child{border-bottom:0}
+.driver-profile-grid .ui-actions{margin-top:14px}
 .driver-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .driver-profile-stats>div{display:grid;gap:2px;padding:10px;border-radius:10px;background:var(--ui-raised)}
 .driver-profile-stats b{font-size:20px}
 .driver-profile-races{font-size:13px}
+.driver-profile-scroll{overflow-y:auto;overscroll-behavior:contain;padding-right:8px}
+.driver-profile-season{max-height:250px}
+.driver-profile-history{max-height:410px}
+.driver-profile-moments{max-height:250px}
+.driver-profile-scroll th{position:sticky;top:0;z-index:1;background:var(--ui-surface)}
+.driver-profile-scroll::-webkit-scrollbar{width:6px;height:6px}
+.driver-profile-scroll::-webkit-scrollbar-track{border-radius:99px;background:var(--ui-raised)}
+.driver-profile-scroll::-webkit-scrollbar-thumb{border-radius:99px;background:var(--ui-accent)}
+@supports not selector(::-webkit-scrollbar){.driver-profile-scroll{scrollbar-width:thin;scrollbar-color:var(--ui-accent) var(--ui-raised)}}
+.driver-profile-scroll:focus-visible{outline:2px solid var(--ui-text);outline-offset:2px}
+.driver-profile-story{display:grid;gap:14px;align-content:start;min-width:0}
+.driver-profile-story p{margin:0 0 10px;line-height:1.55}
+.driver-profile-moment{display:grid;grid-template-columns:48px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--ui-line);font-size:14px}
+.driver-profile-moment:last-child{border-bottom:0}
+.driver-profile-history td:nth-child(2){white-space:normal}
 @media(max-width:760px){
   .driver-profile-backdrop{padding:0}
-  .driver-profile{min-height:100%;border-radius:0;padding:16px}
+  .driver-profile{min-height:100%;align-content:start;border-radius:0;padding:16px}
   .driver-profile-grid{grid-template-columns:1fr}
   .driver-profile-skill{grid-template-columns:110px 1fr 36px}
 }

@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener } from '@angular/core';
 import { seasonScores } from './domain/season-scores';
 import { podiumStory, type PodiumStory } from './domain/podium';
+import { DriverNameLinksDirective, type DriverNameLinks } from './driver-name-links.directive';
 import { HqDockItemComponent } from './dock/hq-dock-item.component';
 import { InboxDockItemComponent } from './dock/inbox-dock-item.component';
 import { TeamDockItemComponent } from './dock/team-dock-item.component';
@@ -196,7 +197,7 @@ import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-p
 import { applyFeatures } from './features/apply-features';
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent],
+  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -655,7 +656,9 @@ export class AppComponent {
   /** The driver whose release the player is about to confirm on the contracts page. */
   driverReleaseConfirm = '';
   /** The driver whose profile is open, or '' when it is closed. */
+  readonly driverNameLinks: DriverNameLinks = { names: () => this.driverNamesInGame(), open: name => this.openDriverProfile(name) };
   driverProfileName = '';
+  driverProfileTab: 'overview' | 'contract' | 'career' = 'overview';
   /** Which role the staff hire list shows. */
   staffHireRoleFilter: StaffRole | 'all' = 'all';
   /** Specialists for the chosen role, best rated first. */
