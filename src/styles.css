@@ -1666,6 +1666,13 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-profile-season{max-height:250px}
 .driver-profile-history{max-height:410px}
 .driver-profile-moments{max-height:250px}
+.driver-profile-bonds{max-height:410px}
+.driver-profile-bonds .ui-row:first-child{border-top:0}
+.ui-row>.driver-bond{flex:none;padding:4px 10px;border-radius:99px;background:var(--ui-raised);font-size:13px;white-space:nowrap}
+.driver-bond.close,.driver-bond.good{color:var(--ui-good,#5fd39a)}
+.driver-bond.tense,.driver-bond.difficult{color:var(--ui-warn,#f2b84b)}
+.driver-bond.hostile{color:var(--ui-bad,#ff7b72)}
+.ui-row small.driver-bond-talks{margin-top:3px;color:var(--ui-text)}
 .driver-profile-scroll th{position:sticky;top:0;z-index:1;background:var(--ui-surface)}
 .driver-profile-scroll::-webkit-scrollbar{width:6px;height:6px}
 .driver-profile-scroll::-webkit-scrollbar-track{border-radius:99px;background:var(--ui-raised)}

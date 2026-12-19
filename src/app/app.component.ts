@@ -188,6 +188,7 @@ import { CarPageFeature } from './features/car-page.feature';
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
 import { DriverProfileFeature } from './features/driver-profile.feature';
+import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import * as teamCosts from './domain/team-costs';
@@ -658,7 +659,7 @@ export class AppComponent {
   /** The driver whose profile is open, or '' when it is closed. */
   readonly driverNameLinks: DriverNameLinks = { names: () => this.driverNamesInGame(), open: name => this.openDriverProfile(name) };
   driverProfileName = '';
-  driverProfileTab: 'overview' | 'contract' | 'career' = 'overview';
+  driverProfileTab: 'overview' | 'contract' | 'relationships' | 'career' = 'overview';
   /** Which role the staff hire list shows. */
   staffHireRoleFilter: StaffRole | 'all' = 'all';
   /** Specialists for the chosen role, best rated first. */
@@ -1126,7 +1127,7 @@ export class AppComponent {
   get unresolvedPreRaceBriefings(): CareerMail[] { return this.careerMail.filter(mail => mail.seasonYear === this.seasonYear && mail.round === this.nextRound && mail.action?.kind === 'required-briefing' && !mail.action.resolved); }
   get hasUnresolvedPreRaceBriefings(): boolean { return this.unresolvedPreRaceBriefings.length > 0; }
   get currentRivalEmergencyCovers():RivalEmergencyCoverRecord[]{return this.rivalEmergencyCoverLog.filter(item=>item.year===this.seasonYear&&item.roundsRemaining>0);}
-  get paddockDriverRivalries():PaddockDriverRelationship[] { return Object.values(this.paddockDriverRelationships).sort((a,b)=>b.tension-a.tension||b.battles-a.battles||b.events-a.events).slice(0,8); }
+  get paddockDriverRivalries():PaddockDriverRelationship[] { return Object.values(this.paddockDriverRelationships).filter(pair=>pair.tension>=30||(pair.alliance??'neutral')!=='neutral').sort((a,b)=>b.tension-a.tension||b.battles-a.battles||b.events-a.events).slice(0,8); }
   get facilityTalkCard() { return this.facilityCards.find(card => card.key === this.facilityTalk?.key); }
   get totalFacilityLevels(): number { return this.facilities.simulator + this.facilities.windTunnel + this.facilities.pitCrew; }
 
@@ -2366,7 +2367,8 @@ export interface AppComponent extends
   CarPageFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
-  DriverProfileFeature {}
+  DriverProfileFeature,
+  DriverRelationshipsFeature {}
 
 applyFeatures(AppComponent, [
   NavigationFeature,
@@ -2412,4 +2414,5 @@ applyFeatures(AppComponent, [
   SponsorsPageFeature,
   SeasonPageFeature,
   DriverProfileFeature,
+  DriverRelationshipsFeature,
 ]);

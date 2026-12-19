@@ -21,7 +21,7 @@ test('close results between different teams create relationship stories', () => 
 });
 test('paddock relationship traits and history are bounded', () => {
   assert.match(app, /pair\.history=pair\.history\.slice\(0,8\)/);
-  assert.match(app, /slice\(0,100\)\.map\(\(\[key,v\]:any\)=>\[key,\{key,driverA:v\.driverA/);
+  assert.match(app, /slice\(0,250\)\.map\(\(\[key,v\]:any\)=>\[key,\{key,driverA:v\.driverA/);
   assert.match(app, /paddockDramaNews=Array\.isArray\(parsed\.paddockDramaNews\)/);
 });
 test('manager can praise or challenge a cross-team rivalry between race weekends', () => {

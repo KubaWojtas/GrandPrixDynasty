@@ -1244,6 +1244,7 @@
             <div class="ui-head"><div><small>{{ target.currentTeam === 'Free Agent' ? 'Free agent' : target.currentTeam }} · {{ target.rating }}</small><h2>Talks with {{ target.name }}</h2></div><button type="button" class="ui-link" (click)="cancelMarketNegotiation()">Close</button></div>
             <p class="drivers-quote">{{ marketNegotiationMessage || 'The agent is ready to discuss salary, sporting ambition and the role you can offer.' }}</p>
             <p class="ui-soft">{{ driverNegotiationPersonality(target.name).label }}: {{ driverNegotiationPersonality(target.name).preference }}. {{ driverAgentStyle(target.name).description }} {{ driverAgentDemandNote(target.name) }}</p>
+            <p class="ui-soft market-note" *ngIf="talksTeammateNote(target.name, marketNegotiationSeat) as note">{{ note }}</p>
             <p class="ui-soft market-note" *ngIf="marketNegotiationSeatNeedsSuccession()">{{ driverSuccessionSeatName() }} is leaving or out of contract. Agreeing now keeps this seat from being filled automatically.</p>
             <p class="ui-soft market-note" *ngIf="marketNegotiationExclusiveActive(target)">You have them to yourself: rival bids wait until this race is done.</p>
 
@@ -2117,6 +2118,7 @@
           <button class="negotiation-choice" (click)="chooseDriverTalkApproach('firm')"><b>Set firm expectations</b><span>Make it clear that performance and commitment go both ways.</span><small>Can work with the right personality · higher risk</small></button>
         </div>
         <p class="contract-talk-note" *ngIf="(flow.kind === 'driver-contract' || flow.kind === 'staff-contract' || flow.kind === 'sponsor') && flow.phase === 'opening' && flow.note">{{ flow.note }}</p>
+        <ng-container *ngIf="flow.kind === 'driver-contract' && flow.phase === 'opening'"><p class="contract-talk-note" *ngIf="talksTeammateNote(flow.target, ownSeatOf(flow.target)) as note">{{ note }}</p></ng-container>
         <div class="contract-offer-box" *ngIf="(flow.kind === 'driver-contract' || flow.kind === 'staff-contract' || flow.kind === 'sponsor') && flow.phase === 'opening' && contractTalk as talk">
           <div class="contract-offer-fields">
             <label><span>{{ flow.kind === 'sponsor' ? 'GUARANTEED PER RACE' : 'SALARY PER YEAR' }}</span><span class="contract-salary-input"><button type="button" (click)="adjustContractOffer(-1)" aria-label="Lower the salary">−</button><b>€</b><input type="number" min="0.05" step="0.05" [ngModel]="contractOfferMillions()" (ngModelChange)="setContractOfferMillions($event)" [attr.aria-label]="negotiationFlow.kind === 'sponsor' ? 'Payment per race, in millions of euros' : 'Salary per year, in millions of euros'" /><b>m</b><button type="button" (click)="adjustContractOffer(1)" aria-label="Raise the salary">+</button></span></label>
@@ -2168,6 +2170,7 @@
         <div class="ui-tabs" role="tablist" aria-label="Driver profile pages">
           <button type="button" role="tab" [attr.aria-selected]="driverProfileTab === 'overview'" (click)="driverProfileTab = 'overview'">Overview</button>
           <button type="button" role="tab" [attr.aria-selected]="driverProfileTab === 'contract'" (click)="driverProfileTab = 'contract'">Contract</button>
+          <button type="button" role="tab" [attr.aria-selected]="driverProfileTab === 'relationships'" (click)="driverProfileTab = 'relationships'">Relationships</button>
           <button type="button" role="tab" [attr.aria-selected]="driverProfileTab === 'career'" (click)="driverProfileTab = 'career'">Career</button>
         </div>
         <div class="driver-profile-grid" role="tabpanel" aria-label="Overview" *ngIf="driverProfileTab === 'overview'">
@@ -2202,6 +2205,23 @@
               <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="talkToDriverFromProfile(market)">Open talks</button></div></ng-container>
           </section>
         </div>
+        <ng-container *ngIf="driverProfileTab === 'relationships'">
+        <div class="driver-profile-grid" role="tabpanel" aria-label="Relationships" *ngIf="driverRelationshipsView(profile.name) as ties">
+          <div class="driver-profile-story">
+            <section class="ui-card" aria-label="Your drivers"><div class="ui-head"><h3>{{ ties.own ? 'Teammate' : 'Your drivers' }}</h3></div>
+              <div class="ui-row" *ngFor="let bond of ties.team"><div><b>{{ bond.title }}</b><small>{{ bond.reason }}</small><small class="driver-bond-talks" *ngIf="bond.talks">{{ bond.talks }}</small></div><span class="driver-bond" [ngClass]="bond.level">{{ bondLabel(bond) }}</span></div>
+            </section>
+            <section class="ui-card" *ngIf="ties.engineer as engineer" aria-label="Your race engineer"><div class="ui-head"><h3>Your race engineer</h3><small>{{ engineer.certain ? 'Certain' : 'Estimate' }}</small></div>
+              <div class="ui-row"><div><b>{{ engineer.name }}</b><small>{{ engineer.reason }}</small></div><span class="driver-bond" [ngClass]="engineer.fit">{{ engineer.title }}</span></div>
+              <p class="ui-soft">A good fit helps a driver develop.<ng-container *ngIf="!engineer.certain"> This is an estimate: a full scout report makes it certain.</ng-container></p>
+            </section>
+          </div>
+          <section class="ui-card" aria-label="Elsewhere on the grid"><div class="ui-head"><h3>Elsewhere on the grid</h3><small>{{ ties.others.length }} driver{{ ties.others.length === 1 ? '' : 's' }}</small></div>
+            <div class="driver-profile-scroll driver-profile-bonds" tabindex="0" role="region" aria-label="All relationships" *ngIf="ties.others.length; else noTies"><div class="ui-row" *ngFor="let bond of ties.others"><div><b>{{ bond.title }}</b><small>{{ bond.reason }}</small><small class="driver-bond-talks" *ngIf="bond.talks">{{ bond.talks }}</small></div><span class="driver-bond" [ngClass]="bond.level">{{ bondLabel(bond) }}</span></div></div>
+            <ng-template #noTies><p class="ui-soft">No friends or rivals yet. They come from racing each other.</p></ng-template>
+          </section>
+        </div>
+        </ng-container>
         <div class="driver-profile-grid" role="tabpanel" aria-label="Career" *ngIf="driverProfileTab === 'career'">
           <div class="driver-profile-story">
             <section class="ui-card" aria-label="Biography"><div class="ui-head"><h3>Biography</h3></div><p *ngFor="let part of profile.biography">{{ part }}</p></section>
