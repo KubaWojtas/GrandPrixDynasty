@@ -2,6 +2,7 @@ import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver } from '../app.models';
 import { careerMoments, playedStory, realBiography, type DriverMoment } from '../domain/driver-biography';
 import { careerStartYear, driverHistory, historyTotals, type DriverHistorySeason } from '../domain/driver-history';
+import { injuryName, injuryOutcome } from '../domain/driver-injuries';
 import { driverSeasonStats, estimatedAttribute, type DriverSeasonStats } from '../domain/driver-profile';
 import { DRIVER_TYPES } from '../domain/driver-types';
 
@@ -12,6 +13,7 @@ export type DriverProfileView = {
   season: DriverSeasonStats;
   history: DriverHistorySeason[]; totals: { titles: number; wins: number; points: number }; biography: string[]; moments: DriverMoment[];
   contract: { label: string; value: string }[]; health: string;
+  injuries: { date: string; title: string; outcome: string; recovering: boolean }[]; racesMissed: number; weakSpot: { detail: string; count: number } | null;
   market: CareerMarketDriver | null;
 };
 
@@ -49,9 +51,10 @@ export class DriverProfileFeature {
     const own = this.fantasyDriverAssets.find(asset => (asset.displayName || asset.name) === name) ?? null;
     const info = this.driverComparisonInfo(name);
     const market = this.careerDriverMarket.find(driver => driver.name === name) ?? null;
+    const absence = this.rivalAbsence(name);
     const standing = this.driverStandings.find(row => row.name === name);
     const rating = own?.rating ?? info?.rating ?? market?.rating ?? 60;
-    const team = own ? this.selectedCareerConstructorName : info?.team ?? market?.currentTeam ?? standing?.team ?? 'Unknown';
+    const team = own ? this.selectedCareerConstructorName : info?.team ?? absence?.team ?? market?.currentTeam ?? standing?.team ?? 'Unknown';
     const career = this.driverCareerProfile(name);
     const profile = this.driverAttributeProfile(name, rating, market?.potential);
     const report = market ? this.driverScoutReports[market.id] : undefined;
@@ -96,7 +99,8 @@ export class DriverProfileFeature {
     const careerStart = careerStartYear(this.careerSeasonHistory, this.seasonYear);
     const events = this.driverCareerMilestones(name).filter(item => item.event === 'retirement' || item.achievement === 'Paddock rivalry').map(item => ({ year: item.year, text: item.summary }));
     const moments = [...events, ...careerMoments(name, history, careerStart, this.careerSeasonHistory, this.completedRaces, this.seasonYear)].sort((a, b) => b.year - a.year);
-    const health = this.driverHealthStatus(name);
+    const injuries = this.driverInjuries.filter(record => record.driver === name), recovering = this.isRecovering(name);
+    const status = this.driverHealthStatus(name), health = status ?? (absence ? { condition: injuries[0]?.condition ?? 'injury', roundsRemaining: absence.roundsRemaining } : null);
     return {
       name, team, age, rating,
       potential: own || team === 'Academy' ? String(profile.potential) : this.driverComparisonPotentialLabel(name),
@@ -105,6 +109,13 @@ export class DriverProfileFeature {
       season, history: history.slice().reverse(), totals: historyTotals(history), moments,
       biography: this.driverBiography(name, age, team, history, careerStart),
       contract, health: health ? `${health.condition === 'illness' ? 'Ill' : 'Injured'}, out ${health.roundsRemaining} race${health.roundsRemaining === 1 ? '' : 's'}` : '',
+      injuries: injuries.map((record, index) => ({
+        date: record.date ? this.shortDate(record.date, true) : String(record.year),
+        title: `${injuryName(record)[0].toUpperCase()}${injuryName(record).slice(1)}, ${record.race}`,
+        outcome: injuryOutcome(record, recovering && index === 0), recovering: recovering && index === 0,
+      })),
+      weakSpot: this.recurringInjury(name),
+      racesMissed: injuries.reduce((sum, record) => sum + record.missed, 0),
       market: !own && market && market.currentTeam !== 'Retired' ? market : null,
     };
   }

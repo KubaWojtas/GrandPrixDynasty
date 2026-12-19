@@ -1,3 +1,4 @@
+import { restoredInjuries } from '../domain/driver-injuries';
 import { isDriverType } from '../domain/driver-types';
 import { unpackRace } from '../domain/race-snapshot-pack';
 import { cleanShift } from '../domain/driver-character';
@@ -338,6 +339,7 @@ export class PersistenceFeature {
           this.driverUnavailableConfirmed = restoreSaved.driverUnavailableConfirmed(parsed);
           this.driverHealthStatuses = parsed.driverHealthStatuses && typeof parsed.driverHealthStatuses === 'object' && !Array.isArray(parsed.driverHealthStatuses) ? Object.fromEntries(Object.entries(parsed.driverHealthStatuses).filter(([name,status]:any)=>typeof name==='string'&&status&&['injury','illness'].includes(status.condition)&&['minor','moderate','major'].includes(status.severity)&&Number.isFinite(status.roundsRemaining)).map(([name,status]:any)=>[name,{driverName:name,condition:status.condition,severity:status.severity,roundsRemaining:Math.max(1,Math.min(4,Math.floor(status.roundsRemaining))),lapPenalty:Math.max(0,Math.min(0.5,Number(status.lapPenalty)||0)),startedYear:Math.max(2026,Math.floor(Number(status.startedYear)||this.seasonYear)),startedRound:Math.max(1,Math.min(this.seasonRaceCount,Math.floor(Number(status.startedRound)||1))),note:typeof status.note==='string'?status.note.slice(0,260):'Fitness issue reported; monitor recovery.'}])) : {};
           this.driverHealthNews = restoreSaved.driverHealthNews(parsed);
+          this.driverInjuries = restoredInjuries(parsed.driverInjuries);
           this.fitnessProgramLevel = restoreSaved.fitnessProgramLevel(parsed); this.driverConditioning = restoreSaved.driverConditioning(parsed); this.driverTrainingUsed = restoreSaved.driverTrainingUsed(parsed); this.driverAttributeTrainingUsed = restoreSaved.driverAttributeTrainingUsed(parsed); this.driverAttributeTrainingFocus = restoreSaved.driverAttributeTrainingFocus(parsed);
   }
 

@@ -45,7 +45,7 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
       driverProfileName: 'Ana', careerSeasonHistory: [], fantasyDriverAssets: [], careerDriverMarket: [market], driverStandings: [], driverScoutReports: {}, completedRaces: [],
       driverAttributeDefinitions: [], seasonYear: 2026, seasonRaceCount: 23,
       driverComparisonInfo: () => null, driverCareerProfile: () => ({ age: 22, seasons: 0, experience: 0 }), driverAttributeProfile: () => ({ attributes: {}, potential: 85 }),
-      shortMoney: value => `${value / 1_000_000}M`, driverMarketSigningBonus: driver => driver.signingBonus, driverHealthStatus: () => null,
+      shortMoney: value => `${value / 1_000_000}M`, driverMarketSigningBonus: driver => driver.signingBonus, driverHealthStatus: () => null, rivalAbsence: () => undefined, isRecovering: () => false, driverInjuries: [], recurringInjury: () => null,
       driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverCareerMilestones: () => [], driverType: () => 'complete', driverBiography: DriverProfileFeature.prototype.driverBiography,
     };
     return Object.fromEntries(DriverProfileFeature.prototype.driverProfileView.call(game).contract.map(term => [term.label, term.value]));
@@ -62,6 +62,6 @@ test('the profile has four tabs, and the long lists scroll inside their own card
     assert.ok(html.includes(`*ngIf="driverProfileTab === '${tab}'"`), tab);
   }
   const css = fs.readFileSync('src/styles.css', 'utf8');
-  assert.equal((html.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 4, 'all four lists can be scrolled with the keyboard');
+  assert.equal((html.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 5, 'all five lists can be scrolled with the keyboard');
   assert.match(css, /\.driver-profile-history\{max-height:410px\}/);
 });

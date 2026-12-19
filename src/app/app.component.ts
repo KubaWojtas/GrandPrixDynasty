@@ -103,7 +103,7 @@ import type {
   MarketNegotiationTalk,
   CalendarWindowActivity,
   RealWorldCalendarEvent,
-  DriverHealthStatus,
+  DriverHealthStatus, DriverInjuryRecord,
   AcademyNews,
   AcademyFocus,
   StaffRole,
@@ -763,6 +763,7 @@ export class AppComponent {
   rivalEmergencyCoverLog: RivalEmergencyCoverRecord[] = [];
   driverHealthStatuses: Record<string, DriverHealthStatus> = {};
   driverHealthNews: string[] = [];
+  driverInjuries: DriverInjuryRecord[] = [];
   fitnessProgramLevel = 0;
   driverConditioning: Record<string,number> = {};
   driverTrainingUsed: Record<string,string> = {};

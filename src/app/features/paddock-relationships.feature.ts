@@ -6,11 +6,13 @@ import type {
   TeammateRelationship,
   PaddockDriverRelationship,
   AcademyProspect,
+  DriverInjuryRecord,
   RivalEmergencyCoverRecord,
   DriverHealthStatus,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { raceLabel } from '../domain/driver-biography';
+import * as injuries from '../domain/driver-injuries';
 import * as relations from '../domain/driver-relationships';
 
 /**
@@ -20,6 +22,8 @@ import * as relations from '../domain/driver-relationships';
 export class PaddockRelationshipsFeature {
   upgradeFitnessProgram(this: AppComponent): void { if(!this.canUpgradeFitnessProgram){this.toast=this.fitnessProgramLevel>=2?'Your fitness and recovery programme is already at maximum level.':this.careerBudget<(this.fitnessProgramLevel===0?1_250_000:2_000_000)?'Not enough budget for the fitness programme upgrade.':'Fitness programme upgrades are only available between race weekends.';setTimeout(()=>this.toast='',3200);return;} const cost=this.fitnessProgramLevel===0?1_250_000:2_000_000;this.fitnessProgramLevel++;this.recordFinance(`Driver fitness & recovery programme · Level ${this.fitnessProgramLevel}`,cost,'expense');this.driverHealthNews=[`Fitness & recovery programme upgraded to Level ${this.fitnessProgramLevel}. Future incident risk is lower${this.fitnessProgramLevel===2?' and longer recoveries are shortened':''}.`,...this.driverHealthNews].slice(0,10);this.save();this.toast=`Fitness & recovery programme upgraded to Level ${this.fitnessProgramLevel}.`;setTimeout(()=>this.toast='',3200); }
   processDriverHealthAfterRace(this: AppComponent, race:Race): void {
+    const raced=new Set([...(race.results??[]),...(race.fantasyResults??[])].map(result=>result.name));
+    this.driverInjuries=injuries.countMissedRace(this.driverInjuries,raced,name=>this.isRecovering(name));
     const previouslyAffected=new Set(Object.keys(this.driverHealthStatuses));
     for(const [name,status] of Object.entries(this.driverHealthStatuses)){
       status.roundsRemaining=Math.max(0,status.roundsRemaining-1);
@@ -29,7 +33,7 @@ export class PaddockRelationshipsFeature {
     for(const asset of candidates){
       const name=asset.displayName||asset.name;if(previouslyAffected.has(name)||this.driverHealthStatuses[name])continue;
       const result=(race.fantasyResults??[]).find(item=>item.name===name);if(!result)continue;
-      const riskBase=this.gameMode==='realistic'?18:6;const risk=Math.max(2,Math.round(riskBase*(1-this.fitnessProgramLevel*0.28)*(1-this.driverConditioningValue(name)*0.08)));
+      const riskBase=this.gameMode==='realistic'?18:6;const risk=Math.max(2,Math.round(riskBase*(1-this.fitnessProgramLevel*0.28)*(1-this.driverConditioningValue(name)*0.08)*injuries.injuryRisk(this.driverInjuries,name,this.seasonYear)));
       const incidentRoll=this.hash(`${this.careerSaveId}|${this.seasonYear}|${race.round}|${name}|health-incident`)%1000;if(incidentRoll>=risk)continue;
       const severityRoll=this.hash(`${this.careerSaveId}|${this.seasonYear}|${race.round}|${name}|health-severity`)%100;const conditionRoll=this.hash(`${this.careerSaveId}|${this.seasonYear}|${race.round}|${name}|health-condition`)%100;
       
@@ -40,11 +44,28 @@ export class PaddockRelationshipsFeature {
       const lapPenalty=severity==='minor'?0.07:severity==='moderate'?0.22:0.42;
       const note=condition==='illness'?(severity==='minor'?'Mild illness; reduced energy but available to race.':severity==='moderate'?'Illness is affecting recovery and race pace; reserve cover is recommended.':'Severe illness; reserve cover is strongly recommended and medical clearance is required before qualifying.'):(severity==='minor'?'Minor strain; the driver can race with a small pace penalty.':severity==='moderate'?'A moderate injury is limiting performance; reserve cover is recommended.':'A major injury makes this driver medically unavailable; reserve cover is strongly recommended and an eligible replacement is required.');
       this.driverHealthStatuses[name]={driverName:name,condition,severity,roundsRemaining:duration,lapPenalty,startedYear:this.seasonYear,startedRound:race.round,note};
-      const headline=`${name}: ${severity} ${condition} after ${race.name}. ${duration} upcoming race weekend(s) estimated for recovery.`;
+      const injury=this.recordInjury(name,this.selectedCareerConstructorName,race,{condition,severity});
+      const headline=`${name}: ${injuries.injuryName(injury)} after ${race.name}. ${duration} upcoming race weekend(s) estimated for recovery.`;
       this.driverHealthNews=[headline,...this.driverHealthNews].slice(0,10);this.addCareerMail('medical','Team doctor',`${name}: medical update`,headline,race.round);race.raceEvents=[...(race.raceEvents??[]),`MEDICAL CENTRE: ${headline}`];
     }
     this.processRivalEmergencyCover(race);
   }
+  recordInjury(this: AppComponent, driver:string,team:string,race:Race,what:Pick<DriverHealthStatus,'condition'|'severity'>):DriverInjuryRecord {
+    const detail=injuries.injuryDetail(this.driverInjuries,driver,this.seasonYear,what.condition,this.hash(`${this.careerSaveId}|${this.seasonYear}|${race.round}|${driver}|injury-detail`));
+    const record:DriverInjuryRecord={driver,team,year:this.seasonYear,round:race.round,race:raceLabel(race.name),date:this.calendarDateIsoForRound(race.round)||'',...what,detail,missed:0};
+    this.driverInjuries=[record,...this.driverInjuries].slice(0,injuries.MAX_INJURY_RECORDS);
+    return record;
+  }
+  /** The share a recurring injury takes off a driver's asking salary. */
+  injurySalaryShift(this: AppComponent, name:string):number { return this.recurringInjury(name)?injuries.RECURRING_INJURY.salaryShift:0; }
+  recurringInjury(this: AppComponent, name:string):{detail:string;count:number}|null { return injuries.recurringInjury(this.driverInjuries,name,this.seasonYear); }
+  injuryTalksNote(this: AppComponent, name:string):string {
+    const weak=this.recurringInjury(name);
+    return weak?`Recurring ${weak.detail} injury: ${weak.count} times in three seasons. It can easily come back, so ${name} asks for about ${Math.round(-injuries.RECURRING_INJURY.salaryShift*100)}% less.`:'';
+  }
+  /** The cover for a rival driver who is out right now. */
+  rivalAbsence(this: AppComponent, name:string):RivalEmergencyCoverRecord|undefined { return this.rivalEmergencyCoverLog.find(cover=>cover.unavailableDriverName===name&&cover.roundsRemaining>0); }
+  isRecovering(this: AppComponent, name:string):boolean { return !!this.driverHealthStatuses[name]||!!this.rivalAbsence(name); }
   /** The original driver takes the seat back, unless that driver races for someone else by now, your own team included. */
   finishRivalEmergencyCover(this: AppComponent, cover:RivalEmergencyCoverRecord):void {
     cover.roundsRemaining=0;
@@ -65,7 +86,7 @@ export class PaddockRelationshipsFeature {
     for(const team of this.constructors.filter(item=>item.name!==this.selectedCareerConstructorName)){
       if(this.rivalEmergencyCoverLog.some(item=>item.team===team.name&&item.roundsRemaining>0))continue;
       for(let seat=0;seat<team.drivers.length;seat++){
-        const incumbent=team.drivers[seat];const roll=this.hash(`${this.careerSaveId}|ai-medical|${team.name}|${incumbent.name}|${this.seasonYear}|${race.round}`)%1000;if(roll>=9)continue;
+        const incumbent=team.drivers[seat];const roll=this.hash(`${this.careerSaveId}|ai-medical|${team.name}|${incumbent.name}|${this.seasonYear}|${race.round}`)%1000;if(roll>=9*injuries.injuryRisk(this.driverInjuries,incumbent.name,this.seasonYear))continue;
         const seats=this.raceSeats();const junior=this.rivalAcademyProspects.filter(item=>item.team===team.name&&item.age>=18&&!seats.has(item.name)).sort((a,b)=>b.rating-a.rating)[0];
         const freeAgent=this.careerDriverMarket.filter(item=>item.currentTeam==='Free Agent'&&!seats.has(item.name)&&item.rating>=Math.max(55,incumbent.rating-14)&&!this.driverCareerProfile(item.name).retired).sort((a,b)=>b.rating-a.rating)[0];
         const useAcademy=!!junior&&this.reservePointsForProspect(junior)>=40;const replacementName=useAcademy?junior!.name:freeAgent?.name;
@@ -74,7 +95,8 @@ export class PaddockRelationshipsFeature {
         team.drivers[seat]={name:replacementName,rating:replacementRating,team:team.name};
         if(source==='free-agent'&&freeAgent){freeAgent.currentTeam=team.name;freeAgent.racesRemaining=this.seasonRaceCount*2;freeAgent.annualSalary=Math.max(freeAgent.annualSalary,Math.round(replacementRating*42_000/25_000)*25_000);}
         const duration=2+(this.hash(`${key}|${team.name}|${incumbent.name}|medical-duration`)%2);const record:RivalEmergencyCoverRecord={id:`ai-cover-${this.seasonYear}-${race.round}-${team.name.replace(/[^a-z0-9]/gi,'-')}-${seat}`,year:this.seasonYear,round:race.round,team:team.name,unavailableDriverName:incumbent.name,replacementName,originalDriver,replacementRating,source,annualisedSalary:Math.round(replacementRating*42_000/25_000)*25_000,roundsRemaining:duration,lastProcessedKey:key};this.rivalEmergencyCoverLog.unshift(record);
-        const headline=`${team.name} activated ${replacementName} as emergency cover for ${incumbent.name}. ${source==='academy'?'An academy graduate receives a first-team opportunity.':'A short-term free-agent deal has been agreed.'} Estimated absence: ${duration} race weekends.`;
+        const injury=this.recordInjury(incumbent.name,team.name,race,injuries.rivalInjury(duration,this.hash(`${key}|${team.name}|${incumbent.name}|medical-condition`)));
+        const headline=`${team.name} activated ${replacementName} as emergency cover for ${incumbent.name} (${injuries.injuryName(injury)}). ${source==='academy'?'An academy graduate receives a first-team opportunity.':'A short-term free-agent deal has been agreed.'} Estimated absence: ${duration} race weekends.`;
         this.driverMarketNews=[headline,...this.driverMarketNews].slice(0,15);this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${team.name}: emergency driver cover`,detail:headline,kind:'market'});this.careerCalendarNews=this.careerCalendarNews.slice(0,30);break;
       }
     }

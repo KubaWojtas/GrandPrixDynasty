@@ -92,6 +92,8 @@ export type ContractTalk = { demand:number; floor:number; preferredYears:number;
 export type MarketNegotiationTalk = { floor:number; preferredYears:number; concession:number; patience:number; finalWarning:boolean; counterYears:number; /** The salary of the agent's own counter that the player accepted: a deal at this figure stands, even against a rival package. */ agreedSalary?:number }; 
 export type CalendarWindowActivity = { kind:'rd-validation'|'scouting'|'sponsor-relations'; label:string; cost:number; result:string; year:number; round:number; };
 export type RealWorldCalendarEvent = { round:number|null; date:string; country:string; name:string; circuit:string; status:'Scheduled'|'Cancelled'; dateIso:string|null; };
+/** One injury or illness of any driver; `missed` counts the races that driver did not start because of it. */
+export type DriverInjuryRecord = { driver:string; team:string; year:number; round:number; race:string; date:string; condition:'injury'|'illness'; severity:'minor'|'moderate'|'major'; /** The body part, or the illness itself. */ detail:string; missed:number };
 export type DriverHealthStatus = { driverName:string; condition:'injury'|'illness'; severity:'minor'|'moderate'|'major'; roundsRemaining:number; lapPenalty:number; startedYear:number; startedRound:number; note:string };
 export type AcademyNews = { year:number; round:number; message:string; };
 export type AcademyFocus = 'pace'|'consistency'|'racecraft'|'wetWeather';
