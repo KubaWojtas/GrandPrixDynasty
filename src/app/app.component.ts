@@ -186,6 +186,7 @@ import { MarketPageFeature, type MarketTab } from './features/market-page.featur
 import { CarPageFeature } from './features/car-page.feature';
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
+import { DriverProfileFeature } from './features/driver-profile.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import * as teamCosts from './domain/team-costs';
@@ -264,6 +265,11 @@ export class AppComponent {
       this.commandPaletteOpen ? this.closeCommandPalette() : this.openCommandPalette();
       return;
     }
+    if (event.key === 'Escape' && this.driverProfileName) {
+      event.preventDefault();
+      this.closeDriverProfile();
+      return;
+    }
     if (event.key === 'Escape' && this.settingsPanelOpen) {
       event.preventDefault();
       this.closeSettingsPanel();
@@ -340,7 +346,8 @@ export class AppComponent {
       {id:'calendar',label:'Season calendar',description:'Race dates, paddock agenda and operations',category:'Screen',icon:'▦',tab:'calendar'},
       {id:'inbox',label:'Team inbox',description:'Messages, offers and pending decisions',category:'Screen',icon:'✉',tab:'inbox'},
     ];
-    for (const driver of this.fantasyDriverAssets) { const name=driver.displayName||driver.name; items.push({id:`driver-${name}`,label:name,description:`Driver profile · ${driver.rating} OVR · open driver management`,category:'Driver',icon:'♙',tab:'drivers',driverName:name}); }
+    // Every driver the team knows of opens their profile: your drivers, the market and the academy.
+    for (const driver of this.driverComparisonOptions()) items.push({id:`driver-${driver.name}`,label:driver.name,description:`Driver profile · ${driver.rating} rating · ${driver.team}`,category:'Driver',icon:'♙',action:'driver-profile',driverName:driver.name});
     for (const role of ['technicalDirector','raceEngineer','sportingDirector'] as StaffRole[]) { const staff=this.staffRoster[role]; if(staff) items.push({id:`staff-${role}`,label:staff.name,description:`${this.staffRoleLabel(role)} · staff profile and career status`,category:'Staff',icon:'★',tab:'staff'}); }
     for (const project of this.developmentProjects) { const pack=this.projectPackage(project); if(pack) items.push({id:`upgrade-${project.id}`,label:pack.name,description:`Active ${project.category} project · ${project.progress}/${project.duration} progress`,category:'Upgrade',icon:'⚙',tab:'development',hqTab:'development'}); }
     if (!this.seasonComplete && !this.liveRaceActive && this.qualifyingRound !== this.nextRound && !this.qualifyingStage) items.push({id:'action-qualifying',label:'Run qualifying',description:'Start the next qualifying session',category:'Action',icon:'▶',action:'qualifying'});
@@ -647,6 +654,8 @@ export class AppComponent {
   sponsorBidRejected = false;
   /** The driver whose release the player is about to confirm on the contracts page. */
   driverReleaseConfirm = '';
+  /** The driver whose profile is open, or '' when it is closed. */
+  driverProfileName = '';
   /** Which role the staff hire list shows. */
   staffHireRoleFilter: StaffRole | 'all' = 'all';
   /** Specialists for the chosen role, best rated first. */
@@ -2353,7 +2362,8 @@ export interface AppComponent extends
   MarketPageFeature,
   CarPageFeature,
   SponsorsPageFeature,
-  SeasonPageFeature {}
+  SeasonPageFeature,
+  DriverProfileFeature {}
 
 applyFeatures(AppComponent, [
   NavigationFeature,
@@ -2398,4 +2408,5 @@ applyFeatures(AppComponent, [
   CarPageFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
+  DriverProfileFeature,
 ]);
