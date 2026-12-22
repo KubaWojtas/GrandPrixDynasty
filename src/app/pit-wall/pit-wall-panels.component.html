@@ -135,7 +135,7 @@
               <span class="pw-gl-axis"></span>
               <span class="pw-gl-tick" *ngFor="let tick of line.ticks" [style.left.%]="tick.x"><small>{{ tick.label }}</small></span>
               <span class="pw-gl-name" *ngFor="let car of line.cars" [style.left.%]="car.lx" [class.own]="car.own" [class.lead]="car.position === 1">P{{ car.position }} {{ car.name }}</span>
-              <span class="pw-gl-ghost" *ngFor="let ghost of line.ghosts" [style.left.%]="ghost.x" [class.end]="ghost.x > 80" [style.--row]="ghost.row"><small>{{ ghost.text }}</small></span>
+              <ng-container *ngFor="let ghost of line.ghosts"><span class="pw-gl-ghost" [style.left.%]="ghost.x"></span><span class="pw-gl-ghostname" [style.left.%]="ghost.lx">{{ ghost.text }}</span></ng-container>
               <i *ngFor="let car of line.cars" class="pw-gl-car" [class.own]="car.own" [style.left.%]="car.x" [style.background]="car.color" [attr.title]="'P' + car.position + ' ' + car.name"></i>
             </div>
           </section>

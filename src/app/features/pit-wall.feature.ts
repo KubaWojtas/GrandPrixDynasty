@@ -581,6 +581,8 @@ export class PitWallFeature {
   liveGaps(this: AppComponent): { entry: NonNullable<AppComponent['liveRaceLapSnapshot']>['entries'][number]; gap: number }[] {
     const entries = [...(this.liveRaceLapSnapshot?.entries ?? [])].filter(e => !/dnf|retired|out/i.test(e.status || '')).sort((a, b) => a.position - b.position);
     const lead = entries[0];
+    // On the grid the cars stand one slot apart (about 0.2 s at racing speed), not by finishing gaps.
+    if (this.liveRaceLap < 1) return entries.map((entry, i) => ({ entry, gap: i * 0.2 }));
     return entries.map(entry => {
       let gap = lead && entry.elapsedSeconds != null && lead.elapsedSeconds != null ? entry.elapsedSeconds - lead.elapsedSeconds : NaN;
       if (!Number.isFinite(gap)) { const m = /([\d.]+)/.exec(entry.gap || ''); gap = entry === lead ? 0 : /lap/i.test(entry.gap || '') ? 999 : m ? parseFloat(m[1]) : 0; }
@@ -589,7 +591,7 @@ export class PitWallFeature {
   }
 
   /** Live race, header: the field on one line by gap, with a slanted name per car and where a stop now would put each of your cars. */
-  liveGapLine(this: AppComponent): { max: number; ticks: { x: number; label: string }[]; cars: PwGapCar[]; ghosts: { x: number; text: string; row: number }[] } {
+  liveGapLine(this: AppComponent): { max: number; ticks: { x: number; label: string }[]; cars: PwGapCar[]; ghosts: { x: number; lx: number; text: string }[] } {
     const rows = this.liveGaps();
     const finite = rows.filter(r => r.gap < 999).map(r => r.gap);
     const loss = this.nextCircuitProfile.pitLoss;
@@ -608,14 +610,16 @@ export class PitWallFeature {
     const ghosts = this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? own.map((car, i) => {
       const after = car.gap + loss;
       const place = rows.filter(r => r !== car && r.gap < after).length + 1;
-      return { x: pos(after), text: `Box ${surname(car.entry.name)}: rejoins P${place}`, row: i };
-    }) : [];
+      return { x: pos(after), lx: pos(after), text: `Box ${surname(car.entry.name)}: rejoins P${place}` };
+    }).sort((a, b) => a.x - b.x) : [];
+    ghosts.forEach((ghost, i) => { if (i) ghost.lx = Math.max(ghost.x, ghosts[i - 1].lx + 2.4); });
     return stable(this, 'pw-gap-line', { max, ticks, cars, ghosts });
   }
 
   /** Live race, under the lap counter: track state and weather, since the chips already show positions. */
   liveFlagLine(this: AppComponent): string {
-    const events = (this.liveRaceLapSnapshot?.events ?? []).filter(event => !/^(pit wall|team decision|track):/i.test(event)).map(event => this.raceEventClass(event));
+    const before = new Set(this.pendingRace?.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
+    const events = (this.liveRaceLapSnapshot?.events ?? []).filter(event => !/^(pit wall|team decision|track):/i.test(event)).map(event => ({ event, kind: this.raceEventClass(event) })).filter(({ event, kind }) => kind !== 'event-yellow-flag' || !before.has(event)).map(({ kind }) => kind);
     const flag = events.includes('event-red-flag') ? 'Red flag' : events.includes('event-safety-car') ? 'Safety Car' : events.includes('event-yellow-flag') ? 'Yellow flag' : 'Green flag';
     const left = Math.max(0, (this.pendingRace?.totalLaps ?? 0) - this.liveRaceLap);
     return `${flag} · ${this.liveWeatherLabel} · ${left} lap${left === 1 ? '' : 's'} to go`;
@@ -694,7 +698,7 @@ export class PitWallFeature {
     const lead = entries[0];
     const rows = this.liveGaps();
     return stable(this, 'pw-map-cars', entries.map((entry, i) => {
-      const raw = lead && entry.elapsedSeconds != null && lead.elapsedSeconds != null ? entry.elapsedSeconds - lead.elapsedSeconds : rows[i]?.gap ?? 0;
+      const raw = this.liveRaceLap >= 1 && lead && entry.elapsedSeconds != null && lead.elapsedSeconds != null ? entry.elapsedSeconds - lead.elapsedSeconds : rows[i]?.gap ?? 0;
       return { name: entry.name, label: `P${entry.position} ${surname(entry.name)}`, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy, leader: entry.position === 1, gap: Math.max(0, raw >= 999 ? 0 : raw) };
     }));
   }
@@ -712,7 +716,9 @@ export class PitWallFeature {
     if (red) return { kind: 'red', car: '' };
     const sc = events.find(e => this.raceEventClass(e) === 'event-safety-car' && !/^(pit wall|team decision|track):/i.test(e));
     if (sc) return stable(this, 'pw-flag', { kind: 'sc' as const, car: '' });
-    const yellow = events.find(e => this.raceEventClass(e) === 'event-yellow-flag');
+    // Snapshots repeat recent events; a yellow flag only waves on the lap it is new.
+    const before = new Set(this.pendingRace?.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
+    const yellow = events.find(e => this.raceEventClass(e) === 'event-yellow-flag' && !before.has(e));
     if (!yellow) return null;
     const car = (this.liveRaceLapSnapshot?.entries ?? []).find(entry => yellow.includes(entry.name))?.name ?? '';
     return stable(this, 'pw-flag', { kind: 'yellow' as const, car });
