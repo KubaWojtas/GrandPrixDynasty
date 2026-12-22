@@ -861,7 +861,7 @@ export class AppComponent {
     {round:13,date:'4–6 Sep',country:'Italy',name:'Italian Grand Prix',circuit:'Autodromo Nazionale Monza',status:'Scheduled',dateIso:'2026-09-06'},
     {round:14,date:'11–13 Sep',country:'Spain',name:'Madrid Grand Prix',circuit:'Madrid IFEMA',status:'Scheduled',dateIso:'2026-09-13'},
     {round:15,date:'25–27 Sep',country:'Azerbaijan',name:'Azerbaijan Grand Prix',circuit:'Baku City Circuit',status:'Scheduled',dateIso:'2026-09-26'},
-    {round:16,date:'2–4 Oct',country:'Malaysia',name:'Bahrain Grand Prix · Malaysia',circuit:'Sepang International Circuit',status:'Scheduled',dateIso:'2026-10-04'},
+    {round:16,date:'2–4 Oct',country:'Malaysia',name:'Malaysian Grand Prix',circuit:'Sepang International Circuit',status:'Scheduled',dateIso:'2026-10-04'},
     {round:17,date:'9–11 Oct',country:'Singapore',name:'Singapore Grand Prix',circuit:'Marina Bay Street Circuit',status:'Scheduled',dateIso:'2026-10-11'},
     {round:18,date:'23–25 Oct',country:'United States',name:'United States Grand Prix',circuit:'Circuit of The Americas',status:'Scheduled',dateIso:'2026-10-25'},
     {round:19,date:'30 Oct–1 Nov',country:'Mexico',name:'Mexico City Grand Prix',circuit:'Autódromo Hermanos Rodríguez',status:'Scheduled',dateIso:'2026-11-01'},
@@ -1102,8 +1102,8 @@ export class AppComponent {
     const saved=this.calendarEventDecisions[key];
     let type:CalendarDecisionType|null=saved?.type??null;
     if(!type){
-      // The same dilemma does not come back within six rounds of the season: once decided, it stays decided for a while.
-      const decidedRecently=(candidate:CalendarDecisionType)=>Object.entries(this.calendarEventDecisions).some(([decisionKey,record])=>{const [year,round]=decisionKey.split(':').map(Number);return record.type===candidate&&year===this.seasonYear&&this.nextRound-round<=6&&round<this.nextRound;});
+      // Each dilemma comes up at most once a season: once decided, it stays decided until next year.
+      const decidedRecently=(candidate:CalendarDecisionType)=>Object.entries(this.calendarEventDecisions).some(([decisionKey,record])=>{const [year,round]=decisionKey.split(':').map(Number);return record.type===candidate&&year===this.seasonYear&&round<this.nextRound;});
       if(this.nextRound%3===1&&this.driverRivalry>=45&&!decidedRecently('driver-conflict'))type='driver-conflict';
       else if(this.nextRound%3===2&&this.sponsorContracts.length>0&&Math.min(...this.sponsorContracts.map(deal=>deal.satisfaction??75))<70&&!decidedRecently('sponsor-pressure'))type='sponsor-pressure';
       else if(this.nextRound%3===0&&this.developmentProjects.some(project=>!project.tested)&&!decidedRecently('technical-correlation'))type='technical-correlation';
@@ -1656,7 +1656,7 @@ export class AppComponent {
     {name:'British',country:'United Kingdom',circuit:'Silverstone Circuit'}, {name:'Belgian',country:'Belgium',circuit:'Circuit de Spa-Francorchamps'},
     {name:'Hungarian',country:'Hungary',circuit:'Hungaroring'}, {name:'Dutch',country:'Netherlands',circuit:'Circuit Zandvoort'},
     {name:'Italian',country:'Italy',circuit:'Autodromo Nazionale Monza'}, {name:'Madrid',country:'Spain',circuit:'Madring street circuit'},
-    {name:'Azerbaijan',country:'Azerbaijan',circuit:'Baku City Circuit'}, {name:'Bahrain GP · Malaysia',country:'Malaysia',circuit:'Sepang International Circuit'},
+    {name:'Azerbaijan',country:'Azerbaijan',circuit:'Baku City Circuit'}, {name:'Malaysia',country:'Malaysia',circuit:'Sepang International Circuit'},
     {name:'Singapore',country:'Singapore',circuit:'Marina Bay Street Circuit'}, {name:'United States',country:'United States',circuit:'Circuit of The Americas'},
     {name:'Mexico City',country:'Mexico',circuit:'Autódromo Hermanos Rodríguez'}, {name:'São Paulo',country:'Brazil',circuit:'Interlagos'},
     {name:'Las Vegas',country:'United States',circuit:'Las Vegas Strip Circuit'}, {name:'Qatar',country:'Qatar',circuit:'Lusail International Circuit'},

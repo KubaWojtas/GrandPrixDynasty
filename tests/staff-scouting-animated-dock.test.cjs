@@ -25,7 +25,7 @@ test('staff scouting is gated by race-window, budget and duplicate-report checks
 test('scouting reports persist and are restored safely', () => {
   assert.match(app, /staffScoutingReports:this\.staffScoutingReports/);
   assert.match(app, /this\.staffScoutingReports=\{\}; if\(parsed\?\.staffScoutingReports/);
-  assert.match(app, /this\.staffScoutingReports = \{\}; this\.refreshStaffOffers\(\)/);
+  assert.match(app, /this\.staffScoutingReports = \{\}; this\.seedStartingStaff\(team\.rating\); this\.refreshStaffOffers\(\)/);
 });
 
 test('dock retains icon wrappers, active navigation motion, and compact labels', () => {

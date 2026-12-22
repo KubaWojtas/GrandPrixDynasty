@@ -7,7 +7,7 @@ const source = (require('./helpers/component-source.cjs').readComponent(path.joi
 
 test('Escalates rival interest into a formal offer for a contracted driver', () => {
   assert.match(source, /rival-driver-formal-offer-\$\{this\.seasonYear\}-\$\{name\}/);
-  assert.match(source, /item\.agent\.rivalInterest>=25/);
+  assert.match(source, /item\.agent\.rivalInterest>=45/);
   assert.match(source, /kind:'rival-driver-offer'/);
 });
 

@@ -1,5 +1,6 @@
 import { contractDecisionStage } from '../domain/contract-expiry';
 import type { AppComponent } from '../app.component';
+import type { FantasyAsset } from '../app.models';
 
 export type DockSection = 'team' | 'car' | 'business' | 'season';
 export type DockSubPage = { section: DockSection; tab: string; carView?: string; label: string; icon: string; badge: number; note: string; active: boolean };
@@ -188,8 +189,11 @@ export class DockFeature {
     // A gentle reminder before qualifying: a worn part can still be swapped for free within the season allocation.
     // It points to the garage panel once; on the race weekend screen the flow moves on, so stretching a part stays a choice.
     if (this.activeTab !== 'race' && !this.qualifyingStage) {
-      const worn = this.fantasyDriverAssets.find(asset => (this.engineChangeAdvised(asset) && this.canReplaceEngine(asset) && this.enginePenaltyLabel(asset) === 'NO PENALTY') || (this.gearboxChangeAdvised(asset) && this.canReplaceGearbox(asset) && this.gearboxPenaltyLabel(asset) === 'NO PENALTY'));
-      if (worn) { const state = this.powerUnitState(worn); const part = this.engineChangeAdvised(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
+      const freeEngine = (asset: FantasyAsset) => this.engineChangeAdvised(asset) && this.canReplaceEngine(asset) && this.enginePenaltyLabel(asset) === 'NO PENALTY';
+      const freeGearbox = (asset: FantasyAsset) => this.gearboxChangeAdvised(asset) && this.canReplaceGearbox(asset) && this.gearboxPenaltyLabel(asset) === 'NO PENALTY';
+      const worn = this.fantasyDriverAssets.find(asset => freeEngine(asset) || freeGearbox(asset));
+      // Name the part that can be swapped for free, not just the most worn one.
+      if (worn) { const state = this.powerUnitState(worn); const part = freeEngine(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
     }
     if (this.qualifyingStage) return { key: 'qualifying', label: 'Continue qualifying', hint: `${this.nextRace.name} GP · Q${this.qualifyingStage} next`, icon: '⏱', urgent: false };
     if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Go to race week', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
