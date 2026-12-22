@@ -1707,7 +1707,7 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .app-shell>.main>.topbar .topbar-facts{display:flex;gap:30px;margin:0 6px 0 auto}
 .app-shell>.main>.topbar .topbar-facts dt{color:var(--ui-soft);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .app-shell>.main>.topbar .topbar-facts dd{margin:2px 0 0;font-size:18px;font-weight:700;white-space:nowrap}
-.app-shell>.main>.topbar .tone-good{color:var(--ui-good)}.app-shell>.main>.topbar .tone-warn{color:var(--ui-warn)}.app-shell>.main>.topbar .tone-accent{color:var(--pw-kicker)}
+.topbar-facts .tone-good{color:var(--ui-good)}.topbar-facts .tone-warn{color:var(--ui-warn)}.topbar-facts .tone-accent{color:var(--pw-kicker)}
 .page-hero-body{max-width:980px;margin-top:34px}
 .page-hero-kicker{margin:0;color:var(--pw-kicker);font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
 .page-hero-kicker i{margin:0 12px;font-style:normal}
@@ -1749,3 +1749,68 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .app-shell>.main>.topbar:not(.page-hero-race){padding-bottom:30px}
 .app-shell>.main>.topbar:not(.page-hero-race) .page-hero-body{margin-top:22px}
 .app-shell>.main>.topbar:not(.page-hero-race) .page-hero-cta{margin-top:18px;padding:12px 20px;font-size:15px}
+
+/* Header right side: numbers, driver cards, staff and contract countdowns */
+.page-hero-main{display:flex;align-items:flex-start;justify-content:space-between;gap:32px}
+.page-hero-main>.page-hero-body{flex:1;min-width:0}
+.page-hero-side{display:flex;flex:none;gap:14px;margin-top:34px}
+.hero-tile{display:flex;flex-direction:column;gap:4px;min-width:170px;padding:18px 20px;border:1px solid #2a303c;border-radius:16px;background:rgba(20,25,34,.88);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.hero-tile>small{color:var(--ui-soft);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.hero-tile>b{font-size:20px;font-weight:600;line-height:1.2}
+.hero-tile-value{display:flex;flex-direction:column}
+.hero-tile strong{font:800 48px/1 'Barlow Condensed',sans-serif}
+.hero-tile em{color:var(--ui-soft);font-size:13px;font-style:normal}
+.hero-tile.tone-good strong{color:var(--ui-good)}.hero-tile.tone-warn strong{color:var(--ui-warn)}.hero-tile.tone-accent strong{color:var(--pw-kicker)}
+.side-drivers .hero-tile{min-width:250px;padding:20px 22px}
+.side-drivers .hero-tile:nth-child(odd){transform:rotate(-2deg)}.side-drivers .hero-tile:nth-child(even){transform:rotate(2deg) translateY(20px)}
+.side-drivers .hero-tile-value{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:16px}
+.side-drivers strong{font-size:72px;line-height:.9;color:var(--ui-text)!important}
+.side-drivers .hero-tile em{font-size:16px;font-weight:700}
+.side-drivers .tone-good em{color:var(--ui-good)}.side-drivers .tone-warn em{color:var(--ui-warn)}.side-drivers .tone-accent em{color:var(--pw-kicker)}
+.side-staff{position:relative;flex-wrap:wrap;justify-content:flex-end;max-width:680px}
+.side-staff .hero-tile{min-width:200px;padding:14px 16px;box-shadow:none}
+.side-staff .hero-tile-value{flex-direction:row;align-items:baseline;gap:10px}
+.side-staff strong{font-size:28px}
+.side-staff .tone-good{border-color:var(--ui-good)}.side-staff .tone-warn{border-color:var(--ui-warn)}.side-staff .tone-accent{border-color:var(--ui-accent);box-shadow:0 8px 24px rgba(245,59,69,.3)}
+.side-countdown .hero-tile{min-width:250px}
+.side-countdown .hero-tile-value{flex-direction:row;align-items:flex-end;gap:10px}
+.side-countdown strong{font-size:64px;line-height:.9}
+.side-countdown .tone-warn{border-color:var(--ui-warn)}.side-countdown .tone-good{border-color:var(--ui-good)}
+@media(max-width:1200px){.page-hero-main{flex-direction:column;gap:0}.page-hero-side{flex-wrap:wrap;margin-top:22px}.side-drivers .hero-tile{transform:none!important}}
+@media(max-width:760px){.page-hero-side{display:grid;grid-template-columns:1fr 1fr;width:100%}.hero-tile{min-width:0}}
+
+/* Race weekend progress */
+.rw-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 0 22px;padding:0;border:1px solid var(--pw-line);border-radius:16px;background:var(--pw-panel);list-style:none;overflow:hidden}
+.rw-step{position:relative;display:flex;align-items:center;gap:12px;padding:16px 18px;border-right:1px solid var(--pw-line)}
+.rw-step:last-child{border-right:0}
+.rw-step>span{background:none;padding:0}.rw-step b{display:block;font-size:15px;font-weight:600}.rw-step small{display:block;color:var(--ui-soft);font-size:13px}
+.rw-num{display:grid;flex:none;place-items:center;width:30px;height:30px;border:1px solid #394254;border-radius:50%;color:var(--ui-soft);font-weight:700;font-size:13px}
+.rw-done .rw-num{border-color:var(--ui-good);background:rgba(76,195,138,.14);color:var(--ui-good)}
+.rw-now{background:#2a1a20;box-shadow:inset 0 -3px 0 var(--ui-accent)}
+.rw-now .rw-num{border-color:var(--ui-accent);background:var(--ui-accent);color:#fff;box-shadow:0 0 18px rgba(245,59,69,.55)}
+.rw-next b{color:var(--ui-soft)}
+@media(max-width:900px){.rw-steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);overflow-x:auto}}
+
+/* Paddock wire: the latest news under every page */
+.paddock-wire{display:flex;align-items:center;gap:26px;margin:22px 0 0;padding:12px 18px;border:1px solid var(--pw-line);border-radius:14px;background:var(--pw-panel);overflow:hidden}
+.paddock-wire-label{flex:none;padding:5px 10px;border-radius:6px;background:var(--ui-accent);color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.paddock-wire button{flex:1 1 0;display:block;align-items:baseline;gap:8px;min-width:0;padding:0;border:0;background:none;color:var(--ui-text);font:500 14px/1.3 Inter,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.paddock-wire button:hover{text-decoration:underline}
+.paddock-wire small{margin-right:8px;color:var(--pw-kicker);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:760px){.paddock-wire{flex-wrap:wrap;gap:10px}}
+.hero-tile{color:var(--ui-text)}
+
+/* Live race: keep the header short so the race stays in view */
+.app-shell>.main>.topbar.page-hero-live{padding-bottom:22px}
+.app-shell>.main>.topbar.page-hero-live h1{font-size:clamp(48px,5vw,72px)!important}
+.page-hero-live .page-hero-sub,.page-hero-live .page-hero-chips{display:none}
+.page-hero-live .page-hero-body{margin-top:18px}
+
+/* Dialogs: same panels and headlines as the pages */
+.race-summary-modal,.season-summary-modal,.driver-profile,.settings-dialog,.profile-dialog,.command-palette{border:1px solid #2a303c!important;border-radius:20px!important;background:radial-gradient(ellipse 70% 60% at 90% 0%,rgba(245,59,69,.14),transparent 70%),#11151d!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important}
+.race-summary-modal>small,.race-summary-modal>.ui-tabs+*>small{color:var(--pw-kicker);font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.race-summary-modal h2,.season-summary-modal h2,.settings-dialog-head h2,.profile-dialog-head h2{font:900 clamp(34px,3.4vw,52px)/.95 'Barlow Condensed',sans-serif!important;letter-spacing:-.3px;text-transform:uppercase}
+.driver-profile-head h2,.driver-profile-head h3{font:900 44px/.95 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.driver-profile-rating{border:1px solid var(--ui-accent)!important;background:#2a1a20!important;color:#fff;font-family:'Barlow Condensed',sans-serif!important;font-size:40px!important;font-weight:800!important;box-shadow:0 8px 26px rgba(245,59,69,.3)}
+.race-podium>div{border-radius:14px}
+.race-podium>div b{font:800 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
