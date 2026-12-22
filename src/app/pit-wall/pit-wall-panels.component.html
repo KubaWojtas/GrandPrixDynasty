@@ -6,6 +6,7 @@
         <div class="page-hero-side side-grid" *ngSwitchCase="'grid'"><small class="pw-side-title">Start line</small><div class="pw-grid"><div class="pw-grid-car" *ngFor="let car of g.raceStartLine()" [class.own]="car.own" [class.right]="car.position % 2 === 0"><b>P{{ car.position }}</b><i [style.background]="car.color"></i><span>{{ car.name }}</span></div></div></div>
         <div class="page-hero-side side-stints" *ngSwitchCase="'stints'"><div class="pw-stint-card" *ngIf="g.raceStintPlan() as plan"><small class="pw-side-title">Stint plan · {{ plan.title }}</small><div class="pw-stint-row" *ngFor="let asset of g.fantasyDriverAssets"><b>{{ g.driverName(asset) }} · starts on {{ g.startingTyreChoice(asset) }}</b><div class="pw-stints"><span *ngFor="let stint of plan.stints" [class]="'pw-stint tyre-' + (stint.tyre | lowercase)" [style.flex-basis.%]="stint.width">{{ stint.tyre }} · {{ stint.laps }}</span></div></div><div class="pw-stint-scale"><span>L0</span><span>L{{ plan.laps }}</span></div></div></div>
         <div class="page-hero-side side-timing" *ngSwitchCase="'timing'"><div class="pw-timing-card"><small class="pw-side-title"><i class="pw-live">● Live</i> Timing</small><div class="pw-timing-row" *ngFor="let row of g.raceTiming()" [class.own]="row.own"><span>{{ row.position }}</span><i [style.background]="row.color"></i><b>{{ row.name }}</b><em>{{ row.gap }}</em><span class="pw-tyre" *ngIf="row.tyre">{{ row.tyre }}</span></div></div></div>
+        <div class="page-hero-side side-desk" *ngSwitchCase="'desk'"><div class="pw-desk-card"><div class="pw-desk-head"><small class="pw-side-title">On your desk</small><em>{{ g.inboxDesk().length }} deadline{{ g.inboxDesk().length === 1 ? '' : 's' }}</em></div><button type="button" class="pw-desk-row" *ngFor="let item of g.inboxDesk()" (click)="g.navigateDock('inbox','inbox'); g.openCareerMail(item.id)"><span [class]="'pw-mail-avatar tone-' + item.tone">{{ item.initials }}</span><span class="pw-desk-copy"><b>{{ item.subject }}</b><small>{{ item.sender }}</small></span><i [class]="'pw-pill tone-' + (item.urgent ? (item.when === 'Before qualifying' ? 'warn' : 'accent') : 'soft')">{{ item.when }}</i></button></div></div>
         <div class="page-hero-side side-org" *ngSwitchCase="'org'"><div class="pw-org-you"><small>You</small><b>Team principal</b><em>Reputation {{ g.managerReputationScore | number:'1.0-0' }}</em></div><div class="pw-org-line"></div><div class="pw-org-roles"><div class="pw-org-role" *ngFor="let role of g.staffChart()" [class]="'pw-org-role tone-' + role.tone"><small>{{ role.title }}</small><b>{{ role.name }}</b><em>{{ role.note }}</em></div></div></div>
         </ng-container>
 </ng-container>
@@ -120,4 +121,32 @@
             <button type="button" class="ui-btn ui-btn-main" (click)="g.openStrategyScreen()">Go to race plan</button>
           </section>
         </section>
+</ng-container>
+<ng-container *ngIf="view === 'results-hero'">
+  <ng-container *ngIf="g.raceResultsHero() as hero">
+    <header class="pw-results-hero">
+      <div class="pw-results-main">
+        <p class="page-hero-kicker">{{ hero.kicker }}</p>
+        <p class="pw-results-title" [class.green]="hero.green">{{ hero.title }}</p>
+        <p class="page-hero-sub">{{ hero.sub }}</p>
+        <div class="page-hero-chips"><span *ngFor="let chip of hero.chips"><small>{{ chip.label }}</small><b>{{ chip.value }}</b></span></div>
+      </div>
+      <div class="pw-podium" aria-label="Podium">
+        <div *ngFor="let step of hero.podium" [class]="'pw-podium-step p' + step.position" [class.own]="step.own">
+          <b>{{ step.name }}</b><small>{{ step.note }}</small>
+          <div class="pw-podium-block"><span>{{ step.position }}</span><i [style.background]="step.color"></i></div>
+        </div>
+      </div>
+    </header>
+    <div class="pw-results-panels">
+      <section class="ui-card pw-results-class" aria-label="Classification"><div class="ui-head"><h2>Classification</h2><small>Top ten</small></div>
+        <div class="pw-class-row" *ngFor="let row of g.raceClassification()" [class.own]="row.own" [class.out]="row.out"><span class="pw-class-pos">{{ row.out ? '–' : row.position }}</span><i [style.background]="row.color"></i><b>{{ row.name }}</b><small>{{ row.gap }}</small><strong>{{ row.points ? (row.own ? '+' : '') + row.points : '' }}</strong></div>
+      </section>
+      <section class="ui-card pw-results-champ" aria-label="Championship"><div class="ui-head"><h2>Championship</h2><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} rounds</small></div>
+        <div class="pw-fact"><small>Your place</small><b>{{ g.finalFantasyStanding ? 'P' + g.finalFantasyStanding.position : '–' }}</b></div>
+        <div class="pw-fact"><small>Points this season</small><b>{{ g.fantasyTotal }}</b></div>
+        <div class="pw-fact"><small>This race</small><b [class.tone-good]="g.lastRaceSummary && g.lastRaceSummary.fantasyPoints > 0">+{{ g.lastRaceSummary?.fantasyPoints ?? 0 }}</b></div>
+      </section>
+    </div>
+  </ng-container>
 </ng-container>

@@ -45,7 +45,11 @@ export class PageHeroFeature {
     if (tab === 'standings') return hero('Season', 'Championship standings', 'Standings', 'Where every team and driver stands');
     if (tab === 'analysis') return hero('Season', 'Season performance analysis', 'Statistics', 'How the season has gone, race by race');
     if (tab === 'calendar') return hero('Season', 'Season calendar & travel', 'Calendar', this.nextRaceSentence());
-    if (tab === 'inbox') return hero('Inbox', 'Team inbox', 'Inbox', 'Mail, offers and questions that wait for you');
+    if (tab === 'inbox') {
+      const calls = this.actionableMailCount, brief = this.unresolvedPreRaceBriefings.length, unread = this.unreadMailCount;
+      const parts = [brief ? `${brief} briefing${brief === 1 ? '' : 's'} to file` : '', calls - brief > 0 ? `${calls - brief} decision${calls - brief === 1 ? '' : 's'} to answer` : '', unread ? `${unread} unread` : ''].filter(Boolean);
+      return hero('Inbox', 'Team office', calls ? `${calls} call${calls === 1 ? '' : 's'} to make` : 'All clear', parts.length ? parts.join(' · ') : 'Nothing waits for you. New mail arrives as the season goes on');
+    }
     const race = this.raceHeroTitle();
     return { section: race.kicker, page: '', title: race.title, sub: race.sub, race: true, green: race.green };
   }

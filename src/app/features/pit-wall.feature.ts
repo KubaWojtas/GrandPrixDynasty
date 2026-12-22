@@ -1,8 +1,11 @@
 import type { AppComponent } from '../app.component';
-import type { FantasyAsset } from '../app.models';
+import type { CareerMail, FantasyAsset } from '../app.models';
 import { stable } from './dock.feature';
 
-export type PwTone = 'good' | 'warn' | 'accent' | 'soft' | '';
+export type PwTone = 'good' | 'warn' | 'accent' | 'soft' | 'blue' | 'purple' | '';
+export type PwPodiumStep = { position: number; name: string; team: string; color: string; own: boolean; note: string };
+export type PwClassRow = { position: number; name: string; team: string; color: string; gap: string; points: number; own: boolean; out: boolean };
+export type PwDeskItem = { id: string; subject: string; sender: string; initials: string; tone: string; when: string; urgent: boolean };
 export type PwChip = { label: string; value: string; tone?: PwTone };
 export type PwAction = { key: string; label: string };
 export type PwFact = { label: string; value: string; tone?: PwTone };
@@ -45,6 +48,7 @@ export class PitWallFeature {
   heroSideKind(this: AppComponent): string {
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
     if (this.activeTab === 'staff') return 'org';
+    if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
     return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'timing' : 'default';
@@ -129,6 +133,11 @@ export class PitWallFeature {
       if (stage === 'live') return [...this.liveOwnCars].sort((a, b) => a.position - b.position).map(car => ({ label: surname(car.name), value: `P${car.position}`, tone: car.position <= 10 ? 'good' as PwTone : '' as PwTone }));
       return [];
     }
+    if (tab === 'inbox') return [
+      { label: 'Decisions', value: String(this.actionableMailCount), tone: (this.actionableMailCount ? 'accent' : 'good') as PwTone },
+      { label: 'Unread', value: String(this.unreadMailCount) },
+      ...(this.unresolvedPreRaceBriefings.length ? [{ label: 'Before qualifying', value: String(this.unresolvedPreRaceBriefings.length), tone: 'warn' as PwTone }] : []),
+    ];
     if (tab === 'drivers') {
       const pair = drivers.length >= 2 ? this.teammateRelationship() : null;
       return [
@@ -178,6 +187,7 @@ export class PitWallFeature {
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
     }
+    if (tab === 'inbox' && this.unreadMailCount) list.push({ key: 'readall', label: 'Mark all read' });
     if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
     if (tab === 'staff') list.push({ key: 'hire', label: 'Hire staff' });
     if (tab === 'market') list.push({ key: 'drivers', label: 'Your drivers' });
@@ -195,6 +205,7 @@ export class PitWallFeature {
     else if (key === 'drivers') this.navigateDock('team', 'drivers');
     else if (key === 'hire') { this.navigateDock('team', 'staff'); this.staffTab = 'hire'; }
     else if (key === 'board') this.navigateDock('season', 'careerLegacy');
+    else if (key === 'readall') this.markInboxRead();
   }
 
   /** The numbers top right. Null keeps budget, standing and board. */
@@ -223,6 +234,7 @@ export class PitWallFeature {
       const points = drivers.reduce((sum, d) => sum + this.fantasyDriverPoints(this.driverName(d)), 0);
       return [{ label: 'Avg rating', value: String(Math.round(avg)) }, { label: 'Points', value: String(points) }, { label: 'Morale', value: String(Math.round(morale)), tone: toneOf(morale) }];
     }
+    if (tab === 'inbox') { const next = this.inboxDesk()[0]; return [{ label: 'Unread', value: String(this.unreadMailCount) }, { label: 'Decisions', value: String(this.actionableMailCount), tone: this.actionableMailCount ? 'accent' : 'good' }, { label: 'Next deadline', value: next ? next.when : 'None', tone: next ? 'warn' : 'good' }]; }
     if (tab === 'staff') return [{ label: 'Roles', value: `${this.staffFilledSlots} of 3`, tone: this.staffFilledSlots === 3 ? 'good' : 'warn' }, { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) }, { label: 'Budget', value: this.shortMoney(this.careerBudget) }];
     if (tab === 'market') return [{ label: 'Budget', value: this.shortMoney(this.careerBudget) }, { label: 'Academy', value: String(this.academyRoster.length) }, { label: 'Expiring', value: String(this.marketExpiringCount), tone: this.marketExpiringCount ? 'warn' : 'good' }];
     if (tab === 'team' && this.isContractsDestination()) return [{ label: 'Wage bill', value: this.shortMoney(this.pwWageTotal()) }, { label: 'Budget', value: this.shortMoney(this.careerBudget), tone: 'good' }, { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: this.expiringTeamContractCount ? 'warn' : 'good' }];
@@ -444,5 +456,83 @@ export class PitWallFeature {
     }
     for (const pair of this.staffPairChemistrySummary()) { const v = Math.round(pair.cooperation); list.push({ label: `${surname(this.staffNameById(pair.staffAId))} and ${surname(this.staffNameById(pair.staffBId))}`, value: v, tone: toneOf(v, 70, 45) }); }
     return stable(this, 'pw-staff-bonds', list);
+  }
+
+  /** Inbox header: open decisions with the time left to answer, most urgent first. */
+  inboxDesk(this: AppComponent): PwDeskItem[] {
+    const open = this.careerMail.filter(mail => !!mail.action && !mail.action.resolved);
+    const rank = (mail: CareerMail) => mail.action?.kind === 'required-briefing' ? 0 : (mail.respondByRound ?? 999);
+    return stable(this, 'pw-inbox-desk', open.sort((a, b) => rank(a) - rank(b)).slice(0, 3).map(mail => ({
+      id: mail.id, subject: mail.subject, sender: mail.sender, initials: this.mailInitials(mail), tone: this.mailTone(mail),
+      when: this.mailWhen(mail), urgent: mail.action?.kind === 'required-briefing' || (mail.respondByRound ?? 999) <= this.nextRound,
+    })));
+  }
+
+  /** How long a decision stays open, in a few words. */
+  mailWhen(this: AppComponent, mail: CareerMail): string {
+    if (mail.action?.kind === 'required-briefing') return 'Before qualifying';
+    if (!mail.respondByRound) return 'Open';
+    const races = mail.respondByRound - this.nextRound + 1;
+    return races <= 1 ? 'This race' : `${races} races`;
+  }
+
+  /** Two letters for the round badge in front of a message. */
+  mailInitials(this: AppComponent, mail: CareerMail): string {
+    const words = (mail.sender || 'Team').replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(word => word.length > 1 && !/^(of|the|and|to)$/i.test(word));
+    return ((words[0]?.[0] ?? 'T') + (words[1]?.[0] ?? words[0]?.[1] ?? '')).toUpperCase();
+  }
+
+  /** Colour of a message badge, by what kind of message it is. */
+  mailTone(this: AppComponent, mail: CareerMail): string {
+    if (mail.action && !mail.action.resolved && mail.action.kind !== 'required-briefing') return 'accent';
+    const tones: Record<string, string> = { board: 'warn', medical: 'good', race: 'blue', drivers: 'good', paddock: 'purple', commercial: 'warn', technical: 'blue', staff: 'soft' };
+    return tones[mail.category] ?? 'soft';
+  }
+
+  /** Small labels on a message row and at the top of an open message. */
+  mailTags(this: AppComponent, mail: CareerMail): PwChip[] {
+    const tags: PwChip[] = [];
+    if (mail.action && !mail.action.resolved) tags.push({ label: '', value: mail.action.kind === 'required-briefing' ? 'Before qualifying' : `Answer: ${this.mailWhen(mail).toLowerCase()}`, tone: mail.action.kind === 'required-briefing' ? 'warn' : 'accent' });
+    else if (mail.category === 'medical') tags.push({ label: '', value: 'Medical', tone: 'good' });
+    else if (mail.category === 'race' && mail.reportText) tags.push({ label: '', value: 'Race report', tone: 'blue' as PwTone });
+    else if (mail.category === 'paddock') tags.push({ label: '', value: 'Paddock', tone: 'purple' as PwTone });
+    return tags;
+  }
+
+  /** After the race: the header of the results screen. */
+  raceResultsHero(this: AppComponent): { kicker: string; title: string; sub: string; green: boolean; chips: PwChip[]; podium: PwPodiumStep[] } | null {
+    const race = this.lastRaceSummary;
+    if (!race) return null;
+    const pts = race.fantasyPoints;
+    const own = [...(race.fantasyResults ?? [])].sort((a, b) => (a.position || 99) - (b.position || 99));
+    const met = this.seasonObjectiveMet(race);
+    const standing = this.finalFantasyStanding;
+    const top = this.raceSummaryTopThree;
+    const step = (result: typeof top[number] | undefined, position: number): PwPodiumStep | null => result ? ({ position, name: result.name, team: result.team, color: this.teamColor(result.team), own: result.fantasy, note: result.fantasy ? 'Your driver' : result.team }) : null;
+    const podium = [step(top[1], 2), step(top[0], 1), step(top[2], 3)].filter((item): item is PwPodiumStep => !!item);
+    return stable(this, 'pw-results-hero', {
+      kicker: `Chequered flag · Round ${race.round} · ${race.name}`,
+      title: `${pts} point${pts === 1 ? '' : 's'}`,
+      sub: [...own.map(r => `${surname(r.name)} ${r.position > 0 && !/retired|dnf|disqualified/i.test(r.status ?? '') ? 'P' + r.position : 'out'}`), met ? 'goal met' : 'goal missed'].join(' · '),
+      green: pts > 0,
+      chips: [
+        { label: 'Season', value: `${this.fantasyTotal} pts` },
+        ...(standing ? [{ label: 'Championship', value: `P${standing.position}` }] : []),
+        { label: 'Weather', value: race.weather || 'Dry' },
+        ...(race.overtakes ? [{ label: 'Overtakes', value: String(race.overtakes) }] : []),
+      ],
+      podium,
+    });
+  }
+
+  /** After the race: the top ten, plus your cars if they finished lower. */
+  raceClassification(this: AppComponent): PwClassRow[] {
+    const race = this.lastRaceSummary;
+    if (!race) return [];
+    const all = [...(race.results ?? []), ...(race.fantasyResults ?? [])];
+    const out = (r: typeof all[number]) => r.position <= 0 || /retired|dnf|disqualified/i.test(r.status ?? '');
+    const sorted = all.sort((a, b) => (out(a) ? 999 : a.position) - (out(b) ? 999 : b.position));
+    const rows = sorted.filter((r, i) => i < 10 || r.fantasy);
+    return stable(this, 'pw-results-class', rows.map(r => ({ position: r.position, name: r.name, team: r.team, color: this.teamColor(r.team), gap: out(r) ? (r.status || 'Out') : r.position === 1 ? 'Winner' : r.gap, points: r.points, own: r.fantasy, out: out(r) })));
   }
 }

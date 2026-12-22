@@ -1961,6 +1961,7 @@
             <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="acknowledgeAllRequiredBriefings()">Mark all {{ unresolvedPreRaceBriefings.length }} as read</button></div>
           </section>
 
+          <div class="inbox-filter-bar"><b class="inbox-filter-title">Inbox</b>
           <div class="ui-tabs" role="tablist" aria-label="Show">
             <button type="button" role="tab" [attr.aria-selected]="mailFilter === 'all'" (click)="mailFilter='all'">All</button>
             <button type="button" role="tab" [attr.aria-selected]="mailFilter === 'opportunities'" (click)="mailFilter='opportunities'">Decisions <small *ngIf="actionableMailCount">{{ actionableMailCount }}</small></button>
@@ -1975,7 +1976,7 @@
             <select [(ngModel)]="mailSeasonFilter" aria-label="Filter inbox by season"><option [ngValue]="0">{{ seasonYear }}</option><option *ngFor="let year of inboxSeasons" [ngValue]="year">{{ year }}</option></select>
             <button type="button" class="ui-link" *ngIf="inboxFilterSummary" (click)="clearInboxFilters()">Clear filters</button>
             <button type="button" class="ui-link inbox-read-all" (click)="markInboxRead()">Mark all read</button>
-          </div>
+          </div></div>
           <p class="ui-soft inbox-count">{{ filteredCareerMail.length }} message{{ filteredCareerMail.length === 1 ? '' : 's' }}{{ inboxFilterSummary ? ' · ' + inboxFilterSummary : '' }}</p>
 
           <div class="inbox-split" *ngIf="filteredCareerMail.length; else inboxNoMessages">
@@ -1983,15 +1984,15 @@
               <ng-container *ngIf="inboxDecisionMail.length"><h2 class="inbox-group">Needs your decision</h2><ng-container *ngFor="let mail of inboxDecisionMail"><ng-container *ngTemplateOutlet="mailRow; context: { $implicit: mail }"></ng-container></ng-container></ng-container>
               <ng-container *ngIf="inboxUpdateMail.length"><h2 class="inbox-group">Updates</h2><ng-container *ngFor="let mail of inboxUpdateMail"><ng-container *ngTemplateOutlet="mailRow; context: { $implicit: mail }"></ng-container></ng-container></ng-container>
               <ng-template #mailRow let-mail><button type="button" class="ui-row inbox-row" (click)="openCareerMail(mail.id)" [class.on]="selectedCareerMail?.id === mail.id" [class.unread]="!mail.read" [class.urgent]="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved" [attr.aria-current]="selectedCareerMail?.id === mail.id ? 'true' : null">
-                <span><span class="inbox-row-top"><b>{{ mail.subject }}</b><time>{{ mail.dateLabel }}</time></span><small>{{ mail.sender }} · {{ mail.body }}</small><small class="inbox-flag" *ngIf="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved">Read before the race</small><small class="inbox-flag" *ngIf="careerMailDeadlineLabel(mail) as deadline">{{ deadline }}</small><small class="inbox-lapsed" *ngIf="mail.action?.expired">Lapsed, no answer given</small></span>
+                <span [class]="'pw-mail-avatar tone-' + mailTone(mail)" aria-hidden="true">{{ mailInitials(mail) }}</span><span class="inbox-row-copy"><span class="inbox-row-top"><em>{{ mail.sender }}</em><time>{{ mail.dateLabel }}</time><i class="inbox-unread-dot" *ngIf="!mail.read"></i></span><b>{{ mail.subject }}</b><small class="inbox-snippet">{{ mail.body }}</small><small class="inbox-flag" *ngIf="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved">Read before the race</small><small class="inbox-flag" *ngIf="careerMailDeadlineLabel(mail) as deadline">{{ deadline }}</small><small class="inbox-lapsed" *ngIf="mail.action?.expired">Lapsed, no answer given</small></span>
               </button></ng-template>
             </nav>
 
             <section class="inbox-read" aria-label="Message preview">
               <article class="ui-card inbox-mail" *ngIf="selectedCareerMail as mail" [class.decision]="mail.action && !mail.action.resolved">
-                <div class="ui-head"><small>{{ mail.sender }} · {{ mail.dateLabel }}</small><button type="button" class="ui-link" (click)="toggleCareerMailRead(mail.id)">{{ mail.read ? 'Mark unread' : 'Mark read' }}</button></div>
+                <div class="ui-head inbox-sender"><span [class]="'pw-mail-avatar big tone-' + mailTone(mail)" aria-hidden="true">{{ mailInitials(mail) }}</span><span class="inbox-sender-copy"><b>{{ mail.sender }}</b><small>{{ inboxCategoryLabel(mail.category) }} · {{ mail.dateLabel }}</small></span><button type="button" class="ui-btn" (click)="toggleCareerMailRead(mail.id)">{{ mail.read ? 'Mark unread' : 'Mark read' }}</button></div>
                 <h2>{{ mail.subject }}</h2>
-                <small>{{ mail.seasonYear }} · {{ mail.round ? 'round ' + mail.round : 'team office' }} · {{ mail.action && !mail.action.resolved ? 'needs a decision' : (inboxCategoryLabel(mail.category) | lowercase) }}</small>
+                <div class="pw-tags inbox-tags"><span class="pw-pill tone-accent" *ngIf="mail.action && !mail.action.resolved">Needs a decision</span><span class="pw-pill tone-soft">{{ mail.round ? 'Round ' + mail.round : 'Team office' }}</span><span *ngFor="let tag of mailTags(mail)" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.value }}</span></div>
                 <p class="inbox-body" *ngIf="!mail.digestItems || mail.digestItems.length < 2">{{ mail.body }}</p>
                 <div class="ui-row" *ngFor="let item of (mail.digestItems && mail.digestItems.length > 1 ? mail.digestItems : [])"><div><b>{{ item.subject }}</b><small>{{ item.body }}</small><small>{{ item.sender }}</small></div></div>
                 <div class="money-note warn" *ngIf="careerMailDeadlineLabel(mail) as deadline"><b>{{ deadline }}</b><small *ngIf="careerMailIgnoreOutcome(mail) as ignore">If you ignore it: {{ ignore }}</small></div>
@@ -2048,6 +2049,7 @@
         <small>Round {{ raceSummary.round }} · {{ raceSummary.name }}</small>
         <div class="ui-tabs race-sum-tabs" role="tablist" aria-label="Post-race review progress"><button type="button" role="tab" [attr.aria-selected]="raceSummaryView === 'results'" (click)="backToRaceResults()">Podium</button><button type="button" role="tab" [attr.aria-selected]="raceSummaryView === 'debrief'" (click)="openRaceDebrief()">Debrief</button></div>
         <ng-container *ngIf="raceSummaryView === 'results'; else raceDebriefPage">
+          <gpd-pit-wall view="results-hero" [g]="this"></gpd-pit-wall>
           <h2 id="raceSummaryTitle">Race podium</h2>
           <div class="race-podium podium-grid">
             <div *ngIf="raceSummaryTopThree[0] as driver" [class.you]="driver.fantasy" [style.--team]="teamColor(driver.team)"><small>Winner{{ driver.fantasy ? ' · your driver' : '' }}</small><b>{{ driver.name }}</b><small>{{ driver.team }} · {{ driver.points }} pts</small></div>
