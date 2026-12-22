@@ -63,7 +63,7 @@
   <div class="app-shell" *ngIf="careerStarted" [appDriverNameLinks]="driverNameLinks">
       <div class="brand"><div class="brand-mark">GP</div><div><strong>GRAND PRIX DYNASTY</strong><span>{{ teamName || 'CAREER CONTROL' }}</span></div></div>
       <div class="nav-label">CAREER</div>
-      <nav class="icon-dock" gpdDockGlider aria-label="Main navigation" (mouseover)="onDockHover($event)" (mouseleave)="scheduleDockFlyoutClose()">
+      <nav class="icon-dock" aria-label="Main navigation" gpdDockGlider (mouseover)="onDockHover($event)" (mouseleave)="scheduleDockFlyoutClose()">
         <gpd-hq-dock-item [active]="activeTab === 'career' && careerHqTab === 'overview'" (selected)="selectDockSection('hq','career')"></gpd-hq-dock-item>
         <gpd-inbox-dock-item [active]="activeTab === 'inbox'" [count]="actionableMailCount" (selected)="selectDockSection('inbox','inbox')"></gpd-inbox-dock-item>
         <gpd-team-dock-item data-dock-section="team" [active]="activeDockSection === 'team' || (activeDockSection !== 'car' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market'))" [count]="dockSectionBadge('team')" (selected)="selectDockSection('team','team')"></gpd-team-dock-item>
