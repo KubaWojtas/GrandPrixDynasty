@@ -11,7 +11,7 @@
         </ng-container>
 </ng-container>
 <ng-container *ngIf="view === 'flow'">
-      <section class="ui-card pw-flow" *ngIf="g.activeTab === 'race' && !g.seasonComplete" aria-label="Race weekend progress"><div class="pw-flow-head"><b>Weekend flow</b><small>{{ g.weekendFlowDone() }} of 6 done</small></div><ol><li *ngFor="let step of g.weekendFlow()" [class]="'pw-flow-step pw-' + step.state" [attr.aria-current]="step.state === 'now' ? 'step' : null"><span class="pw-flow-dot">{{ step.state === 'done' ? '✓' : '' }}</span><b>{{ step.label }}</b><small>{{ step.note }}</small></li></ol></section>
+      <section class="ui-card pw-flow" *ngIf="g.activeTab === 'race' && !g.seasonComplete && g.raceStage() !== 'live'" aria-label="Race weekend progress"><div class="pw-flow-head"><b>Weekend flow</b><small>{{ g.weekendFlowDone() }} of 6 done</small></div><ol><li *ngFor="let step of g.weekendFlow()" [class]="'pw-flow-step pw-' + step.state" [attr.aria-current]="step.state === 'now' ? 'step' : null"><span class="pw-flow-dot">{{ step.state === 'done' ? '✓' : '' }}</span><b>{{ step.label }}</b><small>{{ step.note }}</small></li></ol></section>
 </ng-container>
 <ng-container *ngIf="view === 'drivers-top'">
         <section class="pw-panels pw-drivers-top" *ngIf="g.careerHqTab === 'drivers' && g.fantasyDriverAssets.length" aria-label="Your race seats">
