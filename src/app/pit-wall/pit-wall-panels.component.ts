@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
+import { TrackMapComponent } from './track-map.component';
 
 /**
  * The pit wall panels from the Penpot concepts: the right side of the page header, the weekend flow,
@@ -11,7 +12,7 @@ import type { AppComponent } from '../app.component';
 @Component({
   selector: 'gpd-pit-wall',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TrackMapComponent],
   styles: [':host { display: contents; }'],
   templateUrl: './pit-wall-panels.component.html'
 })
