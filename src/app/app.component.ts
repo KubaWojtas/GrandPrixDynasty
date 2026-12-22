@@ -1566,6 +1566,8 @@ export class AppComponent {
   customStrategyPitLapTwoB = 0;
   /** The tyres after each stop in the one-stop and two-stop plans; the first tyre is strategyChartStartingTyre. */
   strategyLaterTyres: { one: lapPace.DryCompound[]; two: lapPace.DryCompound[] } = { one: ['Hard'], two: ['Medium', 'Hard'] };
+  /** Grid page: the full qualifying table is shown only when the player asks for it. */
+  pwFullGrid = false;
   /** The round the custom pit laps and tyres were set for. At any other race the plan starts from the defaults. */
   strategyPlanRound = 0;
   readonly dryTyres: lapPace.DryCompound[] = ['Soft', 'Medium', 'Hard'];

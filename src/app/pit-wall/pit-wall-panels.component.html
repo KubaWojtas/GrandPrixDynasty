@@ -97,24 +97,46 @@
             <button type="button" class="ui-btn ui-btn-main" *ngIf="g.raceBriefings().length > 1" (click)="g.acknowledgeAllRequiredBriefings()">File all {{ g.unresolvedPreRaceBriefings.length }} briefings</button>
           </section>
         </section>
-        <section class="pw-panels pw-race-top" *ngIf="g.raceStage() === 'qualifying'" aria-label="Before qualifying">
-          <section class="ui-card pw-driver-panel" *ngFor="let panel of g.driverPanels()" [attr.aria-label]="panel.name"><div class="ui-head"><h2>{{ panel.name }}</h2><small>{{ panel.seat }}</small></div>
-            <div class="pw-dc-head"><small>Rating</small><strong>{{ panel.rating }}</strong></div>
-            <div class="pw-skill" *ngFor="let skill of panel.skills.slice(0, 2)"><span>{{ skill.label }}</span><b>{{ skill.value }}</b><i><em [style.width.%]="skill.value" [class]="'tone-' + skill.tone"></em></i></div>
-            <div class="pw-tags"><span *ngFor="let tag of panel.tags" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.label }}</span></div>
+        <section class="pw-panels pw-race-top pw-quali" *ngIf="g.raceStage() === 'qualifying'" aria-label="Before qualifying">
+          <section class="ui-card pw-readout" aria-label="Pace read-out"><div class="ui-head"><h2>Pace read-out</h2><small>Estimate</small></div>
+            <p class="pw-sub">One-lap pace · expected gap to the fastest car</p>
+            <div class="pw-pace-row" *ngFor="let row of g.qualiPaceReadout()" [class.own]="row.own"><span><i class="pw-dot" [style.background]="row.color"></i>{{ row.name }}</span><i class="pw-pace-bar"><em *ngIf="row.width > 0" [style.width.%]="row.width" [style.background]="row.color"></em></i><b>{{ row.gap < 0.0005 ? 'Best' : '+' + (row.gap | number:'1.3-3') }}</b></div>
+            <ng-container *ngIf="g.qualiTyreCurves() as tyres">
+              <p class="pw-sub pw-sub-gap">Tyre wear on a long run · lap time lost over a stint</p>
+              <svg class="pw-tyre-chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" [attr.aria-label]="'Time lost per lap over ' + tyres.laps + ' laps for soft, medium and hard tyres'">
+                <line x1="0" y1="8" x2="300" y2="8"></line><line x1="0" y1="36" x2="300" y2="36"></line><line x1="0" y1="64" x2="300" y2="64"></line><line x1="0" y1="92" x2="300" y2="92"></line>
+                <polyline *ngFor="let curve of tyres.curves" [attr.points]="curve.points" [attr.stroke]="curve.color"></polyline>
+              </svg>
+              <div class="pw-tyre-legend"><span *ngFor="let curve of tyres.curves"><i [style.background]="curve.color"></i><b>{{ curve.tyre }}</b> falls off after {{ curve.falls }} laps</span></div>
+            </ng-container>
           </section>
+          <div class="pw-qcards">
+            <section class="ui-card pw-qcard" *ngFor="let card of g.qualiCards()" [attr.aria-label]="card.name">
+              <div class="pw-qcard-head"><div><small>{{ card.kicker }}</small><h2>{{ card.name }}</h2></div><div class="pw-qcard-target"><small>Pace points to</small><strong>P{{ card.target }}</strong></div></div>
+              <div class="pw-skill"><span>One-lap pace</span><b>{{ card.pace }}</b><i><em [style.width.%]="card.pace" [class]="'tone-' + card.paceTone"></em></i></div>
+              <div class="pw-tags"><span *ngFor="let tag of card.tags" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.label }}</span></div>
+              <p class="pw-radio" *ngIf="card.quote"><span aria-hidden="true">📻</span>{{ card.quote }}</p>
+            </section>
+          </div>
           <section class="ui-card pw-conditions" aria-label="Conditions"><div class="ui-head"><h2>Conditions</h2><small>{{ g.nextCircuitProfile.shortName }}</small></div>
-            <div class="pw-days"><div *ngFor="let day of g.weekendForecast; let last = last" [class.now]="last"><small>{{ day.day.slice(0, 3) }}</small><strong>{{ day.temperature }}°</strong><span>{{ day.condition }}</span><em>{{ day.rainChance }}% rain</em></div></div>
+            <div class="pw-days"><div *ngFor="let day of g.weekendForecast; let i = index" [class.now]="i === 1"><small>{{ day.day.slice(0, 3) }}</small><strong>{{ day.temperature }}°</strong><span>{{ day.condition }}</span><i class="pw-rain"><em [style.width.%]="day.rainChance"></em></i><em>{{ day.rainChance }}% rain</em></div></div>
+            <div class="pw-fact"><span>Wing level</span><b>{{ g.wingLevelSummary.split(':')[0] }}</b></div>
+            <div class="pw-fact"><span>Pit loss</span><b>{{ g.nextCircuitProfile.pitLoss | number:'1.1-1' }} s</b></div>
             <div class="pw-tags"><span class="pw-pill tone-soft" *ngFor="let trait of g.nextCircuitTraits.slice(0, 3)">{{ trait }}</span></div>
             <p class="ui-soft">{{ g.nextCircuitProfile.character }}</p>
           </section>
         </section>
-        <section class="pw-panels pw-race-top" *ngIf="g.raceStage() === 'grid'" aria-label="Before the start">
+        <section class="pw-panels pw-race-top pw-gridstage" [class.show-full]="g.pwFullGrid" *ngIf="g.raceStage() === 'grid'" aria-label="Before the start">
           <section class="ui-card pw-around" *ngIf="g.raceAround() as around" aria-label="Around your car"><div class="ui-head"><h2>Around {{ around.driver.split(' ').slice(-1)[0] }}</h2></div>
-            <div class="pw-person" *ngFor="let car of around.rows" [class.own]="car.own"><i class="pw-stripe" [style.background]="car.color"></i><div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.team }}</small></div></div>
+            <div class="pw-person" *ngFor="let car of around.rows" [class.own]="car.own"><i class="pw-stripe" [style.background]="car.color"></i><div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.own && car.tyre ? 'Starts on ' + (car.tyre | lowercase) + 's · ' : '' }}{{ car.team }}</small></div><span *ngIf="car.tyre" [class]="'pw-tyre tyre-' + (car.tyre | lowercase)">{{ car.tyre.slice(0, 1) }}</span></div>
+            <p class="pw-note"><i aria-hidden="true"></i>{{ g.raceAroundNote() }}</p>
           </section>
-          <section class="ui-card pw-yourgrid" aria-label="Your drivers on the grid"><div class="ui-head"><h2>Your drivers</h2></div>
-            <div class="pw-person" *ngFor="let q of g.qualifyingFantasyDisplayResults"><div><b>{{ q.name }}</b><small>Qualified P{{ q.position }} · {{ q.gap }}</small></div><strong class="pw-num">P{{ g.raceGridPositionForResult(q) }}</strong></div>
+          <section class="ui-card pw-odds" aria-label="Start prediction"><div class="ui-head"><h2>Start prediction</h2><small>Estimate</small></div>
+            <p class="pw-sub">Places after lap 1</p>
+            <div class="pw-odds-row" *ngFor="let row of g.raceStartOdds()"><b>{{ row.name.split(' ').slice(-1)[0] }} · P{{ row.position }}</b>
+              <div class="pw-odds-bar"><span class="gain" *ngIf="row.gain" [style.flex-grow]="row.gain">{{ row.gain }}%</span><span class="hold" [style.flex-grow]="row.hold">{{ row.hold }}%</span><span class="lose" [style.flex-grow]="row.lose">{{ row.lose }}%</span></div></div>
+            <div class="pw-odds-legend"><span><i class="gain"></i>Gain</span><span><i class="hold"></i>Hold</span><span><i class="lose"></i>Lose</span></div>
+            <p class="ui-soft">{{ g.raceStartNote() }}</p>
           </section>
           <section class="ui-card pw-startfacts" aria-label="Before lights out"><div class="ui-head"><h2>Before lights out</h2></div>
             <div class="pw-fact" *ngFor="let fact of g.raceStartFacts()"><span>{{ fact.label }}</span><b>{{ fact.value }}</b></div>

@@ -1,6 +1,8 @@
 import type { AppComponent } from '../app.component';
 import type { CareerMail, FantasyAsset } from '../app.models';
 import { stable } from './dock.feature';
+import * as lapPace from '../domain/lap-pace';
+import * as allocation from '../domain/power-unit-allocation';
 
 export type PwTone = 'good' | 'warn' | 'accent' | 'soft' | 'blue' | 'purple' | '';
 export type PwPodiumStep = { position: number; name: string; team: string; color: string; own: boolean; note: string };
@@ -22,6 +24,10 @@ export type PwStint = { tyre: string; laps: number; width: number };
 export type PwTiming = { position: number; name: string; color: string; gap: string; tyre: string; own: boolean };
 export type PwBriefing = { id: string; sender: string; subject: string; body: string };
 export type PwContractRow = { name: string; role: string; ends: string; salary: string; status: string; tone: PwTone };
+export type PwPaceRow = { name: string; gap: number; width: number; color: string; own: boolean };
+export type PwQualiCard = { name: string; kicker: string; target: number; pace: number; paceTone: PwTone; tags: { label: string; tone: PwTone }[]; quote: string };
+export type PwTyreCurve = { tyre: string; color: string; points: string; falls: number };
+export type PwStartOdds = { name: string; position: number; gain: number; hold: number; lose: number };
 export type PwWage = { label: string; value: number; color: string; width: number };
 
 const surname = (name: string) => name.split(' ').slice(-1)[0];
@@ -90,7 +96,7 @@ export class PitWallFeature {
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
-      if (stage === 'qualifying') return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `Q1, Q2 and Q3 · ${this.nextCircuitTraits.slice(0, 2).join(' · ') || this.nextCircuitProfile.character}`, green: false };
+      if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
       if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: `Lap ${this.liveRaceLap}`, sub: cars.map(car => `${surname(car.name)} P${car.position}`).join(' · ') || 'The cars are on the grid', green: false }; }
@@ -126,8 +132,9 @@ export class PitWallFeature {
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return [{ label: 'To read', value: String(n), tone: 'warn' }, { label: 'Unlocks', value: 'Qualifying' }]; }
       if (stage === 'qualifying') return [
         ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
-        ...(sunday ? [{ label: 'Rain on Sunday', value: `${sunday.rainChance}%` }] : []),
-        { label: 'Tyres', value: wear },
+        { label: 'Car', value: String(Math.round(this.effectiveConstructorRating)) },
+        { label: 'Wing', value: this.wingLevelSummary.split(':')[0] },
+        { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
       ];
       if (stage === 'grid' || stage === 'plan') return this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => ({ label: surname(row.name), value: `P${this.raceGridPositionForResult(row)}`, tone: this.raceGridPositionForResult(row) <= 10 ? 'good' as PwTone : '' as PwTone }));
       if (stage === 'live') return [...this.liveOwnCars].sort((a, b) => a.position - b.position).map(car => ({ label: surname(car.name), value: `P${car.position}`, tone: car.position <= 10 ? 'good' as PwTone : '' as PwTone }));
@@ -184,6 +191,8 @@ export class PitWallFeature {
     }
     if (tab === 'race') {
       const stage = this.raceStage();
+      if (stage === 'qualifying' && !this.qualifyingStage) list.push({ key: 'setup', label: 'Wing & engines' });
+      if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
     }
@@ -201,6 +210,8 @@ export class PitWallFeature {
     else if (key === 'briefings') this.navigateDock('inbox', 'inbox');
     else if (key === 'plan') this.openStrategyScreen();
     else if (key === 'grid') this.strategyScreenOpen = false;
+    else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+    else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (key === 'market') this.navigateDock('team', 'market');
     else if (key === 'drivers') this.navigateDock('team', 'drivers');
     else if (key === 'hire') { this.navigateDock('team', 'staff'); this.staffTab = 'hire'; }
@@ -226,6 +237,8 @@ export class PitWallFeature {
       }
       if (stage === 'done') return null;
       const sunday = this.weekendForecast[this.weekendForecast.length - 1];
+      const saturday = this.weekendForecast[1];
+      if (stage === 'qualifying' && saturday) return [{ label: 'Air Sat', value: `${saturday.temperature}°C` }, { label: 'Rain Sat', value: `${saturday.rainChance}%`, tone: (saturday.rainChance >= 50 ? 'warn' : '') as PwTone }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : []), { label: 'Laps', value: String(profile.laps) }];
       return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : [])];
     }
     if (tab === 'drivers' && drivers.length) {
@@ -360,8 +373,9 @@ export class PitWallFeature {
   }
 
   /** Grid page: the cars around your best starter. */
-  raceAround(this: AppComponent): { driver: string; rows: (PwGridCar & { team: string })[] } | null {
-    const rows = this.qualifyingDisplayResults.map(row => ({ position: this.raceGridPositionForResult(row), name: row.name, team: row.team, color: row.fantasy ? '#ff3b47' : this.teamColor(row.team), own: row.fantasy })).sort((a, b) => a.position - b.position);
+  raceAround(this: AppComponent): { driver: string; rows: (PwGridCar & { team: string; tyre: string })[] } | null {
+    const tyreOf = (name: string) => { const asset = this.fantasyDriverAssets.find(a => this.driverName(a) === name); return asset ? this.startingTyreChoice(asset) : ''; };
+    const rows = this.qualifyingDisplayResults.map(row => ({ position: this.raceGridPositionForResult(row), name: row.name, team: row.team, color: row.fantasy ? '#ff3b47' : this.teamColor(row.team), own: row.fantasy, tyre: row.fantasy ? tyreOf(row.name) : '' })).sort((a, b) => a.position - b.position);
     const best = rows.find(row => row.own);
     if (!best) return null;
     const at = rows.indexOf(best);
@@ -380,6 +394,118 @@ export class PitWallFeature {
       { label: 'Overtaking', value: p.overtaking >= 1.15 ? 'Easy' : p.overtaking <= 0.6 ? 'Hard' : 'Average' },
       ...(sunday ? [{ label: 'Rain on Sunday', value: `${sunday.rainChance}%` }] : []),
     ]);
+  }
+
+  /**
+   * Qualifying: the expected one-lap order, with the same pace formula as runQualifying
+   * but without the random spread and the weather. A guide for the player, not the result.
+   */
+  expectedQualifyingField(this: AppComponent): { name: string; team: string; seconds: number; own: boolean }[] {
+    const rows: { name: string; team: string; seconds: number; own: boolean }[] = [];
+    for (const team of this.constructors) for (const driver of team.drivers) {
+      if (this.careerStarted && team.name === this.selectedCareerConstructorName) continue;
+      const skill = this.driverAttributeValue(driver.name, 'qualifying', driver.rating);
+      const pace = lapPace.paceRating(driver.rating, this.rivalRating(team.name, team.rating), this.rivalReliability(team.name, team.reliability)) + (skill - driver.rating) * .65 - (this.trackFitFor(team.name, false) - lapPace.setupGain(this.teamFeedback(team.name))) / .035;
+      rows.push({ name: driver.name, team: team.name, seconds: (100 - pace) * .035 + this.rivalLapTimeAdjustment(driver.name), own: false });
+    }
+    const teamRating = this.managedTeamRating(this.selectedCareerConstructor?.rating ?? 80);
+    const reliability = this.managedTeamReliability(this.selectedCareerConstructor?.reliability ?? 80);
+    for (const asset of this.fantasyDriverAssets) {
+      const name = this.driverName(asset), team = this.playerEntryTeamName(name);
+      const skill = this.driverAttributeValue(name, 'qualifying', asset.rating);
+      const pace = lapPace.paceRating(asset.rating, teamRating, reliability) + (skill - asset.rating) * .65 - (this.trackFitFor(team, true) - lapPace.setupGain(this.teamFeedback(team))) / .035;
+      rows.push({ name, team: this.selectedCareerConstructorName || 'Your Team', seconds: (100 - pace) * .035 - this.managedCarLapTimeGain + this.driverLapTimeAdjustment(name), own: true });
+    }
+    return rows.sort((a, b) => a.seconds - b.seconds);
+  }
+
+  /** Qualifying, left panel: the fastest car, your cars and the car just ahead of each. */
+  qualiPaceReadout(this: AppComponent): PwPaceRow[] {
+    const field = this.expectedQualifyingField();
+    if (!field.length) return [];
+    const picks = new Set<number>([0]);
+    field.forEach((row, i) => { if (row.own) { picks.add(i); if (i > 0) picks.add(i - 1); } });
+    const best = field[0].seconds;
+    const shown = [...picks].sort((a, b) => a - b).slice(0, 6).map(i => field[i]);
+    const max = Math.max(0.1, ...shown.map(row => row.seconds - best));
+    return stable(this, 'pw-quali-pace', shown.map(row => ({ name: surname(row.name), gap: row.seconds - best, width: Math.round((row.seconds - best) / max * 100), color: row.own ? '#ff3b47' : this.teamColor(row.team), own: row.own })));
+  }
+
+  /** Qualifying, left panel: time lost to wear over a stint for each dry tyre at this circuit. */
+  qualiTyreCurves(this: AppComponent): { curves: PwTyreCurve[]; laps: number } {
+    const p = this.nextCircuitProfile, laps = 32;
+    const colors: Record<string, string> = { Soft: '#f53b45', Medium: '#e5b053', Hard: '#d9dee7' };
+    const lossAt = (tyre: string, age: number) => lapPace.tyreDegradation({ tyreAge: age, tyreIsWet: false, trackTemperatureFactor: 1, tyreWearFactor: p.tyreWear, tyre });
+    const cap = 2.5;
+    const curves = (['Soft', 'Medium', 'Hard'] as const).map(tyre => {
+      const points = Array.from({ length: laps + 1 }, (_, age) => `${Math.round(age / laps * 300)},${Math.round(8 + Math.min(cap, lossAt(tyre, age)) / cap * 84)}`).join(' ');
+      // Falls off: the first lap where a lap costs a second more than on a fresh set.
+      const falls = Array.from({ length: 60 }, (_, age) => age).find(age => lossAt(tyre, age) >= 1) ?? 60;
+      return { tyre, color: colors[tyre], points, falls };
+    });
+    return stable(this, 'pw-quali-tyres', { curves, laps });
+  }
+
+  /** Qualifying, middle: one card per car, with the place the pace points to. */
+  qualiCards(this: AppComponent): PwQualiCard[] {
+    const field = this.expectedQualifyingField();
+    return stable(this, 'pw-quali-cards', this.fantasyDriverAssets.map((asset, i) => {
+      const name = this.driverName(asset), state = this.powerUnitState(asset);
+      const pace = Math.round(this.driverAttributeValue(name, 'qualifying', asset.rating));
+      const gearbox = Math.round(100 - state.gearboxWearPercent), engine = Math.round(100 - state.engineWearPercent);
+      const morale = this.driverMoraleValue(name);
+      return {
+        name, kicker: `Car ${i + 1} · rating ${asset.rating}`,
+        target: Math.max(1, field.findIndex(row => row.own && row.name === name) + 1),
+        pace, paceTone: toneOf(pace, 82, 72),
+        tags: [
+          { label: `Engine ${allocation.unitsUsed(state.engineReplacements)} of ${allocation.ENGINE_ALLOCATION} · ${engine}%`, tone: toneOf(engine, 60, 30) === 'good' ? 'soft' : toneOf(engine, 60, 30) },
+          { label: gearbox >= 95 ? 'Gearbox fresh' : `Gearbox ${gearbox}%`, tone: toneOf(gearbox, 60, 30) },
+          { label: `Morale ${Math.round(morale)}`, tone: toneOf(morale, 65, 45) === 'good' ? 'soft' : toneOf(morale, 65, 45) },
+        ],
+        quote: this.driverRelationOpening(name),
+      } as PwQualiCard;
+    }));
+  }
+
+  /** How many cars drop out in Q1 and Q2 with this field. */
+  qualiDropouts(this: AppComponent): { q1: number; q2: number } {
+    const n = this.constructors.reduce((sum, team) => sum + team.drivers.length, 0);
+    const q1 = Math.min(7, Math.max(0, n - 10)), q2 = Math.min(7, Math.max(0, n - q1 - 10));
+    return { q1, q2 };
+  }
+
+  /** Grid, middle: the chance to gain, hold or lose places on lap 1, from start skill and grid slot. */
+  raceStartOdds(this: AppComponent): PwStartOdds[] {
+    const rows = this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => {
+      const position = this.raceGridPositionForResult(row);
+      const skill = this.driverAttributeValue(row.name, 'starts', this.fantasyDriverAssets.find(a => this.driverName(a) === row.name)?.rating ?? lapPace.AVERAGE_SKILL);
+      const edge = (skill - lapPace.AVERAGE_SKILL) * 0.008;
+      const slot = Math.min(position, 16);
+      const gain = position === 1 ? 0 : Math.max(0.05, Math.min(0.6, 0.18 + slot * 0.012 + edge));
+      const lose = Math.max(0.05, Math.min(0.6, 0.32 - slot * 0.008 - edge));
+      const g = Math.round(gain * 100), l = Math.round(lose * 100);
+      return { name: row.name, position, gain: g, lose: l, hold: 100 - g - l };
+    }).sort((a, b) => a.position - b.position);
+    return stable(this, 'pw-start-odds', rows);
+  }
+
+  raceStartNote(this: AppComponent): string {
+    const best = this.fantasyDriverAssets.map(a => ({ name: this.driverName(a), skill: this.driverAttributeValue(this.driverName(a), 'starts', a.rating) })).sort((a, b) => b.skill - a.skill)[0];
+    if (!best) return '';
+    const word = best.skill >= lapPace.AVERAGE_SKILL + 4 ? 'a strong launch' : best.skill <= lapPace.AVERAGE_SKILL - 4 ? 'a slow launch' : 'an average launch';
+    return `${surname(best.name)} has ${word} (start skill ${Math.round(best.skill)}). Cars further back gain more places on lap 1.`;
+  }
+
+  /** Grid, left: one line of advice for the start. */
+  raceAroundNote(this: AppComponent): string {
+    const around = this.raceAround();
+    if (!around) return '';
+    const at = around.rows.findIndex(row => row.own);
+    const ahead = at > 0 ? around.rows[at - 1] : null, behind = around.rows[at + 1];
+    const p = this.nextCircuitProfile;
+    const pass = p.overtaking >= 1.15 ? 'Overtaking is easy here, so a calm start costs little.' : p.overtaking <= 0.6 ? 'Overtaking is hard here, so every place on lap 1 counts.' : 'Overtaking is possible here, but places are cheapest at the start.';
+    return `${ahead ? `${surname(ahead.name)} starts just ahead on P${ahead.position}. ` : 'Nobody starts ahead of you. '}${behind ? `${surname(behind.name)} lines up behind. ` : ''}${pass}`;
   }
 
   /** Race header, right side: the plan as stints across the race. */
