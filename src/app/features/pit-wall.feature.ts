@@ -600,19 +600,19 @@ export class PitWallFeature {
     const max = Math.max(20, Math.ceil(reach / 10) * 10 + 10);
     const pos = (g: number) => Math.min(100, g / max * 100);
     const cars = rows.map(({ entry, gap }) => ({ name: surname(entry.name), position: entry.position, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy, x: gap >= 999 ? 100 : pos(gap), lx: 0 } as PwGapCar));
-    // Names sit at least a small step apart so every one stays readable, then shift back to fit the line.
-    const stepX = 1.25;
-    cars.forEach((car, i) => { car.lx = i ? Math.max(car.x, cars[i - 1].lx + stepX) : car.x; });
-    for (let i = cars.length - 1; i >= 0; i--) cars[i].lx = Math.min(cars[i].lx, i < cars.length - 1 ? cars[i + 1].lx - stepX : 98.5);
     const step = max > 60 ? 20 : 10;
     const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => ({ x: pos(i * step), label: i ? `+${i * step} s` : 'Leader' }));
     const laps = this.pendingRace?.totalLaps ?? 0;
-    const ghosts = this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? own.map((car, i) => {
+    const ghosts = this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? own.map(car => {
       const after = car.gap + loss;
       const place = rows.filter(r => r !== car && r.gap < after).length + 1;
-      return { x: pos(after), lx: pos(after), text: `Box ${surname(car.entry.name)}: rejoins P${place}` };
-    }).sort((a, b) => a.x - b.x) : [];
-    ghosts.forEach((ghost, i) => { if (i) ghost.lx = Math.max(ghost.x, ghosts[i - 1].lx + 2.4); });
+      return { x: pos(after), lx: pos(after), text: `Box ${surname(car.entry.name)}: P${place}` };
+    }) : [];
+    // Car names and pit rejoin labels share one slanted row: each sits a small step apart, then shifts back to fit the line.
+    const labels: { x: number; lx: number }[] = [...cars, ...ghosts].sort((a, b) => a.x - b.x);
+    const stepX = 1.25;
+    labels.forEach((label, i) => { label.lx = i ? Math.max(label.x, labels[i - 1].lx + stepX) : label.x; });
+    for (let i = labels.length - 1; i >= 0; i--) labels[i].lx = Math.min(labels[i].lx, i < labels.length - 1 ? labels[i + 1].lx - stepX : 98.5);
     return stable(this, 'pw-gap-line', { max, ticks, cars, ghosts });
   }
 

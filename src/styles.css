@@ -2378,7 +2378,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 
 /* Live race: the field on a gap line, the battle card and tyre-life rings (GPD-36). */
 .pw-gapline{margin-bottom:20px}
-.pw-gl{position:relative;height:250px;margin:0 22px 0}
+.pw-gl{position:relative;height:170px;margin:0 22px 0}
 .pw-gl-axis{position:absolute;left:0;right:0;top:118px;height:4px;border-radius:2px;background:#2a303c}
 .pw-gl-tick{position:absolute;top:130px;width:1px;height:10px;background:#3a4252}
 .pw-gl-tick small{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#7d8696;font-size:11px;font-weight:600}
@@ -2386,7 +2386,6 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-gl-car.own{z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(245,59,69,.25)}
 
 .pw-gl-ghost{position:absolute;top:120px;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px dashed var(--ui-accent);border-radius:50%;background:#0a0c11}
-.pw-gl-ghostname{position:absolute;top:158px;margin-left:-2px;transform-origin:0 0;transform:rotate(35deg);white-space:nowrap;color:#ff7b83;font-size:12px;font-weight:700;transition:left .8s ease}
 .pw-livestage{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pw-livemid{display:grid;gap:20px;align-content:start}
 .pw-lt-row{display:grid;grid-template-columns:24px 10px minmax(0,1fr) auto 30px;align-items:center;gap:10px;margin:0 -10px;padding:6px 10px;border-radius:8px;font-size:14px}
@@ -2418,7 +2417,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-track-legend i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#7d8696;vertical-align:middle}
 .pw-track-legend i.own{background:var(--ui-accent)}
 .pw-track-legend i.line{width:12px;height:3px;border-radius:1px;background:#fff}
-.pw-gl-name{position:absolute;bottom:142px;margin-left:-2px;transform-origin:0 100%;transform:rotate(-55deg);white-space:nowrap;color:#7d8696;font-size:11px;font-weight:600;line-height:1;transition:left .8s ease}
+.pw-gl-name{position:absolute;bottom:62px;margin-left:-2px;transform-origin:0 100%;transform:rotate(-55deg);white-space:nowrap;color:#7d8696;font-size:11px;font-weight:600;line-height:1;transition:left .8s ease}
 .pw-gl-name.lead{color:#d9dee7;font-weight:800}
 .pw-gl-name.own{color:#ff6b74;font-weight:800;font-size:12px}
 .pw-wire{margin-bottom:20px}
@@ -2476,3 +2475,4 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .side-track .pw-track-line{stroke-width:9}
 .side-track .pw-track-legend{justify-content:flex-end;margin-top:4px}
 .pw-livestage>.pw-livemid{display:contents}
+.pw-gl-name.ghost{color:#ff7b83;font-style:italic;font-weight:700}
