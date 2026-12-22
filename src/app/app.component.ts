@@ -189,6 +189,7 @@ import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.f
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
 import { DriverProfileFeature } from './features/driver-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
+import { PageHeroFeature } from './features/page-hero.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import * as teamCosts from './domain/team-costs';
@@ -2363,6 +2364,7 @@ export interface AppComponent extends
   RaceCommentaryFeature,
   WeekendGoalsFeature,
   HomeFeature,
+  PageHeroFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -2409,6 +2411,7 @@ applyFeatures(AppComponent, [
   RaceCommentaryFeature,
   WeekendGoalsFeature,
   HomeFeature,
+  PageHeroFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

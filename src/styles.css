@@ -1694,3 +1694,58 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
   .driver-profile-grid{grid-template-columns:1fr}
   .driver-profile-skill{grid-template-columns:110px 1fr 36px}
 }
+
+/* Pit wall look: big page header, section bar, dark panels. Loaded last so it sets the look of every page. */
+:root{--pw-hero:#0b0e14;--pw-kicker:#ff5963;--pw-line:#1c222c;--pw-panel:#11151d;--pw-radius:16px}
+.app-shell>.main>.topbar{position:relative;z-index:1;display:block;min-height:0;margin:-22px -28px 22px;padding:22px 32px 44px;border:0;box-shadow:none;overflow:hidden;background:radial-gradient(ellipse 55% 95% at 82% 10%,rgba(245,59,69,.26),transparent 70%),repeating-linear-gradient(112deg,rgba(255,255,255,.035) 0 1px,transparent 1px 54px),var(--pw-hero)}
+.app-shell>.main>.topbar::after{content:'';position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(180deg,transparent,#090b10);pointer-events:none}
+.app-shell>.main>.topbar>div{position:relative;z-index:1}
+.page-hero-top{display:flex;align-items:center;gap:12px;min-width:0}
+.page-hero-mark{padding:4px 9px;border-radius:6px;background:var(--ui-accent);color:#fff;font:800 18px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.5px}
+.page-hero-top>b{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.page-hero-top>small{color:var(--ui-soft);font-size:13px;white-space:nowrap}
+.app-shell>.main>.topbar .topbar-facts{display:flex;gap:30px;margin:0 6px 0 auto}
+.app-shell>.main>.topbar .topbar-facts dt{color:var(--ui-soft);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.app-shell>.main>.topbar .topbar-facts dd{margin:2px 0 0;font-size:18px;font-weight:700;white-space:nowrap}
+.app-shell>.main>.topbar .tone-good{color:var(--ui-good)}.app-shell>.main>.topbar .tone-warn{color:var(--ui-warn)}.app-shell>.main>.topbar .tone-accent{color:var(--pw-kicker)}
+.page-hero-body{max-width:980px;margin-top:34px}
+.page-hero-kicker{margin:0;color:var(--pw-kicker);font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
+.page-hero-kicker i{margin:0 12px;font-style:normal}
+.app-shell>.main>.topbar h1{margin:10px 0 12px;font:900 clamp(56px,6.6vw,96px)/.9 'Barlow Condensed',sans-serif;letter-spacing:-.5px;text-transform:uppercase;overflow-wrap:anywhere}
+.app-shell>.main>.topbar.page-hero-race h1{font-size:clamp(64px,9vw,150px);line-height:.86}
+.page-hero-sub{margin:0;color:var(--ui-soft);font-size:18px;line-height:1.4}
+.page-hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.page-hero-chips span{padding:8px 15px;border:1px solid #2a303c;border-radius:99px;background:rgba(17,21,29,.72);font-size:13px;font-weight:600;white-space:nowrap}
+.page-hero-chips small{margin-right:8px;color:var(--ui-soft);font-weight:500}
+@media(max-width:1100px){.app-shell>.main>.topbar{margin:-18px -18px 18px;padding:18px 20px 36px}}
+@media(max-width:760px){.app-shell>.main>.topbar{margin:-14px -12px 14px;padding:14px 14px 28px}.page-hero-top{flex-wrap:wrap}.app-shell>.main>.topbar .topbar-facts{order:3;width:100%;margin:8px 0 0;justify-content:space-between;gap:12px}.page-hero-body{margin-top:20px}.app-shell>.main>.topbar h1,.app-shell>.main>.topbar.page-hero-race h1{font-size:52px}.page-hero-sub{font-size:15px}}
+
+/* Section bar: the pages of one dock section */
+.app-shell .destination-tabs{position:sticky;top:0;z-index:80;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 22px;padding:8px 10px;border:1px solid var(--pw-line);border-radius:14px;background:rgba(17,21,29,.94);backdrop-filter:blur(12px)}
+.app-shell .destination-tabs.finance-destination-tabs{display:flex}
+.app-shell .destination-tabs[data-section]::before{content:attr(data-section);padding:0 14px 0 10px;color:var(--ui-text);font:800 13px/1 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.app-shell .destination-tabs button{min-height:42px;padding:9px 16px;border:1px solid transparent;border-radius:10px;color:var(--ui-soft);font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;box-shadow:none}
+.app-shell .destination-tabs button>span{display:none}
+.app-shell .destination-tabs button:hover{background:var(--ui-raised);color:var(--ui-text)}
+.app-shell .destination-tabs button.active{border-color:#7d333d;background:#2a1a20;color:#fff;box-shadow:none}
+.app-shell .destination-tabs button small{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--ui-accent);color:#fff;font-size:12px;font-weight:700}
+@media(max-width:760px){.app-shell .destination-tabs{position:relative;flex-wrap:nowrap;overflow-x:auto}.app-shell .destination-tabs[data-section]::before{display:none}}
+
+/* Panels, headings and buttons */
+.ui-card{padding:22px 24px;border:1px solid var(--pw-line);border-radius:var(--pw-radius);background:var(--pw-panel)}
+.ui-card .ui-head h2,.ui-card .ui-head h3{font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.ui-head{align-items:center;margin-bottom:12px}
+.ui-btn{border-radius:10px}
+.ui-btn-main{box-shadow:0 8px 26px rgba(245,59,69,.32)}
+.ui-tabs button[aria-selected=true]{color:#fff}
+.panel{border-color:var(--pw-line);border-radius:var(--pw-radius)}
+.race-flow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.race-flow .ui-tabs{border:0;gap:8px}
+.race-flow .ui-tabs button{padding:9px 16px;border:1px solid transparent;border-radius:10px}
+.race-flow .ui-tabs button[aria-selected=true]{border-color:#7d333d;background:#2a1a20}
+.page-hero-cta{display:inline-flex;align-items:center;gap:14px;margin-top:22px;padding:14px 22px;border:0;border-radius:10px;background:var(--ui-accent);color:#fff;font:600 16px/1.2 Inter,Arial,sans-serif;box-shadow:0 10px 34px rgba(245,59,69,.42);cursor:pointer}
+.page-hero-cta:hover{background:#ff4650}.page-hero-cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.page-hero-cta span{font-size:18px}
+.app-shell>.main>.topbar:not(.page-hero-race){padding-bottom:30px}
+.app-shell>.main>.topbar:not(.page-hero-race) .page-hero-body{margin-top:22px}
+.app-shell>.main>.topbar:not(.page-hero-race) .page-hero-cta{margin-top:18px;padding:12px 20px;font-size:15px}
