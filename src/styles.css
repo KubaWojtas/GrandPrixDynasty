@@ -1814,3 +1814,105 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-profile-rating{border:1px solid var(--ui-accent)!important;background:#2a1a20!important;color:#fff;font-family:'Barlow Condensed',sans-serif!important;font-size:40px!important;font-weight:800!important;box-shadow:0 8px 26px rgba(245,59,69,.3)}
 .race-podium>div{border-radius:14px}
 .race-podium>div b{font:800 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+
+/* Pit wall look for page content: rows, numbers, labels, tables, tabs and forms */
+.app-shell>.main .ui-card .ui-head h2::before,.app-shell>.main .ui-card .ui-head h3::before{content:'';display:inline-block;width:8px;height:8px;margin:0 12px 1px 0;border-radius:50%;background:var(--ui-accent);vertical-align:middle}
+.app-shell>.main .ui-card .ui-head small,.app-shell>.main .ui-card .ui-head .ui-link{font-size:13px}
+.app-shell>.main .ui-card h3.drivers-sub{margin:24px 0 6px;color:var(--ui-soft);font:800 12px/1.3 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.app-shell>.main .ui-row{gap:18px;padding:14px 0;border-top-color:#1f2530}
+.app-shell>.main .ui-row b{font-size:15px;font-weight:600}
+.app-shell>.main .ui-row small{margin-top:2px}
+.app-shell>.main button.ui-row{margin:0 -10px;padding-left:10px;padding-right:10px;width:calc(100% + 20px);border-radius:10px;cursor:pointer}
+.app-shell>.main button.ui-row:hover{background:var(--ui-raised)}
+.app-shell>.main .ui-card .market-rating{width:48px;font:800 34px/1 'Barlow Condensed',sans-serif}
+.app-shell>.main .ui-card .market-rating.staff-empty{color:var(--ui-soft)}
+.app-shell>.main .drivers-facts b,.app-shell>.main .money-facts b{font:800 36px/1.1 'Barlow Condensed',sans-serif}
+.app-shell>.main .drivers-facts small,.app-shell>.main .money-facts small{color:var(--ui-soft)}
+.app-shell>.main .home-numbers strong,.app-shell>.main .home-duel strong{font-size:44px}
+.app-shell>.main .drivers-title h2{font:900 44px/.95 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.app-shell>.main .drivers-title strong{font:800 64px/.9 'Barlow Condensed',sans-serif}
+.app-shell>.main .market-line{padding:6px 0}
+.app-shell>.main .market-line b{font-weight:700}
+
+/* Status labels as tinted pills */
+.app-shell>.main .contracts-status,.app-shell>.main .status-pill,.app-shell>.main .component-status,.app-shell>.main .rival-intel-status,.app-shell>.main .career-contract-status,.app-shell>.main .season-tag{display:inline-flex;align-items:center;flex:none;padding:5px 11px;border:0;border-radius:99px;background:rgba(76,195,138,.14);color:var(--ui-good);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap}
+.app-shell>.main .contracts-status.warn,.app-shell>.main .status-pill.warning{background:rgba(229,176,83,.14);color:var(--ui-warn)}
+.app-shell>.main .season-tag{background:var(--ui-raised);color:var(--ui-soft)}
+.app-shell>.main .season-tag.rival-tag{background:rgba(245,59,69,.14);color:#ff7a82}
+.app-shell>.main .ui-card .market-warn{position:relative;padding-left:16px;color:var(--ui-warn)}
+.app-shell>.main .ui-card .market-warn::before{content:'';position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--ui-warn)}
+
+/* Notes: a raised box with a coloured edge */
+.app-shell>.main .money-note,.app-shell>.main .contract-talk-note{padding:12px 16px;border:0;border-left:3px solid #394254;border-radius:10px;background:var(--ui-raised)}
+.app-shell>.main .money-note.warn,.app-shell>.main .contract-talk-note{border-left-color:var(--ui-warn);background:#211e18}
+.app-shell>.main .money-note b{display:block;margin-bottom:2px}
+
+/* Bars */
+.app-shell>.main .ui-bar{height:6px;background:#1f2530}
+.app-shell>.main .ui-bar>span{border-radius:99px}
+
+/* Tabs inside a page: pill tabs like the section bar */
+.app-shell>.main .ui-tabs{gap:6px;padding-bottom:12px;border-bottom:1px solid #1f2530}
+.app-shell>.main .ui-tabs button{padding:8px 14px;border:1px solid transparent;border-radius:10px;font-size:14px}
+.app-shell>.main .ui-tabs button:hover{background:var(--ui-raised)}
+.app-shell>.main .ui-tabs button[aria-selected=true]{border-color:#7d333d;background:#2a1a20;color:#fff}
+.app-shell>.main .ui-switch{padding:4px;border:1px solid #232a36;border-radius:12px;background:#0d1016}
+.app-shell>.main .ui-switch button{border-radius:8px}
+.app-shell>.main .ui-switch button[aria-pressed=true]{background:#2a1a20;color:#fff;box-shadow:inset 0 0 0 1px #7d333d}
+
+/* Tables */
+.app-shell>.main .ui-table th{padding:10px 12px;color:var(--ui-soft);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid #262d39}
+.app-shell>.main .ui-table td{padding:12px;font-size:14px;border-bottom:1px solid #1a1f29}
+.app-shell>.main .ui-table tbody tr:hover td{background:#151a23}
+.app-shell>.main .ui-table tr.hq-managed-row td,.app-shell>.main .ui-table tr.you td,.app-shell>.main tr.fantasy-row td{background:#2a1a20;color:#fff}
+.app-shell>.main .ui-table tr.hq-managed-row td:first-child,.app-shell>.main .ui-table tr.you td:first-child{box-shadow:inset 3px 0 var(--ui-accent)}
+
+/* Buttons and forms */
+.app-shell>.main .ui-btn{min-height:40px;padding:9px 16px}
+.app-shell>.main .ui-btn-main{border-color:var(--ui-accent)}
+.app-shell>.main select,.app-shell>.main input[type=text],.app-shell>.main input[type=search],.app-shell>.main input[type=number],.app-shell>.main textarea{border:1px solid #2a303c!important;border-radius:10px!important;background:#0d1016!important;color:var(--ui-text)}
+.app-shell>.main select:focus,.app-shell>.main input:focus,.app-shell>.main textarea:focus{outline:2px solid #7d333d;outline-offset:1px}
+
+/* Inner cards inside a panel */
+.app-shell>.main .ui-card .ui-card,.app-shell>.main .team-tile,.app-shell>.main .market-deal,.app-shell>.main .negotiation-choice{border:1px solid #232a36;border-radius:12px;background:#141922}
+.app-shell>.main .eyebrow{color:var(--pw-kicker);font-size:12px;letter-spacing:.16em}
+
+/* Team overview panels */
+.app-shell>.main .team-hub{display:grid;gap:20px}
+.app-shell>.main .team-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.app-shell>.main .team-hub-lower{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:20px;align-items:start}
+.app-shell>.main .team-tile{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:22px 24px;text-align:left;color:var(--ui-text);font:inherit;cursor:pointer;transition:border-color .15s}
+.app-shell>.main .team-tile:hover{border-color:#394254;background:#141922}
+.app-shell>.main .team-tile-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.app-shell>.main .team-tile-title{font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.app-shell>.main .team-tile-title::before{content:'';display:inline-block;width:8px;height:8px;margin:0 12px 1px 0;border-radius:50%;background:var(--ui-accent);vertical-align:middle}
+.app-shell>.main .team-tile-head small{color:var(--ui-soft);font-size:13px}
+.app-shell>.main .team-tile-line{display:flex;flex-direction:column;padding:14px 0;border-top:1px solid #1f2530}
+.app-shell>.main .team-tile-head+.team-tile-line{border-top:0}
+.app-shell>.main .team-tile-line b{font-size:15px;font-weight:600}
+.app-shell>.main .team-tile-line small{color:var(--ui-soft);font-size:13px}
+.app-shell>.main .team-tile-person{flex-direction:row;align-items:center;gap:14px}
+.app-shell>.main .team-tile-person>span{display:flex;flex:1;flex-direction:column;min-width:0}
+.app-shell>.main .team-tile-person strong{font:800 36px/1 'Barlow Condensed',sans-serif}
+.app-shell>.main .team-tile-stripe{flex:none;width:3px;height:22px;border-radius:2px;background:var(--team,var(--ui-accent))}
+.app-shell>.main .team-tile-pill{flex:none;padding:5px 11px;border-radius:99px;background:rgba(76,195,138,.14);color:var(--ui-good);font-size:13px;font-style:normal;font-weight:600}
+.app-shell>.main .team-tile-pill.warn{background:rgba(229,176,83,.14);color:var(--ui-warn)}
+.app-shell>.main .team-tile-pill.bad{background:rgba(245,59,69,.14);color:#ff7a82}
+.app-shell>.main .team-tile-warn{color:var(--ui-warn)}
+.app-shell>.main .team-tile-notice{position:relative;margin-top:10px;padding:12px 16px 12px 32px;border-radius:10px;background:#211e18;font-size:13px;font-weight:600}
+.app-shell>.main .team-tile-notice::before{content:'';position:absolute;left:14px;top:18px;width:7px;height:7px;border-radius:50%;background:var(--ui-warn)}
+.app-shell>.main .team-contract-bar{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;gap:16px;padding:9px 0}
+.app-shell>.main .team-contract-bar>span:first-child{display:flex;flex-direction:column}
+.app-shell>.main .team-contract-bar b{font-size:14px;font-weight:600}.app-shell>.main .team-contract-bar small{color:var(--ui-soft);font-size:13px}
+.app-shell>.main .team-contract-track{display:block;height:28px;border-radius:7px;background:#161b24}
+.app-shell>.main .team-contract-track i{display:flex;align-items:center;height:100%;padding:0 10px;border-radius:7px;background:var(--ui-good);color:#0b0e14;font-size:13px;font-style:normal;font-weight:800;white-space:nowrap;overflow:hidden}
+.app-shell>.main .team-contract-track i.warn{background:var(--ui-warn)}.app-shell>.main .team-contract-track i.you{background:#5d6676;color:#fff}
+.app-shell>.main .team-mood .market-line{margin-top:10px}
+.app-shell>.main .team-mood .team-hub-note{display:block;margin-top:16px}
+@media(max-width:1100px){.app-shell>.main .team-hub-grid,.app-shell>.main .team-hub-lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.app-shell>.main .team-contract-bar{grid-template-columns:minmax(0,1fr)}}
+.app-shell>.main .ui-card.drivers-find>h2{font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.app-shell>.main .panel{border:1px solid var(--pw-line);border-radius:var(--pw-radius);background:var(--pw-panel)}
+.app-shell>.main .panel-head{border-bottom-color:#1f2530}
+.app-shell>.main .panel-head h3{font:900 26px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.app-shell>.main .eyebrow{display:block;margin-bottom:6px;font-weight:800;text-transform:uppercase}

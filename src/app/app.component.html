@@ -120,36 +120,37 @@
       <nav class="ui-card race-flow" *ngIf="activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps"><div class="ui-tabs" role="tablist"><button type="button" role="tab" [attr.aria-selected]="!strategyScreenOpen" (click)="strategyScreenOpen=false">1. Qualifying result</button><button type="button" role="tab" [attr.aria-selected]="strategyScreenOpen" (click)="openStrategyScreen()">2. Race plan</button></div><button type="button" class="ui-btn" [class.ui-btn-main]="strategyScreenOpen" [disabled]="!strategyScreenOpen" (click)="strategyScreenOpen=false; simulateRace()">{{ strategyScreenOpen ? 'Start the race' : 'Set the race plan first' }}</button></nav>
       <ng-container *ngIf="activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history'">
         <section class="team-hub team-destination-overview" *ngIf="activeTab === 'team' && careerHqTab === 'teamOverview'" aria-label="Team overview">
-          <section class="ui-card team-hub-head" aria-label="Your position"><div class="ui-head"><h2>{{ selectedCareerConstructor?.name || teamName }}</h2><small>{{ managerContractEndYear >= seasonYear ? 'Your contract runs to ' + managerContractEndYear : 'Your contract is up for review' }}</small></div>
-            <div class="market-line"><small>Your job: {{ managerJobSecurityLabel | lowercase }}</small><b>{{ boardConfidence }}%</b></div>
-            <span class="ui-bar"><span [style.width.%]="boardConfidence" [class.low]="boardConfidence < 40" [class.high]="boardConfidence >= 65"></span></span>
-            <small class="ui-soft team-hub-note">Board confidence. Facilities are under Car.</small>
-          </section>
-
           <div class="team-hub-grid">
             <button type="button" class="ui-card team-tile" (click)="navigateDock('team','drivers')" aria-label="Drivers">
-              <span class="team-tile-head"><span class="team-tile-title">Drivers</span><small>{{ fantasyDriverAssets.length }} race seats</small></span>
-              <span class="team-tile-line" *ngFor="let driver of fantasyDriverAssets"><b>{{ driverName(driver) }}</b><small>{{ driverListNote(driver) }}</small></span>
-              <span class="team-tile-go">Open drivers</span>
+              <span class="team-tile-head"><span class="team-tile-title">Drivers</span><small>Open</small></span>
+              <span class="team-tile-line team-tile-person" *ngFor="let driver of fantasyDriverAssets" [style.--team]="teamColor(teamName)"><i class="team-tile-stripe"></i><span><b>{{ driverName(driver) }}</b><small>Morale {{ driverMoraleValue(driverName(driver)) | number:'1.0-0' }} · {{ driverListNote(driver) }}</small></span><strong>{{ driver.rating }}</strong></span>
+              <span class="team-tile-notice" *ngIf="marketExpiringCount">{{ marketExpiringCount }} driver contract{{ marketExpiringCount === 1 ? '' : 's' }} end this season.</span>
             </button>
             <button type="button" class="ui-card team-tile" (click)="navigateDock('team','staff')" aria-label="Staff">
-              <span class="team-tile-head"><span class="team-tile-title">Staff</span><small>{{ staffFilledSlots }} of 3 roles</small></span>
-              <span class="team-tile-line" *ngIf="staffFilledSlots"><b>{{ shortMoney(staffAnnualPayroll) }} a year</b><small>Key staff payroll</small></span>
+              <span class="team-tile-head"><span class="team-tile-title">Key staff</span><small>{{ staffFilledSlots }} of 3 roles · {{ staffFilledSlots ? shortMoney(staffAnnualPayroll) + ' a year' : 'nobody hired' }}</small></span>
+              <span class="team-tile-line team-tile-person" *ngFor="let role of staffRoleCards"><span><b>{{ staffRoster[role.key]?.name || 'Vacant' }}</b><small>{{ role.title }}{{ staffRoster[role.key] ? ' · ' + staffRoster[role.key]!.rating : '' }}</small></span><em class="team-tile-pill" [class.warn]="!staffRoster[role.key]" [class.bad]="staffRoster[role.key] && staffRoster[role.key]!.racesRemaining > 0 && staffRoster[role.key]!.racesRemaining <= 6">{{ !staffRoster[role.key] ? 'Hire' : staffRoster[role.key]!.racesRemaining > 0 && staffRoster[role.key]!.racesRemaining <= 6 ? 'Expiring' : 'Secure' }}</em></span>
               <span class="team-tile-line" *ngIf="pendingDepartmentDispute || staffCareerMoves.length"><b class="team-tile-warn">Needs your decision</b><small>{{ pendingDepartmentDispute ? pendingDepartmentDispute.title : staffCareerMoves.length + ' rival approach' + (staffCareerMoves.length === 1 ? '' : 'es') }}</small></span>
-              <span class="team-tile-line" *ngIf="staffFilledSlots < 3"><b class="team-tile-warn">{{ 3 - staffFilledSlots }} role{{ 3 - staffFilledSlots === 1 ? '' : 's' }} empty</b><small>Hire from the Staff page</small></span>
-              <span class="team-tile-go">Open staff</span>
             </button>
             <button type="button" class="ui-card team-tile" (click)="navigateDock('team','market')" aria-label="Academy and market">
               <span class="team-tile-head"><span class="team-tile-title">Academy &amp; market</span><small>{{ academyRoster.length }} junior{{ academyRoster.length === 1 ? '' : 's' }}</small></span>
+              <span class="team-tile-line team-tile-person" *ngFor="let junior of academyRoster.slice(0, 2)"><span><b>{{ junior.name }}</b><small>Age {{ junior.age }} · ready for F1: {{ academyPathwayReadiness(junior) }} of 100</small></span><strong>{{ junior.rating }}</strong></span>
               <span class="team-tile-line"><b>{{ careerScouts.length ? careerScouts.length + ' scout' + (careerScouts.length === 1 ? '' : 's') : 'No scouts yet' }}</b><small>{{ careerScouts.length ? 'Looking for drivers and juniors' : 'Hire one on the Scouts tab' }}</small></span>
               <span class="team-tile-line" *ngIf="pendingRivalAcademyOffers.length"><b class="team-tile-warn">{{ pendingRivalAcademyOffers.length }} offer{{ pendingRivalAcademyOffers.length === 1 ? '' : 's' }} for your juniors</b><small>Answer on the Academy tab</small></span>
-              <span class="team-tile-go">Open academy &amp; market</span>
             </button>
+          </div>
+          <div class="team-hub-lower">
             <button type="button" class="ui-card team-tile" (click)="navigateDock('team','contracts')" aria-label="Contracts">
-              <span class="team-tile-head"><span class="team-tile-title">Contracts</span><small>{{ fantasyDriverAssets.length + teamOverviewStaffCount }} people</small></span>
-              <span class="team-tile-line"><b [class.team-tile-warn]="expiringTeamContractCount > 0">{{ expiringTeamContractCount ? expiringTeamContractCount + ' need' + (expiringTeamContractCount === 1 ? 's' : '') + ' attention' : 'All settled' }}</b><small>{{ expiringTeamContractCount ? 'Renewal windows are open' : 'No renewals due' }}</small></span>
-              <span class="team-tile-go">Open contracts</span>
+              <span class="team-tile-head"><span class="team-tile-title">Contracts ahead</span><small>{{ expiringTeamContractCount ? expiringTeamContractCount + ' need' + (expiringTeamContractCount === 1 ? 's' : '') + ' attention' : 'All settled' }}</small></span>
+              <span class="team-contract-bar" *ngFor="let driver of fantasyDriverAssets"><span><b>{{ driverName(driver) }}</b><small>Driver</small></span><span class="team-contract-track"><i [class.warn]="contractState(driver).racesRemaining <= seasonRaceCount" [style.width.%]="contractTrackPercent(contractState(driver).racesRemaining)">to {{ contractState(driver).contractEndYear || seasonYear }}</i></span></span>
+              <ng-container *ngFor="let role of staffRoleCards"><span class="team-contract-bar" *ngIf="staffRoster[role.key] as member"><span><b>{{ member.name }}</b><small>{{ role.title }}</small></span><span class="team-contract-track"><i [class.warn]="member.racesRemaining <= 6" [style.width.%]="contractTrackPercent(member.racesRemaining)">{{ member.racesRemaining > 0 ? member.racesRemaining + ' races' : 'Rolling' }}</i></span></span></ng-container>
+              <span class="team-contract-bar"><span><b>You</b><small>Team principal</small></span><span class="team-contract-track"><i class="you" [style.width.%]="contractTrackPercent((managerContractEndYear - seasonYear + 1) * seasonRaceCount)">to {{ managerContractEndYear }}</i></span></span>
             </button>
+            <section class="ui-card team-mood" aria-label="Mood in the team"><div class="ui-head"><h2>Mood in the team</h2><small>{{ managerJobSecurityLabel }}</small></div>
+              <div class="market-line"><small>Driver morale</small><b>{{ careerOverviewAverageMorale }}</b></div><span class="ui-bar"><span [style.width.%]="careerOverviewAverageMorale" [class.low]="careerOverviewAverageMorale < 40" [class.high]="careerOverviewAverageMorale >= 65"></span></span>
+              <div class="market-line"><small>Board confidence</small><b>{{ boardConfidence }}</b></div><span class="ui-bar"><span [style.width.%]="boardConfidence" [class.low]="boardConfidence < 40" [class.high]="boardConfidence >= 65"></span></span>
+              <div class="market-line"><small>Job security</small><b>{{ managerJobSecurityScore }}</b></div><span class="ui-bar"><span [style.width.%]="managerJobSecurityScore" [class.low]="managerJobSecurityScore < 40" [class.high]="managerJobSecurityScore >= 65"></span></span>
+              <small class="ui-soft team-hub-note">{{ managerContractEndYear >= seasonYear ? 'Your contract runs to ' + managerContractEndYear : 'Your contract is up for review' }}. Facilities are under Car.</small>
+            </section>
           </div>
         </section>
         <section class="contracts team-contracts-panel" *ngIf="activeTab === 'team' && isContractsDestination()" aria-label="Contracts">
@@ -206,12 +207,6 @@
             <section class="ui-card home-decisions" aria-label="Needs your decision"><div class="ui-head"><h2>Needs your decision</h2><button type="button" class="ui-link" *ngIf="homeDecisions().length > 3" (click)="openSections['homeDecisions'] = !openSections['homeDecisions']" [attr.aria-expanded]="!!openSections['homeDecisions']">{{ openSections['homeDecisions'] ? 'Show less' : 'Show all ' + homeDecisions().length }}</button></div>
               <div class="ui-row" *ngFor="let item of (openSections['homeDecisions'] ? homeDecisions() : homeDecisions().slice(0,3)); trackBy: trackHomeKey" [class.urgent]="item.urgent"><div><b>{{ item.title }}</b><small>{{ item.detail }}</small></div><button type="button" class="ui-btn" (click)="openHomePlace(item.place)" [attr.aria-label]="item.action + ': ' + item.title">{{ item.action }}</button></div>
               <p class="ui-soft" *ngIf="!homeDecisions().length">Nothing is waiting for you.</p>
-            </section>
-            <section class="ui-card home-numbers" aria-label="Your team in numbers">
-              <button type="button" (click)="navigateDock('season','standings')"><small>Championship</small><strong>{{ completedRaces.length && finalFantasyStanding ? 'P' + finalFantasyStanding.position : '–' }}</strong><small>{{ fantasyTotal }} point{{ fantasyTotal === 1 ? '' : 's' }}</small></button>
-              <button type="button" (click)="navigateDock('car','development')"><small>Car</small><strong>{{ effectiveConstructorRating | number:'1.0-0' }}</strong><small>{{ homeDevelopmentNote() }}</small></button>
-              <button type="button" (click)="navigateDock('season','race')"><small>Reliability</small><strong>{{ effectiveReliability | number:'1.0-0' }}%</strong><small>{{ homeEngineNote() }}</small></button>
-              <button type="button" (click)="navigateDock('season','careerLegacy')"><small>Board</small><strong>{{ boardConfidence }}</strong><small>{{ homeBoardMood() }}</small></button>
             </section>
             <section class="ui-card home-calendar" aria-label="Calendar"><div class="ui-head"><h2>Calendar</h2><button type="button" class="ui-link" (click)="navigateDock('season','calendar')">Open calendar</button></div>
               <div class="home-days"><div><strong>{{ nextRaceSentence() }}</strong><small>{{ careerCalendarDateLabel }}</small></div><div class="ui-actions" *ngIf="!seasonComplete || offseasonActive"><button type="button" class="ui-btn" (click)="advanceCareerDays(1)" [disabled]="!calendarCanAdvance">+1 day</button><button type="button" class="ui-btn" (click)="advanceCareerDays(7)" [disabled]="!calendarCanAdvance">+1 week</button><button type="button" class="ui-btn" *ngIf="offseasonActive || calendarDaysUntilRaceWeekend > 0; else openWeekend" (click)="advanceToNextCalendarEvent()" [disabled]="!calendarCanAdvance">{{ offseasonActive ? 'Go to the new season' : 'Go to race week' }}</button><ng-template #openWeekend><button type="button" class="ui-btn" (click)="navigateDock('season','race')">Open race weekend</button></ng-template></div></div>

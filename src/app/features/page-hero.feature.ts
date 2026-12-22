@@ -69,7 +69,6 @@ export class PageHeroFeature {
     const leader = this.championshipStandings[0]?.points ?? 0;
     const car: PageHeroItem = { kicker: 'Car', value: n(this.effectiveConstructorRating), note: this.homeDevelopmentNote(), tone: toneOf(this.effectiveConstructorRating) };
     const reliability: PageHeroItem = { kicker: 'Reliability', value: `${n(this.effectiveReliability)}%`, note: this.homeEngineNote() || 'Engines healthy', tone: toneOf(this.effectiveReliability, 85, 70) };
-    const morale: PageHeroItem = { kicker: 'Morale', value: n(this.careerOverviewAverageMorale), note: 'Average of your drivers', tone: toneOf(this.careerOverviewAverageMorale, 70, 50) };
     if (tab === 'race') return null;
     if (tab === 'career' && hq === 'legacy') return tiles([
       { kicker: 'Board', value: n(this.boardConfidence), note: this.homeBoardMood(), tone: toneOf(this.boardConfidence, 60, 40) },
@@ -80,7 +79,11 @@ export class PageHeroFeature {
       { kicker: 'Seasons', value: String(this.careerSeasonHistory.length + 1), note: `In charge since ${this.seasonYear - this.careerSeasonHistory.length}` },
       { kicker: 'This season', value: own >= 0 ? `P${own + 1}` : '–', note: `${points} points` },
     ]);
-    if (tab === 'career') return tiles([car, reliability, morale]);
+    if (tab === 'career') return tiles([
+      { kicker: 'Championship', value: own >= 0 && this.completedRaces.length ? `P${own + 1}` : '–', note: `${points} point${points === 1 ? '' : 's'}` },
+      car,
+      reliability,
+    ]);
     if (tab === 'drivers') return { kind: 'drivers', items: drivers.map(driver => {
       const name = this.driverName(driver), role = this.contractState(driver).role, mood = this.driverMoraleValue(name);
       return { kicker: role === 'number-one' ? 'Lead driver' : role === 'number-two' ? 'Second driver' : 'Equal status', title: name, value: String(driver.rating), note: `Morale ${Math.round(mood)}`, tone: toneOf(mood, 70, 50) };
@@ -146,6 +149,11 @@ export class PageHeroFeature {
       ['Results', results ? 'Done' : 'After the flag'],
     ];
     return stable(this, 'race-steps', steps.map(([label, note], index) => ({ label, note, state: index < at ? 'done' : index === at ? 'now' : 'next' } as RaceStep)));
+  }
+
+  /** How far a contract runs, as a share of the next three seasons. */
+  contractTrackPercent(this: AppComponent, racesRemaining: number): number {
+    return Math.max(8, Math.min(100, Math.round(racesRemaining / (this.seasonRaceCount * 3) * 100)));
   }
 
   pageHeroFacts(this: AppComponent): PageHeroFact[] {
