@@ -211,8 +211,8 @@
 @media(prefers-reduced-motion:reduce){.engineer-recommendation{animation:none}}
 
 /* Make position changes immediately readable in the timing tower. */
-@keyframes positionGainFlash{0%{background:#1d6844;box-shadow:inset 4px 0 #65dfa0}100%{background:transparent;box-shadow:inset 0 0 transparent}}
-@keyframes positionLossFlash{0%{background:#71343b;box-shadow:inset 4px 0 #ff8d95}100%{background:transparent;box-shadow:inset 0 0 transparent}}
+@keyframes positionGainFlash{0%{background:#1d6844;box-shadow:none}100%{background:transparent;box-shadow:inset 0 0 transparent}}
+@keyframes positionLossFlash{0%{background:#71343b;box-shadow:none}100%{background:transparent;box-shadow:inset 0 0 transparent}}
 @keyframes positionArrowIn{from{opacity:0;transform:translateY(5px) scale(.75)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 /* Compact race presentation and less static circuit motion */
@@ -2106,3 +2106,41 @@ button.pw-person{cursor:pointer}button.pw-person:hover b{text-decoration:underli
 .pw-mini-table{width:100%;border-collapse:collapse;font-size:14px}
 .pw-mini-table td{padding:7px 4px;border-top:1px solid #1f2530}.pw-mini-table td:first-child{width:28px;color:var(--ui-soft)}.pw-mini-table td:last-child{text-align:right;font-weight:700}
 .pw-mini-table tr.hq-managed-row td{color:#fff;font-weight:800}
+
+/* No coloured line on the left edge of boxes: the box, its background and its label carry the meaning */
+.race-control-banner,.race-event-card,.race-decision-card,.engineer-recommendation,.rival-intelligence-card,.rival-order-list article,.rival-driver-watch-list>article,.driver-contract-politics{border-left-width:1px!important;border-left-color:inherit!important;border-left-style:solid!important}
+.race-control-banner{border-left-color:#3a414f!important}.race-event-card{border-left-color:#333b49!important}.race-decision-card{border-left-color:#8c7130!important}.engineer-recommendation{border-left-color:#344052!important}.rival-intelligence-card,.rival-order-list article,.rival-driver-watch-list>article{border-left-color:var(--line,#292f39)!important}.driver-contract-politics{border-left-color:rgba(206,153,76,.42)!important}
+.event-red-flag{border-left-color:#79313c!important}.event-safety-car{border-left-color:#74602b!important}.event-yellow-flag{border-left-color:#76652a!important}.event-weather{border-left-color:#315778!important}.event-incident{border-left-color:#75442a!important}.event-pit-stop{border-left-color:#3b536c!important}.event-fantasy{border-left-color:#79374b!important}.event-session{border-left-color:#315d48!important}.event-overtake,.event-strategy{border-left-color:#333b49!important}
+.regulation-current-card,.negotiation-feedback,.driver-commitments article.commitment-open,.principal-briefing-card,.manager-job-market-notice,.department-dispute-outcome,.market-personality-insight,.contract-offer-summary>span:last-child,.organisation-cost-note,.app-shell>.main .money-note,.app-shell>.main .contract-talk-note{border-left:0!important}
+.negotiation-feedback,.department-dispute-outcome,.market-personality-insight{border-radius:10px}
+.driver-commitments article.commitment-open{padding-left:0}
+.command-result-first,.dock-flyout-item.active,.ui-table tr.rival-row,.drivers-person[aria-pressed=true],.staff-decisions,.staff-alert,.contracts-leaving,.money-note,.money-note.warn,.inbox-mail.decision,.race-podium>div,.race-podium>div:first-child,.race-podium>div.you,.race-sum .race-podium>div,.driver-profile-weak,.app-shell>.main .ui-table tr td:first-child,.ui-table tr.you td:first-child{box-shadow:none!important}
+.drivers-person[aria-pressed=true],.race-podium>div.you{outline:1px solid #7d333d;outline-offset:-1px;background:#2a1a20!important}
+.race-podium>div:first-child{outline:1px solid rgba(242,193,78,.45);outline-offset:-1px}
+.staff-decisions,.contracts-leaving{border-color:#4a2a30}
+.staff-alert,.driver-profile-weak,.app-shell>.main .money-note.warn,.app-shell>.main .contract-talk-note{background:#211e18}
+.team-tile-stripe,.pw-stripe{width:10px!important;height:10px!important;border-radius:50%!important}
+
+/* Dock: one highlight slides to the active page */
+.app-shell>.icon-dock{gap:4px;padding:7px;border-color:#2b313c;border-radius:22px;background:rgba(13,16,22,.9);box-shadow:0 18px 50px #000a,inset 0 1px #ffffff0d;animation:dock-rise .55s cubic-bezier(.2,.9,.25,1) both}
+.app-shell>.icon-dock .dock-item{position:relative;z-index:1;border-color:transparent!important;background:transparent!important;box-shadow:none!important;color:#8a93a2;transition:color .25s ease}
+.app-shell>.icon-dock .dock-item:hover{transform:none;color:#e8ebf0}
+.app-shell>.icon-dock .dock-item .dock-icon-wrap{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.app-shell>.icon-dock .dock-item:hover .dock-icon-wrap{transform:translateY(-3px)}
+.app-shell>.icon-dock .dock-item:active .dock-icon-wrap{transform:scale(.88);transition-duration:.1s}
+.app-shell>.icon-dock .dock-item .dock-icon{color:inherit;transition:color .25s ease}
+.app-shell>.icon-dock .dock-item.active{color:#fff}
+.app-shell>.icon-dock .dock-item.active .dock-icon{color:#ff5963;transform:none;filter:none}
+.app-shell>.icon-dock .dock-item[aria-expanded="true"]{color:#fff}
+.dock-glider{position:absolute;z-index:0;left:0;top:0;border:1px solid rgba(245,59,69,.32);border-radius:15px;background:linear-gradient(180deg,rgba(245,59,69,.22),rgba(245,59,69,.07));pointer-events:none;opacity:0}
+.dock-glider.ready{transition:transform .5s cubic-bezier(.3,1.25,.4,1),width .5s cubic-bezier(.3,1.25,.4,1),height .3s ease,opacity .2s ease}
+.dock-glider::after{content:'';position:absolute;left:50%;bottom:-1px;width:18px;height:2px;margin-left:-9px;border-radius:2px;background:#f53b45;box-shadow:0 0 10px #f53b45}
+.app-shell>.icon-dock .dock-unread{animation:dock-badge-pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.app-shell>.icon-dock gpd-search-dock-item .dock-item{margin-left:6px}
+.app-shell>.icon-dock gpd-search-dock-item .dock-item::before{content:'';position:absolute;left:-6px;top:14px;bottom:14px;width:1px;background:#2b313c}
+.dock-next-step{transition:transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .3s ease}
+.dock-next-step.urgent .dock-next-icon{animation:dock-pulse 2.4s ease-in-out infinite}
+@keyframes dock-rise{from{opacity:0;transform:translateX(-50%) translateY(28px)}}
+@keyframes dock-badge-pop{from{transform:scale(0)}}
+@keyframes dock-pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}70%,100%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.app-shell>.icon-dock,.app-shell>.icon-dock .dock-unread,.dock-next-step.urgent .dock-next-icon{animation:none!important}.dock-glider.ready,.app-shell>.icon-dock .dock-item .dock-icon-wrap{transition:none!important}}
