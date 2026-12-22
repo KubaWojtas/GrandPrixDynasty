@@ -190,6 +190,7 @@ import { SeasonPageFeature, type HistoryTab } from './features/season-page.featu
 import { DriverProfileFeature } from './features/driver-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
 import { PageHeroFeature } from './features/page-hero.feature';
+import { PitWallFeature } from './features/pit-wall.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import * as teamCosts from './domain/team-costs';
@@ -197,9 +198,10 @@ import type { WingLevelChoice } from './features/circuit-setup.feature';
 import * as circuitProfiles from './domain/circuit-profiles';
 import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-profiles';
 import { applyFeatures } from './features/apply-features';
+import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent],
+  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -2365,6 +2367,7 @@ export interface AppComponent extends
   WeekendGoalsFeature,
   HomeFeature,
   PageHeroFeature,
+  PitWallFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -2412,6 +2415,7 @@ applyFeatures(AppComponent, [
   WeekendGoalsFeature,
   HomeFeature,
   PageHeroFeature,
+  PitWallFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

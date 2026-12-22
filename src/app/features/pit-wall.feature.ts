@@ -1,0 +1,448 @@
+import type { AppComponent } from '../app.component';
+import type { FantasyAsset } from '../app.models';
+import { stable } from './dock.feature';
+
+export type PwTone = 'good' | 'warn' | 'accent' | 'soft' | '';
+export type PwChip = { label: string; value: string; tone?: PwTone };
+export type PwAction = { key: string; label: string };
+export type PwFact = { label: string; value: string; tone?: PwTone };
+export type RaceStage = 'briefings' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
+export type FlowStep = { label: string; note: string; state: 'done' | 'now' | 'next' };
+export type StripRound = { label: string; result: string; bar: number; state: 'done' | 'dnf' | 'next' | 'later'; tone: PwTone };
+export type PwDriverCard = { seat: string; name: string; rating: number; morale: number; moraleTone: PwTone; form: string; formDot: { x: number; y: number } | null; formNote: string; tags: { label: string; tone: PwTone }[] };
+export type PwBar = { name: string; value: number; width: number; color: string; own: boolean };
+export type PwFight = { rival: string; own: number; theirs: number; line: string; max: number; bars: PwBar[]; board: string; boardValue: number; boardTone: PwTone };
+export type PwSkill = { label: string; value: number; tone: PwTone };
+export type PwDriverPanel = { name: string; seat: string; rating: number; skills: PwSkill[]; tags: { label: string; tone: PwTone }[]; quote: string };
+export type PwGridCar = { position: number; name: string; color: string; own: boolean };
+export type PwStint = { tyre: string; laps: number; width: number };
+export type PwTiming = { position: number; name: string; color: string; gap: string; tyre: string; own: boolean };
+export type PwBriefing = { id: string; sender: string; subject: string; body: string };
+export type PwContractRow = { name: string; role: string; ends: string; salary: string; status: string; tone: PwTone };
+export type PwWage = { label: string; value: number; color: string; width: number };
+
+const surname = (name: string) => name.split(' ').slice(-1)[0];
+const toneOf = (value: number, good = 70, warn = 50): PwTone => value >= good ? 'good' : value >= warn ? 'warn' : 'accent';
+
+/**
+ * The pit wall screens from the Penpot concepts: header chips and facts, the weekend flow,
+ * and the panels on Home, Drivers, Staff, Market, Contracts and the race weekend.
+ * Every value comes from data the game already keeps.
+ * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
+ */
+export class PitWallFeature {
+  /** Where the player is in the race weekend. */
+  raceStage(this: AppComponent): RaceStage {
+    if (this.seasonComplete) return 'done';
+    if (this.showRaceSummary) return 'results';
+    if (this.liveRaceActive) return 'live';
+    if (this.qualifyingRound === this.nextRound && this.qualifyingResults.length) return this.strategyScreenOpen ? 'plan' : 'grid';
+    if (this.hasUnresolvedPreRaceBriefings) return 'briefings';
+    return 'qualifying';
+  }
+
+  /** Which panel the header shows on its right. */
+  heroSideKind(this: AppComponent): string {
+    if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
+    if (this.activeTab === 'staff') return 'org';
+    if (this.activeTab !== 'race') return 'default';
+    const stage = this.raceStage();
+    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'timing' : 'default';
+  }
+
+  /** The six steps of the weekend, with a short note under each. */
+  weekendFlow(this: AppComponent): FlowStep[] {
+    const stage = this.raceStage();
+    const order: RaceStage[] = ['briefings', 'qualifying', 'grid', 'plan', 'live', 'results'];
+    const at = Math.max(0, order.indexOf(stage));
+    const grid = this.ownGridPositions();
+    const gridNote = grid.length ? grid.map(p => `P${p}`).join(' · ') : '';
+    const notes: [string, string, string][] = [
+      ['Briefings', 'Read', `${this.unresolvedPreRaceBriefings.length} to read`],
+      ['Qualifying', gridNote || 'Done', this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1 to Q3'],
+      ['Grid', gridNote || 'Set', 'After Q3'],
+      ['Race plan', 'Set', 'Tyres & stops'],
+      ['Race', 'Finished', `${this.nextCircuitProfile.laps} laps`],
+      ['Results', 'Done', 'Points & money'],
+    ];
+    return stable(this, 'pw-flow', notes.map(([label, done, next], i) => ({
+      label,
+      state: i < at ? 'done' : i === at ? 'now' : 'next',
+      note: i < at ? done : i === at ? (stage === 'live' && i === 4 ? `Now · lap ${this.liveRaceLap}` : stage === 'briefings' ? `Now · ${this.unresolvedPreRaceBriefings.length} to read` : 'Now') : next,
+    } as FlowStep)));
+  }
+
+  weekendFlowDone(this: AppComponent): number { return this.weekendFlow().filter(step => step.state === 'done').length; }
+
+  ownGridPositions(this: AppComponent): number[] {
+    if (this.qualifyingRound !== this.nextRound) return [];
+    return this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => this.raceGridPositionForResult(row)).sort((a, b) => a - b);
+  }
+
+  /** The race weekend header: a title per step. */
+  raceHeroTitle(this: AppComponent): { kicker: string; title: string; sub: string; green: boolean } {
+    const stage = this.raceStage(), race = this.nextRace.name;
+    const kicker = (day: string) => `Round ${this.nextRound} · ${race} Grand Prix · ${day}`;
+    const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
+    const value = (() => {
+      if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
+      if (stage === 'qualifying') return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `Q1, Q2 and Q3 · ${this.nextCircuitTraits.slice(0, 2).join(' · ') || this.nextCircuitProfile.character}`, green: false };
+      if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
+      if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
+      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: `Lap ${this.liveRaceLap}`, sub: cars.map(car => `${surname(car.name)} P${car.position}`).join(' · ') || 'The cars are on the grid', green: false }; }
+      if (stage === 'results') { const pts = this.lastRaceSummary?.fantasyPoints ?? 0; return { kicker: `Chequered flag · ${this.lastRaceSummary?.name ?? race} Grand Prix`, title: `${pts} point${pts === 1 ? '' : 's'}`, sub: (this.lastRaceSummary?.fantasyResults ?? []).map(r => `${surname(r.name)} ${r.status === 'DNF' ? 'out' : 'P' + r.position}`).join(' · '), green: pts > 0 }; }
+      return { kicker: `Season ${this.seasonYear}`, title: 'Season done', sub: 'Every race of the season has been run', green: false };
+    })();
+    return stable(this, 'pw-race-title', value);
+  }
+
+  /** Small chips under the headline of each page. */
+  heroChips(this: AppComponent): PwChip[] {
+    return stable(this, 'pw-chips', this.buildHeroChips());
+  }
+
+  buildHeroChips(this: AppComponent): PwChip[] {
+    const tab = this.activeTab, hq = this.careerHqTab;
+    const drivers = this.fantasyDriverAssets;
+    const profile = this.nextCircuitProfile;
+    const wear = profile.tyreWear >= 1.2 ? 'High wear' : profile.tyreWear <= 0.85 ? 'Low wear' : 'Normal wear';
+    const sunday = this.weekendForecast[this.weekendForecast.length - 1];
+    if (tab === 'career' && hq === 'overview') {
+      if (this.seasonComplete) return [];
+      const goal = this.currentWeekendGoal();
+      return [
+        ...(goal ? [{ label: 'Goal', value: goal.title }] : []),
+        { label: 'Car', value: String(Math.round(this.effectiveConstructorRating)) },
+        ...(sunday ? [{ label: 'Race day', value: `${sunday.condition} ${sunday.temperature}°C` }] : []),
+        { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
+      ];
+    }
+    if (tab === 'race') {
+      const stage = this.raceStage();
+      if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return [{ label: 'To read', value: String(n), tone: 'warn' }, { label: 'Unlocks', value: 'Qualifying' }]; }
+      if (stage === 'qualifying') return [
+        ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
+        ...(sunday ? [{ label: 'Rain on Sunday', value: `${sunday.rainChance}%` }] : []),
+        { label: 'Tyres', value: wear },
+      ];
+      if (stage === 'grid' || stage === 'plan') return this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => ({ label: surname(row.name), value: `P${this.raceGridPositionForResult(row)}`, tone: this.raceGridPositionForResult(row) <= 10 ? 'good' as PwTone : '' as PwTone }));
+      if (stage === 'live') return [...this.liveOwnCars].sort((a, b) => a.position - b.position).map(car => ({ label: surname(car.name), value: `P${car.position}`, tone: car.position <= 10 ? 'good' as PwTone : '' as PwTone }));
+      return [];
+    }
+    if (tab === 'drivers') {
+      const pair = drivers.length >= 2 ? this.teammateRelationship() : null;
+      return [
+        ...drivers.map(d => ({ label: surname(this.driverName(d)), value: `${this.contractState(d).role === 'number-one' ? 'Lead' : this.contractState(d).role === 'number-two' ? 'Second' : 'Equal'} · ${d.rating}` })),
+        ...(pair ? [{ label: 'Relationship', value: this.teammateRelationshipLabel(pair), tone: (pair.friction >= 50 ? 'warn' : 'good') as PwTone }] : []),
+      ];
+    }
+    if (tab === 'staff') {
+      const vacant = this.staffRoleCards.filter(role => !this.staffRoster[role.key]);
+      const move = this.staffCareerMoves[0];
+      return [
+        ...(move ? [{ label: 'At risk', value: surname(move.staffName), tone: 'accent' as PwTone }] : []),
+        { label: 'Vacant', value: vacant.length === 1 ? vacant[0].title : vacant.length ? `${vacant.length} roles` : 'None', tone: (vacant.length ? 'warn' : 'good') as PwTone },
+        { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) },
+      ];
+    }
+    if (tab === 'market') return [
+      ...(this.marketNegotiationDriver ? [{ label: 'Talks', value: surname(this.marketNegotiationDriver.name), tone: 'warn' as PwTone }] : []),
+      { label: 'Academy', value: `${this.academyRoster.length} driver${this.academyRoster.length === 1 ? '' : 's'}` },
+      { label: 'Market', value: `${this.careerDriverMarket.length} drivers` },
+    ];
+    if (tab === 'team' && this.isContractsDestination()) return [
+      { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: (this.expiringTeamContractCount ? 'warn' : 'good') as PwTone },
+      { label: 'Wage bill', value: this.shortMoney(this.pwWageTotal()) },
+    ];
+    if (tab === 'team' && hq === 'teamOverview') {
+      const morale = drivers.length ? drivers.reduce((sum, d) => sum + this.driverMoraleValue(this.driverName(d)), 0) / drivers.length : 0;
+      return [
+        { label: 'Morale', value: String(Math.round(morale)), tone: toneOf(morale) },
+        { label: 'Wage bill', value: this.shortMoney(this.pwWageTotal()) },
+        { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: (this.expiringTeamContractCount ? 'warn' : 'good') as PwTone },
+      ];
+    }
+    return [];
+  }
+
+  /** Outlined buttons next to the red one. */
+  heroActions(this: AppComponent): PwAction[] {
+    const tab = this.activeTab, hq = this.careerHqTab;
+    const list: PwAction[] = [];
+    if (tab === 'career' && hq === 'overview' && !this.seasonComplete) {
+      list.push({ key: 'race', label: 'Race weekend' });
+      if (this.unresolvedPreRaceBriefings.length) list.push({ key: 'briefings', label: `Briefings · ${this.unresolvedPreRaceBriefings.length}` });
+    }
+    if (tab === 'race') {
+      const stage = this.raceStage();
+      if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
+      if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
+    }
+    if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
+    if (tab === 'staff') list.push({ key: 'hire', label: 'Hire staff' });
+    if (tab === 'market') list.push({ key: 'drivers', label: 'Your drivers' });
+    if (tab === 'team' && hq === 'teamOverview') list.push({ key: 'board', label: 'Board & your job' });
+    if (tab === 'team' && this.isContractsDestination()) list.push({ key: 'drivers', label: 'Your drivers' });
+    return stable(this, 'pw-actions', list);
+  }
+
+  runHeroAction(this: AppComponent, key: string): void {
+    if (key === 'race') this.navigateDock('season', 'race');
+    else if (key === 'briefings') this.navigateDock('inbox', 'inbox');
+    else if (key === 'plan') this.openStrategyScreen();
+    else if (key === 'grid') this.strategyScreenOpen = false;
+    else if (key === 'market') this.navigateDock('team', 'market');
+    else if (key === 'drivers') this.navigateDock('team', 'drivers');
+    else if (key === 'hire') { this.navigateDock('team', 'staff'); this.staffTab = 'hire'; }
+    else if (key === 'board') this.navigateDock('season', 'careerLegacy');
+  }
+
+  /** The numbers top right. Null keeps budget, standing and board. */
+  heroFacts(this: AppComponent): PwFact[] | null {
+    return stable(this, 'pw-facts', this.buildHeroFacts());
+  }
+
+  buildHeroFacts(this: AppComponent): PwFact[] | null {
+    const tab = this.activeTab;
+    const drivers = this.fantasyDriverAssets;
+    const profile = this.nextCircuitProfile;
+    if (tab === 'race') {
+      const stage = this.raceStage();
+      if (stage === 'live') {
+        const total = this.pendingRace?.totalLaps ?? profile.laps;
+        const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position);
+        return [{ label: 'Laps left', value: String(Math.max(0, total - this.liveRaceLap)) }, { label: 'Best car', value: cars.length ? `P${cars[0].position}` : '–', tone: cars.length && cars[0].position <= 10 ? 'good' : '' }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }];
+      }
+      if (stage === 'done') return null;
+      const sunday = this.weekendForecast[this.weekendForecast.length - 1];
+      return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : [])];
+    }
+    if (tab === 'drivers' && drivers.length) {
+      const avg = drivers.reduce((sum, d) => sum + d.rating, 0) / drivers.length;
+      const morale = drivers.reduce((sum, d) => sum + this.driverMoraleValue(this.driverName(d)), 0) / drivers.length;
+      const points = drivers.reduce((sum, d) => sum + this.fantasyDriverPoints(this.driverName(d)), 0);
+      return [{ label: 'Avg rating', value: String(Math.round(avg)) }, { label: 'Points', value: String(points) }, { label: 'Morale', value: String(Math.round(morale)), tone: toneOf(morale) }];
+    }
+    if (tab === 'staff') return [{ label: 'Roles', value: `${this.staffFilledSlots} of 3`, tone: this.staffFilledSlots === 3 ? 'good' : 'warn' }, { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) }, { label: 'Budget', value: this.shortMoney(this.careerBudget) }];
+    if (tab === 'market') return [{ label: 'Budget', value: this.shortMoney(this.careerBudget) }, { label: 'Academy', value: String(this.academyRoster.length) }, { label: 'Expiring', value: String(this.marketExpiringCount), tone: this.marketExpiringCount ? 'warn' : 'good' }];
+    if (tab === 'team' && this.isContractsDestination()) return [{ label: 'Wage bill', value: this.shortMoney(this.pwWageTotal()) }, { label: 'Budget', value: this.shortMoney(this.careerBudget), tone: 'good' }, { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: this.expiringTeamContractCount ? 'warn' : 'good' }];
+    return null;
+  }
+
+  /** Home: the season as a strip of rounds, with your best finish in each. */
+  seasonStrip(this: AppComponent): StripRound[] {
+    const done = this.completedRaces.length;
+    return stable(this, 'pw-strip', this.calendar.map((race, i) => {
+      const label = race.name.slice(0, 3).toUpperCase();
+      if (i < done) {
+        const results = this.completedRaces[i]?.fantasyResults ?? [];
+        const finished = results.filter(r => r.status !== 'DNF' && r.position > 0).map(r => r.position);
+        if (!finished.length) return { label, result: 'DNF', bar: 8, state: 'dnf', tone: 'accent' } as StripRound;
+        const best = Math.min(...finished);
+        return { label, result: `P${best}`, bar: Math.max(8, Math.round((21 - best) / 20 * 100)), state: 'done', tone: best <= 3 ? 'good' : best <= 10 ? '' : 'soft' } as StripRound;
+      }
+      return { label, result: i === done && this.calendarDaysUntilRaceWeekend > 0 ? `${this.calendarDaysUntilRaceWeekend} days` : '', bar: 0, state: i === done ? 'next' : 'later', tone: '' } as StripRound;
+    }));
+  }
+
+  seasonStripSummary(this: AppComponent): string {
+    const points = this.fantasyTotal;
+    const podiums = this.completedRaces.reduce((sum, race) => sum + (race.fantasyResults ?? []).filter(r => r.position > 0 && r.position <= 3 && r.status !== 'DNF').length, 0);
+    const n = this.completedRaces.length;
+    return `${n} race${n === 1 ? '' : 's'} · ${points} point${points === 1 ? '' : 's'} · ${podiums} podium${podiums === 1 ? '' : 's'}`;
+  }
+
+  /** Home: one card per race seat, with form over the last six races. */
+  homeDriverCards(this: AppComponent): PwDriverCard[] {
+    return stable(this, 'pw-driver-cards', this.fantasyDriverAssets.map(asset => this.buildDriverCard(asset)));
+  }
+
+  buildDriverCard(this: AppComponent, asset: FantasyAsset): PwDriverCard {
+    const name = this.driverName(asset);
+    const role = this.contractState(asset).role;
+    const morale = Math.round(this.driverMoraleValue(name));
+    const finishes = this.completedRaces.slice(-6).map(race => (race.fantasyResults ?? []).find(r => r.name === name)).filter(r => !!r).map(r => r!.status === 'DNF' || r!.position <= 0 ? 22 : r!.position);
+    const step = finishes.length > 1 ? 160 / (finishes.length - 1) : 0;
+    const coords = finishes.map((pos, i) => ({ x: Math.round(i * step), y: Math.round(4 + (Math.min(22, pos) - 1) / 21 * 32) }));
+    const retention = this.driverRetentionFor(name);
+    const tags: { label: string; tone: PwTone }[] = [];
+    if (retention && retention.yearsLeft <= 1) tags.push({ label: retention.yearsLeft === 0 ? 'Contract ended' : `Contract ends ${this.seasonYear}`, tone: 'warn' });
+    tags.push({ label: this.driverMoraleLabel(name), tone: toneOf(morale) });
+    const health = this.driverHealthStatus(name);
+    if (health) tags.push({ label: health.condition === 'illness' ? 'Ill' : 'Injured', tone: 'accent' });
+    else tags.push({ label: this.driverTypeLabel(name), tone: 'soft' });
+    return {
+      seat: role === 'number-one' ? 'Lead' : role === 'number-two' ? 'Second' : 'Equal status',
+      name, rating: asset.rating, morale, moraleTone: toneOf(morale, 65, 45),
+      form: coords.map(c => `${c.x},${c.y}`).join(' '), formDot: coords.length ? coords[coords.length - 1] : null,
+      formNote: finishes.length ? `Form · last ${finishes.length} race${finishes.length === 1 ? '' : 's'}` : 'No races yet',
+      tags,
+    };
+  }
+
+  /** Home: you against your season rival, and the top of the table. */
+  homeFight(this: AppComponent): PwFight {
+    const rows = this.championshipStandings;
+    const own = rows.find(row => row.fantasy);
+    const rival = this.seasonRivalTeam || rows.find(row => !row.fantasy)?.name || '';
+    const theirs = rows.find(row => row.name === rival)?.points ?? 0;
+    const mine = own?.points ?? 0;
+    const gap = theirs - mine;
+    const max = Math.max(1, ...rows.map(row => row.points));
+    const ownIndex = rows.findIndex(row => row.fantasy);
+    const shown = rows.slice(0, 5);
+    if (ownIndex >= 5 && own) shown.push(own);
+    const board = this.boardConfidence;
+    return stable(this, 'pw-fight', {
+      rival, own: mine, theirs, max,
+      line: !this.completedRaces.length ? `${rival} is the team to beat this season. The first race decides who leads.` : gap > 0 ? `${gap} point${gap === 1 ? '' : 's'} to catch ${rival}.` : gap < 0 ? `${-gap} point${gap === -1 ? '' : 's'} ahead of ${rival}. Keep it that way.` : `Level with ${rival}.`,
+      bars: shown.map(row => ({ name: row.fantasy ? (this.selectedCareerConstructorName || row.name) : row.name, value: row.points, width: this.completedRaces.length ? Math.max(4, Math.round(row.points / max * 100)) : 4, color: row.fantasy ? '#ff3b47' : this.teamColor(row.name), own: !!row.fantasy })),
+      board: this.homeBoardMood(), boardValue: Math.round(board), boardTone: toneOf(board, 60, 40),
+    });
+  }
+
+  /** Home header, right side: the circuit of the next race. */
+  homeCircuit(this: AppComponent): { name: string; facts: string; character: string; traits: string[] } {
+    const p = this.nextCircuitProfile;
+    return stable(this, 'pw-circuit', { name: this.nextRace.circuit || p.shortName, facts: `${p.laps} laps · pit loss ${p.pitLoss.toFixed(1)} s`, character: p.character, traits: this.nextCircuitTraits.slice(0, 3) });
+  }
+
+  homeHeroTitle(this: AppComponent): { title: string; sub: string } {
+    const days = this.calendarDaysUntilRaceWeekend;
+    if (this.seasonComplete) return { title: 'Season done', sub: `${this.seasonYear} is over. Look back, then plan the next year` };
+    if (days > 0) return { title: `${days} day${days === 1 ? '' : 's'}`, sub: `until the ${this.nextRace.name} Grand Prix · ${this.nextRaceStartLabel()}` };
+    return { title: 'Race week', sub: `The ${this.nextRace.name} Grand Prix is this weekend` };
+  }
+
+  nextRaceStartLabel(this: AppComponent): string {
+    const iso = this.nextCalendarRaceStartIso;
+    return iso ? this.shortDate(iso, true) : '';
+  }
+
+  /** Drivers page: one panel per race seat. */
+  driverPanels(this: AppComponent): PwDriverPanel[] {
+    const keys: { key: 'qualifying' | 'racePace' | 'consistency' | 'tyreManagement'; label: string }[] = [
+      { key: 'qualifying', label: 'Qualifying' }, { key: 'racePace', label: 'Race pace' }, { key: 'consistency', label: 'Consistency' }, { key: 'tyreManagement', label: 'Tyre care' },
+    ];
+    return stable(this, 'pw-driver-panels', this.fantasyDriverAssets.map(asset => {
+      const name = this.driverName(asset);
+      const card = this.buildDriverCard(asset);
+      const skills = keys.map(item => { const value = Math.round(this.driverAttributeValue(name, item.key, asset.rating)); return { label: item.label, value, tone: toneOf(value, 82, 72) }; });
+      return { name, seat: card.seat, rating: asset.rating, skills, tags: card.tags, quote: this.driverRelationOpening(name) };
+    }));
+  }
+
+  openDriverContractProfile(this: AppComponent, name: string): void { this.openDriverProfile(name); this.driverProfileTab = 'contract'; }
+  openDriverTalks(this: AppComponent, name: string): void { this.openDriverPage(name); this.driversTab = 'talks'; }
+
+  /** Race header, right side: the briefings still to read. */
+  raceBriefings(this: AppComponent): PwBriefing[] {
+    return stable(this, 'pw-briefings', this.unresolvedPreRaceBriefings.slice(0, 3).map(mail => ({ id: mail.id, sender: mail.sender, subject: mail.subject, body: mail.body.length > 260 ? mail.body.slice(0, 257).trimEnd() + '…' : mail.body })));
+  }
+
+  /** Race header, right side: the front of the grid and your cars. */
+  raceStartLine(this: AppComponent): PwGridCar[] {
+    const rows = this.qualifyingDisplayResults.map(row => ({ position: this.raceGridPositionForResult(row), name: surname(row.name), color: row.fantasy ? '#ff3b47' : this.teamColor(row.team), own: row.fantasy })).sort((a, b) => a.position - b.position);
+    const front = rows.filter(row => row.position <= 6 || row.own).slice(0, 8);
+    return stable(this, 'pw-start-line', front);
+  }
+
+  /** Grid page: the cars around your best starter. */
+  raceAround(this: AppComponent): { driver: string; rows: (PwGridCar & { team: string })[] } | null {
+    const rows = this.qualifyingDisplayResults.map(row => ({ position: this.raceGridPositionForResult(row), name: row.name, team: row.team, color: row.fantasy ? '#ff3b47' : this.teamColor(row.team), own: row.fantasy })).sort((a, b) => a.position - b.position);
+    const best = rows.find(row => row.own);
+    if (!best) return null;
+    const at = rows.indexOf(best);
+    return stable(this, 'pw-around', { driver: best.name, rows: rows.slice(Math.max(0, at - 1), at + 2) });
+  }
+
+  /** Grid page: what can happen before and at the start. */
+  raceStartFacts(this: AppComponent): { label: string; value: string }[] {
+    const p = this.nextCircuitProfile;
+    const level = (v: number) => v >= 1.25 ? 'High' : v <= 0.8 ? 'Low' : 'Medium';
+    const sunday = this.weekendForecast[this.weekendForecast.length - 1];
+    return stable(this, 'pw-start-facts', [
+      { label: 'Race distance', value: `${p.laps} laps` },
+      { label: 'Time lost in a stop', value: `${p.pitLoss.toFixed(1)} s` },
+      { label: 'Safety Car chance', value: level(p.safetyCar) },
+      { label: 'Overtaking', value: p.overtaking >= 1.15 ? 'Easy' : p.overtaking <= 0.6 ? 'Hard' : 'Average' },
+      ...(sunday ? [{ label: 'Rain on Sunday', value: `${sunday.rainChance}%` }] : []),
+    ]);
+  }
+
+  /** Race header, right side: the plan as stints across the race. */
+  raceStintPlan(this: AppComponent): { title: string; stints: PwStint[]; laps: number } {
+    const kind = this.strategyChartFocus === 'two' ? 'two' : 'one';
+    const stints = this.strategyPlanStints(kind);
+    const laps = stints.length ? stints[stints.length - 1].to : this.nextCircuitProfile.laps;
+    return stable(this, 'pw-stints', { title: kind === 'two' ? 'Two-stop plan' : 'One-stop plan', laps, stints: stints.map(s => ({ tyre: s.tyre, laps: s.laps, width: Math.max(8, Math.round(s.laps / Math.max(1, laps) * 100)) })) });
+  }
+
+  /** Race header, right side: the timing screen during the race. */
+  raceTiming(this: AppComponent): PwTiming[] {
+    const entries = [...(this.liveRaceLapSnapshot?.entries ?? [])].sort((a, b) => a.position - b.position);
+    const shown = entries.filter(entry => entry.position <= 5 || entry.fantasy).slice(0, 8);
+    return stable(this, 'pw-timing', shown.map(entry => ({ position: entry.position, name: surname(entry.name), color: entry.fantasy ? '#ff3b47' : this.teamColor(entry.team), gap: entry.position === 1 ? 'Leader' : entry.gap, tyre: (entry.tyre || '').slice(0, 1).toUpperCase(), own: entry.fantasy })));
+  }
+
+  /** Market page: the best four drivers you could talk to. */
+  pwMarketTop(this: AppComponent): AppComponent['careerDriverMarket'] {
+    return stable(this, 'pw-market-top', [...this.careerDriverMarket].filter(d => d.currentTeam !== 'Retired').sort((a, b) => b.rating - a.rating).slice(0, 4));
+  }
+
+  /** Contracts page: every person you pay. */
+  contractRows(this: AppComponent): { drivers: PwContractRow[]; staff: PwContractRow[] } {
+    const drivers = this.fantasyDriverAssets.filter(d => !this.driverReleased(d)).map(d => {
+      const name = this.driverName(d), c = this.contractState(d);
+      const ends = c.contractEndYear || this.seasonYear;
+      const soon = c.racesRemaining <= this.seasonRaceCount;
+      const role = c.role === 'number-one' ? 'Lead driver' : c.role === 'number-two' ? 'Second driver' : 'Driver';
+      return { name, role, ends: `ends ${ends}`, salary: this.shortMoney(c.annualSalary), status: this.departureAccepted(d) ? 'Leaving' : soon ? 'Expiring' : 'Secure', tone: (this.departureAccepted(d) ? 'accent' : soon ? 'warn' : 'good') as PwTone };
+    });
+    const staff = this.staffRoleCards.map(role => {
+      const person = this.staffRoster[role.key];
+      if (!person) return { name: 'Vacant', role: role.title, ends: 'nobody hired', salary: '–', status: 'Hire', tone: 'warn' as PwTone };
+      const soon = person.racesRemaining > 0 && person.racesRemaining <= this.seasonRaceCount;
+      const approached = this.staffCareerMoves.some(move => move.staffName === person.name);
+      return { name: person.name, role: role.title, ends: person.racesRemaining > 0 ? `${person.racesRemaining} races left` : 'rolling contract', salary: this.shortMoney(person.annualSalary), status: approached ? 'Approached' : soon ? 'Expiring' : 'Secure', tone: (approached ? 'accent' : soon ? 'warn' : 'good') as PwTone };
+    });
+    return stable(this, 'pw-contract-rows', { drivers, staff });
+  }
+
+  pwWageTotal(this: AppComponent): number {
+    const drivers = this.fantasyDriverAssets.filter(d => !this.driverReleased(d)).reduce((sum, d) => sum + this.contractState(d).annualSalary, 0);
+    return drivers + this.staffAnnualPayroll;
+  }
+
+  /** Contracts page: what the wage bill is made of. */
+  wageBill(this: AppComponent): PwWage[] {
+    const drivers = this.fantasyDriverAssets.filter(d => !this.driverReleased(d)).reduce((sum, d) => sum + this.contractState(d).annualSalary, 0);
+    const staff = this.staffAnnualPayroll;
+    const total = Math.max(1, drivers + staff);
+    return stable(this, 'pw-wages', [
+      { label: 'Drivers', value: drivers, color: '#ff3b47', width: Math.round(drivers / total * 100) },
+      { label: 'Key staff', value: staff, color: '#f2b340', width: Math.round(staff / total * 100) },
+    ]);
+  }
+
+  /** Staff header, right side: you on top, the three roles below. */
+  staffChart(this: AppComponent): { title: string; name: string; note: string; tone: PwTone }[] {
+    return stable(this, 'pw-staff-chart', this.staffRoleCards.map(role => {
+      const person = this.staffRoster[role.key];
+      if (!person) return { title: role.title, name: 'Vacant', note: 'Hire someone for this role', tone: 'warn' as PwTone };
+      const approached = this.staffCareerMoves.some(move => move.staffName === person.name);
+      return { title: role.title, name: person.name, note: `${person.rating} · ${approached ? 'a rival wants them' : person.racesRemaining > 0 ? person.racesRemaining + ' races left' : 'rolling contract'}`, tone: (approached ? 'accent' : 'good') as PwTone };
+    }));
+  }
+
+  /** Staff page: how well people work together, as bars. */
+  staffBonds(this: AppComponent): { label: string; value: number; tone: PwTone }[] {
+    const list: { label: string; value: number; tone: PwTone }[] = [];
+    for (const driver of this.fantasyDriverAssets) {
+      const link = this.driverStaffRelationship(this.driverName(driver), 'raceEngineer');
+      if (link) { const v = Math.round(link.trust); list.push({ label: `${surname(this.driverName(driver))} and ${surname(link.staffName)}`, value: v, tone: toneOf(v, 70, 50) }); }
+    }
+    for (const pair of this.staffPairChemistrySummary()) { const v = Math.round(pair.cooperation); list.push({ label: `${surname(this.staffNameById(pair.staffAId))} and ${surname(this.staffNameById(pair.staffBId))}`, value: v, tone: toneOf(v, 70, 45) }); }
+    return stable(this, 'pw-staff-bonds', list);
+  }
+}

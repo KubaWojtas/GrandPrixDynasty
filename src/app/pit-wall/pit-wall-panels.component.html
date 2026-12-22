@@ -1,0 +1,123 @@
+<ng-container *ngIf="view === 'hero-side'">
+        <ng-container [ngSwitch]="g.heroSideKind()">
+        <div class="page-hero-side side-circuit" *ngSwitchCase="'circuit'"><div class="pw-circuit" *ngIf="g.homeCircuit() as circuit"><small>Next circuit</small><b>{{ circuit.name }}</b><span class="pw-circuit-facts">{{ circuit.facts }}</span><p>{{ circuit.character }}</p><div class="pw-circuit-traits"><span *ngFor="let trait of circuit.traits">{{ trait }}</span></div><div class="pw-forecast"><div *ngFor="let day of g.weekendForecast"><small>{{ day.day }}</small><b>{{ day.temperature }}°</b><em>{{ day.rainChance }}% rain</em></div></div></div></div>
+        <div class="page-hero-side side-briefings" *ngSwitchCase="'briefings'"><button type="button" class="pw-brief-card" *ngFor="let mail of g.raceBriefings(); let i = index" (click)="g.navigateDock('inbox','inbox')"><span class="pw-avatar">{{ mail.sender.slice(0,2) | uppercase }}</span><span><b>{{ mail.sender }}</b><small>{{ mail.subject }}</small></span><em class="pw-pill tone-warn">Required</em><span class="pw-brief-foot">Not read yet</span></button></div>
+        <div class="page-hero-side side-sessions" *ngSwitchCase="'sessions'"><div class="pw-session done"><span class="pw-session-dot">✓</span><span><small>Race week</small><b>Briefings</b><em>All read</em></span><strong>Done</strong></div><div class="pw-session now"><span class="pw-session-dot">●</span><span><small>Saturday</small><b>Qualifying</b><em>{{ g.qualifyingStage ? 'Q' + g.qualifyingStage + ' next' : 'Q1 · Q2 · Q3 · one-lap pace' }}</em></span><strong>Next</strong></div><div class="pw-session locked"><span class="pw-session-dot">🔒</span><span><small>Sunday</small><b>Race</b><em>{{ g.nextCircuitProfile.laps }} laps · pit loss {{ g.nextCircuitProfile.pitLoss | number:'1.1-1' }} s</em></span><strong>Locked</strong></div></div>
+        <div class="page-hero-side side-grid" *ngSwitchCase="'grid'"><small class="pw-side-title">Start line</small><div class="pw-grid"><div class="pw-grid-car" *ngFor="let car of g.raceStartLine()" [class.own]="car.own" [class.right]="car.position % 2 === 0"><b>P{{ car.position }}</b><i [style.background]="car.color"></i><span>{{ car.name }}</span></div></div></div>
+        <div class="page-hero-side side-stints" *ngSwitchCase="'stints'"><div class="pw-stint-card" *ngIf="g.raceStintPlan() as plan"><small class="pw-side-title">Stint plan · {{ plan.title }}</small><div class="pw-stint-row" *ngFor="let asset of g.fantasyDriverAssets"><b>{{ g.driverName(asset) }} · starts on {{ g.startingTyreChoice(asset) }}</b><div class="pw-stints"><span *ngFor="let stint of plan.stints" [class]="'pw-stint tyre-' + (stint.tyre | lowercase)" [style.flex-basis.%]="stint.width">{{ stint.tyre }} · {{ stint.laps }}</span></div></div><div class="pw-stint-scale"><span>L0</span><span>L{{ plan.laps }}</span></div></div></div>
+        <div class="page-hero-side side-timing" *ngSwitchCase="'timing'"><div class="pw-timing-card"><small class="pw-side-title"><i class="pw-live">● Live</i> Timing</small><div class="pw-timing-row" *ngFor="let row of g.raceTiming()" [class.own]="row.own"><span>{{ row.position }}</span><i [style.background]="row.color"></i><b>{{ row.name }}</b><em>{{ row.gap }}</em><span class="pw-tyre" *ngIf="row.tyre">{{ row.tyre }}</span></div></div></div>
+        <div class="page-hero-side side-org" *ngSwitchCase="'org'"><div class="pw-org-you"><small>You</small><b>Team principal</b><em>Reputation {{ g.managerReputationScore | number:'1.0-0' }}</em></div><div class="pw-org-line"></div><div class="pw-org-roles"><div class="pw-org-role" *ngFor="let role of g.staffChart()" [class]="'pw-org-role tone-' + role.tone"><small>{{ role.title }}</small><b>{{ role.name }}</b><em>{{ role.note }}</em></div></div></div>
+        </ng-container>
+</ng-container>
+<ng-container *ngIf="view === 'flow'">
+      <section class="ui-card pw-flow" *ngIf="g.activeTab === 'race' && !g.seasonComplete" aria-label="Race weekend progress"><div class="pw-flow-head"><b>Weekend flow</b><small>{{ g.weekendFlowDone() }} of 6 done</small></div><ol><li *ngFor="let step of g.weekendFlow()" [class]="'pw-flow-step pw-' + step.state" [attr.aria-current]="step.state === 'now' ? 'step' : null"><span class="pw-flow-dot">{{ step.state === 'done' ? '✓' : '' }}</span><b>{{ step.label }}</b><small>{{ step.note }}</small></li></ol></section>
+</ng-container>
+<ng-container *ngIf="view === 'drivers-top'">
+        <section class="pw-panels pw-drivers-top" *ngIf="g.careerHqTab === 'drivers' && g.fantasyDriverAssets.length" aria-label="Your race seats">
+          <section class="ui-card pw-driver-panel" *ngFor="let panel of g.driverPanels()" [attr.aria-label]="panel.name"><div class="ui-head"><h2>{{ panel.name }}</h2><small>{{ panel.seat }} · {{ panel.rating }}</small></div>
+            <div class="pw-skill" *ngFor="let skill of panel.skills"><span>{{ skill.label }}</span><b>{{ skill.value }}</b><i><em [style.width.%]="skill.value" [class]="'tone-' + skill.tone"></em></i></div>
+            <div class="pw-tags"><span *ngFor="let tag of panel.tags" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.label }}</span></div>
+            <p class="pw-quote" *ngIf="panel.quote">{{ panel.quote }}</p>
+            <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.openDriverProfile(panel.name)">Profile</button><button type="button" class="ui-btn" (click)="g.openDriverTalks(panel.name)">Talk</button><button type="button" class="ui-btn" (click)="g.openDriverContractProfile(panel.name)">Contract</button></div>
+          </section>
+          <section class="ui-card pw-between" *ngIf="g.fantasyDriverAssets.length >= 2 && g.teammateRelationship() as pair" aria-label="Between them"><div class="ui-head"><h2>Between them</h2><small>{{ g.teammateRelationshipLabel(pair) }}</small></div>
+            <div class="pw-pair"><span class="pw-avatar">{{ pair.driverA.split(' ')[0].slice(0,1) }}{{ pair.driverA.split(' ').slice(-1)[0].slice(0,1) }}</span><i><em [style.width.%]="pair.trust" [class.tone-good]="pair.trust >= 65" [class.tone-warn]="pair.trust < 65 && pair.trust >= 45" [class.tone-accent]="pair.trust < 45"></em></i><span class="pw-avatar">{{ pair.driverB.split(' ')[0].slice(0,1) }}{{ pair.driverB.split(' ').slice(-1)[0].slice(0,1) }}</span></div>
+            <p class="ui-soft">Respect {{ pair.respect }} · trust {{ pair.trust }} · friction {{ pair.friction }}. Tension between them: {{ g.driverRivalry }} of 100.</p>
+            <h3 class="drivers-sub">Team orders</h3>
+            <div class="pw-choice" role="group" aria-label="Team orders"><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'equal'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('equal')">Let them race</button><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'driver1-priority'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('driver1-priority')">Favour {{ g.driverName(g.fantasyDriverAssets[0]).split(' ').slice(-1)[0] }}</button><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'driver2-priority'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('driver2-priority')">Favour {{ g.driverName(g.fantasyDriverAssets[1]).split(' ').slice(-1)[0] }}</button></div>
+            <p class="ui-soft">{{ g.teamOrderNote() }}</p>
+            <h3 class="drivers-sub">Latest between them</h3>
+            <div class="ui-row" *ngFor="let story of pair.history.slice(0,2)"><div><b>{{ story.title }}</b><small>{{ story.detail }}</small></div></div>
+            <p class="ui-soft" *ngIf="!pair.history.length">Nothing has happened between them yet.</p>
+          </section>
+        </section>
+        <h2 class="pw-section-title" *ngIf="g.careerHqTab === 'drivers' && g.fantasyDriverAssets.length">Driver details</h2>
+</ng-container>
+<ng-container *ngIf="view === 'staff-top'">
+          <section class="pw-panels pw-staff-top" aria-label="Staff at a glance">
+            <section class="ui-card pw-staff-list" aria-label="Key staff now"><div class="ui-head"><h2>Key staff</h2><small>{{ g.staffFilledSlots }} of 3 roles</small></div>
+              <div class="pw-person" *ngFor="let row of g.contractRows().staff"><div><b>{{ row.name }}</b><small>{{ row.role }} · {{ row.ends }}</small></div><span class="pw-person-side"><strong *ngIf="row.salary !== '–'">{{ row.salary }}</strong><em [class]="'pw-pill tone-' + row.tone">{{ row.status }}</em></span></div>
+            </section>
+            <section class="ui-card pw-bonds" aria-label="Working together"><div class="ui-head"><h2>Working together</h2><small>Trust and cooperation</small></div>
+              <div class="pw-skill" *ngFor="let bond of g.staffBonds()"><span>{{ bond.label }}</span><b>{{ bond.value }}</b><i><em [style.width.%]="bond.value" [class]="'tone-' + bond.tone"></em></i></div>
+              <p class="ui-soft" *ngIf="!g.staffBonds().length">Hire a race engineer and more staff to see how they work together.</p>
+            </section>
+            <section class="ui-card pw-payroll" aria-label="Staff payroll"><div class="ui-head"><h2>Payroll</h2></div>
+              <strong class="pw-big">{{ g.shortMoney(g.staffAnnualPayroll) }}</strong><small class="ui-soft">a year for {{ g.staffFilledSlots }} key staff</small>
+              <div class="pw-person" *ngFor="let role of g.staffChart()"><div><b>{{ role.title }}</b><small>{{ role.name }}</small></div><em [class]="'pw-pill tone-' + role.tone">{{ role.name === 'Vacant' ? 'Hire' : role.tone === 'accent' ? 'At risk' : 'Signed' }}</em></div>
+            </section>
+          </section>
+</ng-container>
+<ng-container *ngIf="view === 'market-top'">
+        <section class="pw-panels pw-market-top" aria-label="Market at a glance">
+          <section class="ui-card pw-market-list" aria-label="Driver market"><div class="ui-head"><h2>Driver market</h2><small>{{ g.careerDriverMarket.length }} drivers</small></div>
+            <button type="button" class="pw-person" *ngFor="let driver of g.pwMarketTop()" (click)="g.openDriverProfile(driver.name)"><i class="pw-stripe" [style.background]="driver.currentTeam === 'Free Agent' ? '#5b6472' : g.teamColor(driver.currentTeam)"></i><div><b>{{ driver.name }}</b><small>{{ driver.currentTeam === 'Free Agent' ? 'Free agent' : driver.currentTeam }} · asks {{ g.shortMoney(driver.annualSalary) }}</small></div><span class="pw-person-side"><em [class]="'pw-pill tone-' + (driver.currentTeam === 'Free Agent' ? 'good' : driver.racesRemaining <= g.seasonRaceCount ? 'warn' : 'soft')">{{ driver.currentTeam === 'Free Agent' ? 'Free' : driver.racesRemaining <= g.seasonRaceCount ? 'Ending' : 'Signed' }}</em><strong class="pw-num">{{ driver.rating }}</strong></span></button>
+          </section>
+          <section class="ui-card pw-academy" aria-label="Academy now"><div class="ui-head"><h2>Academy</h2><small>{{ g.academyRoster.length }} driver{{ g.academyRoster.length === 1 ? '' : 's' }}</small></div>
+            <button type="button" class="pw-junior" *ngFor="let junior of g.academyRoster.slice(0, 3)" (click)="g.openDriverProfile(junior.name)"><span class="pw-junior-head"><b>{{ junior.name }}</b><small>age {{ junior.age }}</small></span><strong class="pw-num">{{ junior.rating }}</strong><small>Ready for F1: {{ g.academyPathwayReadiness(junior) }} of 100</small><i class="pw-meter"><em [style.width.%]="g.academyPathwayReadiness(junior)"></em></i></button>
+            <p class="ui-soft" *ngIf="!g.academyRoster.length">No young drivers yet. Scouts find them.</p>
+          </section>
+          <section class="ui-card pw-scouts" aria-label="Scouts now"><div class="ui-head"><h2>Scouts</h2><small>{{ g.careerScouts.length }} hired</small></div>
+            <div class="pw-person" *ngFor="let scout of g.careerScouts"><div><b>{{ scout.name }}</b><small>{{ scout.focus | titlecase }} · {{ scout.reportsCompleted }} reports</small></div><em class="pw-pill tone-good">Active</em></div>
+            <p class="ui-soft" *ngIf="!g.careerScouts.length">No scouts yet. Hire one in the Scouts tab.</p>
+          </section>
+        </section>
+</ng-container>
+<ng-container *ngIf="view === 'contracts-top'">
+        <section class="pw-panels pw-contracts-top" *ngIf="g.activeTab === 'team' && g.isContractsDestination()" aria-label="Contracts at a glance">
+          <div class="pw-stack">
+            <section class="ui-card" aria-label="Driver contracts"><div class="ui-head"><h2>Drivers</h2><small>{{ g.contractRows().drivers.length }} seats</small></div>
+              <div class="pw-person" *ngFor="let row of g.contractRows().drivers"><div><b>{{ row.name }}</b><small>{{ row.role }} · {{ row.ends }}</small></div><span class="pw-person-side"><strong>{{ row.salary }}</strong><em [class]="'pw-pill tone-' + row.tone">{{ row.status }}</em></span></div>
+            </section>
+            <section class="ui-card" aria-label="Staff contracts"><div class="ui-head"><h2>Key staff</h2><small>{{ g.staffFilledSlots }} of 3 roles</small></div>
+              <div class="pw-person" *ngFor="let row of g.contractRows().staff"><div><b>{{ row.name }}</b><small>{{ row.role }} · {{ row.ends }}</small></div><span class="pw-person-side"><strong *ngIf="row.salary !== '–'">{{ row.salary }}</strong><em [class]="'pw-pill tone-' + row.tone">{{ row.status }}</em></span></div>
+            </section>
+          </div>
+          <section class="ui-card pw-wages" aria-label="Wage bill"><div class="ui-head"><h2>Wage bill</h2></div>
+            <strong class="pw-big">{{ g.shortMoney(g.pwWageTotal()) }}</strong><small class="ui-soft">a year for drivers and key staff · budget {{ g.shortMoney(g.careerBudget) }}</small>
+            <div class="pw-stackbar"><i *ngFor="let part of g.wageBill()" [style.flex-basis.%]="part.width" [style.background]="part.color"></i></div>
+            <div class="pw-legend" *ngFor="let part of g.wageBill()"><span><i [style.background]="part.color"></i>{{ part.label }}</span><b>{{ g.shortMoney(part.value) }}</b></div>
+            <h3 class="drivers-sub">How talks work</h3>
+            <p class="ui-soft">Talks run in rounds. Push too hard and they walk away. Results, morale and promises change what people ask for.</p>
+          </section>
+        </section>
+        <h2 class="pw-section-title" *ngIf="g.activeTab === 'team' && g.isContractsDestination()">Contract details</h2>
+</ng-container>
+<ng-container *ngIf="view === 'race-top'">
+        <section class="pw-panels pw-race-top" *ngIf="g.raceStage() === 'briefings'" aria-label="Briefings to read">
+          <section class="ui-card pw-brief" *ngFor="let mail of g.raceBriefings()" [attr.aria-label]="mail.subject"><div class="ui-head"><h2>{{ mail.subject }}</h2><em class="pw-pill tone-warn">Required</em></div>
+            <small class="ui-soft">{{ mail.sender }}</small><p>{{ mail.body }}</p>
+            <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.acknowledgeRequiredBriefing(mail.id)">File briefing</button><button type="button" class="ui-btn" (click)="g.navigateDock('inbox','inbox')">Read in full</button></div>
+          </section>
+          <section class="ui-card pw-targets" aria-label="Weekend targets"><div class="ui-head"><h2>Weekend targets</h2></div>
+            <div class="pw-person" *ngIf="g.currentWeekendGoal() as goal"><div><b>{{ goal.title }}</b><small>{{ goal.detail }}</small></div><em class="pw-pill tone-good">{{ g.formatGoalReward(goal) }}</em></div>
+            <div class="pw-person" *ngIf="g.seasonRivalTeam"><div><b>Beat {{ g.seasonRivalTeam }}</b><small>{{ g.briefingRivalAdvice }}</small></div><em class="pw-pill tone-accent">Rival</em></div>
+            <div class="pw-person"><div><b>The board</b><small>{{ g.homeBoardMood() }}</small></div><em class="pw-pill tone-soft">{{ g.boardConfidence | number:'1.0-0' }}</em></div>
+            <button type="button" class="ui-btn ui-btn-main" *ngIf="g.raceBriefings().length > 1" (click)="g.acknowledgeAllRequiredBriefings()">File all {{ g.unresolvedPreRaceBriefings.length }} briefings</button>
+          </section>
+        </section>
+        <section class="pw-panels pw-race-top" *ngIf="g.raceStage() === 'qualifying'" aria-label="Before qualifying">
+          <section class="ui-card pw-driver-panel" *ngFor="let panel of g.driverPanels()" [attr.aria-label]="panel.name"><div class="ui-head"><h2>{{ panel.name }}</h2><small>{{ panel.seat }}</small></div>
+            <div class="pw-dc-head"><small>Rating</small><strong>{{ panel.rating }}</strong></div>
+            <div class="pw-skill" *ngFor="let skill of panel.skills.slice(0, 2)"><span>{{ skill.label }}</span><b>{{ skill.value }}</b><i><em [style.width.%]="skill.value" [class]="'tone-' + skill.tone"></em></i></div>
+            <div class="pw-tags"><span *ngFor="let tag of panel.tags" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.label }}</span></div>
+          </section>
+          <section class="ui-card pw-conditions" aria-label="Conditions"><div class="ui-head"><h2>Conditions</h2><small>{{ g.nextCircuitProfile.shortName }}</small></div>
+            <div class="pw-days"><div *ngFor="let day of g.weekendForecast; let last = last" [class.now]="last"><small>{{ day.day.slice(0, 3) }}</small><strong>{{ day.temperature }}°</strong><span>{{ day.condition }}</span><em>{{ day.rainChance }}% rain</em></div></div>
+            <div class="pw-tags"><span class="pw-pill tone-soft" *ngFor="let trait of g.nextCircuitTraits.slice(0, 3)">{{ trait }}</span></div>
+            <p class="ui-soft">{{ g.nextCircuitProfile.character }}</p>
+          </section>
+        </section>
+        <section class="pw-panels pw-race-top" *ngIf="g.raceStage() === 'grid'" aria-label="Before the start">
+          <section class="ui-card pw-around" *ngIf="g.raceAround() as around" aria-label="Around your car"><div class="ui-head"><h2>Around {{ around.driver.split(' ').slice(-1)[0] }}</h2></div>
+            <div class="pw-person" *ngFor="let car of around.rows" [class.own]="car.own"><i class="pw-stripe" [style.background]="car.color"></i><div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.team }}</small></div></div>
+          </section>
+          <section class="ui-card pw-yourgrid" aria-label="Your drivers on the grid"><div class="ui-head"><h2>Your drivers</h2></div>
+            <div class="pw-person" *ngFor="let q of g.qualifyingFantasyDisplayResults"><div><b>{{ q.name }}</b><small>Qualified P{{ q.position }} · {{ q.gap }}</small></div><strong class="pw-num">P{{ g.raceGridPositionForResult(q) }}</strong></div>
+          </section>
+          <section class="ui-card pw-startfacts" aria-label="Before lights out"><div class="ui-head"><h2>Before lights out</h2></div>
+            <div class="pw-fact" *ngFor="let fact of g.raceStartFacts()"><span>{{ fact.label }}</span><b>{{ fact.value }}</b></div>
+            <button type="button" class="ui-btn ui-btn-main" (click)="g.openStrategyScreen()">Go to race plan</button>
+          </section>
+        </section>
+</ng-container>

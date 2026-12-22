@@ -1,7 +1,7 @@
 import type { AppComponent } from '../app.component';
 import { stable } from './dock.feature';
 
-export type PageHero = { section: string; page: string; title: string; sub: string; race: boolean };
+export type PageHero = { section: string; page: string; title: string; sub: string; race: boolean; green?: boolean };
 export type HeroTone = 'good' | 'warn' | 'accent' | 'soft';
 export type PageHeroItem = { kicker: string; title?: string; value: string; note: string; tone?: HeroTone };
 export type PageHeroSide = { kind: 'tiles' | 'drivers' | 'staff' | 'countdown'; items: PageHeroItem[] };
@@ -24,7 +24,8 @@ export class PageHeroFeature {
     if (tab === 'career') {
       if (hq === 'legacy') return hero('Season', 'Board & your job', 'Your job', 'What the board and the owner think of your work');
       if (hq === 'seasonFinance') return hero('Season', 'Career history', 'Career', 'Every season you have run this team');
-      return hero('Home', team, this.seasonComplete ? 'Season done' : this.nextRace.name, this.nextRaceSentence(), true);
+      const home = this.homeHeroTitle();
+      return hero(this.seasonComplete ? 'Home' : `Round ${this.nextRound} of ${this.seasonRaceCount}`, this.seasonComplete ? team : `${this.nextRace.name} Grand Prix`, home.title, home.sub, true);
     }
     if (tab === 'team') {
       if (this.isContractsDestination()) return hero('Team', 'Contracts', 'Contracts', 'Who is signed, for how long and for how much');
@@ -45,7 +46,8 @@ export class PageHeroFeature {
     if (tab === 'analysis') return hero('Season', 'Season performance analysis', 'Statistics', 'How the season has gone, race by race');
     if (tab === 'calendar') return hero('Season', 'Season calendar & travel', 'Calendar', this.nextRaceSentence());
     if (tab === 'inbox') return hero('Inbox', 'Team inbox', 'Inbox', 'Mail, offers and questions that wait for you');
-    return hero('Race weekend', `Round ${this.nextRound} of ${this.seasonRaceCount}`, this.seasonComplete ? 'Season done' : this.nextRace.name, this.nextRaceSentence(), true);
+    const race = this.raceHeroTitle();
+    return { section: race.kicker, page: '', title: race.title, sub: race.sub, race: true, green: race.green };
   }
 
 
