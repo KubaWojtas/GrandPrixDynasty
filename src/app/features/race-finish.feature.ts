@@ -13,7 +13,8 @@ import type { AppComponent, RacePlaybackSpeed } from '../app.component';
 import { raceDebriefSubject } from '../domain/career-inbox';
 
 /** Playback speed is a preference of this browser, not part of a career. */
-const PLAYBACK_SPEED_KEY = 'grand-prix-dynasty-race-speed';
+// The key changed when 1× slowed to six seconds a lap, so an old saved speed does not carry over.
+const PLAYBACK_SPEED_KEY = 'grand-prix-dynasty-race-speed-v2';
 
 /** Chance that teammates touch when allowed to race each other, and when one ignores team orders. */
 const TEAMMATE_CONTACT_RACING = 0.1;
@@ -23,8 +24,8 @@ const TEAMMATE_CONTACT_DEFIANT = 0.25;
  * Race decisions, auto race, finishing, settlement and living-world pulse.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
-/** How long one lap takes on screen at 1× playback, in milliseconds. */
-export const RACE_LAP_MS = 3000;
+/** How long one lap takes on screen at 1× playback, in milliseconds: six seconds, slow enough to follow the cars. */
+export const RACE_LAP_MS = 6000;
 
 export class RaceFinishFeature {
   openRaceDecision(this: AppComponent, kind: 'safety-car' | 'vsc' | 'rain' | 'damage' | 'team-orders' | 'strategy', event: string): void {
@@ -177,7 +178,7 @@ export class RaceFinishFeature {
     if (this.autoRaceHandle) { this.stopAutoRace(); this.autoRace(); }
   }
   savedPlaybackSpeed(this: AppComponent): RacePlaybackSpeed {
-    try { const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY)); return ([0.25, 0.5, 2, 4] as number[]).includes(speed) ? speed as RacePlaybackSpeed : 1; } catch { return 1; }
+    try { const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY)); return ([0.5, 2, 4, 8] as number[]).includes(speed) ? speed as RacePlaybackSpeed : 1; } catch { return 1; }
   }
   /** Plays laps in one go until you have to decide something, or until the chequered flag. */
   skipToNextDecision(this: AppComponent): void {

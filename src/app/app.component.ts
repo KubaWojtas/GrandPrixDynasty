@@ -201,8 +201,8 @@ import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { DockGliderDirective } from './dock/dock-glider.directive';
 
-/** Playback speeds for the live race; 1× plays one lap every three seconds. */
-export type RacePlaybackSpeed = 0.25 | 0.5 | 1 | 2 | 4;
+/** Playback speeds for the live race; 1× plays one lap every six seconds. */
+export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
   selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, DockGliderDirective],
@@ -1589,7 +1589,7 @@ export class AppComponent {
   autoRaceHandle: ReturnType<typeof setInterval> | null = null;
   /** Playback speed of the race: 1 is about a second per lap. */
   racePlaybackSpeed: RacePlaybackSpeed = 1;
-  readonly racePlaybackSpeeds = [0.25, 0.5, 1, 2, 4] as const;
+  readonly racePlaybackSpeeds = [0.5, 1, 2, 4, 8] as const;
   /** Whether the race carries on by itself after the decision that stopped it. */
   racePlaybackResumes = true;
   /** True while laps are played in one go; the race is saved once at the end instead of after every lap. */

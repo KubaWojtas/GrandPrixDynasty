@@ -2387,7 +2387,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-gl-ghost.end small{left:auto;right:-4px;transform:none}
 .pw-gl-ghost{position:absolute;top:120px;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px dashed var(--ui-accent);border-radius:50%;background:#0a0c11}
 .pw-gl-ghost small{position:absolute;top:calc(40px + var(--row,0) * 17px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#ff7b83;font-size:12px;font-weight:700}
-.pw-livestage{grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr) minmax(280px,.9fr)}
+.pw-livestage{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pw-livemid{display:grid;gap:20px;align-content:start}
 .pw-lt-row{display:grid;grid-template-columns:24px 10px minmax(0,1fr) auto 30px;align-items:center;gap:10px;margin:0 -10px;padding:6px 10px;border-radius:8px;font-size:14px}
 .pw-lt-row>span:first-child{color:var(--ui-soft);font-weight:700}
@@ -2463,3 +2463,16 @@ gpd-pit-wall:has(.pw-livestage)~.race-live .race-call{border-color:var(--ui-acce
 .pw-lc-modes .pw-seg button{padding:6px 4px;font-size:12px}
 body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-wire{display:none!important}
 .pw-lc>div:not(.pw-lc-modes){flex:1;min-width:0}
+.side-track{flex:0 1 640px;min-width:420px;margin-top:6px}
+.pw-track-hero{width:100%}
+.pw-track-hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+.pw-track-hero-head .pw-track-flag{margin:0}
+.side-track .pw-track{max-height:380px}
+.side-track .pw-track-car circle{r:15px}
+.side-track .pw-track-car.own circle{r:22px;stroke-width:6}
+.side-track .pw-track-car text{font-size:40px;stroke-width:10px}
+.side-track .pw-track-car text.lead{font-size:34px}
+.side-track .pw-track-base{stroke-width:44}
+.side-track .pw-track-line{stroke-width:9}
+.side-track .pw-track-legend{justify-content:flex-end;margin-top:4px}
+.pw-livestage>.pw-livemid{display:contents}

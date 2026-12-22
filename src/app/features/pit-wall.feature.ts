@@ -65,7 +65,7 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
-    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : 'default';
+    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
   }
 
   /** The six steps of the weekend, with a short note under each. */
@@ -615,7 +615,7 @@ export class PitWallFeature {
 
   /** Live race, under the lap counter: track state and weather, since the chips already show positions. */
   liveFlagLine(this: AppComponent): string {
-    const events = (this.liveRaceLapSnapshot?.events ?? []).map(event => this.raceEventClass(event));
+    const events = (this.liveRaceLapSnapshot?.events ?? []).filter(event => !/^(pit wall|team decision|track):/i.test(event)).map(event => this.raceEventClass(event));
     const flag = events.includes('event-red-flag') ? 'Red flag' : events.includes('event-safety-car') ? 'Safety Car' : events.includes('event-yellow-flag') ? 'Yellow flag' : 'Green flag';
     const left = Math.max(0, (this.pendingRace?.totalLaps ?? 0) - this.liveRaceLap);
     return `${flag} · ${this.liveWeatherLabel} · ${left} lap${left === 1 ? '' : 's'} to go`;
@@ -635,7 +635,7 @@ export class PitWallFeature {
       const text = event.toLowerCase(), kind = this.raceEventClass(event);
       const big = ['event-red-flag', 'event-safety-car', 'event-yellow-flag', 'event-weather', 'event-incident'].includes(kind) || /spin|crash/.test(text);
       if (!big && !mine(text)) return;
-      if (kind === 'event-strategy' || /^team decision:/.test(text) || (/^pit wall:/.test(text) && !mine(text))) return;
+      if (kind === 'event-strategy' || /^(team decision|track):/.test(text) || (/^pit wall:/.test(text) && !mine(text))) return;
       const label = /spin/.test(text) ? 'Spin' : /defend|holds off|keeps .* behind/.test(text) ? 'Defending' : this.sentence(this.raceEventLabel(event).split(' / ')[0].toLowerCase());
       const tone = kind === 'event-red-flag' || kind === 'event-incident' ? 'bad' : kind === 'event-safety-car' || kind === 'event-yellow-flag' ? 'warn' : mine(text) ? 'own' : '';
       const named = /\blap (\d+)/i.exec(event);
@@ -710,7 +710,7 @@ export class PitWallFeature {
     const events = this.liveRaceLapSnapshot?.events ?? [];
     const red = events.find(e => this.raceEventClass(e) === 'event-red-flag');
     if (red) return { kind: 'red', car: '' };
-    const sc = events.find(e => this.raceEventClass(e) === 'event-safety-car' && !/^pit wall:|^team decision:/i.test(e));
+    const sc = events.find(e => this.raceEventClass(e) === 'event-safety-car' && !/^(pit wall|team decision|track):/i.test(e));
     if (sc) return stable(this, 'pw-flag', { kind: 'sc' as const, car: '' });
     const yellow = events.find(e => this.raceEventClass(e) === 'event-yellow-flag');
     if (!yellow) return null;

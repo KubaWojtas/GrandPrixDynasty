@@ -28,7 +28,7 @@ const PAD = 40;
       <line class="pw-track-start" [attr.x1]="start[0] - startNormal[0]" [attr.y1]="start[1] - startNormal[1]" [attr.x2]="start[0] + startNormal[0]" [attr.y2]="start[1] + startNormal[1]"></line>
       <g *ngFor="let car of ordered; trackBy: byName" class="pw-track-car" [class.own]="car.own" [attr.data-car]="car.name">
         <circle [attr.r]="car.own ? 15 : 10" [attr.fill]="car.color"><title>{{ car.label }}</title></circle>
-        <text *ngIf="car.own || car.leader" [class.lead]="!car.own" y="-24" text-anchor="middle">{{ car.label }}</text>
+        <text *ngIf="car.own || car.leader" [class.lead]="!car.own" y="-30" text-anchor="middle">{{ car.label }}</text>
       </g>
     </svg>`,
 })
@@ -125,7 +125,7 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
       if (!text) return;
       const [x, y] = spots.get(p.car.name)!;
       const close = own.slice(0, i).some(q => { const [qx, qy] = spots.get(q.car.name)!; return Math.hypot(qx - x, qy - y) < 110; });
-      text.setAttribute('y', close ? '44' : '-24');
+      text.setAttribute('y', close ? '58' : '-30');
     });
     // The leader's name gives way when one of your cars is right next to it.
     const leader = this.placed.find(p => p.car.leader && !p.car.own);
