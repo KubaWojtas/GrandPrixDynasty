@@ -2476,3 +2476,9 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .side-track .pw-track-legend{justify-content:flex-end;margin-top:4px}
 .pw-livestage>.pw-livemid{display:contents}
 .pw-gl-name.ghost{color:#ff7b83;font-style:italic;font-weight:700}
+.page-hero-chips>span.chip-timing{display:inline-flex;align-items:center;gap:9px;padding-right:6px}
+.page-hero-chips>span.chip-timing>small{color:#d9dee7;font-weight:800}
+.page-hero-chips>span.chip-timing>em{font-style:normal;font-weight:700;color:#a9b2c1}
+.page-hero-chips>span.chip-timing .pw-ring::before{background:#11151d}
+.page-hero-chips>span.chip-timing>.pw-ring{display:grid;place-items:center;width:26px;height:26px;min-width:0;margin:0;padding:0;border:0;border-radius:50%;background:conic-gradient(var(--c) calc(var(--h) * 1%),#2a303c 0);box-shadow:none}
+.page-hero-chips>span.chip-timing>.pw-ring>b{position:relative;margin:0;padding:0;color:var(--c);font-size:11px;font-weight:800;line-height:1}

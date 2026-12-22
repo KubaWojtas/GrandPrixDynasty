@@ -10,7 +10,7 @@ export type PwTone = 'good' | 'warn' | 'accent' | 'soft' | 'blue' | 'purple' | '
 export type PwPodiumStep = { position: number; name: string; team: string; color: string; own: boolean; note: string };
 export type PwClassRow = { position: number; name: string; team: string; color: string; gap: string; points: number; own: boolean; out: boolean };
 export type PwDeskItem = { id: string; subject: string; sender: string; initials: string; tone: string; when: string; urgent: boolean };
-export type PwChip = { label: string; value: string; tone?: PwTone };
+export type PwChip = { label: string; value: string; tone?: PwTone; gap?: string; tyre?: string; health?: number; ring?: string };
 export type PwAction = { key: string; label: string };
 export type PwFact = { label: string; value: string; tone?: PwTone };
 export type RaceStage = 'briefings' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
@@ -150,7 +150,8 @@ export class PitWallFeature {
         { label: 'Fights', value: this.plannedBattleMode === 'attack' ? 'Attack' : this.plannedBattleMode === 'defend' ? 'Defend' : 'Balanced' },
       ];
       if (stage === 'grid') return this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => ({ label: surname(row.name), value: `P${this.raceGridPositionForResult(row)}`, tone: this.raceGridPositionForResult(row) <= 10 ? 'good' as PwTone : '' as PwTone }));
-      if (stage === 'live') return [...this.liveOwnCars].sort((a, b) => a.position - b.position).map(car => ({ label: surname(car.name), value: `P${car.position}`, tone: car.position <= 10 ? 'good' as PwTone : '' as PwTone }));
+      // Live: each of your cars as a timing-board line: position, name, gap to the leader and a tyre-life ring.
+      if (stage === 'live') return this.raceTiming().filter(row => row.own).map(row => ({ label: `P${row.position}`, value: row.name, tone: row.position <= 10 ? 'good' as PwTone : '' as PwTone, gap: row.gap, tyre: row.tyre, health: row.health, ring: row.ring }));
       return [];
     }
     if (tab === 'inbox') return [
