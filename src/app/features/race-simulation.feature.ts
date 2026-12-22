@@ -310,7 +310,7 @@ export class RaceSimulationFeature {
         const drsEligible = !!ahead && gapToAhead <= 1.0 && !isNeutralised && circuit.overtaking >= 0.6;
         // A car with more top speed (engine plus low wing) gains extra in the slipstream on power circuits.
         const drsBonus = drsEligible && ahead ? 0.10 + Math.max(0, entry.straightLineEdge - ahead.straightLineEdge) * circuit.power / 100 * 0.05 : 0;
-        const battleModeFactor = this.raceBattleMode === 'attack' && entry.fantasy ? 1.22 : this.raceBattleMode === 'defend' && entry.fantasy ? 0.78 : 1;
+        const battleModeFactor = this.battleModeFor(entry.driver.name) === 'attack' && entry.fantasy ? 1.22 : this.battleModeFor(entry.driver.name) === 'defend' && entry.fantasy ? 0.78 : 1;
         const tyreAdvantage = raceRisk.tyreAdvantage(tyreConditionDelta);
         const passChanceBase = raceRisk.passChanceBase({hasCarAhead:!!ahead,gapToAhead,paceDelta,drsBonus,tyreAdvantage,passingFactor,battleModeFactor});
         const racecraftFactor=raceRisk.racecraftFactor(racecraftSkill);
@@ -321,7 +321,7 @@ export class RaceSimulationFeature {
         // while low-rated drivers are more likely to lock up or exceed track limits under pressure.
         const aggression = raceRisk.aggression(entry.driverRating);
         const adjustedPassChance = raceRisk.adjustedPassChance(passChance, aggression);
-        const attemptModeFactor = this.raceBattleMode === 'attack' && entry.fantasy ? 1.22 : this.raceBattleMode === 'defend' && entry.fantasy ? 0.72 : 1;
+        const attemptModeFactor = this.battleModeFor(entry.driver.name) === 'attack' && entry.fantasy ? 1.22 : this.battleModeFor(entry.driver.name) === 'defend' && entry.fantasy ? 0.72 : 1;
         const attemptedPass = !isNeutralised && !!ahead && gapToAhead < 1.65 && random() < Math.min(0.68, (0.22 * aggression + Math.max(0, paceDelta) * 0.025) * attemptModeFactor);
         const successfulPass = attemptedPass && random() < Math.min(0.82, adjustedPassChance * defendingFactor + 0.12);
         const passGain = successfulPass ? (0.12 + random() * 0.28) * passingFactor : 0;
@@ -412,7 +412,7 @@ export class RaceSimulationFeature {
     completed.overtakes = 0;
     completed.raceEvents = (completed.raceEvents ?? []).filter(event => !preCalculatedPass.test(event));
     for (const snap of completed.liveSnapshots ?? []) snap.events = snap.events.filter(event => !preCalculatedPass.test(event));
-    this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.racePaceMode = this.plannedPaceMode; this.raceBattleMode = this.plannedBattleMode; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
+    this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.racePaceMode = this.plannedPaceMode; this.raceBattleMode = this.plannedBattleMode; this.racePaceByDriver = {}; this.raceBattleByDriver = {}; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
     if (fastForward) {
       // A simulated race is the same race, played in one go with your engineer making the calls.
       this.playRestOfRace();

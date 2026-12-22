@@ -231,7 +231,7 @@ export class PitWallFeature {
     else if (key === 'grid') this.strategyScreenOpen = false;
     else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
     else if (key === 'playpause') { if (!this.pendingRaceDecision) this.autoRace(); }
-    else if (key === 'speed') this.setRacePlaybackSpeed(this.racePlaybackSpeed === 1 ? 2 : this.racePlaybackSpeed === 2 ? 4 : 1);
+    else if (key === 'speed') { const speeds = this.racePlaybackSpeeds; this.setRacePlaybackSpeed(speeds[(speeds.indexOf(this.racePlaybackSpeed) + 1) % speeds.length]); }
     else if (key === 'skip') { if (!this.pendingRaceDecision) this.skipToNextDecision(); }
     else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -655,23 +655,23 @@ export class PitWallFeature {
   }
 
   /** Live race: the closest fight one of your cars is in, from the battle card of the concept. */
-  liveBattle(this: AppComponent): { title: string; detail: string; mode: 'attack' | 'defend' } | null {
+  liveBattle(this: AppComponent): { title: string; detail: string; mode: 'attack' | 'defend'; driver: string } | null {
     const rows = this.liveGaps();
-    let best: { title: string; detail: string; mode: 'attack' | 'defend'; gap: number } | null = null;
+    let best: { title: string; detail: string; mode: 'attack' | 'defend'; gap: number; driver: string } | null = null;
     rows.forEach((row, i) => {
       if (!row.entry.fantasy || row.gap >= 999) return;
       const ahead = rows[i - 1], behind = rows[i + 1];
       if (ahead && !ahead.entry.fantasy && row.gap - ahead.gap < 1.5 && (!best || row.gap - ahead.gap < best.gap)) {
         const d = row.gap - ahead.gap;
-        best = { gap: d, mode: 'attack', title: `${surname(row.entry.name)} is ${d.toFixed(1)} s behind ${surname(ahead.entry.name)}`, detail: `${d < 1 ? 'Close enough for DRS.' : 'Closing in.'} Attack mode makes a pass more likely, but costs tyre life.` };
+        best = { gap: d, mode: 'attack', driver: row.entry.name, title: `${surname(row.entry.name)} is ${d.toFixed(1)} s behind ${surname(ahead.entry.name)}`, detail: `${d < 1 ? 'Close enough for DRS.' : 'Closing in.'} Attack mode makes a pass more likely, but costs tyre life.` };
       }
       if (behind && !behind.entry.fantasy && behind.gap < 999 && behind.gap - row.gap < 1.0 && (!best || behind.gap - row.gap < best.gap)) {
         const d = behind.gap - row.gap;
-        best = { gap: d, mode: 'defend', title: `${surname(behind.entry.name)} is ${d.toFixed(1)} s behind ${surname(row.entry.name)}`, detail: 'Defend mode protects the place first, at the cost of some pace.' };
+        best = { gap: d, mode: 'defend', driver: row.entry.name, title: `${surname(behind.entry.name)} is ${d.toFixed(1)} s behind ${surname(row.entry.name)}`, detail: 'Defend mode protects the place first, at the cost of some pace.' };
       }
     });
-    const b = best as { title: string; detail: string; mode: 'attack' | 'defend'; gap: number } | null;
-    return stable(this, 'pw-battle', b ? { title: b.title, detail: b.detail, mode: b.mode } : null);
+    const b = best as { title: string; detail: string; mode: 'attack' | 'defend'; gap: number; driver: string } | null;
+    return stable(this, 'pw-battle', b ? { title: b.title, detail: b.detail, mode: b.mode, driver: b.driver } : null);
   }
 
   /** Live race: your cars with tyre health for the ring, fuel and the gap to the car ahead. */
@@ -703,6 +703,19 @@ export class PitWallFeature {
   liveMapLapSeconds(this: AppComponent): number {
     const lead = this.liveRaceLapSnapshot?.entries?.[0];
     return Math.round(lead?.lapSeconds ?? lead?.baseLapSeconds ?? this.circuitLapSeconds(this.nextRace.name));
+  }
+
+  /** Live race: a flag to paint on the map: a yellow zone round the car it is for, or the whole lap under a Safety Car or red flag. */
+  liveTrackFlag(this: AppComponent): { kind: 'yellow' | 'sc' | 'red'; car: string } | null {
+    const events = this.liveRaceLapSnapshot?.events ?? [];
+    const red = events.find(e => this.raceEventClass(e) === 'event-red-flag');
+    if (red) return { kind: 'red', car: '' };
+    const sc = events.find(e => this.raceEventClass(e) === 'event-safety-car' && !/^pit wall:|^team decision:/i.test(e));
+    if (sc) return stable(this, 'pw-flag', { kind: 'sc' as const, car: '' });
+    const yellow = events.find(e => this.raceEventClass(e) === 'event-yellow-flag');
+    if (!yellow) return null;
+    const car = (this.liveRaceLapSnapshot?.entries ?? []).find(entry => yellow.includes(entry.name))?.name ?? '';
+    return stable(this, 'pw-flag', { kind: 'yellow' as const, car });
   }
 
   /** Live race: how long one lap takes on screen, so the map keeps pace with playback. */

@@ -9,7 +9,7 @@ import type {
   Result,
   Race,
 } from '../app.models';
-import type { AppComponent } from '../app.component';
+import type { AppComponent, RacePlaybackSpeed } from '../app.component';
 import { raceDebriefSubject } from '../domain/career-inbox';
 
 /** Playback speed is a preference of this browser, not part of a career. */
@@ -171,13 +171,13 @@ export class RaceFinishFeature {
     if (this.raceFastForwarding || this.autoRaceHandle || !this.racePlaybackResumes || !this.pendingRace || this.liveRaceLap >= (this.pendingRace.totalLaps ?? 0)) return;
     this.autoRace();
   }
-  setRacePlaybackSpeed(this: AppComponent, speed: 1 | 2 | 4): void {
+  setRacePlaybackSpeed(this: AppComponent, speed: RacePlaybackSpeed): void {
     this.racePlaybackSpeed = speed;
     try { localStorage.setItem(PLAYBACK_SPEED_KEY, String(speed)); } catch { /* The speed still applies to this race. */ }
     if (this.autoRaceHandle) { this.stopAutoRace(); this.autoRace(); }
   }
-  savedPlaybackSpeed(this: AppComponent): 1 | 2 | 4 {
-    try { const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY)); return speed === 2 || speed === 4 ? speed : 1; } catch { return 1; }
+  savedPlaybackSpeed(this: AppComponent): RacePlaybackSpeed {
+    try { const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY)); return ([0.25, 0.5, 2, 4] as number[]).includes(speed) ? speed as RacePlaybackSpeed : 1; } catch { return 1; }
   }
   /** Plays laps in one go until you have to decide something, or until the chequered flag. */
   skipToNextDecision(this: AppComponent): void {

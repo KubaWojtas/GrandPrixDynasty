@@ -279,8 +279,20 @@ export class LiveRaceFeature {
     this.save();
     this.resumeRacePlayback();
   }
+  /** The pace one of your drivers runs: their own choice, or the team-wide mode. */
+  paceModeFor(this: AppComponent, name: string): 'push' | 'balanced' | 'conserve' { return this.racePaceByDriver[name] ?? this.racePaceMode; }
+  /** How one of your drivers fights: their own choice, or the team-wide mode. */
+  battleModeFor(this: AppComponent, name: string): 'attack' | 'balanced' | 'defend' { return this.raceBattleByDriver[name] ?? this.raceBattleMode; }
+  setDriverPace(this: AppComponent, name: string, mode: 'push' | 'balanced' | 'conserve'): void { this.racePaceByDriver = { ...this.racePaceByDriver, [name]: mode }; this.save(); }
+  setDriverBattle(this: AppComponent, name: string, mode: 'attack' | 'balanced' | 'defend'): void { this.raceBattleByDriver = { ...this.raceBattleByDriver, [name]: mode }; this.save(); }
+  /** Keeps only known mode values from a saved per-driver map. */
+  cleanModeMap(this: AppComponent, value: unknown, allowed: string[]): Record<string, string> {
+    if (!value || typeof value !== 'object') return {};
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([, v]) => typeof v === 'string' && allowed.includes(v))) as Record<string, string>;
+  }
   setRadioPace(this: AppComponent, mode: 'push' | 'balanced' | 'conserve'): void {
     this.racePaceMode = mode;
+    this.racePaceByDriver = {};
     const lap = Math.max(1, this.liveRaceLap);
     const message: TeamRadioMessage = { id: `manual-${lap}-${mode}-${this.teamRadioMessages.length}`, lap, category: 'strategy', driver: 'RACE ENGINEER', message: mode === 'push' ? 'Understood. Both cars will push for the next lap; watch tyre temperatures and incident risk.' : mode === 'conserve' ? 'Copy. Manage the tyres and protect them through the next stint.' : 'Copy. Back to balanced pace; keep the tyres in the working window.', action: undefined };
     this.teamRadioMessages = [message, ...this.teamRadioMessages].slice(0, 20);
@@ -310,7 +322,7 @@ export class LiveRaceFeature {
       : action === 'weather-pit' ? `${target.name} pits for intermediate tyres on lap ${lap} after the weather call.`
       : `${target.name} pits under the Safety Car on lap ${lap} for fresh ${compound.toLowerCase()} tyres.`;
     // Staying out to push is a real choice: more pace now, more tyre wear.
-    if (action === 'overcut') this.racePaceMode = 'push';
+    if (action === 'overcut') this.racePaceByDriver = { ...this.racePaceByDriver, [target.name]: 'push' };
     for (const future of this.pendingRace.liveSnapshots ?? []) if (future.lap >= lap && !future.events.includes(eventName)) future.events.push(eventName);
     this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), eventName];
     this.teamRadioMessages = [{ id:`response-${lap}-${action}-${target.name}`, lap, category:'strategy', driver:'RACE ENGINEER', message: action === 'overcut' ? `Copy. ${target.name} stays out and will push to make the overcut work.` : `Copy. ${target.name} strategy updated: ${action === 'weather-pit' ? 'intermediate tyres' : `pit stop on lap ${lap}`}.`, } as TeamRadioMessage, ...this.teamRadioMessages].slice(0,20);
@@ -415,17 +427,15 @@ export class LiveRaceFeature {
   }
 
   applyLivePaceMode(this: AppComponent, snapshot: RaceLapSnapshot): void {
-    if (!this.pendingRace || snapshot.lap < 1 || this.racePaceMode === 'balanced') return;
-    const targets = snapshot.entries.filter(entry => entry.fantasy && entry.status !== 'DNF');
-    if (!targets.length) return;
-    const target = this.racePaceMode === 'push'
-      ? [...targets].sort((a,b) => a.position-b.position)[0]
-      : [...targets].sort((a,b) => b.position-a.position)[0];
-    const event = this.racePaceMode === 'push'
-      ? `${target.name} is pushing on lap ${snapshot.lap}; the live engine will trade tyre life and risk for pace on the next lap.`
-      : `${target.name} is conserving on lap ${snapshot.lap}; the live engine will protect tyre life at the cost of some pace.`;
-    if (!snapshot.events.includes(event)) snapshot.events.push(event);
-    if (!(this.pendingRace.raceEvents ?? []).includes(event)) this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), event];
+    if (!this.pendingRace || snapshot.lap < 1) return;
+    const targets = snapshot.entries.filter(entry => entry.fantasy && entry.status !== 'DNF' && this.paceModeFor(entry.name) !== 'balanced');
+    for (const target of targets) {
+      const event = this.paceModeFor(target.name) === 'push'
+        ? `${target.name} is pushing on lap ${snapshot.lap}; the live engine will trade tyre life and risk for pace on the next lap.`
+        : `${target.name} is conserving on lap ${snapshot.lap}; the live engine will protect tyre life at the cost of some pace.`;
+      if (!snapshot.events.includes(event)) snapshot.events.push(event);
+      if (!(this.pendingRace.raceEvents ?? []).includes(event)) this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), event];
+    }
   }
   /** Is it raining on this lap? Read from the announced start or arrival of rain, never from a forecast in the race log. */
   rainOnLap(this: AppComponent, race: Race, lap: number): boolean {
@@ -577,8 +587,8 @@ export class LiveRaceFeature {
       const fuelPercent = Math.max(0, (prior.fuelPercent ?? Math.max(0, 100 - ((lap - 1) / Math.max(1, totalLaps)) * 100)) - 100 / Math.max(1, totalLaps));
       const nameStress = this.hash(entry.powerUnitKey ?? entry.name) % 9;
       const driverStress = Math.max(0, 90 - (prior.driverRating ?? entry.driverRating ?? 80)) * 0.003;
-      const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + 0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.racePaceMode === 'push' ? 0.22 : 0) + (hotDay ? 0.12 : 0));
-      const gearboxWearPercent = Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.racePaceMode === 'push' ? 0.12 : 0));
+      const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + 0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.22 : 0) + (hotDay ? 0.12 : 0));
+      const gearboxWearPercent = Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0));
       const wetTyre = tyre === 'Intermediate' || tyre === 'Wet';
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
       const liveWing = circuitProfiles.WING_SETUPS[this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy)];
@@ -586,8 +596,8 @@ export class LiveRaceFeature {
       const compound = lapPace.compoundPace(tyre);
       // A visible tyre-life model. Softs are quick but fade earlier;
       // hards last longer. Push mode accelerates wear, while conserve mode protects it.
-      const battleWearFactor = entry.fantasy && this.raceBattleMode === 'attack' ? 1.08 : entry.fantasy && this.raceBattleMode === 'defend' ? 0.96 : 1;
-      const paceWearFactor = (entry.fantasy && this.racePaceMode === 'push' ? 1.32 : entry.fantasy && this.racePaceMode === 'conserve' ? 0.68 : 1) * battleWearFactor;
+      const battleWearFactor = entry.fantasy && this.battleModeFor(entry.name) === 'attack' ? 1.08 : entry.fantasy && this.battleModeFor(entry.name) === 'defend' ? 0.96 : 1;
+      const paceWearFactor = (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 1.32 : entry.fantasy && this.paceModeFor(entry.name) === 'conserve' ? 0.68 : 1) * battleWearFactor;
       const tyreManagementSkill=this.driverAttributeValue(entry.name,'tyreManagement',prior.driverRating ?? entry.driverRating ?? 80);
       const tyreWearFactor=lapPace.tyreWearFactor(tyreManagementSkill);
       // Same compound wear as the race engine, so watching a race live and simulating it agree.
@@ -618,8 +628,8 @@ export class LiveRaceFeature {
       const gapBehind = trafficBehind ? Math.max(0, (trafficBehind.elapsedSeconds ?? 0) - (prior.elapsedSeconds ?? 0)) : Number.POSITIVE_INFINITY;
       const inAttackRange = !!trafficAhead && gapAhead <= 1.35 && !neutralised && !isDnf;
       const inDefenceRange = !!trafficBehind && gapBehind <= 1.0 && !neutralised && !isDnf;
-      const fantasyAttack = entry.fantasy && this.raceBattleMode === 'attack' && inAttackRange;
-      const fantasyDefend = entry.fantasy && this.raceBattleMode === 'defend' && inDefenceRange;
+      const fantasyAttack = entry.fantasy && this.battleModeFor(entry.name) === 'attack' && inAttackRange;
+      const fantasyDefend = entry.fantasy && this.battleModeFor(entry.name) === 'defend' && inDefenceRange;
       const tyreCondition = prior.tyreConditionPercent ?? 100;
       const rivalTyreCondition = trafficAhead?.tyreConditionPercent ?? 100;
       const tyreAdvantage = Math.max(-1, Math.min(1, (tyreCondition - rivalTyreCondition) / 25));
@@ -627,7 +637,7 @@ export class LiveRaceFeature {
       const racecraftFactor=raceRisk.racecraftFactor(racecraftSkill);
       const defenderSkill=trafficAhead?this.driverAttributeValue(trafficAhead.name,'defending',trafficAhead.driverRating??70):70;
       const defendingFactor=raceRisk.defendingFactor(defenderSkill);
-      const attackChance = Math.max(0.08, Math.min(0.72, (0.28 + paceAdvantageScore + (this.raceBattleMode === 'attack' && entry.fantasy ? 0.18 : 0))*racecraftFactor*defendingFactor));
+      const attackChance = Math.max(0.08, Math.min(0.72, (0.28 + paceAdvantageScore + (this.battleModeFor(entry.name) === 'attack' && entry.fantasy ? 0.18 : 0))*racecraftFactor*defendingFactor));
       const attackRoll = random();
       const battlePaceEffect = fantasyAttack
         ? (attackRoll < attackChance ? -(0.22 + random() * 0.34) : 0.12 + random() * 0.18)
@@ -651,9 +661,9 @@ export class LiveRaceFeature {
       // Tyre condition now has a direct pace consequence in addition to age-based wear.
       // This creates a gradual late-stint fade and makes a timely stop valuable without a hard cliff.
       const tyreFadePenalty = tyreLife.fadePenalty(tyreConditionPercent);
-      const pushPenalty = entry.fantasy && this.racePaceMode === 'push' ? -0.19 : entry.fantasy && this.racePaceMode === 'conserve' ? 0.22 : 0;
+      const pushPenalty = entry.fantasy && this.paceModeFor(entry.name) === 'push' ? -0.19 : entry.fantasy && this.paceModeFor(entry.name) === 'conserve' ? 0.22 : 0;
       // Incidents are rolled from the live state each lap, not copied from the pre-generated race.
-      const pushRisk = entry.fantasy && this.racePaceMode === 'push' ? 0.035 : 0;
+      const pushRisk = entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.035 : 0;
       // Worn tyres reduce braking grip: they increase lock-up likelihood in addition to lap-time loss.
       const wornTyreLockupRisk = Math.max(0, 65 - tyreConditionPercent) * 0.00065 + Math.max(0, 78 - tyreConditionPercent) * 0.00025 + Math.max(0, (tyreAge - (tyre === 'Soft' ? 14 : tyre === 'Medium' ? 22 : tyre === 'Hard' ? 34 : 12))) * 0.0012 + Math.max(0, 35 - tyreConditionPercent) * 0.0025 + Math.max(0, 20 - tyreConditionPercent) * 0.006;
       const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes;

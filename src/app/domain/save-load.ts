@@ -114,7 +114,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'selectedComparisonDriverA', 'selectedComparisonDriverB', 'driverDevelopmentNews', 'driverCareerLastProcessedYear',
   'paddockPoliticsUsed', 'paddockPoliticsNews', 'powerUnitStates', 'appliedGridPenaltyEvents', 'gameMode',
   'gameModeChosen', 'activeTab', 'raceBattleMode', 'wingLevelChoice', 'marketNegotiationTalk', 'contractTalkCooldowns', 'seasonRivalTeam', 'seasonRivalYear', 'weekendGoalLog', 'aiPowerUnits', 'teamOrganisationRating', 'teamName', 'showSeasonSummary', 'showRaceSummary',
-  'raceSummaryView', 'lastRaceSummary', 'completedRaces', 'pendingRace', 'pendingRaceDecision', 'racePaceMode',
+  'raceSummaryView', 'lastRaceSummary', 'completedRaces', 'pendingRace', 'pendingRaceDecision', 'racePaceMode', 'racePaceByDriver', 'raceBattleByDriver',
   'teamRadioMessages', 'strategyPlannerOpen', 'selectedStrategyDriver', 'strategyChartStartingTyre',
   'strategyChartFocus', 'customStrategyPitLapOne', 'customStrategyPitLapTwoA', 'customStrategyPitLapTwoB', 'strategyLaterTyres', 'strategyPlanRound',
   'handledRaceDecisionKeys', 'fantasyStrategyChoices', 'fantasyStartingTyres', 'liveRaceActive', 'liveRaceLap',

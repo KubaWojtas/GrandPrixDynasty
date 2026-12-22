@@ -378,6 +378,8 @@
   "pendingRace",
   "pendingRaceDecision",
   "racePaceMode",
+  "racePaceByDriver",
+  "raceBattleByDriver",
   "teamRadioMessages",
   "strategyPlannerOpen",
   "selectedStrategyDriver",

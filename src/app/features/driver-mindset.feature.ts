@@ -98,7 +98,7 @@ export class DriverMindsetFeature {
   }
   /** A car wants to pass the car in front and a fight follows. Returns the contact it led to, if any. */
   rollFightContact(this: AppComponent, ahead: LiveCar, behind: LiveCar, i: { ease: number; lap: number; wet: boolean; seedKey: string; teammates: boolean; fighting: boolean }): carDamage.Contact | null {
-    const mode = behind.fantasy && this.raceBattleMode === 'attack' ? 1.4 : behind.fantasy && this.raceBattleMode === 'defend' ? 0.7 : 1;
+    const mode = behind.fantasy && this.battleModeFor(behind.name) === 'attack' ? 1.4 : behind.fantasy && this.battleModeFor(behind.name) === 'defend' ? 0.7 : 1;
     const feud = this.paddockDriverRelationships[this.paddockRelationshipKey(ahead.name, behind.name)]?.tension ?? 18;
     const heat = mode * (i.teammates ? (i.fighting ? 1.8 : 0.5) : 1 + Math.max(0, feud - 30) / 100);
     const [attacker, defender] = [behind, ahead].map(car => mindset.contactFactor(this.driverMind(car.name)));

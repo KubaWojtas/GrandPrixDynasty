@@ -23,7 +23,8 @@ const PAD = 40;
   template: `
     <svg class="pw-track" [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img" [attr.aria-label]="'Cars on track at ' + circuit">
       <path class="pw-track-base" [attr.d]="path"></path>
-      <path class="pw-track-line" [attr.d]="path"></path>
+      <path class="pw-track-line" [attr.d]="path" [class.sc]="flag?.kind === 'sc'" [class.red]="flag?.kind === 'red'"></path>
+      <path *ngIf="flagZone" class="pw-track-yellow" [attr.d]="flagZone"></path>
       <line class="pw-track-start" [attr.x1]="start[0] - startNormal[0]" [attr.y1]="start[1] - startNormal[1]" [attr.x2]="start[0] + startNormal[0]" [attr.y2]="start[1] + startNormal[1]"></line>
       <g *ngFor="let car of ordered; trackBy: byName" class="pw-track-car" [class.own]="car.own" [attr.data-car]="car.name">
         <circle [attr.r]="car.own ? 15 : 10" [attr.fill]="car.color"><title>{{ car.label }}</title></circle>
@@ -41,6 +42,9 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
   @Input() lapSeconds = 85;
   /** How long one lap takes on screen in milliseconds. */
   @Input() lapMs = 1000;
+  /** A flag on track: yellow paints the stretch round the named car, Safety Car and red flag colour the whole lap. */
+  @Input() flag: { kind: 'yellow' | 'sc' | 'red'; car: string } | null = null;
+  flagZone = '';
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly zone = inject(NgZone);
@@ -67,6 +71,16 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
       if (lapChanged) this.lapStart = performance.now(); else if (!this.lapStart) this.lapStart = performance.now() - this.lapMs;
       this.run();
     }
+    if (changes['flag'] || changes['cars']) this.flagZone = this.yellowZone();
+  }
+
+  /** The stretch of track, a few percent of a lap either side of the car the yellow flag is for. */
+  private yellowZone(): string {
+    if (this.flag?.kind !== 'yellow') return '';
+    const car = this.cars.find(c => c.name === this.flag!.car);
+    const centre = car ? -((car.gap % Math.max(30, this.lapSeconds)) / Math.max(30, this.lapSeconds)) : 0.5;
+    const pts = Array.from({ length: 21 }, (_, i) => this.at(centre - 0.045 + i * 0.0045));
+    return 'M' + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L');
   }
 
   ngOnDestroy(): void { cancelAnimationFrame(this.frame); }

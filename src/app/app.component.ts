@@ -201,6 +201,9 @@ import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { DockGliderDirective } from './dock/dock-glider.directive';
 
+/** Playback speeds for the live race; 1× plays one lap every three seconds. */
+export type RacePlaybackSpeed = 0.25 | 0.5 | 1 | 2 | 4;
+
 @Component({
   selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, DockGliderDirective],
   templateUrl: './app.component.html'
@@ -1546,6 +1549,10 @@ export class AppComponent {
   pendingRaceDecision: RaceDecision | null = null;
   racePaceMode: 'push' | 'balanced' | 'conserve' = 'balanced';
   raceBattleMode: 'attack' | 'balanced' | 'defend' = 'balanced';
+  /** Live race: pace chosen for one of your drivers; falls back to racePaceMode. */
+  racePaceByDriver: Record<string, 'push' | 'balanced' | 'conserve'> = {};
+  /** Live race: fights mode chosen for one of your drivers; falls back to raceBattleMode. */
+  raceBattleByDriver: Record<string, 'attack' | 'balanced' | 'defend'> = {};
   /** Race mode chosen on the race plan screen; the race starts in it. */
   plannedPaceMode: 'push' | 'balanced' | 'conserve' = 'balanced';
   plannedBattleMode: 'attack' | 'balanced' | 'defend' = 'balanced';
@@ -1581,8 +1588,8 @@ export class AppComponent {
   handledRaceDecisionKeys: string[] = [];
   autoRaceHandle: ReturnType<typeof setInterval> | null = null;
   /** Playback speed of the race: 1 is about a second per lap. */
-  racePlaybackSpeed: 1 | 2 | 4 = 1;
-  readonly racePlaybackSpeeds = [1, 2, 4] as const;
+  racePlaybackSpeed: RacePlaybackSpeed = 1;
+  readonly racePlaybackSpeeds = [0.25, 0.5, 1, 2, 4] as const;
   /** Whether the race carries on by itself after the decision that stopped it. */
   racePlaybackResumes = true;
   /** True while laps are played in one go; the race is saved once at the end instead of after every lap. */
