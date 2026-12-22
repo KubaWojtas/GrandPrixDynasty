@@ -2268,3 +2268,13 @@ button.pw-person{cursor:pointer}button.pw-person:hover b{text-decoration:underli
 .race-sum .pw-results-panels .ui-card .ui-head h2::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ui-good,#4cc38a)}
 .race-sum .pw-results-panels .ui-head{margin-bottom:12px}
 .race-sum gpd-pit-wall+h2{display:block!important;position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Every scrollbar uses the custom slider: a thin red thumb on a dark rounded track. */
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-track{border-radius:99px;background:var(--ui-raised)}
+*::-webkit-scrollbar-thumb{border-radius:99px;background:var(--ui-accent)}
+*::-webkit-scrollbar-thumb:hover{background:#ff5a63}
+*::-webkit-scrollbar-corner{background:transparent}
+/* Chrome ignores the -webkit- rules on an element that sets scrollbar-width or scrollbar-color, so these go back to auto. */
+.app-shell > .icon-dock,.car-destination-tabs{scrollbar-width:auto;scrollbar-color:auto}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--ui-accent) var(--ui-raised)}}
