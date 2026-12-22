@@ -28,6 +28,8 @@ export type PwPaceRow = { name: string; gap: number; width: number; color: strin
 export type PwQualiCard = { name: string; kicker: string; target: number; pace: number; paceTone: PwTone; tags: { label: string; tone: PwTone }[]; quote: string };
 export type PwTyreCurve = { tyre: string; color: string; points: string; falls: number };
 export type PwStartOdds = { name: string; position: number; gain: number; hold: number; lose: number };
+export type PwPlanOption = { key: 'conservative' | 'balanced' | 'aggressive'; label: string; tyres: string; lost: number; quickest: boolean };
+export type PwDriverPlan = { asset: FantasyAsset; name: string; grid: number; start: string; stints: PwStint[]; stops: number; options: PwPlanOption[] };
 export type PwWage = { label: string; value: number; color: string; width: number };
 
 const surname = (name: string) => name.split(' ').slice(-1)[0];
@@ -136,7 +138,12 @@ export class PitWallFeature {
         { label: 'Wing', value: this.wingLevelSummary.split(':')[0] },
         { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
       ];
-      if (stage === 'grid' || stage === 'plan') return this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => ({ label: surname(row.name), value: `P${this.raceGridPositionForResult(row)}`, tone: this.raceGridPositionForResult(row) <= 10 ? 'good' as PwTone : '' as PwTone }));
+      if (stage === 'plan') return [
+        ...this.fantasyDriverAssets.map(asset => ({ label: surname(this.driverName(asset)), value: this.driverStopKind(asset) === 'two' ? '2-stop' : '1-stop', tone: (this.driverStopKind(asset) === 'two' ? 'warn' : '') as PwTone })),
+        { label: 'Pace', value: this.plannedPaceMode === 'push' ? 'Push' : this.plannedPaceMode === 'conserve' ? 'Save tyres' : 'Balanced' },
+        { label: 'Fights', value: this.plannedBattleMode === 'attack' ? 'Attack' : this.plannedBattleMode === 'defend' ? 'Defend' : 'Balanced' },
+      ];
+      if (stage === 'grid') return this.qualifyingDisplayResults.filter(row => row.fantasy).map(row => ({ label: surname(row.name), value: `P${this.raceGridPositionForResult(row)}`, tone: this.raceGridPositionForResult(row) <= 10 ? 'good' as PwTone : '' as PwTone }));
       if (stage === 'live') return [...this.liveOwnCars].sort((a, b) => a.position - b.position).map(car => ({ label: surname(car.name), value: `P${car.position}`, tone: car.position <= 10 ? 'good' as PwTone : '' as PwTone }));
       return [];
     }
@@ -238,6 +245,7 @@ export class PitWallFeature {
       if (stage === 'done') return null;
       const sunday = this.weekendForecast[this.weekendForecast.length - 1];
       const saturday = this.weekendForecast[1];
+      if (stage === 'plan') return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, { label: 'Safety car', value: profile.safetyCar >= 1.25 ? 'High' : profile.safetyCar <= 0.8 ? 'Low' : 'Medium', tone: (profile.safetyCar >= 1.25 ? 'warn' : '') as PwTone }];
       if (stage === 'qualifying' && saturday) return [{ label: 'Air Sat', value: `${saturday.temperature}°C` }, { label: 'Rain Sat', value: `${saturday.rainChance}%`, tone: (saturday.rainChance >= 50 ? 'warn' : '') as PwTone }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : []), { label: 'Laps', value: String(profile.laps) }];
       return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : [])];
     }
@@ -515,6 +523,38 @@ export class PitWallFeature {
     const laps = stints.length ? stints[stints.length - 1].to : this.nextCircuitProfile.laps;
     return stable(this, 'pw-stints', { title: kind === 'two' ? 'Two-stop plan' : 'One-stop plan', laps, stints: stints.map(s => ({ tyre: s.tyre, laps: s.laps, width: Math.max(8, Math.round(s.laps / Math.max(1, laps) * 100)) })) });
   }
+
+  /** Race plan: the stops each car will make with its chosen approach, the same rule simulateRace uses. */
+  driverStopKind(this: AppComponent, asset: FantasyAsset): 'one' | 'two' {
+    const choice = this.strategyChoice(asset);
+    return choice === 'aggressive' ? 'two' : choice === 'conservative' ? 'one' : this.strategyChartFocus === 'two' ? 'two' : 'one';
+  }
+
+  /** Race plan: one row per car with its stints and the three approaches to pick from. */
+  racePlanDrivers(this: AppComponent): PwDriverPlan[] {
+    const one = this.strategyOneStopTotal, two = this.strategyTwoStopTotal;
+    const seq = (start: string, kind: 'one' | 'two') => [start, ...this.strategyPlanTyres(kind).slice(1)].map(t => t.slice(0, 1)).join(' · ');
+    return stable(this, 'pw-plan-drivers', this.fantasyDriverAssets.map(asset => {
+      const name = this.driverName(asset), start = this.startingTyreChoice(asset), kind = this.driverStopKind(asset);
+      const raw = this.strategyPlanStints(kind);
+      const laps = raw.length ? raw[raw.length - 1].to : this.strategyRaceLaps;
+      const stints = raw.map((s, i) => ({ tyre: i === 0 ? start : s.tyre, laps: s.laps, width: Math.max(8, Math.round(s.laps / Math.max(1, laps) * 100)) }));
+      const result = this.qualifyingDisplayResults.find(row => row.fantasy && row.name === name);
+      const ours = this.strategyChartFocus === 'two' ? 'two' : 'one';
+      return {
+        asset, name, start, stints, stops: kind === 'two' ? 2 : 1,
+        grid: result ? this.raceGridPositionForResult(result) : 0,
+        options: [
+          { key: 'conservative', label: 'Careful · 1 stop', tyres: seq(start, 'one'), lost: one, quickest: one <= two },
+          { key: 'balanced', label: `Our plan · ${ours === 'two' ? '2 stops' : '1 stop'}`, tyres: seq(start, ours), lost: ours === 'two' ? two : one, quickest: (ours === 'two' ? two : one) <= Math.min(one, two) },
+          { key: 'aggressive', label: 'Attacking · 2 stops', tyres: seq(start, 'two'), lost: two, quickest: two < one },
+        ],
+      } as PwDriverPlan;
+    }));
+  }
+
+  /** Race plan: lock the plan and go racing, the same as the dock's Start race. */
+  lockPlanAndStart(this: AppComponent): void { this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); }
 
   /** Race header, right side: the timing screen during the race. */
   raceTiming(this: AppComponent): PwTiming[] {

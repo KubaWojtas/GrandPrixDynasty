@@ -1546,6 +1546,9 @@ export class AppComponent {
   pendingRaceDecision: RaceDecision | null = null;
   racePaceMode: 'push' | 'balanced' | 'conserve' = 'balanced';
   raceBattleMode: 'attack' | 'balanced' | 'defend' = 'balanced';
+  /** Race mode chosen on the race plan screen; the race starts in it. */
+  plannedPaceMode: 'push' | 'balanced' | 'conserve' = 'balanced';
+  plannedBattleMode: 'attack' | 'balanced' | 'defend' = 'balanced';
   /** The player's wing level for the current weekend; 'auto' follows the engineer. Resets after each race. */
   wingLevelChoice: WingLevelChoice = 'auto';
   /** Which collapsible sections are open; view state only, not saved. */

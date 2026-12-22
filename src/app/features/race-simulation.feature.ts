@@ -412,7 +412,7 @@ export class RaceSimulationFeature {
     completed.overtakes = 0;
     completed.raceEvents = (completed.raceEvents ?? []).filter(event => !preCalculatedPass.test(event));
     for (const snap of completed.liveSnapshots ?? []) snap.events = snap.events.filter(event => !preCalculatedPass.test(event));
-    this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.racePaceMode = 'balanced'; this.raceBattleMode = 'balanced'; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
+    this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.racePaceMode = this.plannedPaceMode; this.raceBattleMode = this.plannedBattleMode; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
     if (fastForward) {
       // A simulated race is the same race, played in one go with your engineer making the calls.
       this.playRestOfRace();
