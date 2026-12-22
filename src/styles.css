@@ -2375,3 +2375,47 @@ gpd-pit-wall:has(.pw-planstage)~.strategy-screen>.race-plans{display:none}
 gpd-pit-wall:has(.pw-planstage)~.strategy-screen::before{content:'Plan details';display:block;margin-bottom:4px;color:var(--ui-soft);font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 gpd-pit-wall:has(.pw-planstage)~.race-week{grid-template-columns:minmax(0,1fr)}
 gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-planstage)~.race-week .results-panel{display:none}
+
+/* Live race: the field on a gap line, the battle card and tyre-life rings (GPD-36). */
+.pw-gapline{margin-bottom:20px}
+.pw-gl{position:relative;height:120px;margin:4px 22px 0}
+.pw-gl-axis{position:absolute;left:0;right:0;top:60px;height:4px;border-radius:2px;background:#2a303c}
+.pw-gl-tick{position:absolute;top:72px;width:1px;height:10px;background:#3a4252}
+.pw-gl-tick small{position:absolute;top:22px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#7d8696;font-size:11px;font-weight:600}
+.pw-gl-car{position:absolute;top:62px;width:12px;height:12px;margin:-6px 0 0 -6px;border:1.5px solid #0b0e14;border-radius:50%;transform:translateY(calc(var(--lift,0) * -14px));transition:left .6s ease,transform .3s ease}
+.pw-gl-car.own{z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(245,59,69,.25)}
+.pw-gl-car b{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);padding:4px 9px;border:1px solid var(--ui-accent);border-radius:8px;background:#11151d;color:var(--ui-text);font-size:12px;font-weight:800;white-space:nowrap}
+.pw-gl-car b.lead{border-color:#3a4252;left:0;transform:none}
+.pw-gl-car.below b{bottom:auto;top:24px}
+.pw-gl-ghost.end small{left:auto;right:-4px;transform:none}
+.pw-gl-ghost{position:absolute;top:62px;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px dashed var(--ui-accent);border-radius:50%;background:#0a0c11}
+.pw-gl-ghost small{position:absolute;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ff7b83;font-size:12px;font-weight:700}
+.pw-livestage{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+.pw-livemid{display:grid;gap:20px;align-content:start}
+.pw-lt-row{display:grid;grid-template-columns:24px 10px minmax(0,1fr) auto 30px;align-items:center;gap:10px;margin:0 -10px;padding:6px 10px;border-radius:8px;font-size:14px}
+.pw-lt-row>span:first-child{color:var(--ui-soft);font-weight:700}
+.pw-lt-row b{font-weight:600}
+.pw-lt-row em{font-style:normal;font-weight:700;color:#d9dee7}
+.pw-lt-row.own{background:#2a1a20}.pw-lt-row.own b{font-weight:800}
+.pw-ring{--h:100;--c:#d9dee7;position:relative;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--h) * 1%),#2a303c 0)}
+.pw-ring::before{content:'';position:absolute;inset:3px;border-radius:50%;background:#11151d}
+.pw-ring b{position:relative;color:var(--c);font-size:11px;font-weight:800}
+.pw-ring.big{width:46px;height:46px}.pw-ring.big::before{inset:5px}.pw-ring.big b{font-size:16px}
+.pw-lt-row.own .pw-ring::before{background:#2a1a20}
+.pw-battle-title{display:block;margin-bottom:6px;font-size:16px}
+.pw-battle p,.pw-pitwall p{margin:0 0 12px;font-size:14px}
+.pw-minimap{display:block;width:100%;height:auto;margin-bottom:8px}
+.pw-mm-base{fill:none;stroke:#2a303c;stroke-width:9;stroke-linejoin:round}
+.pw-mm-line{fill:none;stroke:#e8ebf0;stroke-width:2;stroke-linejoin:round}
+.pw-minimap circle{stroke:#0b0e14;stroke-width:1;opacity:.55;transition:cx .6s ease,cy .6s ease}
+.pw-minimap circle.own{stroke:#fff;stroke-width:2;opacity:1}
+.pw-lc{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #1f2530}
+.pw-lc b{display:block;font-size:15px}
+.pw-lc small{display:block;color:var(--ui-soft);font-size:13px}
+@media(max-width:1180px){.pw-livestage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+gpd-pit-wall:has(.pw-livestage)~.race-live>.ui-head,
+gpd-pit-wall:has(.pw-livestage)~.race-live>.race-progress,
+gpd-pit-wall:has(.pw-livestage)~.race-live>.race-live-facts,
+gpd-pit-wall:has(.pw-livestage)~.race-live>.race-pitwall-row,
+gpd-pit-wall:has(.pw-livestage)~.race-live .race-own>.ui-row{display:none}
+gpd-pit-wall:has(.pw-livestage)~.race-live::before{content:'Race controls';display:block;margin-bottom:14px;color:var(--ui-text);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}

@@ -126,6 +126,44 @@
             <p class="ui-soft">{{ g.nextCircuitProfile.character }}</p>
           </section>
         </section>
+        <ng-container *ngIf="g.raceStage() === 'live'">
+          <section class="ui-card pw-gapline" *ngIf="g.liveGapLine() as line" aria-label="The field by gap to the leader"><div class="ui-head"><h2>The field · gap to the leader</h2><small>Lap {{ g.liveRaceLap }} of {{ g.pendingRace?.totalLaps }} · {{ g.liveWeatherLabel }}</small></div>
+            <div class="pw-gl">
+              <span class="pw-gl-axis"></span>
+              <span class="pw-gl-tick" *ngFor="let tick of line.ticks" [style.left.%]="tick.x"><small>{{ tick.label }}</small></span>
+              <span class="pw-gl-ghost" *ngIf="line.ghost" [style.left.%]="line.ghost.x" [class.end]="line.ghost.x > 80"><small>{{ line.ghost.text }}</small></span>
+              <i *ngFor="let car of line.cars" class="pw-gl-car" [class.own]="car.own" [style.left.%]="car.x" [style.background]="car.color" [style.--lift]="car.lift" [class.below]="car.below" [attr.title]="'P' + car.position + ' ' + car.name"><b *ngIf="car.own || car.position === 1" [class.lead]="!car.own">P{{ car.position }} {{ car.name }}</b></i>
+            </div>
+          </section>
+          <section class="pw-panels pw-race-top pw-livestage" aria-label="Live race">
+            <section class="ui-card pw-livetiming" aria-label="Timing"><div class="ui-head"><h2>Timing</h2><em class="pw-pill tone-accent">Live</em></div>
+              <div class="pw-lt-row" *ngFor="let row of g.raceTiming()" [class.own]="row.own"><span>{{ row.position }}</span><i class="pw-dot" [style.background]="row.color"></i><b>{{ row.name }}</b><em>{{ row.gap }}</em><span class="pw-ring" [style.--h]="row.health" [style.--c]="row.ring" [attr.title]="row.health + '% tyre life'"><b>{{ row.tyre }}</b></span></div>
+              <p class="pw-sub pw-sub-gap">The ring around each tyre shows how much life is left.</p>
+            </section>
+            <div class="pw-livemid">
+              <section class="ui-card pw-battle" aria-label="Battle"><div class="ui-head"><h2>Battle</h2><small>{{ g.raceBattleMode === 'attack' ? 'Attack mode' : g.raceBattleMode === 'defend' ? 'Defend mode' : 'Balanced' }}</small></div>
+                <ng-container *ngIf="g.liveBattle() as battle; else noBattle"><b class="pw-battle-title">{{ battle.title }}</b><p class="ui-soft">{{ battle.detail }}</p>
+                  <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" [disabled]="g.raceBattleMode === battle.mode" (click)="g.raceBattleMode = battle.mode">{{ battle.mode === 'attack' ? 'Attack' : 'Defend' }}</button><button type="button" class="ui-btn" [disabled]="g.raceBattleMode === 'balanced'" (click)="g.raceBattleMode = 'balanced'">Balanced</button></div></ng-container>
+                <ng-template #noBattle><p class="ui-soft">No fight within a second right now. Your cars run their own pace.</p></ng-template>
+              </section>
+              <section class="ui-card pw-pitwall" aria-label="Pit wall"><div class="ui-head"><h2>Pit wall</h2></div>
+                <b class="pw-battle-title">{{ g.livePitWallBrief.title }}</b><p class="ui-soft">{{ g.livePitWallBrief.detail }}</p>
+                <div class="ui-actions" *ngIf="g.strategyLapsRemaining > 0"><button type="button" class="ui-btn" (click)="g.toggleStrategyPlanner(); g.pwScrollTo('.strategy-planner-live')">{{ g.strategyPlannerOpen ? 'Hide pit options' : 'Pit options' }}</button></div>
+              </section>
+            </div>
+            <section class="ui-card pw-livecars" aria-label="Your cars"><div class="ui-head"><h2>Your cars</h2><small>Positions by gap</small></div>
+              <svg class="pw-minimap" viewBox="0 0 320 180" *ngIf="g.liveTrackMap() as map" role="img" aria-label="Cars on track, placed by their gap to the leader">
+                <path [attr.d]="map.d" class="pw-mm-base"></path><path [attr.d]="map.d" class="pw-mm-line"></path>
+                <rect [attr.x]="map.start[0] - 7" [attr.y]="map.start[1] - 1.5" width="14" height="3" fill="#fff"></rect>
+                <circle *ngFor="let car of map.cars" [attr.cx]="car.x" [attr.cy]="car.y" [attr.r]="car.own ? 6 : 4" [attr.fill]="car.color" [class.own]="car.own"><title>{{ car.name }}</title></circle>
+              </svg>
+              <div class="pw-lc" *ngFor="let car of g.liveCars()">
+                <span class="pw-ring big" [style.--h]="car.health" [style.--c]="car.ring"><b>{{ car.letter }}</b></span>
+                <div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.tyre }} · {{ car.age }} laps · {{ car.health }}% life</small><small>{{ car.ahead }}{{ car.fuel != null ? ' · fuel ' + car.fuel + '%' : '' }} · {{ car.pits }} stop{{ car.pits === 1 ? '' : 's' }}</small></div>
+              </div>
+            </section>
+          </section>
+        </ng-container>
         <section class="pw-panels pw-race-top pw-planstage" *ngIf="g.raceStage() === 'plan'" aria-label="Race plan">
           <section class="ui-card pw-options" aria-label="Strategy options"><div class="ui-head"><h2>Strategy options</h2><small>Time lost to tyres and stops</small></div>
             <div class="pw-opt-driver" *ngFor="let row of g.racePlanDrivers()">

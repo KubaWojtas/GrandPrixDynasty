@@ -21,7 +21,7 @@ export type PwSkill = { label: string; value: number; tone: PwTone };
 export type PwDriverPanel = { name: string; seat: string; rating: number; skills: PwSkill[]; tags: { label: string; tone: PwTone }[]; quote: string };
 export type PwGridCar = { position: number; name: string; color: string; own: boolean };
 export type PwStint = { tyre: string; laps: number; width: number };
-export type PwTiming = { position: number; name: string; color: string; gap: string; tyre: string; own: boolean };
+export type PwTiming = { position: number; name: string; color: string; gap: string; tyre: string; own: boolean; health: number; ring: string };
 export type PwBriefing = { id: string; sender: string; subject: string; body: string };
 export type PwContractRow = { name: string; role: string; ends: string; salary: string; status: string; tone: PwTone };
 export type PwPaceRow = { name: string; gap: number; width: number; color: string; own: boolean };
@@ -30,9 +30,41 @@ export type PwTyreCurve = { tyre: string; color: string; points: string; falls: 
 export type PwStartOdds = { name: string; position: number; gain: number; hold: number; lose: number };
 export type PwPlanOption = { key: 'conservative' | 'balanced' | 'aggressive'; label: string; tyres: string; lost: number; quickest: boolean };
 export type PwDriverPlan = { asset: FantasyAsset; name: string; grid: number; start: string; stints: PwStint[]; stops: number; options: PwPlanOption[] };
+export type PwGapCar = { name: string; position: number; color: string; own: boolean; x: number; lift: number; below: boolean };
+export type PwLiveCar = { name: string; position: number; tyre: string; letter: string; health: number; ring: string; age: number; fuel: number | null; pits: number; ahead: string };
+export type PwMapCar = { name: string; x: number; y: number; color: string; own: boolean };
 export type PwWage = { label: string; value: number; color: string; width: number };
 
 const surname = (name: string) => name.split(' ').slice(-1)[0];
+export const TYRE_RING: Record<string, string> = { Soft: '#f53b45', Medium: '#e5b053', Hard: '#d9dee7', Intermediate: '#4cc38a', Wet: '#4a8fe0' };
+
+/**
+ * A generic circuit outline (the game has no real track layouts): a closed Catmull-Rom curve
+ * through fixed control points, sampled into a polyline that cars are placed along by their gap.
+ */
+export function trackOutline(w: number, h: number, pad: number): { d: string; at: (f: number) => [number, number] } {
+  const control = [[0.08,0.86],[0.07,0.22],[0.18,0.08],[0.44,0.1],[0.52,0.3],[0.62,0.48],[0.77,0.45],[0.83,0.16],[0.93,0.12],[0.96,0.34],[0.93,0.8],[0.82,0.92],[0.56,0.92],[0.47,0.72],[0.37,0.6],[0.27,0.7],[0.2,0.9]];
+  const P = control.map(([x, y]) => [pad + x * (w - 2 * pad), pad + y * (h - 2 * pad)]);
+  const pts: [number, number][] = [];
+  for (let i = 0; i < P.length; i++) {
+    const p0 = P[(i - 1 + P.length) % P.length], p1 = P[i], p2 = P[(i + 1) % P.length], p3 = P[(i + 2) % P.length];
+    for (let s = 0; s < 12; s++) {
+      const u = s / 12, u2 = u * u, u3 = u2 * u;
+      const c = (k: number) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3);
+      pts.push([c(0), c(1)]);
+    }
+  }
+  const len = [0];
+  for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1], b = pts[i % pts.length]; len.push(len[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const total = len[len.length - 1];
+  const at = (f: number): [number, number] => {
+    const d = ((f % 1) + 1) % 1 * total;
+    let i = len.findIndex(l => l >= d); if (i <= 0) i = 1;
+    const a = pts[i - 1], b = pts[i % pts.length], r = (d - len[i - 1]) / ((len[i] - len[i - 1]) || 1);
+    return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r];
+  };
+  return { d: 'M' + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L') + ' Z', at };
+}
 const toneOf = (value: number, good = 70, warn = 50): PwTone => value >= good ? 'good' : value >= warn ? 'warn' : 'accent';
 
 /**
@@ -59,7 +91,7 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
-    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'timing' : 'default';
+    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : 'default';
   }
 
   /** The six steps of the weekend, with a short note under each. */
@@ -198,6 +230,11 @@ export class PitWallFeature {
     }
     if (tab === 'race') {
       const stage = this.raceStage();
+      if (stage === 'live' && !this.liveRaceOver) {
+        list.push({ key: 'playpause', label: this.autoRaceHandleActive ? 'Pause' : this.liveRaceLap === 0 ? 'Lights out' : 'Resume' });
+        list.push({ key: 'skip', label: 'Skip to next call' });
+        list.push({ key: 'finish', label: 'Simulate to the flag' });
+      }
       if (stage === 'qualifying' && !this.qualifyingStage) list.push({ key: 'setup', label: 'Wing & engines' });
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
@@ -218,6 +255,9 @@ export class PitWallFeature {
     else if (key === 'plan') this.openStrategyScreen();
     else if (key === 'grid') this.strategyScreenOpen = false;
     else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+    else if (key === 'playpause') { if (!this.pendingRaceDecision) this.autoRace(); }
+    else if (key === 'skip') { if (!this.pendingRaceDecision) this.skipToNextDecision(); }
+    else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (key === 'market') this.navigateDock('team', 'market');
     else if (key === 'drivers') this.navigateDock('team', 'drivers');
@@ -556,11 +596,97 @@ export class PitWallFeature {
   /** Race plan: lock the plan and go racing, the same as the dock's Start race. */
   lockPlanAndStart(this: AppComponent): void { this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); }
 
+  /** Scrolls an element of the old screen into view once Angular has drawn it. */
+  pwScrollTo(this: AppComponent, selector: string): void {
+    setTimeout(() => document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+
+  /** Live race: every running car with its gap to the leader in seconds (lapped cars sit at the end). */
+  liveGaps(this: AppComponent): { entry: NonNullable<AppComponent['liveRaceLapSnapshot']>['entries'][number]; gap: number }[] {
+    const entries = [...(this.liveRaceLapSnapshot?.entries ?? [])].filter(e => !/dnf|retired|out/i.test(e.status || '')).sort((a, b) => a.position - b.position);
+    const lead = entries[0];
+    return entries.map(entry => {
+      let gap = lead && entry.elapsedSeconds != null && lead.elapsedSeconds != null ? entry.elapsedSeconds - lead.elapsedSeconds : NaN;
+      if (!Number.isFinite(gap)) { const m = /([\d.]+)/.exec(entry.gap || ''); gap = entry === lead ? 0 : /lap/i.test(entry.gap || '') ? 999 : m ? parseFloat(m[1]) : 0; }
+      return { entry, gap: Math.max(0, gap) };
+    });
+  }
+
+  /** Live race, header: the field on one line by gap, and where a stop now would put your best car. */
+  liveGapLine(this: AppComponent): { max: number; ticks: { x: number; label: string }[]; cars: PwGapCar[]; ghost: { x: number; text: string } | null } {
+    const rows = this.liveGaps();
+    const finite = rows.filter(r => r.gap < 999).map(r => r.gap);
+    const loss = this.nextCircuitProfile.pitLoss;
+    const own = rows.filter(r => r.entry.fantasy && r.gap < 999).sort((a, b) => a.entry.position - b.entry.position)[0];
+    const reach = Math.max(...finite, 0, own ? own.gap + loss : 0);
+    const max = Math.max(20, Math.ceil(reach / 10) * 10 + 10);
+    const pos = (g: number) => Math.min(100, g / max * 100);
+    const used: Record<number, number> = {};
+    const cars = rows.map(({ entry, gap }) => {
+      const x = gap >= 999 ? 100 : pos(gap), slot = Math.round(x / 1.2);
+      const lift = entry.fantasy ? 0 : (used[slot] = (used[slot] ?? -1) + 1);
+      return { name: surname(entry.name), position: entry.position, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy, x, lift: Math.min(lift, 2), below: false } as PwGapCar;
+    });
+    const owned = cars.filter(c => c.own);
+    owned.forEach((c, i) => { if (i > 0 && Math.abs(c.x - owned[i - 1].x) < 12 && !owned[i - 1].below) c.below = true; });
+    const step = max > 60 ? 20 : 10;
+    const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => ({ x: pos(i * step), label: i ? `+${i * step} s` : 'Leader' }));
+    const laps = this.pendingRace?.totalLaps ?? 0;
+    const ghost = own && this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? (() => {
+      const after = own.gap + loss;
+      const place = rows.filter(r => r !== own && r.gap < after).length + 1;
+      return { x: pos(after), text: `Box now: ${surname(own.entry.name)} rejoins P${place}` };
+    })() : null;
+    return stable(this, 'pw-gap-line', { max, ticks, cars, ghost });
+  }
+
+  /** Live race: the closest fight one of your cars is in, from the battle card of the concept. */
+  liveBattle(this: AppComponent): { title: string; detail: string; mode: 'attack' | 'defend' } | null {
+    const rows = this.liveGaps();
+    let best: { title: string; detail: string; mode: 'attack' | 'defend'; gap: number } | null = null;
+    rows.forEach((row, i) => {
+      if (!row.entry.fantasy || row.gap >= 999) return;
+      const ahead = rows[i - 1], behind = rows[i + 1];
+      if (ahead && !ahead.entry.fantasy && row.gap - ahead.gap < 1.5 && (!best || row.gap - ahead.gap < best.gap)) {
+        const d = row.gap - ahead.gap;
+        best = { gap: d, mode: 'attack', title: `${surname(row.entry.name)} is ${d.toFixed(1)} s behind ${surname(ahead.entry.name)}`, detail: `${d < 1 ? 'Close enough for DRS.' : 'Closing in.'} Attack mode makes a pass more likely, but costs tyre life.` };
+      }
+      if (behind && !behind.entry.fantasy && behind.gap < 999 && behind.gap - row.gap < 1.0 && (!best || behind.gap - row.gap < best.gap)) {
+        const d = behind.gap - row.gap;
+        best = { gap: d, mode: 'defend', title: `${surname(behind.entry.name)} is ${d.toFixed(1)} s behind ${surname(row.entry.name)}`, detail: 'Defend mode protects the place first, at the cost of some pace.' };
+      }
+    });
+    const b = best as { title: string; detail: string; mode: 'attack' | 'defend'; gap: number } | null;
+    return stable(this, 'pw-battle', b ? { title: b.title, detail: b.detail, mode: b.mode } : null);
+  }
+
+  /** Live race: your cars with tyre health for the ring, fuel and the gap to the car ahead. */
+  liveCars(this: AppComponent): PwLiveCar[] {
+    const rows = this.liveGaps();
+    return stable(this, 'pw-live-cars', rows.map((row, i) => ({ row, i })).filter(({ row }) => row.entry.fantasy).map(({ row, i }) => {
+      const e = row.entry, ahead = rows[i - 1];
+      return {
+        name: e.name, position: e.position, tyre: e.tyre, letter: this.tyreLetter(e.tyre),
+        health: Math.round(e.tyreConditionPercent ?? 100), ring: TYRE_RING[e.tyre] ?? '#d9dee7', age: e.tyreAge,
+        fuel: e.fuelPercent != null ? Math.round(e.fuelPercent) : null, pits: e.pitStops,
+        ahead: ahead ? (row.gap >= 999 ? 'lapped' : `${(row.gap - ahead.gap).toFixed(1)} s to ${surname(ahead.entry.name)}`) : 'Leading',
+      } as PwLiveCar;
+    }));
+  }
+
+  /** Live race: the field on a generic circuit outline, placed by gap to the leader. */
+  liveTrackMap(this: AppComponent): { d: string; cars: PwMapCar[]; start: [number, number] } {
+    const track = trackOutline(320, 180, 14);
+    const lap = this.pendingRace?.liveSnapshots?.[0]?.entries?.[0]?.baseLapSeconds ?? this.liveGaps()[0]?.entry.baseLapSeconds ?? 85;
+    const cars = this.liveGaps().map(({ entry, gap }) => { const [x, y] = track.at(0.03 - (gap >= 999 ? 0.5 : gap / lap)); return { name: surname(entry.name), x, y, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy }; }).sort((a, b) => Number(a.own) - Number(b.own));
+    return stable(this, 'pw-track-map', { d: track.d, cars, start: track.at(0.03) });
+  }
+
   /** Race header, right side: the timing screen during the race. */
   raceTiming(this: AppComponent): PwTiming[] {
     const entries = [...(this.liveRaceLapSnapshot?.entries ?? [])].sort((a, b) => a.position - b.position);
-    const shown = entries.filter(entry => entry.position <= 5 || entry.fantasy).slice(0, 8);
-    return stable(this, 'pw-timing', shown.map(entry => ({ position: entry.position, name: surname(entry.name), color: entry.fantasy ? '#ff3b47' : this.teamColor(entry.team), gap: entry.position === 1 ? 'Leader' : entry.gap, tyre: (entry.tyre || '').slice(0, 1).toUpperCase(), own: entry.fantasy })));
+    const shown = entries.filter(entry => entry.position <= this.pwTimingRows || entry.fantasy).slice(0, this.pwTimingRows + 2);
+    return stable(this, 'pw-timing', shown.map(entry => ({ position: entry.position, name: surname(entry.name), color: entry.fantasy ? '#ff3b47' : this.teamColor(entry.team), gap: entry.position === 1 ? 'Leader' : (entry.gap || '').replace(/^\+?([\d.]+)\s*s$/, (_m, n) => '+' + Number(n).toFixed(1)), tyre: (entry.tyre || '').slice(0, 1).toUpperCase(), own: entry.fantasy, health: Math.round(entry.tyreConditionPercent ?? 100), ring: TYRE_RING[entry.tyre] ?? '#d9dee7' })));
   }
 
   /** Market page: the best four drivers you could talk to. */
