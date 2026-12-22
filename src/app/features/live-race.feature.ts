@@ -29,9 +29,14 @@ const DEBRIS_DAMAGE = 0.00015;
 export class LiveRaceFeature {
   toggleStrategyPlanner(this: AppComponent): void {
     this.strategyPlannerOpen = !this.strategyPlannerOpen;
+    // Closing the pit pop-up carries the race on if opening it paused playback.
+    if (!this.strategyPlannerOpen && this.pwPitPaused) { this.pwPitPaused = false; setTimeout(() => this.resumeAfterPitPopup(), 0); }
     if (this.strategyPlannerOpen && this.liveRaceActive) this.liveRaceView = 'pitwall';
     if (this.strategyPlannerOpen && !this.selectedStrategyDriver) this.selectedStrategyDriver = this.strategyPlannerDrivers[0]?.name ?? '';
     this.save();
+  }
+  resumeAfterPitPopup(this: AppComponent): void {
+    if (!this.autoRaceHandle && this.liveRaceActive && !this.pendingRaceDecision && this.pendingRace && this.liveRaceLap < (this.pendingRace.totalLaps ?? 0)) this.autoRace();
   }
   projectRemainingRaceSeconds(this: AppComponent, key: StrategyPlanOption['key']): number {
     const car = this.selectedStrategyEntry;

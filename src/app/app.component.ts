@@ -1573,6 +1573,8 @@ export class AppComponent {
   pwFullGrid = false;
   /** Live race: how many cars the timing panel lists before your own cars. */
   pwTimingRows = 10;
+  /** Live race: true while the pit pop-up holds a race that was playing. */
+  pwPitPaused = false;
   /** The round the custom pit laps and tyres were set for. At any other race the plan starts from the defaults. */
   strategyPlanRound = 0;
   readonly dryTyres: lapPace.DryCompound[] = ['Soft', 'Medium', 'Hard'];

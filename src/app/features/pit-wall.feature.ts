@@ -1,3 +1,4 @@
+import { RACE_LAP_MS } from './race-finish.feature';
 import type { TrackMapCar } from '../pit-wall/track-map.component';
 import type { AppComponent } from '../app.component';
 import type { CareerMail, FantasyAsset } from '../app.models';
@@ -31,7 +32,7 @@ export type PwTyreCurve = { tyre: string; color: string; points: string; falls: 
 export type PwStartOdds = { name: string; position: number; gain: number; hold: number; lose: number };
 export type PwPlanOption = { key: 'conservative' | 'balanced' | 'aggressive'; label: string; tyres: string; lost: number; quickest: boolean };
 export type PwDriverPlan = { asset: FantasyAsset; name: string; grid: number; start: string; stints: PwStint[]; stops: number; options: PwPlanOption[] };
-export type PwGapCar = { name: string; position: number; color: string; own: boolean; x: number; lift: number; below: boolean };
+export type PwGapCar = { name: string; position: number; color: string; own: boolean; x: number; lx: number };
 export type PwLiveCar = { name: string; position: number; tyre: string; letter: string; health: number; ring: string; age: number; fuel: number | null; pits: number; ahead: string };
 export type PwWage = { label: string; value: number; color: string; width: number };
 
@@ -106,7 +107,7 @@ export class PitWallFeature {
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
-      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: `Lap ${this.liveRaceLap}`, sub: cars.map(car => `${surname(car.name)} P${car.position}`).join(' · ') || 'The cars are on the grid', green: false }; }
+      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: `Lap ${this.liveRaceLap}`, sub: this.liveFlagLine(), green: false }; }
       if (stage === 'results') { const pts = this.lastRaceSummary?.fantasyPoints ?? 0; return { kicker: `Chequered flag · ${this.lastRaceSummary?.name ?? race} Grand Prix`, title: `${pts} point${pts === 1 ? '' : 's'}`, sub: (this.lastRaceSummary?.fantasyResults ?? []).map(r => `${surname(r.name)} ${r.status === 'DNF' ? 'out' : 'P' + r.position}`).join(' · '), green: pts > 0 }; }
       return { kicker: `Season ${this.seasonYear}`, title: 'Season done', sub: 'Every race of the season has been run', green: false };
     })();
@@ -205,6 +206,7 @@ export class PitWallFeature {
       const stage = this.raceStage();
       if (stage === 'live' && !this.liveRaceOver) {
         list.push({ key: 'playpause', label: this.autoRaceHandleActive ? 'Pause' : this.liveRaceLap === 0 ? 'Lights out' : 'Resume' });
+        list.push({ key: 'speed', label: `Speed ${this.racePlaybackSpeed}×` });
         list.push({ key: 'skip', label: 'Skip to next call' });
         list.push({ key: 'finish', label: 'Simulate to the flag' });
       }
@@ -229,6 +231,7 @@ export class PitWallFeature {
     else if (key === 'grid') this.strategyScreenOpen = false;
     else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
     else if (key === 'playpause') { if (!this.pendingRaceDecision) this.autoRace(); }
+    else if (key === 'speed') this.setRacePlaybackSpeed(this.racePlaybackSpeed === 1 ? 2 : this.racePlaybackSpeed === 2 ? 4 : 1);
     else if (key === 'skip') { if (!this.pendingRaceDecision) this.skipToNextDecision(); }
     else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -585,32 +588,70 @@ export class PitWallFeature {
     });
   }
 
-  /** Live race, header: the field on one line by gap, and where a stop now would put your best car. */
-  liveGapLine(this: AppComponent): { max: number; ticks: { x: number; label: string }[]; cars: PwGapCar[]; ghost: { x: number; text: string } | null } {
+  /** Live race, header: the field on one line by gap, with a slanted name per car and where a stop now would put each of your cars. */
+  liveGapLine(this: AppComponent): { max: number; ticks: { x: number; label: string }[]; cars: PwGapCar[]; ghosts: { x: number; text: string; row: number }[] } {
     const rows = this.liveGaps();
     const finite = rows.filter(r => r.gap < 999).map(r => r.gap);
     const loss = this.nextCircuitProfile.pitLoss;
-    const own = rows.filter(r => r.entry.fantasy && r.gap < 999).sort((a, b) => a.entry.position - b.entry.position)[0];
-    const reach = Math.max(...finite, 0, own ? own.gap + loss : 0);
+    const own = rows.filter(r => r.entry.fantasy && r.gap < 999).sort((a, b) => a.entry.position - b.entry.position);
+    const reach = Math.max(...finite, 0, ...own.map(r => r.gap + loss));
     const max = Math.max(20, Math.ceil(reach / 10) * 10 + 10);
     const pos = (g: number) => Math.min(100, g / max * 100);
-    const used: Record<number, number> = {};
-    const cars = rows.map(({ entry, gap }) => {
-      const x = gap >= 999 ? 100 : pos(gap), slot = Math.round(x / 1.2);
-      const lift = entry.fantasy ? 0 : (used[slot] = (used[slot] ?? -1) + 1);
-      return { name: surname(entry.name), position: entry.position, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy, x, lift: Math.min(lift, 2), below: false } as PwGapCar;
-    });
-    const owned = cars.filter(c => c.own);
-    owned.forEach((c, i) => { if (i > 0 && Math.abs(c.x - owned[i - 1].x) < 12 && !owned[i - 1].below) c.below = true; });
+    const cars = rows.map(({ entry, gap }) => ({ name: surname(entry.name), position: entry.position, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy, x: gap >= 999 ? 100 : pos(gap), lx: 0 } as PwGapCar));
+    // Names sit at least a small step apart so every one stays readable, then shift back to fit the line.
+    const stepX = 1.25;
+    cars.forEach((car, i) => { car.lx = i ? Math.max(car.x, cars[i - 1].lx + stepX) : car.x; });
+    for (let i = cars.length - 1; i >= 0; i--) cars[i].lx = Math.min(cars[i].lx, i < cars.length - 1 ? cars[i + 1].lx - stepX : 98.5);
     const step = max > 60 ? 20 : 10;
     const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => ({ x: pos(i * step), label: i ? `+${i * step} s` : 'Leader' }));
     const laps = this.pendingRace?.totalLaps ?? 0;
-    const ghost = own && this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? (() => {
-      const after = own.gap + loss;
-      const place = rows.filter(r => r !== own && r.gap < after).length + 1;
-      return { x: pos(after), text: `Box now: ${surname(own.entry.name)} rejoins P${place}` };
-    })() : null;
-    return stable(this, 'pw-gap-line', { max, ticks, cars, ghost });
+    const ghosts = this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? own.map((car, i) => {
+      const after = car.gap + loss;
+      const place = rows.filter(r => r !== car && r.gap < after).length + 1;
+      return { x: pos(after), text: `Box ${surname(car.entry.name)}: rejoins P${place}`, row: i };
+    }) : [];
+    return stable(this, 'pw-gap-line', { max, ticks, cars, ghosts });
+  }
+
+  /** Live race, under the lap counter: track state and weather, since the chips already show positions. */
+  liveFlagLine(this: AppComponent): string {
+    const events = (this.liveRaceLapSnapshot?.events ?? []).map(event => this.raceEventClass(event));
+    const flag = events.includes('event-red-flag') ? 'Red flag' : events.includes('event-safety-car') ? 'Safety Car' : events.includes('event-yellow-flag') ? 'Yellow flag' : 'Green flag';
+    const left = Math.max(0, (this.pendingRace?.totalLaps ?? 0) - this.liveRaceLap);
+    return `${flag} · ${this.liveWeatherLabel} · ${left} lap${left === 1 ? '' : 's'} to go`;
+  }
+
+  /** Live race: the race wire, the moments that matter: flags, Safety Cars, spins, retirements, weather and anything with your own cars. */
+  liveWire(this: AppComponent): { lap: number; label: string; text: string; tone: string }[] {
+    const snaps = (this.pendingRace?.liveSnapshots ?? []).slice(0, Math.max(0, this.liveRaceLap));
+    const own = this.fantasyDriverAssets.map(asset => (asset.displayName || asset.name || '').toLowerCase()).filter(name => name.length > 2);
+    const mine = (text: string) => own.some(name => text.includes(name) || text.includes(name.split(' ').slice(-1)[0]));
+    const list: { lap: number; label: string; text: string; tone: string }[] = [];
+    const seen = new Set<string>();
+    snaps.forEach((snap, i) => (snap.events ?? []).forEach(event => {
+      // Snapshots repeat recent events, so each one counts once, at the lap it first shows up.
+      if (seen.has(event)) return;
+      seen.add(event);
+      const text = event.toLowerCase(), kind = this.raceEventClass(event);
+      const big = ['event-red-flag', 'event-safety-car', 'event-yellow-flag', 'event-weather', 'event-incident'].includes(kind) || /spin|crash/.test(text);
+      if (!big && !mine(text)) return;
+      if (kind === 'event-strategy' || /^team decision:/.test(text) || (/^pit wall:/.test(text) && !mine(text))) return;
+      const label = /spin/.test(text) ? 'Spin' : /defend|holds off|keeps .* behind/.test(text) ? 'Defending' : this.sentence(this.raceEventLabel(event).split(' / ')[0].toLowerCase());
+      const tone = kind === 'event-red-flag' || kind === 'event-incident' ? 'bad' : kind === 'event-safety-car' || kind === 'event-yellow-flag' ? 'warn' : mine(text) ? 'own' : '';
+      const named = /\blap (\d+)/i.exec(event);
+      const lap = named ? Number(named[1]) : i + 1;
+      // One item per kind of moment per lap, so a Safety Car does not fill the whole wire.
+      if (tone !== 'own' && list.some(item => item.lap === lap && item.label === label)) return;
+      list.push({ lap, label, text: event, tone });
+    }));
+    return stable(this, 'pw-wire', list.slice(-4).reverse());
+  }
+
+  /** Live race: opens the pit options for one driver as a pop-up and holds the race while it is open. */
+  pwOpenPit(this: AppComponent, driverName: string): void {
+    this.selectedStrategyDriver = driverName;
+    if (this.autoRaceHandle) { this.stopAutoRace(); this.pwPitPaused = true; }
+    if (!this.strategyPlannerOpen) this.toggleStrategyPlanner(); else this.save();
   }
 
   /** Live race: the closest fight one of your cars is in, from the battle card of the concept. */
@@ -665,7 +706,7 @@ export class PitWallFeature {
   }
 
   /** Live race: how long one lap takes on screen, so the map keeps pace with playback. */
-  liveMapLapMs(this: AppComponent): number { return this.autoRaceHandleActive ? Math.round(1000 / this.racePlaybackSpeed) : 900; }
+  liveMapLapMs(this: AppComponent): number { return this.autoRaceHandleActive ? Math.round(RACE_LAP_MS / this.racePlaybackSpeed) : 900; }
 
 
   /** Race header, right side: the timing screen during the race. */

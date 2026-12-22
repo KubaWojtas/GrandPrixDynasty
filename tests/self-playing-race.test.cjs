@@ -26,9 +26,9 @@ test('the race starts by itself, plays on and can be paused', () => {
 
 test('speed changes the time per lap and is remembered', () => {
   const game = startedRace(11);
-  assert.deepEqual(timerDelays(), [1000]);
+  assert.deepEqual(timerDelays(), [3000]);
   game.setRacePlaybackSpeed(4);
-  assert.deepEqual(timerDelays(), [250]);
+  assert.deepEqual(timerDelays(), [750]);
   assert.equal(game.savedPlaybackSpeed(), 4);
 });
 

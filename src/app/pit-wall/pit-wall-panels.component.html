@@ -131,12 +131,19 @@
             <div class="pw-gl">
               <span class="pw-gl-axis"></span>
               <span class="pw-gl-tick" *ngFor="let tick of line.ticks" [style.left.%]="tick.x"><small>{{ tick.label }}</small></span>
-              <span class="pw-gl-ghost" *ngIf="line.ghost" [style.left.%]="line.ghost.x" [class.end]="line.ghost.x > 80"><small>{{ line.ghost.text }}</small></span>
-              <i *ngFor="let car of line.cars" class="pw-gl-car" [class.own]="car.own" [style.left.%]="car.x" [style.background]="car.color" [style.--lift]="car.lift" [class.below]="car.below" [attr.title]="'P' + car.position + ' ' + car.name"><b *ngIf="car.own || car.position === 1" [class.lead]="!car.own">P{{ car.position }} {{ car.name }}</b></i>
+              <span class="pw-gl-name" *ngFor="let car of line.cars" [style.left.%]="car.lx" [class.own]="car.own" [class.lead]="car.position === 1">P{{ car.position }} {{ car.name }}</span>
+              <span class="pw-gl-ghost" *ngFor="let ghost of line.ghosts" [style.left.%]="ghost.x" [class.end]="ghost.x > 80" [style.--row]="ghost.row"><small>{{ ghost.text }}</small></span>
+              <i *ngFor="let car of line.cars" class="pw-gl-car" [class.own]="car.own" [style.left.%]="car.x" [style.background]="car.color" [attr.title]="'P' + car.position + ' ' + car.name"></i>
             </div>
           </section>
+          <section class="ui-card pw-wire" aria-label="Race wire"><div class="ui-head"><h2>Race wire</h2><small>Flags, incidents and your cars</small></div>
+            <div class="pw-wire-list" *ngIf="g.liveWire().length; else quietWire">
+              <div class="pw-wire-item" *ngFor="let item of g.liveWire()" [ngClass]="'tone-' + (item.tone || 'none')"><small>Lap {{ item.lap }} · {{ item.label }}</small><p>{{ item.text }}</p></div>
+            </div>
+            <ng-template #quietWire><p class="ui-soft">Quiet so far. Flags, spins, Safety Cars and moments with your cars show up here.</p></ng-template>
+          </section>
           <section class="pw-panels pw-race-top pw-livestage" aria-label="Live race">
-            <section class="ui-card pw-livetiming" aria-label="Timing"><div class="ui-head"><h2>Timing</h2><em class="pw-pill tone-accent">Live</em></div>
+            <section class="ui-card pw-livetiming" aria-label="Timing"><div class="ui-head"><h2>Timing</h2><button type="button" class="pw-linkbtn" (click)="g.pwTimingRows = g.pwTimingRows > 10 ? 10 : 22">{{ g.pwTimingRows > 10 ? 'Top 10' : 'Full field' }}</button></div>
               <div class="pw-lt-row" *ngFor="let row of g.raceTiming()" [class.own]="row.own"><span>{{ row.position }}</span><i class="pw-dot" [style.background]="row.color"></i><b>{{ row.name }}</b><em>{{ row.gap }}</em><span class="pw-ring" [style.--h]="row.health" [style.--c]="row.ring" [attr.title]="row.health + '% tyre life'"><b>{{ row.tyre }}</b></span></div>
               <p class="pw-sub pw-sub-gap">The ring around each tyre shows how much life is left.</p>
             </section>
@@ -146,19 +153,22 @@
             </section>
             <div class="pw-livemid">
               <section class="ui-card pw-livecars" aria-label="Your cars"><div class="ui-head"><h2>Your cars</h2><small>Tyre life in the ring</small></div>
-              <div class="pw-lc" *ngFor="let car of g.liveCars()">
-                <span class="pw-ring big" [style.--h]="car.health" [style.--c]="car.ring"><b>{{ car.letter }}</b></span>
-                <div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.tyre }} · {{ car.age }} laps · {{ car.health }}% life</small><small>{{ car.ahead }}{{ car.fuel != null ? ' · fuel ' + car.fuel + '%' : '' }} · {{ car.pits }} stop{{ car.pits === 1 ? '' : 's' }}</small></div>
-              </div>
-            </section>
+                <div class="pw-lc" *ngFor="let car of g.liveCars()">
+                  <span class="pw-ring big" [style.--h]="car.health" [style.--c]="car.ring"><b>{{ car.letter }}</b></span>
+                  <div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.tyre }} · {{ car.age }} laps · {{ car.health }}% life</small><small>{{ car.ahead }}{{ car.fuel != null ? ' · fuel ' + car.fuel + '%' : '' }} · {{ car.pits }} stop{{ car.pits === 1 ? '' : 's' }}</small></div>
+                  <button type="button" class="ui-btn pw-pitbtn" *ngIf="g.strategyLapsRemaining > 0" (click)="g.pwOpenPit(car.name)">Pit</button>
+                </div>
+              </section>
               <section class="ui-card pw-battle" aria-label="Battle"><div class="ui-head"><h2>Battle</h2><small>{{ g.raceBattleMode === 'attack' ? 'Attack mode' : g.raceBattleMode === 'defend' ? 'Defend mode' : 'Balanced' }}</small></div>
                 <ng-container *ngIf="g.liveBattle() as battle; else noBattle"><b class="pw-battle-title">{{ battle.title }}</b><p class="ui-soft">{{ battle.detail }}</p>
                   <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" [disabled]="g.raceBattleMode === battle.mode" (click)="g.raceBattleMode = battle.mode">{{ battle.mode === 'attack' ? 'Attack' : 'Defend' }}</button><button type="button" class="ui-btn" [disabled]="g.raceBattleMode === 'balanced'" (click)="g.raceBattleMode = 'balanced'">Balanced</button></div></ng-container>
                 <ng-template #noBattle><p class="ui-soft">No fight within a second right now. Your cars run their own pace.</p></ng-template>
               </section>
-              <section class="ui-card pw-pitwall" aria-label="Pit wall"><div class="ui-head"><h2>Pit wall</h2></div>
-                <b class="pw-battle-title">{{ g.livePitWallBrief.title }}</b><p class="ui-soft">{{ g.livePitWallBrief.detail }}</p>
-                <div class="ui-actions" *ngIf="g.strategyLapsRemaining > 0"><button type="button" class="ui-btn" (click)="g.toggleStrategyPlanner(); g.pwScrollTo('.strategy-planner-live')">{{ g.strategyPlannerOpen ? 'Hide pit options' : 'Pit options' }}</button></div>
+              <section class="ui-card pw-racemode" aria-label="Race mode"><div class="ui-head"><h2>Race mode</h2><small>Both cars</small></div>
+                <small class="pw-mode-label">Pace</small>
+                <div class="pw-seg" role="group" aria-label="Pace"><button type="button" *ngFor="let m of [['push','Push'],['balanced','Balanced'],['conserve','Save tyres']]" [attr.aria-pressed]="g.racePaceMode === m[0]" (click)="g.racePaceMode = $any(m[0]); g.setRadioPace($any(m[0]))">{{ m[1] }}</button></div>
+                <small class="pw-mode-label">Fights</small>
+                <div class="pw-seg" role="group" aria-label="Fights"><button type="button" *ngFor="let m of [['attack','Attack'],['balanced','Balanced'],['defend','Defend']]" [attr.aria-pressed]="g.raceBattleMode === m[0]" (click)="g.raceBattleMode = $any(m[0])">{{ m[1] }}</button></div>
               </section>
             </div>
           </section>

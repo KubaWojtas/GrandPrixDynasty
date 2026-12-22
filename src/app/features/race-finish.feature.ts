@@ -23,6 +23,9 @@ const TEAMMATE_CONTACT_DEFIANT = 0.25;
  * Race decisions, auto race, finishing, settlement and living-world pulse.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
+/** How long one lap takes on screen at 1× playback, in milliseconds. */
+export const RACE_LAP_MS = 3000;
+
 export class RaceFinishFeature {
   openRaceDecision(this: AppComponent, kind: 'safety-car' | 'vsc' | 'rain' | 'damage' | 'team-orders' | 'strategy', event: string): void {
     const key = `${kind}:${this.liveRaceLap}`;
@@ -161,7 +164,7 @@ export class RaceFinishFeature {
         return;
       }
       if (!this.racePlaybackHold) this.nextRaceLap();
-    }, 1000 / this.racePlaybackSpeed);
+    }, RACE_LAP_MS / this.racePlaybackSpeed);
   }
   /** Carries on after a decision, if the race was playing when it stopped. */
   resumeRacePlayback(this: AppComponent): void {
