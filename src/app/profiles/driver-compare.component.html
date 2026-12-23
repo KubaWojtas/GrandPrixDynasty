@@ -1,0 +1,24 @@
+<div class="driver-compare" role="tabpanel" aria-label="Compare" *ngIf="g.driverCompareView(name) as view">
+  <section class="ui-card" aria-label="In short"><div class="ui-head"><h3>In short</h3><small>{{ view.columns[0].own ? 'Against his teammate' : 'Against your drivers' }}</small></div>
+    <p class="driver-compare-verdict" *ngFor="let verdict of view.verdicts">{{ verdict }}</p>
+    <p class="ui-soft" *ngIf="!view.columns[0].exact">Skills of {{ name }} are estimates, rounded to five, so only a gap of five or more is marked. A full scout report gives the exact figures.</p>
+  </section>
+  <section class="ui-card" aria-label="Side by side">
+    <div class="ui-table-wrap driver-compare-wrap" tabindex="0" role="region" aria-label="Side by side table">
+      <table class="ui-table driver-compare-table">
+        <thead><tr><td></td>
+          <th scope="col" *ngFor="let column of view.columns; let i = index" [class.subject]="i === 0">
+            <button type="button" class="name-link" *ngIf="i > 0; else subjectName" (click)="g.openDriverProfile(column.name)">{{ column.name }}</button>
+            <ng-template #subjectName>{{ column.name }}</ng-template>
+            <small>{{ column.own ? 'Your driver' : column.team }}</small>
+          </th></tr></thead>
+        <tbody *ngFor="let group of view.groups">
+          <tr class="driver-compare-group"><th scope="rowgroup" [attr.colspan]="view.columns.length + 1">{{ group.title }}</th></tr>
+          <tr *ngFor="let row of group.rows"><th scope="row">{{ row.label }}</th>
+            <td *ngFor="let value of row.values; let i = index" [class.subject]="i === 0" [class.best]="row.best.includes(i)">{{ value }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ui-soft driver-compare-key">Green marks the clearly better value.</p>
+  </section>
+</div>

@@ -1698,6 +1698,20 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-profile-moment:last-child{border-bottom:0}
 .staff-profile-line{grid-template-columns:1fr}
 .driver-profile-history td:nth-child(2){white-space:normal}
+.driver-compare{display:grid;gap:14px}
+.driver-compare .ui-card{margin:0}
+.driver-compare h3{margin:0}
+.ui-card p.driver-compare-verdict{margin:0 0 8px;font-size:var(--ui-body);line-height:1.5}
+.driver-compare-wrap{overflow-x:auto}
+.driver-compare-table{table-layout:fixed;min-width:520px}
+.driver-compare-table th[scope=col]{vertical-align:bottom;text-align:left}
+.driver-compare-table th[scope=col] small{display:block;font-weight:400}
+.driver-compare-table thead td:first-child{width:150px}
+.driver-compare-table th[scope=row]{color:var(--ui-soft);font-weight:400;text-align:left}
+.driver-compare-table td.subject,.driver-compare-table th.subject{background:var(--ui-raised)}
+.driver-compare-table td.best{color:var(--ui-good);font-weight:600}
+.driver-compare-group th{padding-top:16px;color:var(--ui-text);text-align:left}
+.driver-compare-key{margin:10px 0 0}
 @media(max-width:760px){
   .driver-profile-backdrop{padding:0}
   .driver-profile{min-height:100%;align-content:start;border-radius:0;padding:16px}

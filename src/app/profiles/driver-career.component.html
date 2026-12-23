@@ -1,0 +1,26 @@
+<div class="driver-profile-grid" role="tabpanel" aria-label="Career">
+  <div class="driver-profile-story">
+    <section class="ui-card" aria-label="Biography"><div class="ui-head"><h3>Biography</h3></div><p *ngFor="let part of profile.biography">{{ part }}</p></section>
+    <section class="ui-card" *ngIf="profile.moments.length" aria-label="Key moments"><div class="ui-head"><h3>Key moments</h3></div>
+      <div class="driver-profile-scroll driver-profile-moments" tabindex="0" role="region" aria-label="All key moments"><div class="driver-profile-moment" *ngFor="let moment of profile.moments"><b>{{ moment.year }}</b><span>{{ moment.text }}</span></div></div>
+    </section>
+    <section class="ui-card" aria-label="Injuries and illness"><div class="ui-head"><h3>Injuries and illness</h3><small *ngIf="profile.injuries.length">{{ profile.racesMissed }} race{{ profile.racesMissed === 1 ? '' : 's' }} missed</small></div>
+      <p class="driver-profile-weak" *ngIf="profile.weakSpot as weak"><b>Recurring {{ weak.detail }} injury</b><small>{{ weak.count }} times in three seasons, and it can easily come back. Other teams are less keen, and {{ profile.name }} asks for a lower salary.</small></p>
+      <div class="driver-profile-scroll driver-profile-moments" tabindex="0" role="region" aria-label="All injuries and illness" *ngIf="profile.injuries.length; else noInjuries"><div class="driver-profile-moment driver-profile-injury" *ngFor="let injury of profile.injuries"><b>{{ injury.date }}</b><span>{{ injury.title }}<small [class.money-warn]="injury.recovering">{{ injury.outcome }}</small></span></div></div>
+      <ng-template #noInjuries><p class="ui-soft">None in this career so far.</p></ng-template>
+    </section>
+  </div>
+  <section class="ui-card" aria-label="Season by season"><div class="ui-head"><h3>Season by season</h3><small>{{ profile.history.length }} season{{ profile.history.length === 1 ? '' : 's' }} in Formula 1</small></div>
+    <ng-container *ngIf="profile.history.length; else noHistory">
+      <div class="driver-profile-stats">
+        <div><b>{{ profile.totals.titles }}</b><small>World title{{ profile.totals.titles === 1 ? '' : 's' }}</small></div>
+        <div><b>{{ profile.totals.wins }}</b><small>Wins</small></div>
+        <div><b>{{ profile.totals.points }}</b><small>Points</small></div>
+      </div>
+      <div class="ui-table-wrap driver-profile-scroll driver-profile-history" tabindex="0" role="region" aria-label="All seasons"><table class="ui-table driver-profile-races"><thead><tr><th>Year</th><th>Team</th><th>Place</th><th>Wins</th><th>Pts</th></tr></thead><tbody>
+        <tr *ngFor="let year of profile.history"><td>{{ year.year }}</td><td>{{ year.team }}</td><td>{{ !year.position ? '–' : year.position === 1 && !year.running ? 'Champion' : 'P' + year.position + (year.running ? ' so far' : '') }}</td><td>{{ year.wins }}</td><td>{{ year.points }}</td></tr>
+      </tbody></table></div>
+    </ng-container>
+    <ng-template #noHistory><p class="ui-soft">Has not raced in Formula 1 yet.</p></ng-template>
+  </section>
+</div>

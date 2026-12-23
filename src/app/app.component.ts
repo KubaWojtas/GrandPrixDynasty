@@ -207,6 +207,8 @@ import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-p
 import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { StaffProfileComponent } from './profiles/staff-profile.component';
+import { DriverCompareComponent } from './profiles/driver-compare.component';
+import { DriverCareerComponent } from './profiles/driver-career.component';
 import { TeamProfileComponent } from './profiles/team-profile.component';
 import { AgentTalksComponent } from './talks/agent-talks.component';
 import { TeamProfileFeature } from './features/team-profile.feature';
@@ -217,7 +219,7 @@ import { DockGliderDirective } from './dock/dock-glider.directive';
 export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, AgentTalksComponent, DockGliderDirective],
+  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, DriverCompareComponent, DriverCareerComponent, TeamProfileComponent, AgentTalksComponent, DockGliderDirective],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -703,7 +705,7 @@ export class AppComponent {
   /** Every driver and team name on the screen opens its profile, also inside mails and news. */
   readonly driverNameLinks: DriverNameLinks = { names: () => [...this.driverNamesInGame(), ...this.teamNamesInGame()], open: name => this.openNameLink(name) };
   driverProfileName = '';
-  driverProfileTab: 'overview' | 'contract' | 'relationships' | 'career' = 'overview';
+  driverProfileTab: 'overview' | 'contract' | 'relationships' | 'career' | 'compare' = 'overview';
   /** The staff member whose profile is open, by id; empty when none is. */
   staffProfileId = '';
   staffProfileTab: 'overview' | 'contract' | 'history' = 'overview';

@@ -1,5 +1,6 @@
 import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver } from '../app.models';
+import { compareGroups, compareVerdicts, type CompareColumn, type CompareGroup } from '../domain/driver-compare';
 import { careerMoments, playedStory, realBiography, type DriverMoment } from '../domain/driver-biography';
 import { careerStartYear, driverHistory, historyTotals, type DriverHistorySeason } from '../domain/driver-history';
 import { injuryName, injuryOutcome } from '../domain/driver-injuries';
@@ -15,7 +16,12 @@ export type DriverProfileView = {
   contract: { label: string; value: string }[]; health: string;
   injuries: { date: string; title: string; outcome: string; recovering: boolean }[]; racesMissed: number; weakSpot: { detail: string; count: number } | null;
   market: CareerMarketDriver | null;
+  /** Salary a year (or what a free agent asks) and when the contract ends, for the comparison. */
+  salary: number | null; salaryAsked: boolean; contractUntil: string;
 };
+
+/** The Compare tab: the profiled driver first, then your drivers (or his teammate when he drives for you). */
+export type DriverCompareView = { columns: CompareColumn[]; groups: CompareGroup[]; verdicts: string[] };
 
 /**
  * A profile for any driver on the grid, in the market or in the academy, opened by clicking a name or from search.
@@ -46,8 +52,27 @@ export class DriverProfileFeature {
   }
 
   driverProfileView(this: AppComponent): DriverProfileView | null {
-    const name = this.driverProfileName;
-    if (!name) return null;
+    return this.driverProfileName ? this.driverProfileFor(this.driverProfileName) : null;
+  }
+
+  /** The profiled driver next to your own drivers, so you see at once whether he would be an upgrade. */
+  driverCompareView(this: AppComponent, name: string): DriverCompareView | null {
+    const subject = this.driverProfileFor(name);
+    const own = this.fantasyDriverAssets.map(asset => asset.displayName || asset.name).filter(item => item !== name);
+    if (!own.length) return null;
+    const column = (view: DriverProfileView): CompareColumn => ({
+      name: view.name, team: view.team, own: view.own, exact: view.exact, rating: view.rating, age: view.age, potential: view.potential, type: view.type,
+      skills: view.attributes.map(skill => skill.value),
+      points: view.season.points, wins: view.season.wins, podiums: view.season.podiums, averageFinish: view.season.averageFinish,
+      titles: view.totals.titles, careerWins: view.totals.wins, seasons: view.history.length,
+      salary: view.salary, salaryLabel: view.salaryAsked ? 'Asking' : 'Salary', contractUntil: view.contractUntil,
+    });
+    const columns = [column(subject), ...own.map(other => column(this.driverProfileFor(other)))];
+    const money = (amount: number) => this.shortMoney(amount);
+    return { columns, groups: compareGroups(columns, subject.attributes.map(skill => skill.label), money), verdicts: compareVerdicts(columns[0], columns.slice(1), money) };
+  }
+
+  driverProfileFor(this: AppComponent, name: string): DriverProfileView {
     const own = this.fantasyDriverAssets.find(asset => (asset.displayName || asset.name) === name) ?? null;
     const info = this.driverComparisonInfo(name);
     const market = this.careerDriverMarket.find(driver => driver.name === name) ?? null;
@@ -66,8 +91,10 @@ export class DriverProfileFeature {
     });
     const contract: { label: string; value: string }[] = [];
     const runsUntil = (seasons: number) => seasons <= 1 ? `End of ${this.seasonYear} (this season)` : `End of ${this.seasonYear + seasons - 1} (${seasons} seasons)`;
+    let salary: number | null = null, salaryAsked = false, contractUntil = '–';
     if (own) {
       const state = this.contractState(own);
+      salary = state.annualSalary; contractUntil = runsUntil(this.contractYearsRemaining(own)).replace(/ \(.*\)$/, '');
       contract.push(
         { label: 'Team', value: team },
         { label: 'Runs until', value: runsUntil(this.contractYearsRemaining(own)) },
@@ -80,12 +107,14 @@ export class DriverProfileFeature {
       if (state.buyoutPrice) contract.push({ label: 'Buyout price', value: this.shortMoney(state.buyoutPrice) });
     } else if (market?.currentTeam === 'Free Agent') {
       // A free agent earns nothing: the market salary is what the driver asks for.
+      salary = market.annualSalary; salaryAsked = true; contractUntil = 'Free agent';
       contract.push(
         { label: 'Team', value: 'None, free agent' },
         { label: 'Asking salary', value: `About ${this.shortMoney(market.annualSalary)} a year` },
         { label: 'Signing bonus', value: `About ${this.shortMoney(this.driverMarketSigningBonus(market))}` },
       );
     } else if (market && market.currentTeam !== 'Retired') {
+      salary = market.annualSalary; contractUntil = runsUntil(Math.ceil(Math.max(0, market.racesRemaining) / Math.max(1, this.seasonRaceCount))).replace(/ \(.*\)$/, '');
       contract.push(
         { label: 'Team', value: market.currentTeam },
         { label: 'Runs until', value: runsUntil(Math.ceil(Math.max(0, market.racesRemaining) / Math.max(1, this.seasonRaceCount))) },
@@ -125,6 +154,7 @@ export class DriverProfileFeature {
       weakSpot: this.recurringInjury(name),
       racesMissed: injuries.reduce((sum, record) => sum + record.missed, 0),
       market: !own && market && market.currentTeam !== 'Retired' ? market : null,
+      salary, salaryAsked, contractUntil,
     };
   }
 

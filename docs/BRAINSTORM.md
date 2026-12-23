@@ -8,8 +8,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
-| GPD-23 | Agents ask for a few days to review an offer | Built on features/GPD-23, all three steps. Moves to Done when merged. |
-| GPD-31 | Compare a driver's profile with your own drivers | From the driver profile, side by side. |
+| GPD-31 | Compare a driver's profile with your own drivers | Built on features/GPD-31: a Compare tab in the driver profile. Moves to Done when merged. |
 | GPD-38 | Friday practice with a choice | Agreed plan below. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
@@ -32,7 +31,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 ## Done
 
-GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories).
+GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-23 (agents take time to answer, real transfer rules, a calmer rival grid), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories).
 
 ## Current brainstorm
 

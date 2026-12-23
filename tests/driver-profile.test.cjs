@@ -49,6 +49,7 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
       driverAgentProfile: () => ({ style: 'pragmatic' }), agentCommissionPct: () => 6, driverPersonalSponsor: () => 0,
       driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverCareerMilestones: () => [], driverType: () => 'complete', driverBiography: DriverProfileFeature.prototype.driverBiography,
     };
+    game.driverProfileFor = DriverProfileFeature.prototype.driverProfileFor;
     return Object.fromEntries(DriverProfileFeature.prototype.driverProfileView.call(game).contract.map(term => [term.label, term.value]));
   };
   const driver = { id: 'a', name: 'Ana', rating: 75, potential: 85, annualSalary: 2_500_000, signingBonus: 300_000 };
@@ -57,13 +58,14 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
   assert.equal(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 10 })['Runs until'], 'End of 2026 (this season)');
 });
 
-test('the profile has four tabs, and the long lists scroll inside their own card', () => {
-  for (const tab of ['overview', 'contract', 'relationships', 'career']) {
+test('the profile has five tabs, and the long lists scroll inside their own card', () => {
+  for (const tab of ['overview', 'contract', 'relationships', 'career', 'compare']) {
     assert.ok(html.includes(`(click)="driverProfileTab = '${tab}'"`), tab);
     assert.ok(html.includes(`*ngIf="driverProfileTab === '${tab}'"`), tab);
   }
   const css = fs.readFileSync('src/styles.css', 'utf8');
-  const driverPopup = html.slice(html.indexOf('*ngIf="driverProfileView() as profile"'), html.indexOf('<gpd-staff-profile'));
+  // The Career tab has its own template, because the main template is at Angular's size limit.
+  const driverPopup = html.slice(html.indexOf('*ngIf="driverProfileView() as profile"'), html.indexOf('<gpd-staff-profile')) + fs.readFileSync('src/app/profiles/driver-career.component.html', 'utf8');
   assert.equal((driverPopup.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 5, 'all five lists can be scrolled with the keyboard');
   assert.match(css, /\.driver-profile-history\{max-height:410px\}/);
 });
