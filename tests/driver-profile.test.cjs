@@ -62,6 +62,7 @@ test('the profile has four tabs, and the long lists scroll inside their own card
     assert.ok(html.includes(`*ngIf="driverProfileTab === '${tab}'"`), tab);
   }
   const css = fs.readFileSync('src/styles.css', 'utf8');
-  assert.equal((html.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 5, 'all five lists can be scrolled with the keyboard');
+  const driverPopup = html.slice(html.indexOf('*ngIf="driverProfileView() as profile"'), html.indexOf('<gpd-staff-profile'));
+  assert.equal((driverPopup.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 5, 'all five lists can be scrolled with the keyboard');
   assert.match(css, /\.driver-profile-history\{max-height:410px\}/);
 });

@@ -188,6 +188,7 @@ import { CarPageFeature } from './features/car-page.feature';
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
 import { DriverProfileFeature } from './features/driver-profile.feature';
+import { StaffProfileFeature } from './features/staff-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
 import { PageHeroFeature } from './features/page-hero.feature';
 import { PitWallFeature } from './features/pit-wall.feature';
@@ -201,13 +202,14 @@ import type { StartSeasonYear } from './domain/start-seasons';
 import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-profiles';
 import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
+import { StaffProfileComponent } from './profiles/staff-profile.component';
 import { DockGliderDirective } from './dock/dock-glider.directive';
 
 /** Playback speeds for the live race; 1× plays one lap every six seconds. */
 export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, DockGliderDirective],
+  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, DockGliderDirective],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -274,6 +276,11 @@ export class AppComponent {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       this.commandPaletteOpen ? this.closeCommandPalette() : this.openCommandPalette();
+      return;
+    }
+    if (event.key === 'Escape' && this.staffProfileId) {
+      event.preventDefault();
+      this.closeStaffProfile();
       return;
     }
     if (event.key === 'Escape' && this.driverProfileName) {
@@ -669,6 +676,9 @@ export class AppComponent {
   readonly driverNameLinks: DriverNameLinks = { names: () => this.driverNamesInGame(), open: name => this.openDriverProfile(name) };
   driverProfileName = '';
   driverProfileTab: 'overview' | 'contract' | 'relationships' | 'career' = 'overview';
+  /** The staff member whose profile is open, by id; empty when none is. */
+  staffProfileId = '';
+  staffProfileTab: 'overview' | 'contract' | 'history' = 'overview';
   /** Which role the staff hire list shows. */
   staffHireRoleFilter: StaffRole | 'all' = 'all';
   /** Specialists for the chosen role, best rated first. */
@@ -2350,6 +2360,7 @@ export interface AppComponent extends
   SponsorsPageFeature,
   SeasonPageFeature,
   DriverProfileFeature,
+  StaffProfileFeature,
   DriverRelationshipsFeature {}
 
 applyFeatures(AppComponent, [
@@ -2398,5 +2409,6 @@ applyFeatures(AppComponent, [
   SponsorsPageFeature,
   SeasonPageFeature,
   DriverProfileFeature,
+  StaffProfileFeature,
   DriverRelationshipsFeature,
 ]);

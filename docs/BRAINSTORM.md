@@ -8,9 +8,10 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
-| GPD-32 | Start a new career in 2027 | Ratings from the real 2026 results, the 2027 line-up and calendar. Old saves stay as they are. |
+| GPD-37 | Staff profile | A popup for everyone with a name who is not a driver: your staff, people to hire, rival staff and scouts. Tabs: Overview (short biography), Contract and History (jobs before and with you). |
 | GPD-31 | Compare a driver's profile with your own drivers | From the driver profile, side by side. |
-| GPD-24 | Team profile when looking for a new team | Money, sponsors, your relationship with them, how their drivers get on. |
+| GPD-24 | Team profile | A popup like the driver profile. Tabs: Overview, Drivers and staff, Money and sponsors, History and you. Includes real team history (titles, wins). |
+| GPD-38 | Friday practice with a choice | See the brainstorm below. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
 | GPD-23 | Agents ask for a few days to review an offer | Drivers and staff, like real negotiations. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
@@ -29,7 +30,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 ## Done
 
-GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-28 to GPD-30, GPD-33 to GPD-36.
+GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-33 to GPD-36.
 
 ## Current brainstorm
 

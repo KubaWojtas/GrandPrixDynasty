@@ -1687,6 +1687,7 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-profile-injury{grid-template-columns:96px 1fr}
 .driver-profile-injury small{display:block;margin-top:2px;color:var(--ui-soft)}
 .driver-profile-moment:last-child{border-bottom:0}
+.staff-profile-line{grid-template-columns:1fr}
 .driver-profile-history td:nth-child(2){white-space:normal}
 @media(max-width:760px){
   .driver-profile-backdrop{padding:0}

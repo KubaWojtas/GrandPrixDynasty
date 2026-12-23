@@ -1,0 +1,37 @@
+<div class="driver-profile-backdrop" *ngIf="g.staffProfileView() as staff" (click)="g.closeStaffProfile()">
+  <section class="driver-profile staff-profile" role="dialog" aria-modal="true" [attr.aria-label]="staff.name + ', staff profile'" (click)="$event.stopPropagation()">
+    <header class="driver-profile-head">
+      <strong class="driver-profile-rating" title="Rating">{{ staff.rating }}</strong>
+      <div><h2>{{ staff.name }}</h2><small><span class="season-dot" [style.background]="g.teamColor(staff.team)"></span>{{ staff.roleTitle }} · {{ staff.team }} · age {{ staff.age }}</small><small>{{ staff.status }}</small></div>
+      <button type="button" class="ui-link driver-profile-close" (click)="g.closeStaffProfile()" aria-label="Close the profile">Close</button>
+    </header>
+    <div class="ui-tabs" role="tablist" aria-label="Staff profile pages">
+      <button type="button" role="tab" [attr.aria-selected]="g.staffProfileTab === 'overview'" (click)="g.staffProfileTab = 'overview'">Overview</button>
+      <button type="button" role="tab" [attr.aria-selected]="g.staffProfileTab === 'contract'" (click)="g.staffProfileTab = 'contract'">Contract</button>
+      <button type="button" role="tab" [attr.aria-selected]="g.staffProfileTab === 'history'" (click)="g.staffProfileTab = 'history'">History</button>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="Overview" *ngIf="g.staffProfileTab === 'overview'">
+      <section class="ui-card" aria-label="Biography"><div class="ui-head"><h3>Biography</h3></div><p *ngFor="let part of staff.biography">{{ part }}</p></section>
+      <section class="ui-card" *ngIf="staff.place as place" aria-label="What you can do"><div class="ui-head"><h3>What you can do</h3></div>
+        <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.goToStaffFromProfile(place)">{{ place.label }}</button></div>
+      </section>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="Contract" *ngIf="g.staffProfileTab === 'contract'">
+      <section class="ui-card" aria-label="Contract details"><div class="ui-head"><h3>Contract</h3></div>
+        <div class="driver-profile-term" *ngFor="let term of staff.contract"><small>{{ term.label }}</small><b>{{ term.value }}</b></div>
+      </section>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="History" *ngIf="g.staffProfileTab === 'history'">
+      <section class="ui-card" aria-label="Jobs"><div class="ui-head"><h3>Jobs</h3><small>{{ staff.jobs.length }} job{{ staff.jobs.length === 1 ? '' : 's' }}</small></div>
+        <div class="ui-table-wrap driver-profile-scroll driver-profile-history" tabindex="0" role="region" aria-label="All jobs" *ngIf="staff.jobs.length; else noJobs"><table class="ui-table driver-profile-races"><thead><tr><th>Years</th><th>Team</th><th>Job</th></tr></thead><tbody>
+          <tr *ngFor="let job of staff.jobs"><td>{{ job.from }}–{{ job.to ?? 'now' }}</td><td>{{ job.team }}</td><td>{{ job.title }}</td></tr>
+        </tbody></table></div>
+        <ng-template #noJobs><p class="ui-soft">No jobs in the sport yet.</p></ng-template>
+      </section>
+      <section class="ui-card" aria-label="With your team"><div class="ui-head"><h3>With your team</h3></div>
+        <div class="driver-profile-scroll driver-profile-moments" tabindex="0" role="region" aria-label="Everything with your team" *ngIf="staff.withYou.length; else nothingYet"><div class="driver-profile-moment staff-profile-line" *ngFor="let line of staff.withYou"><span>{{ line }}</span></div></div>
+        <ng-template #nothingYet><p class="ui-soft">Nothing to report yet.</p></ng-template>
+      </section>
+    </div>
+  </section>
+</div>

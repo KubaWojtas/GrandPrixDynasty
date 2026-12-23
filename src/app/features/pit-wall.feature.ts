@@ -25,7 +25,8 @@ export type PwGridCar = { position: number; name: string; color: string; own: bo
 export type PwStint = { tyre: string; laps: number; width: number };
 export type PwTiming = { position: number; name: string; color: string; gap: string; tyre: string; own: boolean; health: number; ring: string };
 export type PwBriefing = { id: string; sender: string; subject: string; body: string };
-export type PwContractRow = { name: string; role: string; ends: string; salary: string; status: string; tone: PwTone };
+/** `staffId` is set for staff, so their name opens the staff profile. */
+export type PwContractRow = { name: string; role: string; ends: string; salary: string; status: string; tone: PwTone; staffId?: string };
 export type PwPaceRow = { name: string; gap: number; width: number; color: string; own: boolean };
 export type PwQualiCard = { name: string; kicker: string; target: number; pace: number; paceTone: PwTone; tags: { label: string; tone: PwTone }[]; quote: string };
 export type PwTyreCurve = { tyre: string; color: string; points: string; falls: number };
@@ -755,7 +756,7 @@ export class PitWallFeature {
       if (!person) return { name: 'Vacant', role: role.title, ends: 'nobody hired', salary: '–', status: 'Hire', tone: 'warn' as PwTone };
       const soon = person.racesRemaining > 0 && person.racesRemaining <= this.seasonRaceCount;
       const approached = this.staffCareerMoves.some(move => move.staffName === person.name);
-      return { name: person.name, role: role.title, ends: person.racesRemaining > 0 ? `${person.racesRemaining} races left` : 'rolling contract', salary: this.shortMoney(person.annualSalary), status: approached ? 'Approached' : soon ? 'Expiring' : 'Secure', tone: (approached ? 'accent' : soon ? 'warn' : 'good') as PwTone };
+      return { staffId: person.id, name: person.name, role: role.title, ends: person.racesRemaining > 0 ? `${person.racesRemaining} races left` : 'rolling contract', salary: this.shortMoney(person.annualSalary), status: approached ? 'Approached' : soon ? 'Expiring' : 'Secure', tone: (approached ? 'accent' : soon ? 'warn' : 'good') as PwTone };
     });
     return stable(this, 'pw-contract-rows', { drivers, staff });
   }
@@ -777,12 +778,12 @@ export class PitWallFeature {
   }
 
   /** Staff header, right side: you on top, the three roles below. */
-  staffChart(this: AppComponent): { title: string; name: string; note: string; tone: PwTone }[] {
+  staffChart(this: AppComponent): { title: string; name: string; note: string; tone: PwTone; staffId?: string }[] {
     return stable(this, 'pw-staff-chart', this.staffRoleCards.map(role => {
       const person = this.staffRoster[role.key];
       if (!person) return { title: role.title, name: 'Vacant', note: 'Hire someone for this role', tone: 'warn' as PwTone };
       const approached = this.staffCareerMoves.some(move => move.staffName === person.name);
-      return { title: role.title, name: person.name, note: `${person.rating} · ${approached ? 'a rival wants them' : person.racesRemaining > 0 ? person.racesRemaining + ' races left' : 'rolling contract'}`, tone: (approached ? 'accent' : 'good') as PwTone };
+      return { staffId: person.id, title: role.title, name: person.name, note: `${person.rating} · ${approached ? 'a rival wants them' : person.racesRemaining > 0 ? person.racesRemaining + ' races left' : 'rolling contract'}`, tone: (approached ? 'accent' : 'good') as PwTone };
     }));
   }
 
