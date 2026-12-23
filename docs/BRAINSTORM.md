@@ -8,13 +8,10 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
-| GPD-37 | Staff profile | A popup for everyone with a name who is not a driver: your staff, people to hire, rival staff and scouts. Tabs: Overview (short biography), Contract and History (jobs before and with you). |
+| GPD-23 | Agents ask for a few days to review an offer | Next up. Drivers and staff, like real negotiations. See the current brainstorm below. |
 | GPD-31 | Compare a driver's profile with your own drivers | From the driver profile, side by side. |
-| GPD-24 | Team profile | A popup like the driver profile. Tabs: Overview, Drivers and staff, Money and sponsors, History and you. Includes real team history (titles, wins). |
-| GPD-38 | Friday practice with a choice | See the brainstorm below. |
-| GPD-39 | Relationships only from real stories | A relationship with a driver of another team only shows when there is a story: former teammates, touching on track twice, four fights for points in one season, a title fight late in the season, or a known real friendship or rivalry. A single close finish or a single touch no longer shows. Everything fades back to neutral in about two seasons. |
+| GPD-38 | Friday practice with a choice | Agreed plan below. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
-| GPD-23 | Agents ask for a few days to review an offer | Drivers and staff, like real negotiations. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
 | GPD-19 | Monaco needs two stops | Mandatory two-stop rule. |
@@ -31,11 +28,42 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 ## Done
 
-GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-33 to GPD-36.
+GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories).
 
 ## Current brainstorm
 
-_Topic:_ Friday practice with a choice
+_Topic:_ GPD-23, agents ask for a few days to review an offer
+
+_The problem:_ every offer gets an answer the moment you send it. Real talks take time: an agent goes away, compares offers and comes back. Waiting makes an offer a real decision, because something can happen in between.
+
+_What already exists to build on:_
+
+- Contract talks for drivers (market and renewals), staff (hiring and renewals) and sponsors in `contract-talks.feature.ts`. You make an offer, and the reply comes at once: accepted, a counter-offer, or they walk away. The other side has patience, gives way a little each round and can give a final warning.
+- Driver agents (`DriverAgentProfile`): a style (relationship, hard bargain, pragmatic, ambition first), competing teams, a risk that talks leak to the press, and a memory of rejected offers and broken promises.
+- The career calendar moves one day at a time (`advanceCareerDays`) and already stops for decisions. Inbox mail can carry action buttons.
+
+_First draft:_
+
+- After you send an offer the reply is no longer instant: "Their agent will come back to you in about 3 days." The talk shows as waiting, also on the calendar.
+- The reply arrives as an inbox mail on that day, with the same choices as now: sign, answer a counter-offer, or accept that they walked away. Time stops for it, like other decisions.
+- How long it takes, in words, never as an exact promise:
+  - a generous offer (at or above what they ask) gets an answer the next day;
+  - a hard-bargain agent or a star driver takes longer, 3 to 5 days;
+  - staff are quicker than drivers, 1 to 2 days.
+- While you wait, nothing else can be offered to the same person, but you can withdraw the offer.
+- While you wait, the world keeps moving: a rival team can make its own offer, and a driver with competing teams may sign elsewhere. A leak can become a news story.
+- "Push for an answer": you get a reply tomorrow, but the agent gives way less and remembers the pressure.
+- A race weekend does not stop the clock: a reply can arrive on a Friday.
+
+_Smallest version worth playing:_ the waiting time and the reply by mail for drivers and staff. Rival offers while you wait come in a second step.
+
+_Open questions:_
+
+- Do sponsors also take time to answer, or only drivers and staff?
+- Can a driver sign with a rival while you wait, or is waiting only a delay in the first version?
+- Can you have talks open with more than one driver at the same time?
+
+## Agreed plan: Friday practice with a choice (GPD-38)
 
 _What the player decides:_ how each car spends Friday. Today the weekend goes from briefings straight to qualifying; the only Friday choice is lending a seat to the reserve driver.
 
