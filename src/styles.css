@@ -2327,6 +2327,8 @@ button.pw-person{cursor:pointer}button.pw-person:hover b{text-decoration:underli
 .pw-setting-track input::-moz-range-thumb{width:12px;height:12px;border:3px solid #11151d;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #3a4250}
 .pw-setting-track input:focus{outline:none}.pw-setting-track input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--ui-accent)}.pw-setting-track input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--ui-accent)}
 .pw-setting-ends{display:flex;justify-content:space-between}.pw-setting-ends small{color:var(--ui-soft);font-size:12px}
+.pw-setting-note{display:flex;gap:8px;margin:2px 0 0;color:var(--ui-soft);font-size:13px;line-height:1.4}.pw-setting-note span{flex:none;width:44px;color:#8a93a3;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding-top:1px}
+.pw-driver-says{color:var(--ui-warn)}.pw-driver-says.tone-good{color:var(--ui-good)}
 .pw-meter{display:block;height:6px;margin-top:6px;border-radius:3px;background:#232a36;overflow:hidden}.pw-meter em{display:block;height:100%;border-radius:3px;background:var(--ui-warn)}
 .pw-prog-driver{display:grid;gap:10px;padding:14px 0;border-top:1px solid #1f2530}.pw-prog-driver:first-of-type{border-top:0;padding-top:4px}
 .pw-prog-driver>b{display:flex;align-items:center;gap:10px;font-size:16px}.pw-prog-driver>b::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ui-accent)}

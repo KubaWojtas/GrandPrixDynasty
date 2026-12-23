@@ -28,7 +28,8 @@ test('Creates three required briefings and blocks qualifying and race start unti
   assert.match(app, /subject:'BOARD GOVERNANCE & JOB SECURITY'/);
   assert.match(app, /subject:'OWNERSHIP & INVESTOR POLITICS'/);
   assert.match(app, /get hasUnresolvedPreRaceBriefings/);
-  assert.match(app, /runFullQualifying\(\): void \{\s*if \(this\.hasUnresolvedPreRaceBriefings\)/);
+  assert.match(app, /runFullQualifying\(\): void \{\s*if \(!this\.qualifyingReady\(\)\) return;/);
+  assert.match(app, /qualifyingReady\(\): boolean \{[^}]*?\s*if \(this\.hasUnresolvedPreRaceBriefings\)/);
   assert.match(app, /simulateRace\(fastForward = false\): void \{\s*if \(this\.hasUnresolvedPreRaceBriefings\)/);
   assert.match(html, /acknowledgeRequiredBriefing\(mail\.id\)/);
   assert.match(html, /<h2>Read before qualifying<\/h2>/);

@@ -87,10 +87,50 @@ export function setupSeconds(score: number): number {
 
 const LEARNING_RATE: Record<PracticeProgramme, number> = { setup: 1, qualifying: 0.6, longRuns: 0.45, wet: 0.5 };
 
-/** How well the team knows this driver's window, from 0 (no idea) to 0.95, after a day of practice. */
-export function setupKnowledge(laps: number, programme: PracticeProgramme, feedback: number): number {
-  const rate = LEARNING_RATE[programme] * Math.max(0.6, 1 + (feedback - 84) * 0.02);
-  return Math.min(0.95, 1 - Math.exp(-laps * rate / 14));
+/**
+ * How well the team knows this driver's window, from 0 (no idea) to 0.95, after the sessions run so far.
+ * About half after a session of setup work, three quarters after two, and clear after three.
+ */
+export function setupKnowledge(runs: readonly { laps: number; programme: PracticeProgramme }[], feedback: number): number {
+  const skill = Math.max(0.6, 1 + (feedback - 84) * 0.02);
+  const work = runs.reduce((sum, run) => sum + run.laps * LEARNING_RATE[run.programme], 0) * skill;
+  return Math.min(0.95, 1 - Math.exp(-work / 32));
+}
+
+/** What the driver says about one setting after running it: plain when it is far off, only a hint when it is close. */
+const FEEDBACK_WORDS: Record<SetupKey, [string, string]> = {
+  frontWing: ['it won\'t turn in, the front washes wide', 'too pointy, the rear snaps away'],
+  rideHeight: ['too low, it bottoms out over the bumps', 'too high, lazy in the fast corners'],
+  suspension: ['too soft, it rolls in the corners', 'too stiff, it jumps over the kerbs'],
+  brakeBias: ['the rear steps out under braking', 'it locks the fronts into the slow corners'],
+};
+
+export function settingFeedback(key: SetupKey, value: number, ideal: number, feedbackSkill: number): string {
+  const off = value - ideal, size = Math.abs(off);
+  // A driver who gives poor feedback does not feel a setting that is only a little off.
+  if (size < 5 || (size < 12 && feedbackSkill < 78)) return 'Feels right';
+  const words = FEEDBACK_WORDS[key][off > 0 ? 1 : 0];
+  if (size >= 25) return `Way off: ${words}`;
+  if (size >= 12) return words.charAt(0).toUpperCase() + words.slice(1);
+  return `A touch: ${words}`;
+}
+
+/** What the circuit asks for, in words, for each setting. */
+export function trackNeeds(circuit: CircuitProfile): string[] {
+  const base = circuitSetup(circuit);
+  const say: [string, string, string][] = [
+    ['Fast and open: keep the rear stable', 'A balanced front end', 'Twisty: a sharp front end helps'],
+    ['Smooth surface: it can sit low', 'Normal ride height', 'Bumps and kerbs: run it higher'],
+    ['Kerbs and bumps: a softer car', 'Middle stiffness', 'Fast sweeps: a stiff platform'],
+    ['Light braking: bias to the rear', 'Middle brake bias', 'Heavy stops: brake bias forward'],
+  ];
+  return base.map((value, i) => say[i][value < 45 ? 0 : value > 55 ? 2 : 1]);
+}
+
+/** The engineer's first guess before any running: the circuit's setup, with part of the driver's taste. */
+export function engineerGuess(circuit: CircuitProfile, style: DriverSetupStyle, engineer: number): number[] {
+  const share = Math.max(0.2, Math.min(0.8, (engineer - 50) / 50));
+  return circuitSetup(circuit).map((value, i) => Math.round(clamp(value + style.offsets[i] * share, 0, 100)));
 }
 
 export type SetupZone = { from: number; to: number; centre: number };

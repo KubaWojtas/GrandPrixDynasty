@@ -199,10 +199,11 @@ export class DockFeature {
       // Name the part that can be swapped for free, not just the most worn one.
       if (worn) { const state = this.powerUnitState(worn); const part = freeEngine(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
     }
-    if (this.qualifyingStage) return { key: 'qualifying', label: 'Continue qualifying', hint: `${this.nextRace.name} GP · Q${this.qualifyingStage} next`, icon: '⏱', urgent: false };
+    if (this.qualifyingStage) return { key: 'q-session', label: `Start Q${this.qualifyingStage}`, hint: `${this.nextRace.name} GP · one session at a time`, icon: '⏱', urgent: false };
     if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Go to race week', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
-    if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return { key: 'practice', label: 'Run practice', hint: `${this.nextRace.name} GP · Friday`, icon: '⏱', urgent: false };
+    if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return { key: 'practice', label: `Run ${this.nextPracticeSession().short}`, hint: `${this.nextRace.name} GP · ${this.nextPracticeSession().day}`, icon: '⏱', urgent: false };
     if (this.gameMode === 'casual') return { key: 'casual-race', label: 'Race weekend', hint: `Simulate the ${this.nextRace.name} GP`, icon: '🏁', urgent: false };
+    if (this.gameMode === 'realistic') return { key: 'q-session', label: 'Start Q1', hint: `${this.nextRace.name} GP · Q1, Q2 and Q3`, icon: '⏱', urgent: false };
     return { key: 'qualifying', label: 'Run qualifying', hint: `${this.nextRace.name} GP · Q1 to Q3`, icon: '⏱', urgent: false };
   }
 
@@ -230,7 +231,8 @@ export class DockFeature {
       case 'start-race': this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); break;
       case 'travel': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;
       case 'casual-race': this.navigateDock('season', 'race'); this.playCasualRace(); break;
-      case 'practice': this.navigateDock('season', 'race'); this.runFridayPractice(); break;
+      case 'practice': this.navigateDock('season', 'race'); this.runPracticeSession(); break;
+      case 'q-session': this.navigateDock('season', 'race'); this.runQualifyingSession(); break;
       default: this.navigateDock('season', 'race'); this.runFullQualifying();
     }
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });

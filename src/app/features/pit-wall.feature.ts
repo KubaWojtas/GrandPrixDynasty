@@ -81,7 +81,7 @@ export class PitWallFeature {
     const gridNote = grid.length ? grid.map(p => `P${p}`).join(' · ') : '';
     const notes: [string, string, string][] = [
       ['Briefings', 'Read', `${this.unresolvedPreRaceBriefings.length} to read`],
-      ['Practice', friday?.ran ? (friday.engineerChose ? "Engineer's choice" : 'Done') : 'Not run', 'Friday'],
+      ['Practice', friday?.ran ? (friday.engineerChose ? "Engineer's choice" : 'Done') : 'Not run', friday?.session ? `FP${friday.session} done` : 'FP1 · FP2 · FP3'],
       ['Qualifying', gridNote || 'Done', this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1 to Q3'],
       ['Grid', gridNote || 'Set', 'After Q3'],
       ['Race plan', 'Set', 'Tyres & stops'],
@@ -93,7 +93,7 @@ export class PitWallFeature {
     return stable(this, 'pw-flow', notes.map(([label, done, next], i) => ({
       label,
       state: i === 1 && practiceWaiting ? 'next' : i < at ? 'done' : i === at ? 'now' : 'next',
-      note: i === 1 && practiceWaiting ? next : i < at ? done : i === at ? (stage === 'live' && i === 5 ? `Now · lap ${this.liveRaceLap}` : stage === 'briefings' ? `Now · ${this.unresolvedPreRaceBriefings.length} to read` : 'Now') : next,
+      note: i === 1 && practiceWaiting ? next : i < at ? done : i === at ? (stage === 'live' && i === 5 ? `Now · lap ${this.liveRaceLap}` : stage === 'briefings' ? `Now · ${this.unresolvedPreRaceBriefings.length} to read` : stage === 'practice' ? `Now · ${this.nextPracticeSession().short}` : 'Now') : next,
     } as FlowStep)));
   }
 
@@ -111,7 +111,7 @@ export class PitWallFeature {
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
-      if (stage === 'practice') return { kicker: kicker('Friday'), title: 'Practice', sub: 'Choose a programme for each driver · every lap teaches you about the car and the tyres', green: false };
+      if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: this.practiceSessionsRun() ? 'The drivers told you how the car feels · change the setup, choose the programmes and run the next session' : 'Set the cars up blind from what the track needs · choose a programme for each driver', green: false }; }
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
@@ -149,6 +149,7 @@ export class PitWallFeature {
         const chosen = drivers.filter((_, seat) => this.practicePlanChosen(seat)).length;
         const rain = this.practiceRainChance();
         return [
+          { label: 'Session', value: `${this.nextPracticeSession().short} of 3` },
           { label: 'Plan', value: chosen ? `${chosen} of ${drivers.length} chosen` : "Engineer's pick" },
           { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
           { label: 'Rain', value: `${rain}%`, tone: (rain >= 50 ? 'warn' : '') as PwTone },
@@ -232,7 +233,8 @@ export class PitWallFeature {
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
-      if (stage === 'practice') list.push({ key: 'engineer', label: 'Let the engineer decide' });
+      if (stage === 'practice') { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
+      if (stage === 'qualifying') list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
     }
     if (tab === 'inbox' && this.unreadMailCount) list.push({ key: 'readall', label: 'Mark all read' });
     if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
@@ -260,6 +262,8 @@ export class PitWallFeature {
     else if (key === 'board') this.navigateDock('season', 'careerLegacy');
     else if (key === 'readall') this.markInboxRead();
     else if (key === 'engineer') this.runFridayPractice(true);
+    else if (key === 'ask-engineer') this.askEngineerSetups();
+    else if (key === 'q-all') this.runFullQualifying();
   }
 
   /** The numbers top right. Null keeps budget, standing and board. */

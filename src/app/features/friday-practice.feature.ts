@@ -5,12 +5,13 @@ import type { FridayPracticeState, PracticeProgramme } from '../domain/friday-pr
 import type { AppComponent } from '../app.component';
 
 /**
- * Friday practice (GPD-38): how each car spends Friday. One programme per car for the whole day; the engineer
- * reports in words. Rival teams run programmes too, and theirs work for them the same way. Practice runs when
- * the player starts it, or before qualifying with the engineer's choice for any car left without a plan.
+ * Practice (GPD-38): three sessions, FP1 and FP2 on Friday and FP3 on Saturday morning. In each, every car runs a
+ * programme with a setup; the driver says how each setting feels and the green zones of the setup finder narrow.
+ * The engineer reports in words. Rival teams run programmes too, and theirs work for them the same way. Sessions
+ * the player leaves are run before qualifying with the engineer's choices.
  */
 export class FridayPracticeFeature {
-  /** This weekend's Friday, or a fresh one when the saved state belongs to an earlier weekend. */
+  /** This weekend's practice, or a fresh one when the saved state belongs to an earlier weekend. */
   fridayPracticeNow(this: AppComponent): FridayPracticeState {
     const state = this.fridayPractice;
     if (state.year === this.seasonYear && state.round === this.nextRound) return state;
@@ -21,6 +22,14 @@ export class FridayPracticeFeature {
     const state = this.fridayPractice;
     return state.year === this.seasonYear && state.round === this.nextRound ? state : null;
   }
+  /** Sessions run so far this weekend, 0 to 3. */
+  practiceSessionsRun(this: AppComponent): number {
+    return this.fridayPracticeView()?.session ?? 0;
+  }
+  /** The next session: FP1, FP2 or FP3 (the last one once all have run). */
+  nextPracticeSession(this: AppComponent): typeof practice.PRACTICE_SESSIONS[number] {
+    return practice.PRACTICE_SESSIONS[Math.min(2, this.practiceSessionsRun())];
+  }
   practiceRainChance(this: AppComponent): number {
     return Math.max(0, ...this.weekendForecast.map(day => day.rainChance));
   }
@@ -28,7 +37,7 @@ export class FridayPracticeFeature {
     const wet = this.practiceRainChance() >= practice.WET_RUNNING_RAIN_CHANCE;
     return practice.PRACTICE_PROGRAMMES.filter(item => item.id !== 'wet' || wet);
   }
-  /** The programme chosen for a seat, or the engineer's pick when none is chosen. */
+  /** The programme chosen for a seat in the next session, or the engineer's pick when none is chosen. */
   practicePlanFor(this: AppComponent, seat: number): PracticeProgramme {
     const chosen = this.fridayPracticeView()?.plan[seat];
     return chosen && this.practiceProgrammeOptions().some(item => item.id === chosen) ? chosen : this.engineerPracticeProgramme(seat);
@@ -37,7 +46,7 @@ export class FridayPracticeFeature {
     return !!this.fridayPracticeView()?.plan[seat];
   }
   engineerPracticeProgramme(this: AppComponent, seat: number): PracticeProgramme {
-    return practice.engineerProgramme(this.practiceRainChance(), this.nextCircuitProfile.tyreWear, seat);
+    return practice.engineerProgramme(this.practiceRainChance(), seat, this.practiceSessionsRun());
   }
   setPracticeProgramme(this: AppComponent, seat: number, programme: PracticeProgramme): void {
     const state = this.fridayPracticeNow();
@@ -54,58 +63,105 @@ export class FridayPracticeFeature {
   practiceProgrammeLabel(this: AppComponent, programme: PracticeProgramme): string {
     return practice.PRACTICE_PROGRAMMES.find(item => item.id === programme)?.label ?? programme;
   }
-  /** The practice card shows from the end of the last race until qualifying starts. */
+  /** Practice can be planned from the end of the last race until qualifying starts. */
   fridayPracticeOpen(this: AppComponent): boolean {
     return this.careerStarted && this.draftComplete && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace
       && this.qualifyingRound !== this.nextRound && !this.qualifyingStage && this.fantasyDriverAssets.length > 0;
   }
-  /** The card: the plan until qualifying, then the engineer's report until the race is over. */
+  /** The practice panels: the plan until qualifying, then the engineer's report until the race is over. */
   fridayPracticeShown(this: AppComponent): boolean {
-    return this.careerStarted && this.draftComplete && !this.seasonComplete && (this.fridayPracticeOpen() || !!this.fridayPracticeView()?.ran);
+    return this.careerStarted && this.draftComplete && !this.seasonComplete && (this.fridayPracticeOpen() || !!this.fridayPracticeView()?.session);
   }
-  /** Friday comes in race week: before then the plan can be set but not run. */
+  /** Practice comes in race week: before then the plan and setup can be set but not run. */
   canRunFridayPractice(this: AppComponent): boolean {
     return this.fridayPracticeOpen() && this.calendarDaysUntilRaceWeekend <= 0 && !this.fridayPracticeView()?.ran;
   }
-  /** Run Friday. `engineer` lets the engineer pick for both cars; otherwise only for a car without a plan. */
-  runFridayPractice(this: AppComponent, engineer = false, quiet = false): void {
-    if (!this.fridayPracticeOpen() || this.fridayPracticeView()?.ran) return;
+  /**
+   * Run the next session. `engineer` lets the engineer pick the programmes; otherwise only for a car without one.
+   * `engineerSetups` lets him set up every car the player has not set up by hand; otherwise each car runs the setup
+   * it has, and stays on it for the player to change after the session.
+   */
+  runPracticeSession(this: AppComponent, engineer = false, quiet = false, engineerSetups = engineer): void {
+    if (!this.canRunFridayPractice()) return;
     const state = this.fridayPracticeNow();
-    const key = `${this.seasonYear}-${this.nextRound}`;
-    state.engineerChose = engineer || this.fantasyDriverAssets.every((_, seat) => !state.plan[seat]);
-    state.cars = this.fantasyDriverAssets.map((asset, seat) => {
+    const index = state.session;
+    const info = practice.PRACTICE_SESSIONS[index];
+    const key = `${this.seasonYear}-${this.nextRound}-s${index}`;
+    const byEngineer = engineer || this.fantasyDriverAssets.every((_, seat) => !state.plan[seat]);
+    // Every car runs the setup it has now; the engineer sets up the ones left to him.
+    for (const asset of this.fantasyDriverAssets) {
+      const driver = asset.displayName || asset.name;
+      const values = engineerSetups && !state.touched.includes(driver) ? this.engineerSetupFor(driver) : [...this.setupValuesFor(driver)];
+      state.setups = { ...state.setups, [driver]: values };
+    }
+    const runs = this.fantasyDriverAssets.map((asset, seat) => {
       const driver = asset.displayName || asset.name;
       const programme = engineer ? this.engineerPracticeProgramme(seat) : this.practicePlanFor(seat);
-      const feedback = this.driverAttributeValue(driver, 'feedback', asset.rating);
-      const outcome = practice.runProgramme(programme, feedback, this.hashRandom(`friday-practice-${key}-${seat}-${driver}`));
+      const feedbackSkill = this.driverAttributeValue(driver, 'feedback', asset.rating);
+      const outcome = practice.sessionShare(practice.runProgramme(programme, feedbackSkill, this.hashRandom(`friday-practice-${key}-${seat}-${driver}`)));
       const unit = this.powerUnitState(asset);
       unit.engineWearPercent = Math.min(99, unit.engineWearPercent + outcome.engineWearPercent);
-      return { driver, outcome, report: practice.engineerReport(outcome) };
+      const used = [...this.setupValuesFor(driver)];
+      const ideal = this.idealSetupFor(driver);
+      const feedback = setup.SETUP_SETTINGS.map((setting, i) => setup.settingFeedback(setting.key, used[i], ideal[i], feedbackSkill));
+      return { driver, outcome, car: { driver, programme, laps: outcome.laps, setup: used, feedback, report: practice.engineerReport(outcome), incident: outcome.incident } };
     });
-    state.plan = state.cars.map(car => car.outcome.programme);
+    state.cars = runs.map(run => {
+      const before = state.cars.find(car => car.driver === run.driver);
+      const outcome = practice.addOutcome(before?.outcome ?? null, run.outcome);
+      return { driver: run.driver, outcome, report: run.car.report };
+    });
+    state.session = index + 1;
+    state.ran = state.session >= practice.PRACTICE_SESSIONS.length;
+    state.engineerChose = (index === 0 || state.engineerChose) && byEngineer;
+    // The plan stays for the next session until the player changes it.
+    state.plan = state.plan.slice(0, runs.length);
     const readRandom = this.hashRandom(`friday-practice-reads-${key}`);
     const watched = this.constructors.filter(team => team.name !== this.selectedCareerConstructorName)
       .sort((a, b) => this.rivalRating(b.name, b.rating) - this.rivalRating(a.name, a.rating)).slice(0, 3);
-    state.reads = watched.map(team => practice.rivalRead(team.name, this.rivalPracticeProgramme(team.name), readRandom));
-    state.ran = true;
-    // The engineer sets up any car the player did not set up by hand, from what the laps showed.
-    for (const car of state.cars) if (!state.touched.includes(car.driver)) state.setups = { ...state.setups, [car.driver]: this.engineerSetupFor(car.driver) };
-    state.times = this.practiceLapTimes();
+    state.reads = watched.map(team => practice.rivalRead(team.name, this.rivalSessionProgramme(team.name, index), readRandom));
+    state.times = this.practiceLapTimes(index, runs.map(run => run.car));
+    state.log = [...state.log, { session: index + 1, cars: runs.map(run => run.car), times: state.times, reads: state.reads }];
+    // With the new laps the engineer moves the cars he sets up into the narrower zones.
+    if (engineerSetups) for (const run of runs) if (!state.touched.includes(run.driver)) state.setups = { ...state.setups, [run.driver]: this.engineerSetupFor(run.driver) };
     this.save();
     if (quiet) return;
-    this.toast = `Friday practice done at ${this.nextRace.name}. The engineer's report is in.`;
+    this.toast = `${info.short} done at ${this.nextRace.name}. ${state.ran ? 'Practice is over: qualifying is next.' : 'The drivers have told the engineers how the car feels.'}`;
     setTimeout(() => this.toast = '', 3500);
   }
-  /** Before qualifying: a Friday nobody ran is run with the plan, or the engineer's choice. */
+  /** Run every session that is left. */
+  runFridayPractice(this: AppComponent, engineer = false, quiet = false): void {
+    if (!this.canRunFridayPractice()) return;
+    for (let safety = 0; this.canRunFridayPractice() && safety < 3; safety++) this.runPracticeSession(engineer, true, true);
+    if (quiet) return;
+    this.toast = `Practice done at ${this.nextRace.name}. The engineer's report is in.`;
+    setTimeout(() => this.toast = '', 3500);
+  }
+  /** Before qualifying: sessions nobody ran are run with the plan, or the engineer's choice. */
   ensureFridayPractice(this: AppComponent): void {
     if (this.careerStarted && !this.fridayPracticeView()?.ran) this.runFridayPractice(false, true);
   }
+  /** Ask the engineer: both cars get his setup, from what the laps so far showed. */
+  askEngineerSetups(this: AppComponent): void {
+    for (const asset of this.fantasyDriverAssets) this.applyEngineerSetup(asset.displayName || asset.name);
+    this.toast = this.practiceSessionsRun() ? 'The engineers set both cars up from the data so far.' : 'The engineers set both cars up from what they know of the track and the drivers.';
+    setTimeout(() => this.toast = '', 3500);
+  }
+  /** The weekend so far for one of your cars: gains, laps and incidents added up over the sessions. */
   practiceCarFor(this: AppComponent, driverName: string): practice.PracticeCar | null {
     if (!this.careerStarted) return null;
-    const state = this.fridayPracticeView();
-    return state?.ran ? state.cars.find(car => car.driver === driverName) ?? null : null;
+    return this.fridayPracticeView()?.cars.find(car => car.driver === driverName) ?? null;
   }
-  /** Seconds a lap your car gained on Friday, for qualifying or the race. */
+  /** One car in the latest session, with what the driver said about each setting. */
+  latestSessionCar(this: AppComponent, driverName: string): practice.SessionCar | null {
+    const log = this.fridayPracticeView()?.log ?? [];
+    return log[log.length - 1]?.cars.find(car => car.driver === driverName) ?? null;
+  }
+  latestSessionLabel(this: AppComponent): string {
+    const log = this.fridayPracticeView()?.log ?? [];
+    return log.length ? practice.PRACTICE_SESSIONS[log[log.length - 1].session - 1].short : '';
+  }
+  /** Seconds a lap your car gained in practice, for qualifying or the race. */
   practiceGainFor(this: AppComponent, driverName: string, session: 'qualifying' | 'race'): number {
     if (!this.careerStarted) return 0;
     const car = this.practiceCarFor(driverName);
@@ -113,6 +169,11 @@ export class FridayPracticeFeature {
   }
   practiceWetSetupFor(this: AppComponent, driverName: string): number {
     return this.practiceCarFor(driverName)?.outcome.wetSetup ?? 1;
+  }
+  /** What a rival team runs in one session, for the times and the reads. */
+  rivalSessionProgramme(this: AppComponent, teamName: string, session: number): PracticeProgramme {
+    if (session === 0) return this.rivalPracticeProgramme(teamName);
+    return practice.rivalProgramme(this.practiceRainChance(), this.hashRandom(`friday-practice-rival-${this.seasonYear}-${this.nextRound}-${teamName}-s${session}`));
   }
   /** What a rival team ran this Friday. Fixed per weekend, so it is the same whenever it is asked. */
   rivalPracticeProgramme(this: AppComponent, teamName: string): PracticeProgramme {
@@ -155,26 +216,36 @@ export class FridayPracticeFeature {
   idealSetupFor(this: AppComponent, driverName: string): setup.SetupValues {
     return setup.idealSetup(this.nextCircuitProfile, this.driverSetupStyle(driverName), this.hashRandom(`setup-ideal-${this.seasonYear}-${this.nextRound}-${driverName}`));
   }
-  /** How well the team knows the driver's window: nothing before Friday, more with every lap. */
+  /** How well the team knows the driver's window: nothing before FP1, more with every lap. */
   setupKnowledgeFor(this: AppComponent, driverName: string): number {
-    const car = this.practiceCarFor(driverName);
-    if (!car) return 0;
+    if (!this.careerStarted) return 0;
+    const runs = (this.fridayPracticeView()?.log ?? []).flatMap(entry => entry.cars.filter(car => car.driver === driverName));
+    if (!runs.length) return 0;
     const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === driverName);
-    return setup.setupKnowledge(car.outcome.laps, car.outcome.programme, this.driverAttributeValue(driverName, 'feedback', asset?.rating ?? 80));
+    return setup.setupKnowledge(runs, this.driverAttributeValue(driverName, 'feedback', asset?.rating ?? 80));
   }
   /** The green zones the data show, or none before practice. */
   setupZonesFor(this: AppComponent, driverName: string): setup.SetupZone[] | null {
     const knowledge = this.setupKnowledgeFor(driverName);
     if (!knowledge) return null;
-    const random = this.hashRandom(`setup-zone-${this.seasonYear}-${this.nextRound}-${driverName}`);
+    // A new reading after every session: the zone narrows and moves towards the truth.
+    const random = this.hashRandom(`setup-zone-${this.seasonYear}-${this.nextRound}-${driverName}-s${this.practiceSessionsRun()}`);
     return this.idealSetupFor(driverName).map(ideal => setup.knownZone(ideal, knowledge, random));
   }
   setupValuesFor(this: AppComponent, driverName: string): number[] {
-    return this.fridayPracticeView()?.setups[driverName] ?? setup.circuitSetup(this.nextCircuitProfile);
+    return this.fridayPracticeView()?.setups[driverName] ?? this.engineerSetupFor(driverName);
   }
-  /** The middle of every green zone; before practice, the setup the circuit asks for. */
+  /**
+   * The engineer's setup: the middle of every green zone. Before practice, his guess from the circuit and part of
+   * the driver's taste; a better race engineer knows more of it.
+   */
   engineerSetupFor(this: AppComponent, driverName: string): number[] {
-    return this.setupZonesFor(driverName)?.map(zone => zone.centre) ?? [...setup.circuitSetup(this.nextCircuitProfile)];
+    return this.setupZonesFor(driverName)?.map(zone => zone.centre)
+      ?? setup.engineerGuess(this.nextCircuitProfile, this.driverSetupStyle(driverName), this.staffEffectiveRating('raceEngineer'));
+  }
+  /** What the circuit asks for, per setting, in words. */
+  trackSetupNeeds(this: AppComponent): string[] {
+    return setup.trackNeeds(this.nextCircuitProfile);
   }
   /** Parc fermé: the setup is fixed from qualifying until the race is over. */
   setupLocked(this: AppComponent): boolean {
@@ -207,13 +278,17 @@ export class FridayPracticeFeature {
     return zones ? setup.setupConfidence(this.setupValuesFor(driverName), zones, this.setupKnowledgeFor(driverName)) : null;
   }
   /** One row per setting for the setup finder. */
-  setupRows(this: AppComponent, driverName: string): { label: string; low: string; high: string; value: number; zone: setup.SetupZone | null; status: string; tone: string }[] {
+  setupRows(this: AppComponent, driverName: string): { label: string; low: string; high: string; value: number; zone: setup.SetupZone | null; status: string; tone: string; needs: string; feedback: string }[] {
     const values = this.setupValuesFor(driverName);
     const zones = this.setupZonesFor(driverName);
+    const needs = this.trackSetupNeeds();
+    const latest = this.latestSessionCar(driverName);
+    const label = this.latestSessionLabel();
     return setup.SETUP_SETTINGS.map((setting, i) => {
       const zone = zones?.[i] ?? null, value = values[i];
-      const status = !zone ? 'Unknown' : value < zone.from ? 'Too low' : value > zone.to ? 'Too high' : 'In the window';
-      return { label: setting.label, low: setting.low, high: setting.high, value, zone, status, tone: !zone ? 'soft' : status === 'In the window' ? 'good' : 'warn' };
+      const status = !zone ? 'Blind' : value < zone.from ? 'Too low' : value > zone.to ? 'Too high' : 'In the window';
+      const feedback = latest?.feedback[i] ? `${label}: ${latest.feedback[i]}` : '';
+      return { label: setting.label, low: setting.low, high: setting.high, value, zone, status, tone: !zone ? 'soft' : status === 'In the window' ? 'good' : 'warn', needs: needs[i], feedback };
     });
   }
   /** The driver the setup finder shows: the one the player picked, or the first car. */
@@ -229,31 +304,34 @@ export class FridayPracticeFeature {
 
   // ---- Practice times ----
 
-  /** Everyone's best Friday lap. Pace, setup and Friday gains count, and so does the fuel each programme carries. */
-  practiceLapTimes(this: AppComponent): practice.PracticeTime[] {
-    const base = this.circuitLapSeconds(this.nextRace.name);
-    const random = this.hashRandom(`friday-practice-times-${this.seasonYear}-${this.nextRound}`);
+  /**
+   * Everyone's best lap in one session. Pace, setup and practice gains count, the fuel each programme carries, and
+   * the track, which gets quicker from FP1 to FP3 as rubber goes down.
+   */
+  practiceLapTimes(this: AppComponent, session: number, cars: readonly practice.SessionCar[]): practice.PracticeTime[] {
+    const base = this.circuitLapSeconds(this.nextRace.name) + (2 - session) * 0.35;
+    const random = this.hashRandom(`friday-practice-times-${this.seasonYear}-${this.nextRound}-s${session}`);
     const rows: practice.PracticeTime[] = [];
     for (const team of this.constructors) {
       if (team.name === this.selectedCareerConstructorName) continue;
-      const fuel = setup.PRACTICE_FUEL_SECONDS[this.rivalPracticeProgramme(team.name)];
+      const fuel = setup.PRACTICE_FUEL_SECONDS[this.rivalSessionProgramme(team.name, session)];
       for (const driver of team.drivers) {
         const pace = lapPace.paceRating(driver.rating, this.rivalRating(team.name, team.rating), this.rivalReliability(team.name, team.reliability));
         rows.push({ name: driver.name, team: team.name, own: false, lap: base + (100 - pace) * 0.035 + this.trackFitFor(team.name, false) - this.rivalPracticeGain(team.name, 'qualifying') + fuel + (random() - 0.5) * 0.5 });
       }
     }
     const reliability = this.managedTeamReliability(this.selectedCareerConstructor?.reliability ?? 80);
-    for (const car of this.fridayPracticeView()?.cars ?? []) {
+    for (const car of cars) {
       const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === car.driver);
       if (!asset) continue;
       const pace = lapPace.paceRating(asset.rating, this.effectiveConstructorRating, reliability);
       const lap = base + (100 - pace) * 0.035 - this.managedCarLapTimeGain + this.trackFitFor(this.playerEntryTeamName(car.driver), true)
-        - this.practiceGainFor(car.driver, 'qualifying') + setup.PRACTICE_FUEL_SECONDS[car.outcome.programme] + (car.outcome.incident ? 0.4 : 0) + (random() - 0.5) * 0.5;
+        - this.practiceGainFor(car.driver, 'qualifying') + setup.PRACTICE_FUEL_SECONDS[car.programme] + (car.incident ? 0.4 : 0) + (random() - 0.5) * 0.5;
       rows.push({ name: car.driver, team: this.selectedCareerConstructorName, own: true, lap });
     }
     return rows.sort((a, b) => a.lap - b.lap).map(row => ({ ...row, lap: Math.round(row.lap * 1000) / 1000 }));
   }
-  /** The top of the Friday times, with your cars always in. */
+  /** The top of the latest session's times, with your cars always in. */
   practiceTimesShown(this: AppComponent): { position: number; name: string; team: string; own: boolean; time: string; gap: string; color: string }[] {
     const times = this.fridayPracticeView()?.times ?? [];
     const fastest = times[0]?.lap ?? 0;

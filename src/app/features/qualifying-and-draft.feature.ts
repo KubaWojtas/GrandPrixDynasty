@@ -84,19 +84,34 @@ export class QualifyingAndDraftFeature {
   }
   formatRaceTime(this: AppComponent, seconds: number): string { return circuits.formatRaceTime(seconds); }
 
+  /** Run the next qualifying session only (Q1, Q2 or Q3), so the player sees who goes through. */
+  runQualifyingSession(this: AppComponent): void {
+    if (!this.qualifyingReady()) return;
+    const stage = this.qualifyingStage || 1;
+    this.runQualifying();
+    this.toast = this.qualifyingRound === this.nextRound ? `${this.nextRace.name} qualifying complete · starting grid is ready` : `Q${stage} done · see who goes through`;
+    setTimeout(() => this.toast = '', 3000);
+  }
   runFullQualifying(this: AppComponent): void {
-    if (this.hasUnresolvedPreRaceBriefings) { this.activeTab='inbox'; this.toast='Complete the three required management briefings in Inbox before qualifying for the next race.'; setTimeout(()=>this.toast='',4200); return; }
-    if (!this.draftComplete || this.seasonComplete || this.qualifyingRound === this.nextRound) return;
-    // Qualifying is in race week. Until then the same button lives through the days in between.
-    if (this.careerStarted && !this.qualifyingStage && this.calendarDaysUntilRaceWeekend > 0) { this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); this.toast = this.calendarAdvanceNotice; setTimeout(() => this.toast = '', 4200); return; }
-    const broken = this.fantasyDriverAssets.find(asset => this.powerUnitState(asset).engineBroken);
-    if (broken) { const penalty = enginePenaltyFor(this.powerUnitState(broken).engineReplacements); this.toast = `Replace the failed engine of ${broken.displayName || broken.name} before qualifying. ${penalty ? `The replacement carries a ${penalty}-place grid penalty.` : 'It is within the season allocation, so there is no grid penalty.'}`; setTimeout(() => this.toast = '', 4200); return; }
-    if (this.blockedByDriverContracts()) return;
-    // Run Q1, Q2 and Q3 in sequence; the user only needs one action to set the grid.
+    if (!this.qualifyingReady()) return;
+    // Run what is left of Q1, Q2 and Q3 in sequence; one action sets the grid.
     let safety = 0;
     while (this.qualifyingRound !== this.nextRound && safety++ < 3) this.runQualifying();
     this.toast = `${this.nextRace.name} qualifying complete · starting grid is ready`;
     setTimeout(() => this.toast = '', 3000);
+  }
+  /** Everything that has to be in order before a qualifying session runs. Shows the player what is missing. */
+  qualifyingReady(this: AppComponent): boolean {
+    if (this.hasUnresolvedPreRaceBriefings) { this.activeTab='inbox'; this.toast='Complete the three required management briefings in Inbox before qualifying for the next race.'; setTimeout(()=>this.toast='',4200); return false; }
+    if (!this.draftComplete || this.seasonComplete || this.qualifyingRound === this.nextRound) return false;
+    // Qualifying is in race week. Until then the same button lives through the days in between.
+    if (this.careerStarted && !this.qualifyingStage && this.calendarDaysUntilRaceWeekend > 0) { this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); this.toast = this.calendarAdvanceNotice; setTimeout(() => this.toast = '', 4200); return false; }
+    const broken = this.fantasyDriverAssets.find(asset => this.powerUnitState(asset).engineBroken);
+    if (broken) { const penalty = enginePenaltyFor(this.powerUnitState(broken).engineReplacements); this.toast = `Replace the failed engine of ${broken.displayName || broken.name} before qualifying. ${penalty ? `The replacement carries a ${penalty}-place grid penalty.` : 'It is within the season allocation, so there is no grid penalty.'}`; setTimeout(() => this.toast = '', 4200); return false; }
+    if (this.blockedByDriverContracts()) return false;
+    // Practice comes first in a career: the player runs it, or lets the engineer run it.
+    if (this.careerStarted && this.gameMode === 'realistic' && !this.qualifyingStage && this.canRunFridayPractice()) { this.navigateDock('season', 'race'); this.toast = `Practice comes first: run ${this.nextPracticeSession().short}, or let the engineer simulate the rest of practice.`; setTimeout(() => this.toast = '', 4200); return false; }
+    return true;
   }
 
   runQualifying(this: AppComponent): void {

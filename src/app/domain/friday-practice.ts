@@ -1,5 +1,6 @@
 /**
- * Friday practice: one programme per car for the whole day, and what it brings on Saturday and Sunday.
+ * Practice: three sessions (FP1 and FP2 on Friday, FP3 on Saturday morning), a programme per car in each, and
+ * what they bring on Saturday and Sunday. Each session brings a third of a programme's gain.
  * Gains are in seconds a lap (positive is quicker). The engineer tells the player in words, never in numbers.
  */
 import { AVERAGE_SKILL } from './lap-pace';
@@ -17,15 +18,25 @@ export const PRACTICE_PROGRAMMES: readonly { id: PracticeProgramme; label: strin
 /** Rain chance (in %) from which wet running is offered. */
 export const WET_RUNNING_RAIN_CHANCE = 35;
 
-/** Laps a car runs on Friday for each programme. */
-export const PRACTICE_LAPS: Record<PracticeProgramme, number> = { setup: 26, longRuns: 34, qualifying: 18, wet: 22 };
+/** The three practice sessions of a weekend. */
+export const PRACTICE_SESSIONS: readonly { label: string; short: string; day: string }[] = [
+  { label: 'Practice 1', short: 'FP1', day: 'Friday' },
+  { label: 'Practice 2', short: 'FP2', day: 'Friday' },
+  { label: 'Practice 3', short: 'FP3', day: 'Saturday' },
+];
+
+/** Each session brings this share of a programme's full gain. */
+export const SESSION_SHARE = 1 / 3;
+
+/** Laps a car runs in one session for each programme. */
+export const PRACTICE_LAPS: Record<PracticeProgramme, number> = { setup: 22, longRuns: 28, qualifying: 14, wet: 18 };
 
 /** Engine wear in percent for each practice lap. A race costs roughly 0.2 a lap. */
-export const PRACTICE_ENGINE_WEAR_PER_LAP = 0.1;
+export const PRACTICE_ENGINE_WEAR_PER_LAP = 0.04;
 
-/** Chance a car's Friday is cut short by a spin or a failure. Long programmes are a little riskier. */
+/** Chance a car's session is cut short by a spin or a failure. Long programmes are a little riskier. */
 export function incidentChance(programme: PracticeProgramme): number {
-  return programme === 'longRuns' ? 0.07 : programme === 'qualifying' ? 0.06 : 0.05;
+  return programme === 'longRuns' ? 0.035 : programme === 'qualifying' ? 0.03 : 0.025;
 }
 
 export type PracticeIncident = 'spin' | 'failure' | null;
@@ -72,11 +83,30 @@ export function runProgramme(programme: PracticeProgramme, feedback: number, ran
   };
 }
 
-/** What the engineer runs when the player leaves it to them: one car learns the tyres, the other works on setup. */
-export function engineerProgramme(rainChance: number, tyreWear: number, seat: number): PracticeProgramme {
-  if (rainChance >= 55) return 'wet';
-  if (tyreWear >= 1.08) return seat === 0 ? 'longRuns' : 'setup';
-  return seat === 0 ? 'setup' : 'longRuns';
+/**
+ * What the engineer runs when the player leaves it to them: setup work and long runs split over the cars in FP1 and
+ * FP2, swapped between the sessions, and qualifying runs for both in FP3. Wet running in FP2 when rain is likely.
+ */
+export function engineerProgramme(rainChance: number, seat: number, session = 0): PracticeProgramme {
+  if (session >= 2) return 'qualifying';
+  if (session === 1 && rainChance >= 55) return 'wet';
+  return (seat + session) % 2 === 0 ? 'setup' : 'longRuns';
+}
+
+/** Adds one session's outcome to the weekend so far. */
+export function addOutcome(total: PracticeOutcome | null, session: PracticeOutcome): PracticeOutcome {
+  if (!total) return { ...session };
+  return {
+    programme: session.programme, laps: total.laps + session.laps,
+    qualifyingGain: total.qualifyingGain + session.qualifyingGain, raceGain: total.raceGain + session.raceGain,
+    wetSetup: Math.min(total.wetSetup, session.wetSetup), tyreRead: total.tyreRead || session.tyreRead,
+    engineWearPercent: total.engineWearPercent + session.engineWearPercent, incident: session.incident ?? total.incident,
+  };
+}
+
+/** A session's share of an outcome: a third of the gain; laps and wear as run. */
+export function sessionShare(outcome: PracticeOutcome): PracticeOutcome {
+  return { ...outcome, qualifyingGain: outcome.qualifyingGain * SESSION_SHARE, raceGain: outcome.raceGain * SESSION_SHARE, wetSetup: 1 - (1 - outcome.wetSetup) * SESSION_SHARE * 2 };
 }
 
 /** The programme a rival team runs. Wet running only when rain is likely. */
@@ -116,9 +146,16 @@ export type PracticeCar = { driver: string; outcome: PracticeOutcome; report: st
 export type PracticeTime = { name: string; team: string; own: boolean; lap: number };
 
 /** The current weekend's Friday: the plan per seat, then what happened once it has run. */
+/** One car in one session: what it ran, with which setup, and what the driver said about each setting. */
+export type SessionCar = { driver: string; programme: PracticeProgramme; laps: number; setup: number[]; feedback: string[]; report: string; incident: PracticeIncident };
+export type PracticeSessionLog = { session: number; cars: SessionCar[]; times: PracticeTime[]; reads: string[] };
+
 export type FridayPracticeState = {
   year: number;
   round: number;
+  /** Sessions run so far: 0 to 3. */
+  session: number;
+  log: PracticeSessionLog[];
   plan: (PracticeProgramme | '')[];
   ran: boolean;
   engineerChose: boolean;
@@ -131,7 +168,7 @@ export type FridayPracticeState = {
   times: PracticeTime[];
 };
 
-export const emptyFridayPractice = (year = 0, round = 0): FridayPracticeState => ({ year, round, plan: [], ran: false, engineerChose: false, cars: [], reads: [], setups: {}, touched: [], times: [] });
+export const emptyFridayPractice = (year = 0, round = 0): FridayPracticeState => ({ year, round, session: 0, log: [], plan: [], ran: false, engineerChose: false, cars: [], reads: [], setups: {}, touched: [], times: [] });
 
 const PROGRAMME_IDS: readonly PracticeProgramme[] = ['setup', 'longRuns', 'qualifying', 'wet'];
 const isProgramme = (value: unknown): value is PracticeProgramme => PROGRAMME_IDS.includes(value as PracticeProgramme);
@@ -142,7 +179,30 @@ export function restoreFridayPractice(raw: unknown): FridayPracticeState {
   const data = raw as Record<string, unknown>;
   const state = emptyFridayPractice(num(data['year']), num(data['round']));
   state.plan = (Array.isArray(data['plan']) ? data['plan'] : []).slice(0, 4).map(item => (isProgramme(item) ? item : ''));
+  state.session = Math.max(0, Math.min(3, Math.round(num(data['session']))));
   state.ran = data['ran'] === true;
+  for (const item of (Array.isArray(data['log']) ? data['log'] : []).slice(0, 3)) {
+    const entry = item as Record<string, any>;
+    const cars: SessionCar[] = [];
+    for (const raw of (Array.isArray(entry?.['cars']) ? entry['cars'] : []).slice(0, 4)) {
+      if (typeof raw?.driver !== 'string' || !isProgramme(raw.programme)) continue;
+      cars.push({
+        driver: raw.driver.slice(0, 80), programme: raw.programme, laps: num(raw.laps),
+        setup: Array.isArray(raw.setup) ? raw.setup.slice(0, 4).map((value: unknown) => Math.max(0, Math.min(100, num(value, 50)))) : [],
+        feedback: Array.isArray(raw.feedback) ? raw.feedback.filter((text: unknown): text is string => typeof text === 'string').slice(0, 4).map((text: string) => text.slice(0, 160)) : [],
+        report: typeof raw.report === 'string' ? raw.report.slice(0, 400) : '',
+        incident: raw.incident === 'spin' || raw.incident === 'failure' ? raw.incident : null,
+      });
+    }
+    const times: PracticeTime[] = [];
+    for (const raw of (Array.isArray(entry?.['times']) ? entry['times'] : []).slice(0, 30)) {
+      if (typeof raw?.name === 'string' && typeof raw.team === 'string' && Number.isFinite(raw.lap)) times.push({ name: raw.name.slice(0, 80), team: raw.team.slice(0, 80), own: raw.own === true, lap: Number(raw.lap) });
+    }
+    const reads = (Array.isArray(entry?.['reads']) ? entry['reads'] : []).filter((text: unknown): text is string => typeof text === 'string').slice(0, 6).map((text: string) => text.slice(0, 200));
+    state.log.push({ session: Math.max(1, Math.min(3, Math.round(num(entry?.['session'], 1)))), cars, times, reads });
+  }
+  // A save from before practice had sessions counts a finished Friday as all three.
+  if (state.ran && !state.session) state.session = 3;
   state.engineerChose = data['engineerChose'] === true;
   for (const item of (Array.isArray(data['cars']) ? data['cars'] : []).slice(0, 4)) {
     const car = item as Record<string, any>;

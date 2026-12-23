@@ -53,6 +53,9 @@ test('qualifying waits for race week, and asking for it early moves the calendar
   assert.ok(game.careerCalendarDateIso > before);
   assert.equal(game.careerCalendarDateIso, game.nextCalendarRaceStartIso);
   game.runFullQualifying();
+  assert.notEqual(game.qualifyingRound, game.nextRound, 'practice comes first');
+  game.runFridayPractice(true);
+  game.runFullQualifying();
   assert.equal(game.qualifyingRound, game.nextRound);
 });
 
