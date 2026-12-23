@@ -78,7 +78,7 @@ test('the profile shows your drivers, the race engineer and the rest of the grid
   assert.equal(stored(), before);
   assert.deepEqual(view.team.map(bond => bond.name), own);
   assert.equal(view.others[0].title, 'Tense with George Russell');
-  assert.match(view.others[0].reason, /^They had 14 close finishes\./);
+  assert.match(view.others[0].reason, /^They fought for points 14 times\./);
   assert.ok(view.others.some(bond => bond.name === 'Oscar Piastri'), 'the current teammate is listed');
   assert.ok(view.others.every(bond => !own.includes(bond.name) && bond.name !== 'Lando Norris'));
   assert.match(view.others.find(bond => bond.name === 'Carlos Sainz').reason, /Both drove for McLaren in 2019 and 2020\./);
@@ -97,7 +97,7 @@ test('the fit with the race engineer is an estimate until a full scout report', 
   assert.equal(relations.estimatedFit('good', 5), 'good');
 });
 
-test('contact makes enemies, clean racing builds respect, and tension cools down', () => {
+test('contact makes enemies, clean racing builds respect, and it all fades after the season', () => {
   const start = { ...relations.NEW_PADDOCK_PAIR, battles: 0, contacts: 0 };
   const after = (pair, races) => races.reduce((now, race) => relations.paddockAfterRace(now, race), pair);
   const contact = { close: false, contact: true }, clean = { close: true, contact: false };
@@ -108,23 +108,75 @@ test('contact makes enemies, clean racing builds respect, and tension cools down
   assert.equal(relations.paddockBond(after(enemies, [contact])).level, 'hostile');
   assert.equal(relations.paddockBond(after(start, Array(7).fill(clean))).level, 'good');
   assert.equal(relations.paddockBond(after(start, Array(26).fill(clean))).level, 'close');
-  assert.deepEqual([60, 18, 5].map(relations.cooledTension), [59, 18, 5]);
+  assert.equal(relations.paddockBond(relations.fadedAfterSeason(enemies)).level, 'neutral', 'two touches are forgotten a season later');
 });
 
-test('rivals on the track get a relationship, also with each other, and a close finish is not a headline', () => {
+test('only fights for points and contact make a pair, and a close finish is not a headline', () => {
   const game = newCareer('Haas', 3), [mine] = game.fantasyDriverAssets.map(nameOf);
   const row = (name, team, position) => ({ name, team, position, points: 0, status: 'Finished' });
-  const race = { round: 1, name: 'Test GP', results: [row('Lando Norris', 'McLaren', 1), row('George Russell', 'Mercedes', 2), row('Max Verstappen', 'Red Bull Racing', 9)], fantasyResults: [row(mine, 'Haas', 3)],
+  const race = { round: 1, name: 'Test GP', results: [row('Lando Norris', 'McLaren', 1), row('Oliver Bearman', 'Mercedes', 2), row('Max Verstappen', 'Red Bull Racing', 9), row('Lance Stroll', 'Aston Martin', 14), row('Franco Colapinto', 'Alpine', 15)], fantasyResults: [row(mine, 'Haas', 3)],
     raceEvents: [`CONTACT: Max Verstappen and ${mine} touch on lap 4 while fighting for position.`] };
+  game.paddockDriverRelationships = {};
   const headlines = game.paddockDramaNews.length;
   game.processPaddockRelationshipsAfterRace(race);
   game.processPaddockRelationshipsAfterRace(race);
   const pair = (a, b) => game.paddockDriverRelationships[game.paddockRelationshipKey(a, b)];
-  assert.equal(pair('Lando Norris', 'George Russell').battles, 1, 'the same race counts once');
-  assert.equal(pair('George Russell', mine).battles, 1);
+  assert.equal(pair('Lando Norris', 'Oliver Bearman').battles, 1, 'the same race counts once');
+  assert.equal(pair('Oliver Bearman', mine).battles, 1);
   assert.equal(pair('Max Verstappen', mine).contacts, 1);
   assert.equal(pair('Lando Norris', 'Max Verstappen'), undefined);
+  assert.equal(pair('Lance Stroll', 'Franco Colapinto'), undefined, 'a close finish outside the points is not a fight');
   assert.equal(game.paddockDramaNews.length, headlines + 1);
   assert.match(game.paddockDramaNews[0], /^Contact on track: .* touched at the Test GP\./);
-  assert.deepEqual(game.paddockDriverRivalries.map(item => item.contacts), [1], 'a clean close finish is not a rivalry');
+  assert.deepEqual(game.paddockDriverRivalries, [], 'one touch is a racing incident, not a rivalry');
+  const others = game.driverRelationshipsView('Lando Norris').others.map(bond => bond.name);
+  assert.ok(!others.includes('Oliver Bearman'), 'one close finish does not show on the profile');
+});
+
+test('four fights for points in one season earn respect, and a second touch makes it tense', () => {
+  const game = newCareer('Haas', 3);
+  game.paddockDriverRelationships = {};
+  const row = (name, team, position) => ({ name, team, position, points: 0, status: 'Finished' });
+  const race = (round, events = []) => ({ round, name: 'Test GP', results: [row('Lando Norris', 'McLaren', 4), row('George Russell', 'Mercedes', 5)], fantasyResults: [], raceEvents: events });
+  for (let round = 1; round <= 3; round++) game.processPaddockRelationshipsAfterRace(race(round));
+  assert.equal(game.driverBond('Lando Norris', 'George Russell').level, 'neutral');
+  game.processPaddockRelationshipsAfterRace(race(4));
+  assert.equal(game.driverBond('Lando Norris', 'George Russell').level, 'good');
+  assert.match(game.paddockDramaNews[0], /A season of hard, clean fights/);
+  assert.ok(game.driverRelationshipsView('Lando Norris').others.some(bond => bond.name === 'George Russell'));
+  const contact = ['CONTACT: Lando Norris and George Russell touch on lap 2.'];
+  game.processPaddockRelationshipsAfterRace(race(5, contact));
+  game.processPaddockRelationshipsAfterRace(race(6, contact));
+  assert.equal(game.driverBond('Lando Norris', 'George Russell').level, 'tense');
+});
+
+test('a title fight late in the season makes it personal, once a season', () => {
+  const game = newCareer('Haas', 3);
+  game.paddockDriverRelationships = {};
+  Object.defineProperty(game, 'driverStandings', { configurable: true, get: () => [{ name: 'Lando Norris', team: 'McLaren', points: 300 }, { name: 'George Russell', team: 'Mercedes', points: 290 }, { name: 'Oscar Piastri', team: 'McLaren', points: 280 }, { name: 'Max Verstappen', team: 'Red Bull Racing', points: 100 }] });
+  game.processTitleFight({ round: 3 });
+  assert.deepEqual(game.paddockDriverRelationships, {}, 'too early in the season');
+  const late = Math.ceil(game.seasonRaceCount * 0.9);
+  game.processTitleFight({ round: late });
+  game.processTitleFight({ round: late + 1 });
+  const pairs = Object.values(game.paddockDriverRelationships);
+  assert.deepEqual(pairs.map(pair => [pair.driverA, pair.driverB].sort().join('/')).sort(), ['George Russell/Lando Norris', 'George Russell/Oscar Piastri']);
+  assert.equal(game.driverBond('Lando Norris', 'George Russell').level, 'tense');
+  assert.equal(pairs[0].history.filter(item => item.title === 'A title fight').length, 1);
+});
+
+test('a career starts with the real friendships and rivalries, and they fade over a few seasons', () => {
+  const game = newCareer('Haas', 3, 2027);
+  const tie = (a, b) => game.paddockDriverRelationships[game.paddockRelationshipKey(a, b)];
+  assert.equal(game.driverBond('Max Verstappen', 'Lewis Hamilton').level, 'tense');
+  assert.match(game.driverBond('Max Verstappen', 'Lewis Hamilton').reason, /^Fought a bitter title fight in 2021\./);
+  assert.equal(game.driverBond('Lando Norris', 'Alex Albon').level, 'close');
+  assert.ok(game.driverRelationshipsView('Max Verstappen').others.some(bond => bond.name === 'Lewis Hamilton'));
+  const levels = [];
+  for (let season = 0; season < 3; season++) { game.fadePaddockRelationshipsAfterSeason(); levels.push(game.driverBond('Max Verstappen', 'Lewis Hamilton').level); }
+  assert.equal(levels[0], 'tense', 'one season later it is still there');
+  assert.equal(levels.at(-1), 'neutral', 'a few seasons later it has faded');
+  assert.ok(tie('Max Verstappen', 'Lewis Hamilton'), 'the pair is kept, so the start list does not bring it back');
+  const relations = loadTs('src/app/domain/driver-relationships.ts');
+  assert.deepEqual(relations.fadedAfterSeason({ respect: 48, warmth: 42, tension: 18 }), { respect: 48, warmth: 42, tension: 18 });
 });

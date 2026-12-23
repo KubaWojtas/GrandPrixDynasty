@@ -24,7 +24,7 @@ export function teammateBond(pair: Pick<TeammateRelationship, 'respect' | 'trust
   return { level, known: true, reason: facts.length ? `As teammates they ${facts.join(' and ')}.` : 'Know each other as teammates.' };
 }
 
-type PaddockFeelings = Pick<PaddockDriverRelationship, 'respect' | 'warmth' | 'tension' | 'battles' | 'contacts'>;
+type PaddockFeelings = Pick<PaddockDriverRelationship, 'respect' | 'warmth' | 'tension' | 'battles' | 'contacts' | 'story'>;
 /** Two drivers of different teams who have just met. */
 export const NEW_PADDOCK_PAIR = { respect: 48, warmth: 42, tension: 18 };
 /** From here it is a real rivalry: the price of a seat next to each other goes up. */
@@ -34,8 +34,28 @@ export const MAX_PADDOCK_PAIRS = 250;
 
 const limit = (value: number) => Math.max(0, Math.min(100, value));
 
-/** Contact is what makes enemies. Racing close without touching builds respect, and in time a friendship. */
-export function paddockAfterRace(pair: PaddockFeelings, race: { close: boolean; contact: boolean }): Required<PaddockFeelings> {
+/** Fights for points in one season that turn two drivers into respected rivals. */
+export const FIGHTS_FOR_RESPECT = 4;
+/** Respect that makes a good relationship (see paddockBond). */
+export const GOOD_RESPECT = 68;
+
+/** Only a fight that matters counts: both finish in the points, one place apart. */
+export const foughtForPoints = (a: { position: number; status?: string }, b: { position: number; status?: string }): boolean =>
+  a.status !== 'DNF' && b.status !== 'DNF' && a.position > 0 && b.position > 0 && Math.max(a.position, b.position) <= 10 && Math.abs(a.position - b.position) <= 1;
+
+/** Each season everything moves a quarter of the way back to how strangers feel: a story without anything new fades in about two seasons. */
+export function fadedAfterSeason<T extends Pick<PaddockFeelings, 'respect' | 'warmth' | 'tension'>>(pair: T): T {
+  const fade = (value: number, start: number) => value + Math.trunc((start - value) / 4);
+  return { ...pair, respect: fade(pair.respect, NEW_PADDOCK_PAIR.respect), warmth: fade(pair.warmth, NEW_PADDOCK_PAIR.warmth), tension: fade(pair.tension, NEW_PADDOCK_PAIR.tension) };
+}
+
+/** Two drivers fighting for the title late in a season: it gets personal, and each knows how good the other is. */
+export function titleFightFeelings(pair: Pick<PaddockFeelings, 'respect' | 'tension'>): { respect: number; tension: number } {
+  return { respect: limit(pair.respect + 4), tension: Math.max(pair.tension, SERIOUS_TENSION) };
+}
+
+/** Contact is what makes enemies. Fighting for points without touching builds respect, and in time a friendship. */
+export function paddockAfterRace(pair: PaddockFeelings, race: { close: boolean; contact: boolean }): Required<Omit<PaddockFeelings, 'story'>> {
   const clean = race.close && !race.contact;
   return {
     battles: pair.battles + (race.close ? 1 : 0), contacts: (pair.contacts ?? 0) + (race.contact ? 1 : 0),
@@ -44,9 +64,6 @@ export function paddockAfterRace(pair: PaddockFeelings, race: { close: boolean; 
     tension: limit(pair.tension + (race.contact ? 20 : 0)),
   };
 }
-
-/** Tension fades slowly while two drivers stay out of each other's way, but never below where they started. */
-export const cooledTension = (tension: number): number => tension > NEW_PADDOCK_PAIR.tension ? tension - 1 : tension;
 
 /** How much there is to remember about a pair. */
 export const paddockWeight = (pair: PaddockFeelings): number =>
@@ -58,9 +75,10 @@ export function paddockBond(pair: PaddockFeelings): Bond {
     : warmth >= 68 && tension < 35 ? 'close' : respect >= 68 ? 'good' : 'neutral';
   const facts = [
     ...(pair.contacts ? [`touched on track ${pair.contacts === 1 ? 'once' : `${pair.contacts} times`}`] : []),
-    ...(pair.battles ? [`had ${times(pair.battles, 'close finish', 'close finishes')}`] : []),
+    ...(pair.battles ? [`fought for points ${pair.battles === 1 ? 'once' : `${pair.battles} times`}`] : []),
   ];
-  return { level, known: true, reason: facts.length ? `They ${facts.join(' and ')}.` : 'Know each other from the paddock.' };
+  const story = [pair.story ?? '', facts.length ? `They ${facts.join(' and ')}.` : ''].filter(Boolean).join(' ');
+  return { level, known: true, reason: story || 'Know each other from the paddock.' };
 }
 
 const STRENGTH: Record<BondLevel, number> = { hostile: 4, tense: 3, close: 2, good: 1, neutral: 0 };

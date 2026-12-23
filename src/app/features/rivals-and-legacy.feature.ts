@@ -296,6 +296,7 @@ export class RivalsAndLegacyFeature {
       this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title,detail,kind:'news'});
       this.careerCalendarNews=this.careerCalendarNews.slice(0,30);
     }
+    this.fadePaddockRelationshipsAfterSeason();
     const notable=this.hallOfFameDriverRivalries[0];
     if(notable&&notable.battles>=10&&this.paddockDriverRelationships[this.paddockRelationshipKey(notable.driverA,notable.driverB)]?.history?.[0]?.year===this.seasonYear){const detail=`The rivalry between ${notable.driverA} and ${notable.driverB} has become one of the defining contests of this generation, with ${notable.battles} recorded close battles.`;this.paddockDramaNews=[detail,...this.paddockDramaNews].slice(0,12);this.addCareerMail('management','Paddock historian','A rivalry defines a generation',detail);}
   }

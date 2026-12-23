@@ -139,6 +139,8 @@ export class PersistenceFeature {
         }
         this.restoreRegulations(parsed);
         this.migrateLoadedSave();
+        // Careers from before the real friendships and rivalries get them during their first season.
+        if (this.careerStarted && this.seasonYear === this.startSeason) this.seedRealDriverTies();
         this.save();
       }
     } catch { this.completedRaces = []; }

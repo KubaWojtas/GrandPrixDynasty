@@ -12,6 +12,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-31 | Compare a driver's profile with your own drivers | From the driver profile, side by side. |
 | GPD-24 | Team profile | A popup like the driver profile. Tabs: Overview, Drivers and staff, Money and sponsors, History and you. Includes real team history (titles, wins). |
 | GPD-38 | Friday practice with a choice | See the brainstorm below. |
+| GPD-39 | Relationships only from real stories | A relationship with a driver of another team only shows when there is a story: former teammates, touching on track twice, four fights for points in one season, a title fight late in the season, or a known real friendship or rivalry. A single close finish or a single touch no longer shows. Everything fades back to neutral in about two seasons. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
 | GPD-23 | Agents ask for a few days to review an offer | Drivers and staff, like real negotiations. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |

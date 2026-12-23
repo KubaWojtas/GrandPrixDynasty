@@ -67,7 +67,8 @@ export class DriverRelationshipsFeature {
       if (other === name || ownNames.includes(other) || this.driverCareerProfiles[other]?.retired) continue;
       const bond = this.driverBond(name, other), past = shared(other);
       const expected = !bond && mates.includes(other) ? relations.expectedBond(this.driverPersonality(name), this.driverPersonality(other)) : null;
-      if (!bond && !past && !expected) continue;
+      // Only a real story is shown: a neutral pair is a close finish or a single touch, unless they were teammates.
+      if ((!bond || bond.level === 'neutral') && !past && !expected && !mates.includes(other)) continue;
       others.push(view(other, expected ? { ...expected, reason: past || expected.reason } : bond ? { ...bond, reason: past ? `${bond.reason} ${past}` : bond.reason } : { level: 'neutral', known: true, reason: past }));
     }
     others.sort((a, b) => relations.bondStrength(b.level) - relations.bondStrength(a.level) || a.name.localeCompare(b.name));

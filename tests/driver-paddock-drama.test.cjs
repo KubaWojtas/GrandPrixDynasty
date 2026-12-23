@@ -12,10 +12,10 @@ test('Adds persistent external paddock relationship profiles', () => {
   assert.match(app, /paddockDriverRelationships:this\.paddockDriverRelationships/);
   assert.match(app, /parsed\.paddockDriverRelationships&&typeof parsed\.paddockDriverRelationships==='object'/);
 });
-test('close results between different teams create relationship stories', () => {
+test('fights for points between different teams create relationship stories', () => {
   assert.match(app, /processPaddockRelationshipsAfterRace\(race:Race\)/);
   assert.match(app, /a\.team===b\.team/);
-  assert.match(app, /Math\.abs\(a\.position-b\.position\)<=1/);
+  assert.match(app, /const close=relations\.foughtForPoints\(a,b\)/);
   assert.match(app, /pair\.lastProcessedKey===processed/);
   assert.match(app, /this\.processPaddockRelationshipsAfterRace\(race\)/);
 });

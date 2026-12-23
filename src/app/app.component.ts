@@ -203,6 +203,7 @@ import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-p
 import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { StaffProfileComponent } from './profiles/staff-profile.component';
+import { SERIOUS_TENSION } from './domain/driver-relationships';
 import { DockGliderDirective } from './dock/dock-glider.directive';
 
 /** Playback speeds for the live race; 1× plays one lap every six seconds. */
@@ -1125,7 +1126,7 @@ export class AppComponent {
   get unresolvedPreRaceBriefings(): CareerMail[] { return this.careerMail.filter(mail => mail.seasonYear === this.seasonYear && mail.round === this.nextRound && mail.action?.kind === 'required-briefing' && !mail.action.resolved); }
   get hasUnresolvedPreRaceBriefings(): boolean { return this.unresolvedPreRaceBriefings.length > 0; }
   get currentRivalEmergencyCovers():RivalEmergencyCoverRecord[]{return this.rivalEmergencyCoverLog.filter(item=>item.year===this.seasonYear&&item.roundsRemaining>0);}
-  get paddockDriverRivalries():PaddockDriverRelationship[] { return Object.values(this.paddockDriverRelationships).filter(pair=>pair.tension>=30||(pair.alliance??'neutral')!=='neutral').sort((a,b)=>b.tension-a.tension||b.battles-a.battles||b.events-a.events).slice(0,8); }
+  get paddockDriverRivalries():PaddockDriverRelationship[] { return Object.values(this.paddockDriverRelationships).filter(pair=>pair.tension>=SERIOUS_TENSION||(pair.alliance??'neutral')!=='neutral').sort((a,b)=>b.tension-a.tension||b.battles-a.battles||b.events-a.events).slice(0,8); }
   get facilityTalkCard() { return this.facilityCards.find(card => card.key === this.facilityTalk?.key); }
   get totalFacilityLevels(): number { return this.facilities.simulator + this.facilities.windTunnel + this.facilities.pitCrew; }
 
