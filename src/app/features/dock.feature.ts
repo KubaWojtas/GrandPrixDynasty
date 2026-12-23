@@ -188,6 +188,7 @@ export class DockFeature {
     const injured = this.driverNeedingCover();
     if (injured && this.calendarDaysUntilRaceWeekend === 0 && this.qualifyingRound !== this.nextRound) return { key: 'cover', label: 'Choose a reserve', hint: `${injured} cannot race`, icon: '⚠', urgent: true };
     if (this.qualifyingRound === this.nextRound) {
+      if (this.qualifyingResultPending()) return { key: 'to-grid', label: 'Go to the grid', hint: `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}`, icon: '🏁', urgent: false };
       if (!this.strategyScreenOpen || this.activeTab !== 'race') return { key: 'strategy', label: 'Set strategy', hint: `Tyres and pit stops for ${this.nextRace.name} GP`, icon: '◐', urgent: false };
       return { key: 'start-race', label: 'Start race', hint: `${this.nextRace.name} GP · lights out`, icon: '🏁', urgent: true };
     }
@@ -230,6 +231,7 @@ export class DockFeature {
       case 'dispute': this.navigateDock('team', 'staff'); setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
       case 'job-offers': this.navigateDock('season', 'careerLegacy'); setTimeout(() => document.querySelector('.manager-job-market')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
       case 'calendar-decision': this.navigateDock('season', 'calendar'); break;
+      case 'to-grid': this.navigateDock('season', 'race'); this.showGridAfterQualifying(); break;
       case 'strategy': this.navigateDock('season', 'race'); this.openStrategyScreen(); break;
       case 'start-race': this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); break;
       case 'travel': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;

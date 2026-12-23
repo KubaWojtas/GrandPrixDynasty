@@ -323,3 +323,32 @@ test('laps on a wet track teach little about the dry setup', () => {
   const wet = setup.setupKnowledge([{ laps: 22, programme: 'setup', wet: true }], 84);
   assert.ok(wet < dry / 2);
 });
+
+test('after Q3 the final order shows before the grid, with pole on top', () => {
+  const game = newCareer('Williams', 32, 2026);
+  toRaceWeek(game);
+  for (const asset of game.fantasyDriverAssets) if (game.powerUnitState(asset).engineBroken) game.replaceEngine(asset);
+  game.runHeroAction('engineer');
+  game.runFullQualifying();
+  for (const asset of game.fantasyDriverAssets) if (game.powerUnitState(asset).engineBroken) { game.replaceEngine(asset); game.runFullQualifying(); }
+  assert.equal(game.qualifyingRound, game.nextRound);
+  assert.equal(game.raceStage(), 'qualifying', 'the result screen comes first');
+  assert.equal(game.dockNextStep().key, 'to-grid');
+  const rows = game.qualifyingFinalRows();
+  assert.equal(rows[0].position, 1);
+  assert.equal(rows[0].gap, 'Pole');
+  assert.ok(!game.heroActions().some(action => action.key === 'q-all'));
+  game.showGridAfterQualifying();
+  assert.equal(game.raceStage(), 'grid');
+});
+
+test('the Safety Car flag goes once the track is clear', () => {
+  const game = newCareer('Williams', 33, 2026);
+  // Snapshots repeat recent events: the deployment is still listed after the restart.
+  const snapshot = { events: ['SAFETY CAR deployed on lap 10 after a crash.', 'Track clear on lap 14; racing resumes.'], entries: [] };
+  game.pendingRace = { raceEvents: [], liveSnapshots: Array.from({ length: 20 }, () => snapshot) };
+  game.liveRaceLap = 12;
+  assert.equal(game.liveTrackFlag()?.kind, 'sc');
+  game.liveRaceLap = 15;
+  assert.equal(game.liveTrackFlag(), null);
+});

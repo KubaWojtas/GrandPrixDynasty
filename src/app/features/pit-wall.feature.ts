@@ -51,11 +51,25 @@ const toneOf = (value: number, good = 70, warn = 50): PwTone => value >= good ? 
  */
 export class PitWallFeature {
   /** Where the player is in the race weekend. */
+  /** After Q3 the final order shows on its own screen first: who is on pole is the moment of the day. */
+  qualifyingResultPending(this: AppComponent): boolean {
+    return this.gameMode !== 'casual' && this.qualifyingRound === this.nextRound && this.qualifyingResultSeenRound !== this.nextRound && !this.liveRaceActive && !this.pendingRace;
+  }
+  showGridAfterQualifying(this: AppComponent): void {
+    this.qualifyingResultSeenRound = this.nextRound;
+    this.qualifyingShowAll = false;
+  }
+  /** The final qualifying order: the top ten and your cars, or everyone. */
+  qualifyingFinalRows(this: AppComponent): { position: number; name: string; own: boolean; time: string; gap: string; color: string }[] {
+    const results = this.qualifyingDisplayResults;
+    return results.filter(row => this.qualifyingShowAll || row.position <= 10 || row.fantasy)
+      .map(row => ({ position: row.position, name: row.name, own: row.fantasy, time: row.gap, gap: row.position === 1 ? 'Pole' : this.qualifyingDelta(row, results), color: this.teamColor(row.team) }));
+  }
   raceStage(this: AppComponent): RaceStage {
     if (this.seasonComplete) return 'done';
     if (this.showRaceSummary) return 'results';
     if (this.liveRaceActive) return 'live';
-    if (this.qualifyingRound === this.nextRound && this.qualifyingResults.length) return this.strategyScreenOpen ? 'plan' : 'grid';
+    if (this.qualifyingRound === this.nextRound && this.qualifyingResults.length) return this.strategyScreenOpen ? 'plan' : this.qualifyingResultPending() ? 'qualifying' : 'grid';
     if (this.hasUnresolvedPreRaceBriefings) return 'briefings';
     // Friday comes before qualifying once the team is at the track (GPD-38).
     if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return 'practice';
@@ -137,7 +151,7 @@ export class PitWallFeature {
     const value = (() => {
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
       if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: this.practiceSessionWeather(), green: false }; }
-      if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `${this.sessionWet('q') ? 'Wet track · ' : ''}${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
+      if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: this.qualifyingRound === this.nextRound ? `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}` : `${this.sessionWet('q') ? 'Wet track · ' : ''}${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
       if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: `Lap ${this.liveRaceLap}`, sub: this.liveFlagLine(), green: false }; }
@@ -251,7 +265,7 @@ export class PitWallFeature {
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'briefings' && !this.weekendMode()) list.push({ key: 'briefings', label: 'Open the inbox' });
       if (stage === 'practice' && !this.failedEngineCars().length) { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
-      if (stage === 'qualifying') list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
+      if (stage === 'qualifying' && this.qualifyingRound !== this.nextRound) list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
     }
     if (tab === 'inbox' && this.unreadMailCount) list.push({ key: 'readall', label: 'Mark all read' });
     if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
@@ -757,8 +771,12 @@ export class PitWallFeature {
     const events = this.liveRaceLapSnapshot?.events ?? [];
     const red = events.find(e => this.raceEventClass(e) === 'event-red-flag');
     if (red) return { kind: 'red', car: '' };
-    const sc = events.find(e => this.raceEventClass(e) === 'event-safety-car' && !/^(pit wall|team decision|track):/i.test(e));
-    if (sc) return stable(this, 'pw-flag', { kind: 'sc' as const, car: '' });
+    // Snapshots repeat recent events, so the Safety Car shows only from its deployment lap until the track is clear.
+    const log = [...events, ...(this.pendingRace?.raceEvents ?? [])];
+    const deployedLap = Math.min(...log.map(e => Number(e.match(/(?:SAFETY CAR|VIRTUAL SAFETY CAR) deployed on lap (\d+)/i)?.[1] ?? 0)).filter(n => n > 0), Number.POSITIVE_INFINITY);
+    const clearLaps = log.map(e => Number(e.match(/Track clear on lap (\d+)/i)?.[1] ?? 0)).filter(n => n >= deployedLap);
+    const clearLap = clearLaps.length ? Math.min(...clearLaps) : Number.POSITIVE_INFINITY;
+    if (this.liveRaceLap >= deployedLap && this.liveRaceLap < clearLap) return stable(this, 'pw-flag', { kind: 'sc' as const, car: '' });
     // Snapshots repeat recent events; a yellow flag only waves on the lap it is new.
     const before = new Set(this.pendingRace?.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
     const yellow = events.find(e => this.raceEventClass(e) === 'event-yellow-flag' && !before.has(e));

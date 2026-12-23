@@ -143,7 +143,7 @@
           </section>
         </section>
         <section class="pw-panels pw-race-top pw-quali" *ngIf="g.raceStage() === 'qualifying'" aria-label="Before qualifying">
-          <section class="ui-card pw-readout" aria-label="Pace read-out"><div class="ui-head"><h2>Pace read-out</h2><small>Estimate</small></div>
+          <section class="ui-card pw-readout" *ngIf="g.qualifyingRound !== g.nextRound" aria-label="Pace read-out"><div class="ui-head"><h2>Pace read-out</h2><small>Estimate</small></div>
             <p class="pw-sub">One-lap pace · expected gap to the fastest car</p>
             <div class="pw-pace-row" *ngFor="let row of g.qualiPaceReadout()" [class.own]="row.own"><span><i class="pw-dot" [style.background]="row.color"></i>{{ row.name }}</span><i class="pw-pace-bar"><em *ngIf="row.width > 0" [style.width.%]="row.width" [style.background]="row.color"></em></i><b>{{ row.gap < 0.0005 ? 'Best' : '+' + (row.gap | number:'1.3-3') }}</b></div>
             <ng-container *ngIf="g.qualiTyreCurves() as tyres">
@@ -155,7 +155,7 @@
               <div class="pw-tyre-legend"><span *ngFor="let curve of tyres.curves"><i [style.background]="curve.color"></i><b>{{ curve.tyre }}</b> falls off after {{ curve.falls }} laps</span></div>
             </ng-container>
           </section>
-          <div class="pw-qcards">
+          <div class="pw-qcards" *ngIf="g.qualifyingRound !== g.nextRound">
             <section class="ui-card pw-qcard" *ngFor="let card of g.qualiCards()" [attr.aria-label]="card.name">
               <div class="pw-qcard-head"><div><small>{{ card.kicker }}</small><h2>{{ card.name }}</h2></div><div class="pw-qcard-target"><small>Pace points to</small><strong>P{{ card.target }}</strong></div></div>
               <div class="pw-skill"><span>One-lap pace</span><b>{{ card.pace }}</b><i><em [style.width.%]="card.pace" [class]="'tone-' + card.paceTone"></em></i></div>
@@ -172,6 +172,10 @@
           </section>
           <section class="ui-card pw-qresults" *ngIf="g.qualifyingStage > 1 && g.qualifyingRound !== g.nextRound" aria-label="Qualifying results"><div class="ui-head"><h2>Q{{ g.qualifyingStage - 1 }} results</h2><small>Q{{ g.qualifyingStage }} next</small></div>
             <div class="pw-time-row" *ngFor="let row of g.qualifyingRowsShown()" [class.own]="row.own" [class.out]="row.out"><span>{{ row.position }}</span><i class="pw-dot" [style.background]="row.color"></i><b>{{ row.name }}</b><strong>{{ row.time }}</strong><em>{{ row.out ? 'Out' : row.gap }}</em></div>
+            <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.qualifyingShowAll = !g.qualifyingShowAll">{{ g.qualifyingShowAll ? 'Top ten' : 'Full results' }}</button></div>
+          </section>
+          <section class="ui-card pw-qfinal" *ngIf="g.qualifyingRound === g.nextRound" aria-label="Final qualifying order"><div class="ui-head"><h2>Qualifying result</h2><small>The starting order before any grid penalties</small></div>
+            <div class="pw-time-row" *ngFor="let row of g.qualifyingFinalRows()" [class.own]="row.own" [class.pole]="row.position === 1"><span>{{ row.position }}</span><i class="pw-dot" [style.background]="row.color"></i><b>{{ row.name }}</b><strong>{{ row.time }}</strong><em>{{ row.gap }}</em></div>
             <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.qualifyingShowAll = !g.qualifyingShowAll">{{ g.qualifyingShowAll ? 'Top ten' : 'Full results' }}</button></div>
           </section>
         </section>

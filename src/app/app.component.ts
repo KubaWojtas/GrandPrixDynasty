@@ -682,6 +682,8 @@ export class AppComponent {
   setupFinderExpanded = false;
   /** Qualifying results show the top ten and your cars, or the whole field. */
   qualifyingShowAll = false;
+  /** The round whose final qualifying order the player has seen; until then the screen shows it before the grid. */
+  qualifyingResultSeenRound = 0;
   /** Clauses and the meeting place chosen for the offer on the screen. */
   talkOption: ContractOption = 'none';
   talkPerformanceClause = false;
