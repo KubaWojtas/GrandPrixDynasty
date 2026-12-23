@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { PitWallPanelsComponent } from '../pit-wall/pit-wall-panels.component';
-import { TrackMapComponent } from '../pit-wall/track-map.component';
 
 /**
  * The big page header with the title, the summary and the side figures.
@@ -11,7 +10,7 @@ import { TrackMapComponent } from '../pit-wall/track-map.component';
 @Component({
   selector: '[gpdPageHeader]',
   standalone: true,
-  imports: [CommonModule, PitWallPanelsComponent, TrackMapComponent],
+  imports: [CommonModule, PitWallPanelsComponent],
   templateUrl: './page-header.component.html'
 })
 export class PageHeaderComponent {

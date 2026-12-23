@@ -119,7 +119,7 @@ test('practice is its own step of the weekend, before qualifying', () => {
   assert.deepEqual(game.weekendFlow().map(step => step.label), ['Briefings', 'Practice', 'Qualifying', 'Grid', 'Race plan', 'Race', 'Results']);
   assert.equal(game.raceHeroTitle().title, 'Practice 1');
   assert.deepEqual(game.heroChips(), [], 'the header shows the track, not chips');
-  assert.equal(game.heroTrack().name, game.homeCircuit().name);
+  assert.equal(game.heroSideKind(), 'circuit-track', 'the track on the right of the header');
   assert.equal(game.dockNextStep().key, 'practice');
   assert.ok(game.heroActions().some(action => action.key === 'engineer'));
   game.runHeroAction('engineer');
@@ -232,7 +232,7 @@ test('qualifying waits for practice, and runs one session at a time or all at on
   assert.equal(game.dockNextStep().key, 'q-session');
   game.runQualifyingSession();
   assert.equal(game.qualifyingStage, 2, 'only Q1 ran');
-  assert.equal(game.heroTrack(), null);
+  assert.equal(game.heroSideKind(), 'sessions');
   assert.equal(game.setupLocked(), true, 'parc fermé once qualifying has started');
   assert.notEqual(game.qualifyingRound, game.nextRound);
   game.runFullQualifying();
@@ -250,4 +250,22 @@ test('ask the engineer: before practice he guesses from the track and the driver
   game.runPracticeSession();
   game.askEngineerSetups();
   assert.deepEqual(game.setupValuesFor(driver), game.setupZonesFor(driver).map(zone => zone.centre));
+});
+
+test('a failed engine stops the weekend: no practice until a new one is in, and the weekend shows only that', () => {
+  const game = newCareer('Williams', 32, 2026);
+  toRaceWeek(game);
+  game.activeTab = 'race';
+  const asset = game.fantasyDriverAssets[0];
+  game.powerUnitState(asset).engineBroken = true;
+  assert.equal(game.failedEngineCars().length, 1);
+  assert.equal(game.dockNextStep().key, 'engine');
+  game.runPracticeSession();
+  game.runFridayPractice(true);
+  assert.equal(game.practiceSessionsRun(), 0, 'no practice on a failed engine');
+  assert.ok(!game.heroActions().some(action => action.key === 'engineer'));
+  game.replaceEngine(asset);
+  assert.equal(game.failedEngineCars().length, 0);
+  game.runPracticeSession();
+  assert.equal(game.practiceSessionsRun(), 1);
 });

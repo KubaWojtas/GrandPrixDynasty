@@ -83,6 +83,12 @@ export class FridayPracticeFeature {
    */
   runPracticeSession(this: AppComponent, engineer = false, quiet = false, engineerSetups = engineer): void {
     if (!this.canRunFridayPractice()) return;
+    const failed = this.failedEngineCars()[0];
+    if (failed) {
+      this.toast = `${failed.displayName || failed.name} has no working engine. Fit a new one before practice.`;
+      setTimeout(() => this.toast = '', 4200);
+      return;
+    }
     const state = this.fridayPracticeNow();
     const index = state.session;
     const info = practice.PRACTICE_SESSIONS[index];
@@ -129,9 +135,15 @@ export class FridayPracticeFeature {
     this.toast = `${info.short} done at ${this.nextRace.name}. ${state.ran ? 'Practice is over: qualifying is next.' : 'The drivers have told the engineers how the car feels.'}`;
     setTimeout(() => this.toast = '', 3500);
   }
+  /** Cars whose engine has failed: the weekend waits until they have a new one. */
+  failedEngineCars(this: AppComponent): AppComponent['fantasyDriverAssets'] {
+    if (!this.careerStarted || this.liveRaceActive || this.qualifyingRound === this.nextRound) return [];
+    return this.fantasyDriverAssets.filter(asset => this.powerUnitState(asset).engineBroken);
+  }
   /** Run every session that is left. */
   runFridayPractice(this: AppComponent, engineer = false, quiet = false): void {
     if (!this.canRunFridayPractice()) return;
+    if (this.failedEngineCars().length) { this.runPracticeSession(engineer, quiet); return; }
     for (let safety = 0; this.canRunFridayPractice() && safety < 3; safety++) this.runPracticeSession(engineer, true, true);
     if (quiet) return;
     this.toast = `Practice done at ${this.nextRace.name}. The engineer's report is in.`;

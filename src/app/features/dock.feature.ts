@@ -220,7 +220,7 @@ export class DockFeature {
       case 'file-briefings': this.acknowledgeAllRequiredBriefings(); break;
       case 'cover': this.openHomePlace({ section: 'season', tab: 'race', scrollTo: '.reserve-substitution-controls' }); return;
       case 'service':
-      case 'engine': this.navigateDock('season', 'race'); setTimeout(() => document.querySelector('.power-unit-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
+      case 'engine': this.navigateDock('season', 'race'); setTimeout(() => document.querySelector(this.failedEngineCars().length ? '.pw-engine-alert' : '.race-units')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
       case 'driver-contracts': this.navigateDock('team', 'contracts'); break;
       case 'transfer-choice': { const choice = this.transferChoiceWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (choice?.mailId) this.openCareerMail(choice.mailId); break; }
       case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }

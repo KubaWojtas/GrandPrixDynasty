@@ -68,7 +68,8 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
-    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' || stage === 'practice' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
+    if (stage === 'practice') return 'circuit-track';
+    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
   }
 
   /** The seven steps of the weekend, with a short note under each. */
@@ -225,7 +226,7 @@ export class PitWallFeature {
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
-      if (stage === 'practice') { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
+      if (stage === 'practice' && !this.failedEngineCars().length) { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
       if (stage === 'qualifying') list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
     }
     if (tab === 'inbox' && this.unreadMailCount) list.push({ key: 'readall', label: 'Mark all read' });
@@ -369,10 +370,6 @@ export class PitWallFeature {
   }
 
   /** Home header, right side: the circuit of the next race. */
-  /** The track in the header: in practice the header shows the circuit instead of chips. */
-  heroTrack(this: AppComponent): { name: string; facts: string; character: string; traits: string[] } | null {
-    return this.activeTab === 'race' && this.raceStage() === 'practice' ? this.homeCircuit() : null;
-  }
   homeCircuit(this: AppComponent): { name: string; facts: string; character: string; traits: string[] } {
     const p = this.nextCircuitProfile;
     return stable(this, 'pw-circuit', { name: this.nextRace.circuit || p.shortName, facts: `${p.laps} laps · pit loss ${p.pitLoss.toFixed(1)} s`, character: p.character, traits: this.nextCircuitTraits.slice(0, 3) });
