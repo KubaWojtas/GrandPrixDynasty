@@ -35,6 +35,10 @@ export class TransferRulesFeature {
     if (!this.careerStarted || this.seasonComplete) return;
     const round = this.nextRound;
     this.onceTransferEvent(`rumour-${this.seasonYear}-${round}`, () => this.writePaddockRumour());
+    if (this.completedRaces.length >= Math.floor(this.seasonRaceCount * 0.35)) this.onceTransferEvent(`rival-move-${this.seasonYear}-${round}`, () => this.maybePlanRivalMove());
+    this.onceTransferEvent(`rival-announce-${this.seasonYear}-${round}`, () => this.announceRivalMoves());
+    if (this.completedRaces.length >= Math.floor(this.seasonRaceCount / 2)) this.onceTransferEvent(`silly-${this.seasonYear}-${Math.floor(daysBetween(`${this.seasonYear}-01-01`, this.careerCalendarDateIso) / 7)}`, () => this.writeSillySeasonMail());
+    if (this.racesLeftThisSeason() <= 2) this.onceTransferEvent(`bonus-warning-${this.seasonYear}`, () => this.warnUnpaidSigningBonuses());
     if (!this.canManageTeamOrders) return;
     this.onceTransferEvent(`announce-leak-${this.seasonYear}-${round}`, () => this.maybeLeakAnnouncement());
     this.onceTransferEvent(`press-${this.seasonYear}-${round}`, () => this.maybePressQuestion());
@@ -43,7 +47,7 @@ export class TransferRulesFeature {
     if (this.completedRaces.length >= Math.floor(this.seasonRaceCount / 2)) this.onceTransferEvent(`performance-${this.seasonYear}`, () => this.reviewPerformanceClauses());
     if (this.racesLeftThisSeason() <= 3) this.onceTransferEvent(`options-${this.seasonYear}`, () => this.resolveContractOptions());
     const missing = rules.rookieSessionsMissing(state.rookieOutings.seats);
-    if (missing && this.racesLeftThisSeason() <= Math.max(2, Math.ceil(missing / 2) + 1)) this.onceTransferEvent(`rookie-reminder-${this.seasonYear}`, () => this.addCareerMail('management', 'Sporting director', 'Rookie Friday practice still owed', `The rules ask each car to give its seat to a rookie in ${rules.ROOKIE_SESSIONS_PER_CAR} Friday practice sessions a season. You still owe ${missing}. Run a reserve in practice before qualifying, or pay ${this.shortMoney(rules.ROOKIE_SESSION_FINE)} for each missing session at the end of the season.`));
+    if (missing && this.racesLeftThisSeason() <= Math.max(2, Math.ceil(missing / 2) + 1)) this.onceTransferEvent(`rookie-reminder-${this.seasonYear}`, () => this.addCareerMail('management', 'Sporting director', 'Rookie Friday practice still owed', `The rules ask each car to give its seat to a rookie in ${rules.ROOKIE_SESSIONS_PER_CAR} Friday practice sessions a season. You still owe ${missing}. Run a reserve in practice before qualifying, hire a rookie from the feeder series for ${this.shortMoney(rules.ROOKIE_HIRE_FEE)} a session on the market page, or pay ${this.shortMoney(rules.ROOKIE_SESSION_FINE)} for each missing session at the end of the season.`));
   }
 
   /** Runs `work` once per key; a key that returns false is not marked, so it is tried again. */
@@ -277,6 +281,39 @@ export class TransferRulesFeature {
     this.transferRules.rookieOutings.seats[seat === 1 ? 1 : 0] += 1;
   }
 
+  rookieHireKey(this: AppComponent): string { return `rookie-hire|${this.seasonYear}|${this.nextRound}`; }
+  rookieHireFee(this: AppComponent): number { return rules.ROOKIE_HIRE_FEE; }
+
+  /** A feeder-series rookie can drive one Friday practice session a weekend, for a fee, when sessions are still owed. */
+  canHireRookie(this: AppComponent): boolean {
+    const seats = this.transferRules.rookieOutings.year === this.seasonYear ? this.transferRules.rookieOutings.seats : [0, 0] as [number, number];
+    return this.careerStarted && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace && this.qualifyingRound !== this.nextRound && !this.qualifyingStage
+      && !this.raceDaySubstitution && !this.transferRules.handled.includes(this.rookieHireKey()) && rules.rookieSessionsMissing(seats) > 0 && this.careerBudget >= rules.ROOKIE_HIRE_FEE;
+  }
+
+  /** The rookie for hire: a free agent who has never raced in F1, or a driver from the feeder series. */
+  hireableRookie(this: AppComponent): string {
+    const free = this.careerDriverMarket.filter(driver => driver.currentTeam === 'Free Agent' && this.isMarketRookie(driver.name)).sort((a, b) => b.rating - a.rating)[0];
+    return free?.name ?? rules.FEEDER_ROOKIES[this.hash(`${this.careerSaveId}|${this.seasonYear}|${this.nextRound}|rookie`) % rules.FEEDER_ROOKIES.length];
+  }
+
+  hireRookieForPractice(this: AppComponent): void {
+    if (!this.canHireRookie()) { this.showTalkToast('A rookie can be hired once a weekend, before qualifying, while Friday sessions are still owed.'); return; }
+    if (this.transferRules.rookieOutings.year !== this.seasonYear) this.transferRules.rookieOutings = { year: this.seasonYear, seats: [0, 0] };
+    const seats = this.transferRules.rookieOutings.seats;
+    const seat = seats[0] <= seats[1] ? 0 : 1;
+    const rookie = this.hireableRookie();
+    const asset = this.fantasyDriverAssets[seat];
+    const seatDriver = asset ? (asset.displayName || asset.name) : `Car ${seat + 1}`;
+    this.recordFinance(`Rookie for Friday practice · ${rookie}`, rules.ROOKIE_HIRE_FEE, 'expense');
+    this.recordRookieOuting(seat);
+    this.transferRules.handled = [...this.transferRules.handled, this.rookieHireKey()].slice(-200);
+    const story = `${rookie} drives ${seatDriver}'s car in first practice at the ${this.nextRace.name} Grand Prix.`;
+    this.driverMarketNews = [story, ...this.driverMarketNews].slice(0, 12);
+    this.showTalkToast(story);
+    this.save();
+  }
+
   rookieOutingsLine(this: AppComponent): string {
     const seats = this.transferRules.rookieOutings.year === this.seasonYear ? this.transferRules.rookieOutings.seats : [0, 0];
     const names = this.fantasyDriverAssets.map(asset => asset.displayName || asset.name);
@@ -415,6 +452,7 @@ export class TransferRulesFeature {
     this.teamReputation = Math.min(100, this.teamReputation + 1);
     if (item.seatDriver && !item.leaked) this.driverMorale[item.seatDriver] = Math.max(0, this.driverMoraleValue(item.seatDriver) - 5);
     this.addCareerMail('management', 'Press office', `Announced: ${driver} joins for ${item.year}`, `${story} The fans like it.${item.seatDriver ? ` ${item.seatDriver} knows for sure now that his seat is gone.` : ''}`);
+    if (item.seatDriver && !item.leaked) this.reactToSeatLoss(item.seatDriver, driver, false);
   }
 
   announceDueSignings(this: AppComponent): void {
@@ -434,6 +472,7 @@ export class TransferRulesFeature {
       const story = `Reports say ${item.driver} has signed with ${this.selectedCareerConstructorName} for ${item.year}${item.seatDriver ? `, taking ${item.seatDriver}'s seat` : ''}.`;
       this.driverAgentNews = [story, ...this.driverAgentNews].slice(0, 12);
       this.addCareerMail('management', 'Paddock press office', `${item.driver}'s signing leaks`, `${story}${item.seatDriver ? ` ${item.seatDriver} read it in the papers before you told him. His morale and trust have dropped.` : ''} You can still announce it from the market page.`);
+      if (item.seatDriver) this.reactToSeatLoss(item.seatDriver, item.driver, true);
       return;
     }
   }
@@ -448,8 +487,8 @@ export class TransferRulesFeature {
     const journalist = this.transferRoll(`${key}|who`) % rules.JOURNALISTS.length;
     const truths: { driver: string; team: string }[] = [
       ...this.agentTalks.pending.filter(talk => talk.kind === 'market').map(talk => ({ driver: talk.target, team: this.selectedCareerConstructorName })),
-      ...this.agentTalks.rivalDeals.map(deal => ({ driver: deal.driver, team: deal.team })),
-      ...this.preContractAgreements.filter(item => item.status === 'pending').map(item => ({ driver: item.driverName, team: this.selectedCareerConstructorName })),
+      ...this.agentTalks.rivalDeals.filter(deal => deal.announced === false).map(deal => ({ driver: deal.driver, team: deal.team })),
+      ...this.preContractAgreements.filter(item => item.status === 'pending' && !this.transferRules.announcements.some(entry => entry.driver === item.driverName && entry.announced)).map(item => ({ driver: item.driverName, team: this.selectedCareerConstructorName })),
     ];
     const real = truths.length > 0 && rules.storyIsTrue(this.journalist(journalist).reliability, this.hash(`${key}|true`));
     // A careful journalist mostly keeps quiet rather than print gossip.
@@ -459,7 +498,11 @@ export class TransferRulesFeature {
     else {
       const names = this.careerDriverMarket.filter(driver => driver.rating >= 74 && driver.currentTeam !== 'Retired');
       const driver = names[this.transferRoll(`${key}|driver`) % Math.max(1, names.length)];
-      const teams = this.constructors.map(team => team.name).filter(team => team !== driver?.currentTeam);
+      // Gossip stays believable: a driver is linked with teams near his level, not a champion with the back of the grid.
+      const ranked = [...this.constructors].sort((a, b) => b.rating - a.rating).map(team => team.name);
+      const drivers = [...this.careerDriverMarket].filter(item => item.currentTeam !== 'Retired').sort((a, b) => b.rating - a.rating);
+      const fit = rules.plausibleTeamIndex(drivers.findIndex(item => item.name === driver?.name), ranked.length);
+      const teams = ranked.filter((team, index) => team !== driver?.currentTeam && Math.abs(index - fit) <= 2);
       if (!driver || !teams.length) return;
       story = { driver: driver.name, team: teams[this.transferRoll(`${key}|team`) % teams.length] };
     }
@@ -477,11 +520,93 @@ export class TransferRulesFeature {
     if (!driver || this.transferRules.denied.includes(driver) || this.transferRules.choices.some(item => item.kind === 'press')) return;
     // Asked once a season about the same driver, and never about one already driving for you.
     const asked = `press-asked|${this.seasonYear}|${driver}`;
-    if (this.transferRules.handled.includes(asked) || this.teamDriverNames(this.selectedCareerConstructorName).includes(driver)) return;
+    if (this.transferRules.handled.includes(asked) || this.teamDriverNames(this.selectedCareerConstructorName).includes(driver) || this.transferRules.announcements.some(entry => entry.driver === driver && entry.announced)) return;
     this.transferRules.handled = [...this.transferRules.handled, asked].slice(-200);
     this.transferChoice({ kind: 'press', driver, subject: `Press conference: "Are you talking to ${driver}?"`, dueIso: addDays(this.careerCalendarDateIso, 3),
       options: [{ key: 'deny', label: '"We are not talking to him."' }, { key: 'confirm', label: '"Yes, we are talking."' }, { key: 'dodge', label: '"We do not comment on rumours."' }] },
       `At the press conference a journalist asks whether ${this.selectedCareerConstructorName} are talking to ${driver}. A denial calms your drivers, but if you sign him this season you are caught out. A yes is honest, but your drivers read it too. Dodging the question keeps the rumour alive.`);
+  }
+
+  // ---- A driver who loses his seat ---------------------------------------------------------------------------------
+
+  /** The driver losing his seat speaks to the press. How he takes it moves his morale, and with it his pace. */
+  reactToSeatLoss(this: AppComponent, seatDriver: string, incoming: string, leaked: boolean): void {
+    const reaction = rules.seatLossReaction(this.driverRelation(seatDriver).loyalty, this.driverMoraleValue(seatDriver), this.hash(`${this.careerSaveId}|${seatDriver}|${incoming}|reaction`));
+    const shift = rules.SEAT_LOSS_MORALE[reaction];
+    this.driverMorale[seatDriver] = Math.max(0, Math.min(100, this.driverMoraleValue(seatDriver) + shift));
+    const quote = rules.seatLossQuote(reaction, leaked);
+    const effect = shift > 0 ? 'He looks fired up: his morale rose.' : shift < 0 ? 'The mood in his side of the garage has soured: his morale fell further.' : 'He took it well.';
+    this.driverMoraleNews = [`${seatDriver} on losing his seat to ${incoming}: "${quote}"`, ...this.driverMoraleNews].slice(0, 10);
+    this.addCareerMail('drivers', 'Paddock press office', `${seatDriver} speaks about his future`, `Asked about ${incoming} taking his seat, ${seatDriver} said: "${quote}" ${effect}`);
+  }
+
+  // ---- The rival teams' own moves ---------------------------------------------------------------------------------
+
+  /** From a third of the season, rival teams agree deals for next season among themselves. Some stay quiet for a while, which is what the journalists dig for. */
+  maybePlanRivalMove(this: AppComponent): void {
+    const next = this.seasonYear + 1, key = `rival-move|${this.seasonYear}|${this.nextRound}`;
+    const planned = this.agentTalks.rivalDeals.filter(deal => deal.year === next);
+    if (planned.length >= 5 || this.transferRoll(key) >= 30) return;
+    const own = this.selectedCareerConstructorName, racesLeft = this.racesLeftThisSeason();
+    const teams = this.constructors.filter(team => team.name !== own).sort((a, b) => b.rating - a.rating);
+    const busy = new Set([...planned.map(deal => deal.driver), ...this.preContractAgreements.filter(item => item.status === 'pending').map(item => item.driverName), ...this.agentTalks.pending.map(talk => talk.target)]);
+    const movers = this.careerDriverMarket.filter(driver => teams.some(team => team.name === driver.currentTeam) && driver.racesRemaining > 0 && driver.racesRemaining <= racesLeft && !busy.has(driver.name) && !this.driverCareerProfile(driver.name).retired);
+    if (!movers.length) return;
+    const driver = movers[this.transferRoll(`${key}|who`) % movers.length];
+    const ranked = [...this.careerDriverMarket].filter(item => item.currentTeam !== 'Retired').sort((a, b) => b.rating - a.rating);
+    const fit = rules.plausibleTeamIndex(ranked.findIndex(item => item.name === driver.name), teams.length);
+    const options = teams.filter((team, index) => team.name !== driver.currentTeam && Math.abs(index - fit) <= 2 && !planned.some(deal => deal.team === team.name) && team.drivers.some(seat => seat.rating < driver.rating));
+    if (!options.length) return;
+    const team = options[this.transferRoll(`${key}|team`) % options.length].name;
+    const deal = { driver: driver.name, team, year: next, announced: false, date: this.careerCalendarDateIso };
+    this.agentTalks.rivalDeals = [...this.agentTalks.rivalDeals, deal];
+    if (this.transferRoll(`${key}|open`) < 35) this.publishRivalMove(deal);
+  }
+
+  /** Deals kept quiet come out over the following weeks, and all of them by the last race. */
+  announceRivalMoves(this: AppComponent): void {
+    const next = this.seasonYear + 1, last = this.racesLeftThisSeason() <= 1;
+    for (const deal of this.agentTalks.rivalDeals) {
+      if (deal.year !== next || deal.announced !== false) continue;
+      if (last || this.transferRoll(`rival-announce|${deal.driver}|${this.nextRound}`) < 25) this.publishRivalMove(deal);
+    }
+  }
+
+  publishRivalMove(this: AppComponent, deal: { driver: string; team: string; year: number; announced?: boolean; date?: string }): void {
+    deal.announced = true;
+    deal.date = this.careerCalendarDateIso;
+    const story = `${deal.team} confirm ${deal.driver} for ${deal.year}.`;
+    this.driverMarketNews = [story, ...this.driverMarketNews].slice(0, 12);
+    this.careerCalendarNews.unshift({ date: this.careerCalendarDateIso, title: `${deal.driver} to ${deal.team}`, detail: story, kind: 'market' });
+  }
+
+  /** From the summer break, one mail a week about the driver market: confirmed moves, the week's rumours, and seats still open. */
+  writeSillySeasonMail(this: AppComponent): boolean | void {
+    // News since the last of these mails, and no more than a week back.
+    const lastSent = this.transferRules.handled.filter(key => key.startsWith('silly-sent|')).map(key => key.slice(11)).sort().pop() ?? '';
+    const weekAgo = addDays(this.careerCalendarDateIso, -7), since = lastSent > weekAgo ? lastSent : weekAgo, next = this.seasonYear + 1;
+    const moves = this.agentTalks.rivalDeals.filter(deal => deal.year === next && deal.announced !== false && !!deal.date && deal.date > since);
+    const own = this.transferRules.announcements.filter(item => item.announced && item.year === next);
+    const rumours = this.transferRules.rumours.filter(item => item.date > since).slice(0, 3);
+    if (!moves.length && !rumours.length) return false;
+    // A seat someone has already signed for is no longer open.
+    const open = this.nextSeasonGrid().filter(row => !row.own).flatMap(row => Array.from({ length: Math.max(0, row.seats.filter(seat => seat.status === 'open').length - row.seats.filter(seat => seat.status === 'incoming').length) }, () => row.team));
+    const lines = [
+      ...moves.map(deal => `Confirmed: ${deal.driver} joins ${deal.team} for ${deal.year}.`),
+      ...rumours.map(item => `${this.journalist(item.journalist).name} (${this.journalist(item.journalist).outlet}): ${item.text}`),
+      open.length ? `Seats still open for ${next}: ${open.length}, at ${[...new Set(open)].slice(0, 4).join(', ')}${new Set(open).size > 4 ? ' and others' : ''}.` : `Every seat for ${next} is spoken for.`,
+      ...(own.length ? [`Your own signings already public: ${own.map(item => item.driver).join(', ')}.`] : []),
+    ];
+    this.transferRules.handled = [...this.transferRules.handled.filter(key => !key.startsWith('silly-sent|')), `silly-sent|${this.careerCalendarDateIso}`];
+    this.addCareerMail('drivers', 'The Paddock Insider', `Silly season: ${moves.length ? `${moves.length} confirmed move${moves.length === 1 ? '' : 's'}` : 'the week in rumours'}`, lines.join(' '));
+  }
+
+  /** For deals signed before bonuses were paid at signing: a warning before the season ends if the money is not there. */
+  warnUnpaidSigningBonuses(this: AppComponent): boolean | void {
+    const due = this.preContractAgreements.filter(item => item.status === 'pending' && !item.bonusPaid && item.effectiveYear === this.seasonYear + 1);
+    const total = due.reduce((sum, item) => sum + item.signingBonus, 0);
+    if (!due.length || this.careerBudget >= total) return;
+    this.addCareerMail('management', 'Sporting director', 'Signing bonuses due in January', `On the first day of ${this.seasonYear + 1} the signing bonuses for ${due.map(item => item.driverName).join(' and ')} fall due: ${this.shortMoney(total)} in all. The budget is ${this.shortMoney(this.careerBudget)}. Without the money, a deal is cancelled.`);
   }
 
   // ---- Choices by mail -----------------------------------------------------------------------------------------
@@ -577,7 +702,8 @@ export class TransferRulesFeature {
   /** Every seat for next season: confirmed, option open, new, leaving or open. */
   nextSeasonGrid(this: AppComponent): GridRow[] {
     const next = this.seasonYear + 1, racesLeft = this.racesLeftThisSeason();
-    const deals = this.agentTalks.rivalDeals.filter(deal => deal.year === next);
+    // Deals still kept quiet do not show: the paddock only hears of them through the journalists.
+    const deals = this.agentTalks.rivalDeals.filter(deal => deal.year === next && deal.announced !== false);
     const own = this.selectedCareerConstructorName;
     const rows: GridRow[] = [{ team: own, own: true, seats: this.fantasyDriverAssets.map((asset, seat): GridSeat => {
       const name = asset.displayName || asset.name, contract = this.contractState(asset);

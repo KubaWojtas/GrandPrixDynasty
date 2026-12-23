@@ -152,6 +152,38 @@ export function rookieSessionsMissing(seats: readonly [number, number]): number 
   return Math.max(0, ROOKIE_SESSIONS_PER_CAR - seats[0]) + Math.max(0, ROOKIE_SESSIONS_PER_CAR - seats[1]);
 }
 
+/** A rookie from the feeder series, hired for one Friday practice session when the team has no reserve of its own. */
+export const ROOKIE_HIRE_FEE = 150_000;
+/** Feeder-series drivers who can be hired for Friday practice when no rookie is free on the market. */
+export const FEEDER_ROOKIES = ['Jonas Vidal', 'Marco Lehtinen', 'Sami Okafor', 'Luis Brandt', 'Kenji Arai', 'Tom Wexford'] as const;
+
+// ---- A driver who loses his seat ---------------------------------------------------------------------------------
+
+export type SeatLossReaction = 'gracious' | 'bitter' | 'defiant';
+
+/** How a driver takes the news that his seat is gone: a loyal driver accepts it, an unhappy one is bitter, the rest want to prove you wrong. */
+export function seatLossReaction(loyalty: number, morale: number, seed: number): SeatLossReaction {
+  if (loyalty >= 60) return 'gracious';
+  if (morale < 40) return 'bitter';
+  return Math.abs(Math.floor(seed)) % 2 ? 'defiant' : 'bitter';
+}
+
+/** Morale change from the reaction itself, on top of losing the seat. Defiance drives him on. */
+export const SEAT_LOSS_MORALE: Record<SeatLossReaction, number> = { gracious: 0, bitter: -4, defiant: 3 };
+
+export function seatLossQuote(reaction: SeatLossReaction, leaked: boolean): string {
+  if (reaction === 'gracious') return 'I have had good years here and I am grateful. I will give everything until the last race.';
+  if (reaction === 'defiant') return 'Fine. I will spend the rest of the season showing them they got it wrong.';
+  return leaked ? 'I read it in the papers like everyone else. After all these races I expected more respect.' : 'It is their decision. I do not agree with it, and I will not pretend I do.';
+}
+
+// ---- Paddock gossip ----------------------------------------------------------------------------------------------
+
+/** The team a driver of this rank plausibly fits, as an index into teams sorted from strongest: the best drivers go to the best teams. */
+export function plausibleTeamIndex(driverRank: number, teamCount: number): number {
+  return Math.max(0, Math.min(teamCount - 1, Math.floor(Math.max(0, driverRank) / 2)));
+}
+
 // ---- Agents' commission and personal sponsors ----------------------------------------------------------------------
 
 /** The agent's cut of the first year's salary, paid by the team on signing. */

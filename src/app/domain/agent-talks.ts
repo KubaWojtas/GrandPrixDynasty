@@ -35,7 +35,8 @@ export type PendingTalk = {
 };
 
 /** A rival team agreed terms with a driver while you waited: he joins them next season. */
-export type RivalDriverDeal = { driver: string; team: string; year: number };
+/** A driver who has agreed to join a rival next season. `announced: false` is a deal still kept quiet; `date` is when it was agreed or announced. */
+export type RivalDriverDeal = { driver: string; team: string; year: number; announced?: boolean; date?: string };
 /** A promise that a driver races alongside his idol. It breaks when the idol leaves before the end year. */
 export type TeammatePromise = { driver: string; idol: string; startYear: number; untilYear: number };
 
@@ -196,7 +197,7 @@ export function restoreAgentTalks(raw: unknown): AgentTalksState {
   if (Array.isArray(data['rivalDeals'])) {
     for (const item of data['rivalDeals'].slice(0, 30)) {
       const deal = item as Record<string, unknown>;
-      if (deal && text(deal['driver']) && text(deal['team']) && Number.isInteger(deal['year'])) state.rivalDeals.push({ driver: text(deal['driver']), team: text(deal['team']), year: deal['year'] as number });
+      if (deal && text(deal['driver']) && text(deal['team']) && Number.isInteger(deal['year'])) state.rivalDeals.push({ driver: text(deal['driver']), team: text(deal['team']), year: deal['year'] as number, ...(deal['announced'] === false ? { announced: false } : {}), ...(typeof deal['date'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deal['date']) ? { date: deal['date'] } : {}) });
     }
   }
   if (Array.isArray(data['revealedWishes'])) state.revealedWishes = data['revealedWishes'].filter(name => typeof name === 'string').map(name => text(name)).slice(0, 200);

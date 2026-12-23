@@ -42,7 +42,8 @@
 
   <section class="ui-card" aria-label="Rookie Friday practice">
     <div class="ui-head"><h2>Rookie practice</h2><small>{{ g.rookieOutingsLine().replace('Rookie Friday practice: ', '') }}</small></div>
-    <p class="ui-soft">Each car must give its seat to a rookie in two Friday practice sessions a season. Run a reserve in practice before qualifying; each missing session costs a fine at the end of the season.</p>
+    <p class="ui-soft">Each car must give its seat to a rookie in two Friday practice sessions a season. Run a reserve in practice before qualifying, or hire a rookie from the feeder series; each missing session costs a fine at the end of the season.</p>
+    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.hireRookieForPractice()" [disabled]="!g.canHireRookie()" [title]="'Once a weekend, before qualifying'">Hire {{ g.hireableRookie() }} for Friday practice · {{ g.shortMoney(g.rookieHireFee()) }}</button></div>
   </section>
 </ng-container>
 

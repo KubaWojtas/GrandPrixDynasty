@@ -91,7 +91,7 @@ export class WeekendGoalsFeature {
     const after = this.rivalHeadToHead(race);
     const sender = `${rival} team principal`;
     const key = `${this.seasonYear}-${race.round}`;
-    if (after.streakOwner === 'rival' && after.streak >= 3 && after.streak % 2 === 1) {
+    if (after.streakOwner === 'rival' && (after.streak === 3 || (after.streak > 3 && after.streak % 5 === 0))) {
       this.addCareerMail('paddock', sender, `${rival} mock your recent form`, `${rival} have finished ahead of you ${after.streak} races in a row. ${rivalPrincipalQuote(rival, 'rival-streak', key)} Head-to-head: you ${after.wins} – ${after.losses} ${rival}.`, race.round);
     } else if (after.lastWinner === 'you' && before.streakOwner === 'rival' && before.streak >= 2) {
       this.addCareerMail('paddock', sender, `You strike back against ${rival}`, `Your team ended ${rival}'s run of ${before.streak} wins in the head-to-head. ${rivalPrincipalQuote(rival, 'you-strike-back', key)} Head-to-head: you ${after.wins} – ${after.losses} ${rival}.`, race.round);

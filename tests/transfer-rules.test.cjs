@@ -299,3 +299,139 @@ test('the screens show the board, the choices and the new terms', () => {
   const board = read('src/app/talks/transfer-board.component.html');
   for (const text of ['grid', 'Paddock rumours', 'On gardening leave', 'Signings to announce', 'rookieOutingsLine']) assert.match(board, new RegExp(text));
 });
+
+test('a deal for next season is paid when signed, so a low budget in January no longer cancels it', () => {
+  const game = newCareer('Haas', 1), seat = game.suggestedDriverSuccessionSeat();
+  const driver = game.careerDriverMarket.find(item => game.isPreContractTarget(item) && item.currentTeam !== 'Haas' && !game.marketDriverRefusal(item, seat));
+  game.preContractAgreements = [{ id: 'test', driverId: driver.id, driverName: driver.name, sourceTeam: driver.currentTeam, seat, annualSalary: 1000000, years: 2, role: 'equal', bonusPct: 0, target: 'points', exitClause: 'none', signingBonus: 5_000_000, agreedYear: 2026, effectiveYear: 2027, status: 'pending', bonusPaid: true }];
+  game.seasonYear = 2027;
+  game.careerBudget = 0;
+  game.applyPreContractAgreements();
+  assert.equal(game.preContractAgreements[0].status, 'completed');
+  assert.equal(game.careerBudget, 0, 'the bonus is not charged a second time');
+});
+
+test('during the season a driver under contract elsewhere can only join next season, and that deal costs money at signing', () => {
+  const game = newCareer('Williams', 37, 2027);
+  const driver = game.careerDriverMarket.find(item => item.currentTeam !== 'Free Agent' && item.currentTeam !== 'Williams' && item.racesRemaining > game.seasonRaceCount);
+  assert.ok(driver);
+  assert.equal(game.isPreContractTarget(driver), true);
+  assert.ok(game.marketNegotiationTotalCost(driver) > 0);
+  const market = loadTs('src/app/domain/driver-market.ts');
+  assert.equal(market.negotiationTotalCost({ currentTeam: 'Alpine', racesRemaining: 3, signingBonus: 100_000 }, 2_000_000, 24, true), 240_000);
+});
+
+test('news that repeats updates one unread mail instead of filling the inbox', () => {
+  const game = newCareer('Williams', 38, 2027);
+  const before = game.careerMail.length;
+  game.refreshCareerMail('management', 'Team operations', 'Unresolved teammate dispute', count => `Dispute ${count}`);
+  game.refreshCareerMail('management', 'Team operations', 'Unresolved teammate dispute', count => `Dispute ${count}`);
+  assert.equal(game.careerMail.length, before + 1);
+  assert.equal(game.careerMail[0].body, 'Dispute 2');
+  game.careerMail[0].read = true;
+  game.refreshCareerMail('management', 'Team operations', 'Unresolved teammate dispute', count => `Dispute ${count}`);
+  assert.equal(game.careerMail.length, before + 2, 'once read, the next one is new');
+  assert.match(read('src/app/features/weekend-goals.feature.ts'), /after\.streak === 3 \|\| \(after\.streak > 3 && after\.streak % 5 === 0\)/);
+});
+
+test('a rookie from the feeder series can be hired for Friday practice, once a weekend', () => {
+  const game = newCareer('Williams', 39, 2027);
+  game.save = () => {};
+  assert.equal(game.canHireRookie(), true);
+  const budget = game.careerBudget;
+  game.hireRookieForPractice();
+  assert.deepEqual([...game.transferRules.rookieOutings.seats], [1, 0]);
+  assert.equal(game.careerBudget, budget - rules.ROOKIE_HIRE_FEE);
+  assert.equal(game.canHireRookie(), false);
+  game.transferRules.rookieOutings.seats = [2, 2];
+  game.transferRules.handled = [];
+  assert.equal(game.canHireRookie(), false, 'not when nothing is owed');
+});
+
+test('rival teams agree moves during the season; quiet ones feed the journalists and come out later', () => {
+  const game = newCareer('Williams', 40, 2027);
+  game.transferRoll = key => key.endsWith('|open') ? 99 : 0;
+  game.maybePlanRivalMove();
+  const deal = game.agentTalks.rivalDeals[0];
+  assert.ok(deal, 'a move is agreed');
+  assert.equal(deal.announced, false);
+  assert.notEqual(deal.team, 'Williams');
+  assert.ok(!game.nextSeasonGrid().some(row => row.seats.some(seat => seat.driver === deal.driver && seat.status === 'incoming')), 'not on the board yet');
+  game.transferRoll = key => key.endsWith('|any') || key.endsWith('|pick') ? 0 : key.endsWith('|who') ? 0 : 3;
+  game.transferRules.rumours = [];
+  const hash = game.hash;
+  game.hash = () => 0;
+  game.writePaddockRumour();
+  game.hash = hash;
+  assert.equal(game.transferRules.rumours[0]?.driver, deal.driver, 'the reliable journalist finds the quiet deal');
+  game.transferRoll = () => 0;
+  game.announceRivalMoves();
+  assert.equal(deal.announced, true);
+  assert.ok(game.nextSeasonGrid().some(row => row.team === deal.team && row.seats.some(seat => seat.driver === deal.driver && seat.status === 'incoming')));
+  const restored = talks.restoreAgentTalks({ rivalDeals: [{ driver: 'A', team: 'B', year: 2028, announced: false, date: '2027-06-01' }] });
+  assert.deepEqual(restored.rivalDeals[0], { driver: 'A', team: 'B', year: 2028, announced: false, date: '2027-06-01' });
+});
+
+test('gossip links drivers with teams near their level', () => {
+  const game = newCareer('Williams', 41, 2027);
+  game.agentTalks.pending = []; game.agentTalks.rivalDeals = []; game.preContractAgreements = [];
+  const ranked = [...game.constructors].sort((a, b) => b.rating - a.rating).map(team => team.name);
+  const drivers = [...game.careerDriverMarket].filter(item => item.currentTeam !== 'Retired').sort((a, b) => b.rating - a.rating);
+  for (let i = 0; i < 12; i++) {
+    game.transferRules.rumours = [];
+    game.transferRoll = key => key.endsWith('|any') ? 0 : key.endsWith('|who') ? 2 : key.endsWith('|gossip') ? 99 : (i * 7 + key.length) % 100;
+    game.writePaddockRumour();
+    const rumour = game.transferRules.rumours[0];
+    if (!rumour) continue;
+    const fit = rules.plausibleTeamIndex(drivers.findIndex(item => item.name === rumour.driver), ranked.length);
+    assert.ok(Math.abs(ranked.indexOf(rumour.team) - fit) <= 2, `${rumour.driver} linked with ${rumour.team}`);
+  }
+});
+
+test('a driver who loses his seat speaks to the press, and his morale moves with how he takes it', () => {
+  const game = newCareer('Williams', 42, 2027);
+  const name = nameOf(game.fantasyDriverAssets[0]);
+  game.driverRelation(name).loyalty = 80;
+  const morale = game.driverMoraleValue(name);
+  game.reactToSeatLoss(name, 'New Driver', false);
+  assert.equal(game.careerMail[0].subject, `${name} speaks about his future`);
+  assert.match(game.careerMail[0].body, /grateful/);
+  assert.equal(game.driverMoraleValue(name), morale);
+  assert.equal(rules.seatLossReaction(20, 30, 0), 'bitter');
+  assert.match(rules.seatLossQuote('bitter', true), /papers/);
+  assert.ok(rules.SEAT_LOSS_MORALE.defiant > 0);
+});
+
+test('from the summer break a weekly silly-season mail sums up the market', () => {
+  const game = newCareer('Williams', 43, 2027);
+  game.agentTalks.rivalDeals = [{ driver: 'Some Driver', team: 'Ferrari', year: 2028, announced: true, date: game.careerCalendarDateIso }];
+  game.writeSillySeasonMail();
+  assert.match(game.careerMail[0].subject, /Silly season: 1 confirmed move/);
+  assert.match(game.careerMail[0].body, /Some Driver joins Ferrari for 2028/);
+  assert.equal(game.writeSillySeasonMail(), false, 'the same news is not sent twice');
+  game.agentTalks.rivalDeals = []; game.transferRules.rumours = [];
+  assert.equal(game.writeSillySeasonMail(), false, 'nothing to report: no mail');
+});
+
+test('old deals whose bonus is still unpaid get a warning when the money is short', () => {
+  const game = newCareer('Williams', 44, 2027);
+  game.preContractAgreements = [{ id: 'pc', driverId: 'x', driverName: 'Next Star', sourceTeam: 'Alpine', seat: 0, annualSalary: 1, years: 2, role: 'equal', bonusPct: 0, target: 'points', exitClause: 'none', signingBonus: 2_000_000, agreedYear: 2027, effectiveYear: 2028, status: 'pending' }];
+  game.careerBudget = 1_000_000;
+  game.warnUnpaidSigningBonuses();
+  assert.equal(game.careerMail[0].subject, 'Signing bonuses due in January');
+});
+
+test('rival teams leave a driver who signed with you alone in the winter window, and a driver released in the meantime still joins', () => {
+  const source = read('src/app/features/driver-market.feature.ts');
+  assert.match(source, /if\(signedWithYou\(weakest\.name\)\)continue;/);
+  assert.match(source, /!used\.has\(item\.name\)&&!signedWithYou\(item\.name\)/);
+  const game = newCareer('Haas', 1), seat = game.suggestedDriverSuccessionSeat();
+  const driver = game.careerDriverMarket.find(item => game.isPreContractTarget(item) && item.currentTeam !== 'Haas' && !game.marketDriverRefusal(item, seat));
+  game.preContractAgreements = [{ id: 'test', driverId: driver.id, driverName: driver.name, sourceTeam: driver.currentTeam, seat, annualSalary: 1000000, years: 2, role: 'equal', bonusPct: 0, target: 'points', exitClause: 'none', signingBonus: 1000, agreedYear: 2026, effectiveYear: 2027, status: 'pending', bonusPaid: true }];
+  const team = game.constructors.find(item => item.name === driver.currentTeam);
+  team.drivers = team.drivers.map(item => item.name === driver.name ? { ...item, name: 'Someone Else' } : item);
+  driver.currentTeam = 'Free Agent';
+  game.seasonYear = 2027;
+  game.applyPreContractAgreements();
+  assert.equal(game.preContractAgreements[0].status, 'completed');
+});

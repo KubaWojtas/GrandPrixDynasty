@@ -107,6 +107,18 @@ _The real rules, and the paddock around them (asked for: "very fleshed out"):_
 - **Next season's grid.** A board on the market page with every seat for next season: confirmed, option, new, leaving or open, and the latest rumour per team.
 - Code: `domain/transfer-rules.ts`, `features/transfer-rules.feature.ts`, `talks/transfer-board.component.*`, tests in `tests/transfer-rules.test.cjs`.
 
+_After playing five seasons with Williams, Mercedes and Haas:_
+
+- **Paid at signing.** A deal for next season pays the signing bonus (and the release fee for a driver still under contract) when it is signed, so a low budget in January no longer cancels it. Old deals whose bonus is unpaid get a warning two races from the end when the money is short. A paid deal that falls through returns the bonus.
+- **No mid-season swaps.** During the season a driver under contract at another team can only join next season. Free agents can still join at once.
+- **Signed means signed.** Rival teams leave a driver who signed with you alone in the winter window, and a driver released by his old team in the meantime still joins.
+- **Rookie for hire.** A team without a reserve can hire a rookie from the feeder series for Friday practice (€150k a session, once a weekend), so the rookie rule is never a fine you cannot avoid.
+- **Rival teams move during the season.** From a third of the season, rival teams agree deals for next season among themselves. Some are announced at once, the rest are kept quiet for a few weeks: those are what the reliable journalists find first. All are out by the last race.
+- **Believable gossip.** Made-up stories link a driver with teams near his level, and nobody gossips about a signing that is already public.
+- **Silly season.** From the summer break, one mail a week from The Paddock Insider: confirmed moves, the week's rumours, and how many seats are still open.
+- **The driver who loses his seat speaks.** When a signing is announced or leaks, the driver losing his seat reacts in the press: gracious (loyal drivers), bitter, or defiant. Bitterness lowers his morale, defiance raises it, and morale moves his pace.
+- **A calmer inbox.** An unresolved teammate dispute updates one unread mail instead of sending one every race, and a rival team mocks your form at three races in a row and then every fifth.
+
 _Build order:_
 
 - **Step A:** waiting time, several talks at once, the ready-to-sign mail with accept, decline or wait a week, and rivals signing while you wait.

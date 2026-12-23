@@ -23,6 +23,15 @@ export class CareerMailFeature {
     if(isDigestMail(filed,false,sender)){mail.eventKey=`paddock-digest-${this.seasonYear}-${round}`;mail.digestItems=[{sender,subject,body}];}
     this.careerMail=trimCareerMail([mail,...this.careerMail],this.seasonYear);
   }
+  /** For news that repeats: brings the unread mail with this subject up to date instead of sending another. Returns how many times it has now been sent. */
+  refreshCareerMail(this: AppComponent, category:CareerMail['category'],sender:string,subject:string,body:(count:number)=>string,round=this.nextRound): number {
+    const open=this.careerMail.find(mail=>!mail.read&&!mail.action&&mail.seasonYear===this.seasonYear&&mail.subject===subject);
+    if(!open){this.addCareerMail(category,sender,subject,body(1),round);return 1;}
+    const count=(open.repeatCount??1)+1;
+    Object.assign(open,{body:body(count),round,dateLabel:this.careerMailDateLabelNow(),repeatCount:count});
+    this.careerMail=[open,...this.careerMail.filter(mail=>mail!==open)];
+    return count;
+  }
   /** Lets the player flag a message as unread again, or read without opening it. */
   toggleCareerMailRead(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id); if(!mail)return; mail.read=!mail.read; this.save(); }
   /** Files every outstanding pre-race briefing at once. */

@@ -302,7 +302,7 @@ export class RaceFinishFeature {
       for(const name of names)this.driverMorale[name]=Math.max(0,this.driverMoraleValue(name)-2);
       const note=`The teammate dispute was left unresolved at ${completed.name}. Garage rivalry rose by 6 to ${this.driverRivalry}/100 and both drivers lost 2 morale.`;
       this.driverMoraleNews=[note,...this.driverMoraleNews].slice(0,10);
-      this.addCareerMail('management','Team operations','Unresolved teammate dispute',note,completed.round);
+      this.refreshCareerMail('management','Team operations','Unresolved teammate dispute',count=>count>1?`${note} Left unresolved ${count} race weekends running: talk to them in the calendar before the next race.`:note,completed.round);
     }
     const sponsorEventScheduled=this.sponsorContracts.length>0&&completed.round%3===0;
     if(sponsorEventScheduled&&!actionWasTaken('sponsor-event')){

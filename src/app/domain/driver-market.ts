@@ -125,7 +125,8 @@ export function negotiationTotalCost(
   seasonRaceCount: number,
   preContractTarget: boolean
 ): number {
-  if (preContractTarget) return 0;
+  // A deal for next season is paid when it is signed, like one that starts now.
+  void preContractTarget;
   const buyout = driver.currentTeam === 'Free Agent' || driver.racesRemaining <= seasonRaceCount ? 0 : buyoutFee(offerAnnual);
   return buyout + Math.max(driver.signingBonus, Math.round(offerAnnual * 0.12));
 }
