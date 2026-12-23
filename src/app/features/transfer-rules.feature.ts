@@ -223,7 +223,7 @@ export class TransferRulesFeature {
         const own = asset.displayName || asset.name;
         if (own !== name) this.driverMorale[own] = Math.max(0, this.driverMoraleValue(own) - 4);
       }
-      const story = `${this.selectedCareerConstructorName} signed ${name} weeks after saying they were not talking to him.`;
+      const story = `${this.selectedCareerConstructorName} signed ${name} after saying they were not talking to him.`;
       this.driverAgentNews = [story, ...this.driverAgentNews].slice(0, 12);
       this.addCareerMail('management', 'Paddock press office', `Caught out over ${name}`, `${story} The press calls it a lie, and your drivers wonder what else they are not told.`);
     }
@@ -242,6 +242,11 @@ export class TransferRulesFeature {
   // ---- The super licence ---------------------------------------------------------------------------------------
 
   /** True when the driver has never raced in Formula 1 in this career. */
+  /** The driver who has already signed for this seat next season, or ''. */
+  seatSignedForNextSeason(this: AppComponent, seat: number, except = ''): string {
+    return this.preContractAgreements.find(item => item.status === 'pending' && item.seat === seat && item.effectiveYear === this.seasonYear + 1 && item.driverName !== except)?.driverName ?? '';
+  }
+
   isMarketRookie(this: AppComponent, name: string): boolean {
     return this.driverCareerProfile(name).seasons <= 0
       && !this.constructors.some(team => team.drivers.some(driver => driver.name === name))
@@ -447,6 +452,8 @@ export class TransferRulesFeature {
       ...this.preContractAgreements.filter(item => item.status === 'pending').map(item => ({ driver: item.driverName, team: this.selectedCareerConstructorName })),
     ];
     const real = truths.length > 0 && rules.storyIsTrue(this.journalist(journalist).reliability, this.hash(`${key}|true`));
+    // A careful journalist mostly keeps quiet rather than print gossip.
+    if (!real && this.transferRoll(`${key}|gossip`) < this.journalist(journalist).reliability) return;
     let story: { driver: string; team: string } | undefined;
     if (real) story = truths[this.transferRoll(`${key}|pick`) % truths.length];
     else {
@@ -468,6 +475,10 @@ export class TransferRulesFeature {
     const rumour = this.transferRules.rumours.find(item => item.team === this.selectedCareerConstructorName && item.date >= addDays(this.careerCalendarDateIso, -14));
     const driver = talk?.target ?? rumour?.driver;
     if (!driver || this.transferRules.denied.includes(driver) || this.transferRules.choices.some(item => item.kind === 'press')) return;
+    // Asked once a season about the same driver, and never about one already driving for you.
+    const asked = `press-asked|${this.seasonYear}|${driver}`;
+    if (this.transferRules.handled.includes(asked) || this.teamDriverNames(this.selectedCareerConstructorName).includes(driver)) return;
+    this.transferRules.handled = [...this.transferRules.handled, asked].slice(-200);
     this.transferChoice({ kind: 'press', driver, subject: `Press conference: "Are you talking to ${driver}?"`, dueIso: addDays(this.careerCalendarDateIso, 3),
       options: [{ key: 'deny', label: '"We are not talking to him."' }, { key: 'confirm', label: '"Yes, we are talking."' }, { key: 'dodge', label: '"We do not comment on rumours."' }] },
       `At the press conference a journalist asks whether ${this.selectedCareerConstructorName} are talking to ${driver}. A denial calms your drivers, but if you sign him this season you are caught out. A yes is honest, but your drivers read it too. Dodging the question keeps the rumour alive.`);

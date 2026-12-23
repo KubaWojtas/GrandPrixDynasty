@@ -158,13 +158,65 @@ test('announcing a signing for next season: now, at the summer break, or wait an
 test('journalists write rumours, some true and some not, and are judged at the end of the season', () => {
   const game = newCareer('Williams', 27, 2027);
   let roll = 0;
-  game.transferRoll = () => (roll++ * 7) % 50;
+  game.transferRoll = key => key.endsWith('|gossip') ? 99 : (roll++ * 7) % 50;
   for (let round = 1; round <= 10; round++) { game.writePaddockRumour(); game.transferRules.rumours[0].id += `-${round}`; }
   assert.ok(game.transferRules.rumours.length > 5);
   assert.ok(game.transferRules.rumours.every(item => item.real === false), 'nothing is happening, so every story is made up');
   game.transferRulesNewSeason();
   assert.ok(game.transferRules.rumours.every(item => item.outcome));
   assert.match(game.journalistRecord(game.transferRules.rumours[0].journalist), /of \d+ right/);
+});
+
+test('with nothing real to report, a careful journalist keeps quiet and a gossip prints anyway', () => {
+  const game = newCareer('Williams', 32, 2027);
+  game.agentTalks.pending = []; game.agentTalks.rivalDeals = []; game.preContractAgreements = [];
+  const printed = journalist => {
+    game.transferRules.rumours = [];
+    game.transferRoll = key => key.endsWith('|any') ? 0 : key.endsWith('|who') ? journalist : key.endsWith('|gossip') ? 50 : 3;
+    game.writePaddockRumour();
+    return game.transferRules.rumours.length;
+  };
+  assert.equal(printed(0), 0, 'Ellen Marsh (85) does not print gossip on this roll');
+  assert.equal(printed(2), 1, 'Rico Vance (40) does');
+});
+
+test('the press asks about the same driver once a season, and never about your own driver', () => {
+  const game = newCareer('Williams', 33, 2027);
+  game.transferRoll = () => 0;
+  const own = nameOf(game.fantasyDriverAssets[0]);
+  const rumour = driver => ({ id: `r-${driver}`, date: game.careerCalendarDateIso, journalist: 0, driver, team: game.selectedCareerConstructorName, text: '', real: true });
+  game.transferRules.rumours = [rumour(own)];
+  game.maybePressQuestion();
+  assert.equal(game.transferRules.choices.length, 0, 'no question about a driver already in the team');
+  game.transferRules.rumours = [rumour('Some Driver')];
+  game.maybePressQuestion();
+  assert.equal(game.transferRules.choices.length, 1);
+  game.answerPress('Some Driver', 'dodge');
+  game.transferRules.choices = [];
+  game.maybePressQuestion();
+  assert.equal(game.transferRules.choices.length, 0, 'not asked again this season');
+});
+
+test('a driver who has agreed to join next season cannot be offered a second contract', () => {
+  const game = newCareer('Williams', 34, 2027);
+  game.preContractAgreements = [{ id: 'pc', driverId: 'x', driverName: 'Next Star', sourceTeam: 'Alpine', seat: 0, annualSalary: 1, years: 2, role: 'equal', bonusPct: 0, target: 'points', exitClause: 'none', signingBonus: 0, agreedYear: 2027, effectiveYear: 2028, status: 'pending' }];
+  assert.match(game.agentTalkBlock('Next Star'), /already agreed to join you/);
+});
+
+test('a seat already signed for next season is not offered again: the other seat is suggested instead', () => {
+  const game = newCareer('Mercedes', 36, 2027);
+  for (const asset of game.fantasyDriverAssets) game.contractState(asset).racesRemaining = 5;
+  const first = game.suggestedDriverSuccessionSeat();
+  game.preContractAgreements = [{ id: 'pc', driverId: 'x', driverName: 'Next Star', sourceTeam: 'Alpine', seat: first, annualSalary: 1, years: 2, role: 'equal', bonusPct: 0, target: 'points', exitClause: 'none', signingBonus: 0, agreedYear: 2027, effectiveYear: 2028, status: 'pending' }];
+  assert.equal(game.seatSignedForNextSeason(first), 'Next Star');
+  assert.equal(game.seatSignedForNextSeason(first, 'Next Star'), '');
+  assert.equal(game.suggestedDriverSuccessionSeat(), first === 0 ? 1 : 0);
+});
+
+test('a new career starts with fresh transfer state, so the rookie rule counts from the first race', () => {
+  const game = newCareer('Williams', 35, 2027);
+  assert.equal(game.transferRules.rookieOutings.year, game.seasonYear);
+  assert.equal(game.agentTalks.pending.length, 0);
 });
 
 test('the press asks about a driver: deny it and sign him, and you are caught out', () => {
@@ -209,8 +261,10 @@ test('after a counter-offer, the commission and buyout price follow the salary s
 
 test('the rookie rule: Friday practice counted per car, a fine for what is missing', () => {
   const game = newCareer('Williams', 30, 2027);
+  game.transferRules.rookieOutings = { year: 0, seats: [0, 0] };
   game.transferRulesSeasonEnd();
-  assert.ok(!game.careerMail.some(mail => mail.subject === 'Fine for rookie practice'), 'no fine before the rule started counting');
+  assert.ok(!game.careerMail.some(mail => mail.subject === 'Fine for rookie practice'), 'no fine for a save from before the rule');
+  game.transferRules.rookieOutings = { year: game.seasonYear, seats: [0, 0] };
   game.recordRookieOuting(0); game.recordRookieOuting(0); game.recordRookieOuting(1);
   assert.match(game.rookieOutingsLine(), /2\/2 · .* 1\/2/);
   const budget = game.careerBudget;

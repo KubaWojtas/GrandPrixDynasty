@@ -57,6 +57,7 @@ export class AgentTalksFeature {
     if (talk) return talk.status === 'waiting' || talk.status === 'waiting-week'
       ? `You are waiting for ${name}'s answer. Withdraw the offer first to make a new one.`
       : `${name}'s answer is in your inbox.`;
+    if (this.preContractAgreements.some(item => item.driverName === name && item.status === 'pending')) return `${name} has already agreed to join you next season.`;
     const deal = this.agentTalks.rivalDeals.find(item => item.driver === name && item.year > this.seasonYear);
     return deal ? `${name} has agreed to join ${deal.team} next season.` : '';
   }
@@ -196,7 +197,8 @@ export class AgentTalksFeature {
   sendMarketOffer(this: AppComponent): void {
     const target = this.marketNegotiationDriver;
     if (!target || !this.marketNegotiationStep || !['offer', 'rejected'].includes(this.marketNegotiationStep)) return;
-    const blocked = this.agentTalkBlock(target.name) || this.marketLicenceBlock(target);
+    const taken = this.isPreContractTarget(target) ? this.seatSignedForNextSeason(this.marketNegotiationSeat, target.name) : '';
+    const blocked = this.agentTalkBlock(target.name) || this.marketLicenceBlock(target) || (taken ? `${taken} has already signed for seat ${this.marketNegotiationSeat + 1} next season. Choose the other seat.` : '');
     if (blocked) { this.showTalkToast(blocked); return; }
     const meetingCost = this.meetingCost(this.talkMeeting);
     if (this.careerBudget < meetingCost) { this.showTalkToast(`${this.meetingLabel(this.talkMeeting)} costs ${this.shortMoney(meetingCost)}; the budget is too low.`); return; }
