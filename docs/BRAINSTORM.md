@@ -9,7 +9,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | Ticket | Idea | Notes |
 | --- | --- | --- |
 | GPD-40 | Split the main template into page components | Built on features/GPD-40. Moves to Done when merged. |
-| GPD-38 | Friday practice with a choice | Built on features/GPD-38: setup work, long runs, qualifying runs and wet running per car, the engineer's report with a read of the rivals, and rivals running programmes too. Moves to Done when merged. |
+| GPD-38 | Friday practice with a choice | Built on features/GPD-38: setup work, long runs, qualifying runs and wet running per car, the engineer's report with a read of the rivals, rivals running programmes too, practice times, and a setup finder per driver with each driver's taste in a car. Moves to Done when merged. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
@@ -171,10 +171,11 @@ _Decision:_
 
 - One programme per car for the whole Friday, not one per session.
 - The effect is told in words ("the car feels good in the fast corners"), never as a number.
-- Only the engineer's report for now, no practice times table.
+- The engineer's report in words, plus a practice times table where the rivals' fuel loads show in their times.
+- A setup finder per driver: front wing, ride height, suspension and brake bias. Practice laps show the window as a green zone, and every driver has his own taste in a car (Verstappen wants a sharp front end and a car that sits low).
 - Rival teams run programmes too, and they work for them the same way: setup work makes them quicker, qualifying runs only on Saturday.
 - The engineer's report says in words what the rivals seemed to do ("Ferrari looked very quick, but they were on low fuel"). That read can be wrong: a team on qualifying runs looks faster on Friday than it will be on Sunday.
 
 _Later:_
 
-- A practice times table, where the rivals' programmes show in their Friday times.
+- The reserve driver's outing as a programme in the practice step.

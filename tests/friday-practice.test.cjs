@@ -55,9 +55,10 @@ test('the plan runs on Friday of race week: gains, engine wear and the rivals re
   assert.equal(friday.reads.length, 3);
   game.fantasyDriverAssets.forEach((asset, seat) => assert.ok(game.powerUnitState(asset).engineWearPercent > before[seat]));
   const [first, second] = friday.cars.map(car => car.driver);
-  assert.ok(game.practiceGainFor(first, 'qualifying') > 0);
-  assert.equal(game.practiceGainFor(first, 'race'), 0);
-  assert.ok(game.practiceGainFor(second, 'race') > 0);
+  // On top of the programme comes the setup, the same in qualifying and the race.
+  assert.ok(game.practiceGainFor(first, 'qualifying') - game.setupSecondsFor(first) > 0);
+  assert.equal(game.practiceGainFor(first, 'race'), game.setupSecondsFor(first), 'qualifying runs bring nothing for Sunday');
+  assert.ok(game.practiceGainFor(second, 'race') - game.setupSecondsFor(second) > 0);
   assert.equal(game.practiceTyreRead(), true);
   assert.equal(game.tyreReadError(), 1, 'long runs give the real tyre wear');
   assert.equal(game.canRunFridayPractice(), false, 'one Friday a weekend');
@@ -93,8 +94,8 @@ test('rivals run programmes that work for them the same way, the same all weeken
   const { programmeGains } = practice;
   for (const team of rivals) {
     const gains = programmeGains(game.rivalPracticeProgramme(team.name), game.teamFeedback(team.name));
-    assert.equal(game.rivalPracticeGain(team.name, 'qualifying'), gains.qualifyingGain);
-    assert.equal(game.rivalPracticeGain(team.name, 'race'), gains.raceGain);
+    assert.equal(game.rivalPracticeGain(team.name, 'qualifying'), gains.qualifyingGain + game.rivalSetupSeconds(team.name));
+    assert.equal(game.rivalPracticeGain(team.name, 'race'), gains.raceGain + game.rivalSetupSeconds(team.name));
   }
 });
 
@@ -121,4 +122,63 @@ test('practice is its own step of the weekend, before qualifying', () => {
   assert.equal(game.fridayPracticeView().engineerChose, true);
   assert.equal(game.raceStage(), 'qualifying');
   assert.equal(game.weekendFlow()[1].state, 'done');
+});
+
+const carSetup = loadTs('src/app/domain/car-setup.ts');
+
+test('drivers like their car their own way: Verstappen wants it low with a sharp front end', () => {
+  const max = carSetup.setupStyleFor('Max Verstappen', () => 0.5);
+  assert.ok(max.offsets[0] > 0 && max.offsets[1] < 0, 'sharp front, low ride height');
+  assert.match(max.likes, /sits low/);
+  assert.ok(carSetup.setupStyleFor('Fernando Alonso', () => 0.5).window < 1, 'Alonso drives around a setup that is off');
+  let state = 7; const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const someone = carSetup.setupStyleFor('Unknown Driver', random);
+  assert.equal(someone.offsets.length, 4);
+  assert.ok(someone.likes.length > 0);
+});
+
+test('practice laps show the setup window, and a setup in it is quicker', () => {
+  const { setupKnowledge, setupScore, setupSeconds, knownZone } = carSetup;
+  assert.ok(setupKnowledge(26, 'setup', 84) > setupKnowledge(34, 'longRuns', 84), 'setup work learns most about the setup');
+  assert.ok(setupKnowledge(26, 'setup', 94) > setupKnowledge(26, 'setup', 74), 'good feedback helps');
+  const wide = knownZone(60, 0.1, () => 0.5), narrow = knownZone(60, 0.9, () => 0.5);
+  assert.ok(narrow.to - narrow.from < wide.to - wide.from);
+  const ideal = [60, 40, 55, 50];
+  assert.ok(setupSeconds(setupScore(ideal, ideal, 1)) > 0);
+  assert.ok(setupSeconds(setupScore([20, 80, 20, 90], ideal, 1)) < 0);
+});
+
+test('the setup finder: the engineer sets up after Friday, the player can change it until qualifying', () => {
+  const game = newCareer('Williams', 27, 2026);
+  toRaceWeek(game);
+  const driver = game.setupFinderDriver();
+  assert.equal(game.setupZonesFor(driver), null, 'no green zone before practice');
+  game.setPracticeProgramme(0, 'setup');
+  game.runFridayPractice();
+  const zones = game.setupZonesFor(driver);
+  assert.equal(zones.length, 4);
+  assert.deepEqual(game.setupValuesFor(driver), zones.map(zone => zone.centre), "the engineer's setup sits in the zones");
+  assert.ok(game.setupRows(driver).every(row => row.status === 'In the window'));
+  const good = game.setupSecondsFor(driver);
+  game.setSetupValue(driver, 1, 100);
+  assert.ok(game.setupSecondsFor(driver) < good, 'a setup outside the window costs time');
+  assert.notEqual(game.setupRows(driver)[1].status, 'In the window');
+  game.applyEngineerSetup(driver);
+  assert.equal(game.setupSecondsFor(driver), good);
+  for (let session = 0; game.qualifyingRound !== game.nextRound && session < 6; session++) game.runQualifying();
+  game.setSetupValue(driver, 1, 100);
+  assert.equal(game.setupSecondsFor(driver), good, 'parc fermé after qualifying');
+});
+
+test('practice times: the whole field, your cars in it, and fuel loads in the times', () => {
+  const game = newCareer('Williams', 28, 2026);
+  toRaceWeek(game);
+  game.runFridayPractice();
+  const times = game.fridayPracticeView().times;
+  assert.equal(times.length, game.constructors.reduce((sum, team) => sum + (team.name === 'Williams' ? 0 : team.drivers.length), 0) + game.fantasyDriverAssets.length);
+  assert.ok(times.every((row, i) => i === 0 || row.lap >= times[i - 1].lap));
+  assert.equal(times.filter(row => row.own).length, game.fantasyDriverAssets.length);
+  const shown = game.practiceTimesShown();
+  assert.ok(shown.filter(row => row.own).length === game.fantasyDriverAssets.length, 'your cars always show');
+  assert.ok(carSetup.PRACTICE_FUEL_SECONDS.longRuns > carSetup.PRACTICE_FUEL_SECONDS.qualifying);
 });

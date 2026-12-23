@@ -111,6 +111,22 @@
             </div>
             <p class="pw-sub">More laps wear the engine a little, and a spin or a failure can cut the day short.</p>
           </section>
+          <section class="ui-card pw-times" *ngIf="g.fridayPracticeView()?.ran" aria-label="Practice times"><div class="ui-head"><h2>Practice times</h2><small>Friday · best laps</small></div>
+            <div class="pw-time-row" *ngFor="let row of g.practiceTimesShown()" [class.own]="row.own"><span>{{ row.position }}</span><i class="pw-dot" [style.background]="row.color"></i><b>{{ row.name }}</b><strong>{{ row.time }}</strong><em>{{ row.gap }}</em></div>
+            <p class="pw-sub pw-sub-gap">Fuel loads differ: a team on long runs is slower than it looks, one on qualifying runs quicker.</p>
+          </section>
+          <section class="ui-card pw-setup" *ngIf="g.setupFinderDriver() as driver" aria-label="Setup finder"><div class="ui-head"><h2>Setup finder</h2><small>{{ g.setupLocked() ? 'Parc fermé' : g.setupZonesFor(driver) ? 'Green zone = what the data say' : 'Practice laps show the window' }}</small></div>
+            <div class="pw-choice" role="group" aria-label="Driver"><button type="button" *ngFor="let asset of g.fantasyDriverAssets" [attr.aria-pressed]="driver === (asset.displayName || asset.name)" (click)="g.setupFinderDriverName = asset.displayName || asset.name">{{ asset.displayName || asset.name }}</button></div>
+            <p class="pw-radio"><span aria-hidden="true">🔧</span>{{ g.setupLikes(driver) }}</p>
+            <div class="pw-setting" *ngFor="let row of g.setupRows(driver); let i = index; trackBy: g.trackByIndex">
+              <div class="pw-setting-head"><b>{{ row.label }}</b><em [class]="'tone-' + row.tone">{{ row.status }}</em></div>
+              <div class="pw-setting-track"><i class="pw-setting-zone" *ngIf="row.zone" [style.left.%]="row.zone.from" [style.width.%]="row.zone.to - row.zone.from"></i><input type="range" min="0" max="100" step="1" [value]="row.value" [disabled]="g.setupLocked()" [attr.aria-label]="row.label + ' for ' + driver" (change)="g.setSetupValue(driver, i, $any($event.target).valueAsNumber)"></div>
+              <div class="pw-setting-ends"><small>{{ row.low }}</small><small>{{ row.high }}</small></div>
+            </div>
+            <div class="pw-setting-head pw-sub-gap"><span>Setup confidence</span><b>{{ g.setupConfidenceFor(driver) ?? '?' }}</b></div>
+            <i class="pw-meter"><em [style.width.%]="g.setupConfidenceFor(driver) ?? 0"></em></i>
+            <div class="ui-actions market-gap"><button type="button" class="ui-btn" [disabled]="g.setupLocked()" (click)="g.applyEngineerSetup(driver)">Engineer's setup</button></div>
+          </section>
           <section class="ui-card pw-learned" aria-label="What we learned"><div class="ui-head"><h2>What we learned</h2><small>{{ g.fridayPracticeView()?.ran ? 'Engineer\'s report' : 'After Friday' }}</small></div>
             <div class="pw-learn-row"><div><b>Tyre wear</b><small>{{ g.practiceTyreRead() ? 'Learned on long runs · the race plan uses real laps' : g.fridayPracticeView()?.ran ? 'No long runs · the pit windows are our best guess' : 'Long runs show how the tyres really wear here' }}</small></div><span class="pw-learn-mark" [class.good]="g.practiceTyreRead()">{{ g.practiceTyreRead() ? '✓' : '?' }}</span></div>
             <ng-container *ngIf="g.fridayPracticeView() as friday">

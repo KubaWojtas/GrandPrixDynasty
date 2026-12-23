@@ -112,6 +112,9 @@ export function rivalRead(team: string, programme: PracticeProgramme, random: Ra
 /** One car's Friday, as the engineer reports it. */
 export type PracticeCar = { driver: string; outcome: PracticeOutcome; report: string };
 
+/** One car's best Friday lap. Programmes show in it: heavy fuel on long runs, light on qualifying runs. */
+export type PracticeTime = { name: string; team: string; own: boolean; lap: number };
+
 /** The current weekend's Friday: the plan per seat, then what happened once it has run. */
 export type FridayPracticeState = {
   year: number;
@@ -121,9 +124,14 @@ export type FridayPracticeState = {
   engineerChose: boolean;
   cars: PracticeCar[];
   reads: string[];
+  /** Setup per driver: front wing, ride height, suspension and brake bias, each 0 to 100. */
+  setups: Record<string, number[]>;
+  /** Drivers whose setup the player set by hand: the engineer leaves those alone. */
+  touched: string[];
+  times: PracticeTime[];
 };
 
-export const emptyFridayPractice = (year = 0, round = 0): FridayPracticeState => ({ year, round, plan: [], ran: false, engineerChose: false, cars: [], reads: [] });
+export const emptyFridayPractice = (year = 0, round = 0): FridayPracticeState => ({ year, round, plan: [], ran: false, engineerChose: false, cars: [], reads: [], setups: {}, touched: [], times: [] });
 
 const PROGRAMME_IDS: readonly PracticeProgramme[] = ['setup', 'longRuns', 'qualifying', 'wet'];
 const isProgramme = (value: unknown): value is PracticeProgramme => PROGRAMME_IDS.includes(value as PracticeProgramme);
@@ -149,6 +157,18 @@ export function restoreFridayPractice(raw: unknown): FridayPracticeState {
         incident: outcome.incident === 'spin' || outcome.incident === 'failure' ? outcome.incident : null,
       },
     });
+  }
+  const setups = data['setups'] && typeof data['setups'] === 'object' && !Array.isArray(data['setups']) ? data['setups'] as Record<string, unknown> : {};
+  for (const [driver, values] of Object.entries(setups).slice(0, 4)) {
+    if (Array.isArray(values) && values.length === 4 && values.every(value => typeof value === 'number' && Number.isFinite(value))) {
+      state.setups[driver.slice(0, 80)] = values.map(value => Math.max(0, Math.min(100, Math.round(value))));
+    }
+  }
+  state.touched = (Array.isArray(data['touched']) ? data['touched'] : []).filter((item): item is string => typeof item === 'string').slice(0, 4);
+  for (const item of (Array.isArray(data['times']) ? data['times'] : []).slice(0, 30)) {
+    const row = item as Record<string, unknown>;
+    if (typeof row?.['name'] !== 'string' || typeof row['team'] !== 'string' || !Number.isFinite(row['lap'])) continue;
+    state.times.push({ name: row['name'].slice(0, 80), team: row['team'].slice(0, 80), own: row['own'] === true, lap: Number(row['lap']) });
   }
   state.reads = (Array.isArray(data['reads']) ? data['reads'] : []).filter((item): item is string => typeof item === 'string').slice(0, 6).map(item => item.slice(0, 200));
   return state;

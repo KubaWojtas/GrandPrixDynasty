@@ -1,4 +1,6 @@
 import * as practice from '../domain/friday-practice';
+import * as setup from '../domain/car-setup';
+import * as lapPace from '../domain/lap-pace';
 import type { FridayPracticeState, PracticeProgramme } from '../domain/friday-practice';
 import type { AppComponent } from '../app.component';
 
@@ -86,6 +88,9 @@ export class FridayPracticeFeature {
       .sort((a, b) => this.rivalRating(b.name, b.rating) - this.rivalRating(a.name, a.rating)).slice(0, 3);
     state.reads = watched.map(team => practice.rivalRead(team.name, this.rivalPracticeProgramme(team.name), readRandom));
     state.ran = true;
+    // The engineer sets up any car the player did not set up by hand, from what the laps showed.
+    for (const car of state.cars) if (!state.touched.includes(car.driver)) state.setups = { ...state.setups, [car.driver]: this.engineerSetupFor(car.driver) };
+    state.times = this.practiceLapTimes();
     this.save();
     if (quiet) return;
     this.toast = `Friday practice done at ${this.nextRace.name}. The engineer's report is in.`;
@@ -102,8 +107,9 @@ export class FridayPracticeFeature {
   }
   /** Seconds a lap your car gained on Friday, for qualifying or the race. */
   practiceGainFor(this: AppComponent, driverName: string, session: 'qualifying' | 'race'): number {
+    if (!this.careerStarted) return 0;
     const car = this.practiceCarFor(driverName);
-    return car ? (session === 'qualifying' ? car.outcome.qualifyingGain : car.outcome.raceGain) : 0;
+    return (car ? (session === 'qualifying' ? car.outcome.qualifyingGain : car.outcome.raceGain) : 0) + this.setupSecondsFor(driverName);
   }
   practiceWetSetupFor(this: AppComponent, driverName: string): number {
     return this.practiceCarFor(driverName)?.outcome.wetSetup ?? 1;
@@ -116,7 +122,7 @@ export class FridayPracticeFeature {
   rivalPracticeGain(this: AppComponent, teamName: string, session: 'qualifying' | 'race'): number {
     if (!this.careerStarted) return 0;
     const gains = practice.programmeGains(this.rivalPracticeProgramme(teamName), this.teamFeedback(teamName));
-    return session === 'qualifying' ? gains.qualifyingGain : gains.raceGain;
+    return (session === 'qualifying' ? gains.qualifyingGain : gains.raceGain) + this.rivalSetupSeconds(teamName);
   }
   rivalPracticeWetSetup(this: AppComponent, teamName: string): number {
     return this.careerStarted ? practice.programmeGains(this.rivalPracticeProgramme(teamName), this.teamFeedback(teamName)).wetSetup : 1;
@@ -134,5 +140,124 @@ export class FridayPracticeFeature {
     const random = this.hashRandom(`friday-practice-tyre-read-${this.seasonYear}-${this.nextRound}`);
     const size = 0.04 + random() * 0.08;
     return random() < 0.5 ? 1 - size : 1 + size;
+  }
+
+  // ---- Setup finder ----
+
+  /** How a driver likes his car. Fixed for his career. */
+  driverSetupStyle(this: AppComponent, driverName: string): setup.DriverSetupStyle {
+    return setup.setupStyleFor(driverName, this.hashRandom(`setup-style-${driverName}`));
+  }
+  setupLikes(this: AppComponent, driverName: string): string {
+    return `${driverName.split(' ').slice(-1)[0]} likes ${this.driverSetupStyle(driverName).likes}.`;
+  }
+  /** Where this driver's window really is this weekend. The player only sees it through practice. */
+  idealSetupFor(this: AppComponent, driverName: string): setup.SetupValues {
+    return setup.idealSetup(this.nextCircuitProfile, this.driverSetupStyle(driverName), this.hashRandom(`setup-ideal-${this.seasonYear}-${this.nextRound}-${driverName}`));
+  }
+  /** How well the team knows the driver's window: nothing before Friday, more with every lap. */
+  setupKnowledgeFor(this: AppComponent, driverName: string): number {
+    const car = this.practiceCarFor(driverName);
+    if (!car) return 0;
+    const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === driverName);
+    return setup.setupKnowledge(car.outcome.laps, car.outcome.programme, this.driverAttributeValue(driverName, 'feedback', asset?.rating ?? 80));
+  }
+  /** The green zones the data show, or none before practice. */
+  setupZonesFor(this: AppComponent, driverName: string): setup.SetupZone[] | null {
+    const knowledge = this.setupKnowledgeFor(driverName);
+    if (!knowledge) return null;
+    const random = this.hashRandom(`setup-zone-${this.seasonYear}-${this.nextRound}-${driverName}`);
+    return this.idealSetupFor(driverName).map(ideal => setup.knownZone(ideal, knowledge, random));
+  }
+  setupValuesFor(this: AppComponent, driverName: string): number[] {
+    return this.fridayPracticeView()?.setups[driverName] ?? setup.circuitSetup(this.nextCircuitProfile);
+  }
+  /** The middle of every green zone; before practice, the setup the circuit asks for. */
+  engineerSetupFor(this: AppComponent, driverName: string): number[] {
+    return this.setupZonesFor(driverName)?.map(zone => zone.centre) ?? [...setup.circuitSetup(this.nextCircuitProfile)];
+  }
+  /** Parc fermé: the setup is fixed from qualifying until the race is over. */
+  setupLocked(this: AppComponent): boolean {
+    return this.wingLevelLocked;
+  }
+  setSetupValue(this: AppComponent, driverName: string, index: number, value: number): void {
+    if (this.setupLocked() || !Number.isFinite(value)) return;
+    const state = this.fridayPracticeNow();
+    const values = [...this.setupValuesFor(driverName)];
+    values[index] = Math.max(0, Math.min(100, Math.round(value)));
+    state.setups = { ...state.setups, [driverName]: values };
+    if (!state.touched.includes(driverName)) state.touched = [...state.touched, driverName];
+    this.save();
+  }
+  applyEngineerSetup(this: AppComponent, driverName: string): void {
+    if (this.setupLocked()) return;
+    const state = this.fridayPracticeNow();
+    state.setups = { ...state.setups, [driverName]: this.engineerSetupFor(driverName) };
+    state.touched = state.touched.filter(name => name !== driverName);
+    this.save();
+  }
+  /** What the setup is worth on track, in seconds a lap. */
+  setupSecondsFor(this: AppComponent, driverName: string): number {
+    if (!this.careerStarted) return 0;
+    return setup.setupSeconds(setup.setupScore(this.setupValuesFor(driverName), this.idealSetupFor(driverName), this.driverSetupStyle(driverName).window));
+  }
+  /** How sure the engineers are, from what they can see: null before practice. */
+  setupConfidenceFor(this: AppComponent, driverName: string): number | null {
+    const zones = this.setupZonesFor(driverName);
+    return zones ? setup.setupConfidence(this.setupValuesFor(driverName), zones, this.setupKnowledgeFor(driverName)) : null;
+  }
+  /** One row per setting for the setup finder. */
+  setupRows(this: AppComponent, driverName: string): { label: string; low: string; high: string; value: number; zone: setup.SetupZone | null; status: string; tone: string }[] {
+    const values = this.setupValuesFor(driverName);
+    const zones = this.setupZonesFor(driverName);
+    return setup.SETUP_SETTINGS.map((setting, i) => {
+      const zone = zones?.[i] ?? null, value = values[i];
+      const status = !zone ? 'Unknown' : value < zone.from ? 'Too low' : value > zone.to ? 'Too high' : 'In the window';
+      return { label: setting.label, low: setting.low, high: setting.high, value, zone, status, tone: !zone ? 'soft' : status === 'In the window' ? 'good' : 'warn' };
+    });
+  }
+  /** The driver the setup finder shows: the one the player picked, or the first car. */
+  setupFinderDriver(this: AppComponent): string {
+    const names = this.fantasyDriverAssets.map(asset => asset.displayName || asset.name);
+    return names.includes(this.setupFinderDriverName) ? this.setupFinderDriverName : names[0] ?? '';
+  }
+  trackByIndex(this: AppComponent, index: number): number { return index; }
+  /** A rival team's setup, fixed for the weekend: an ordinary setup is worth nothing, a great one a little. */
+  rivalSetupSeconds(this: AppComponent, teamName: string): number {
+    return setup.setupSeconds(setup.rivalSetupScore(this.teamFeedback(teamName), this.hashRandom(`setup-rival-${this.seasonYear}-${this.nextRound}-${teamName}`)));
+  }
+
+  // ---- Practice times ----
+
+  /** Everyone's best Friday lap. Pace, setup and Friday gains count, and so does the fuel each programme carries. */
+  practiceLapTimes(this: AppComponent): practice.PracticeTime[] {
+    const base = this.circuitLapSeconds(this.nextRace.name);
+    const random = this.hashRandom(`friday-practice-times-${this.seasonYear}-${this.nextRound}`);
+    const rows: practice.PracticeTime[] = [];
+    for (const team of this.constructors) {
+      if (team.name === this.selectedCareerConstructorName) continue;
+      const fuel = setup.PRACTICE_FUEL_SECONDS[this.rivalPracticeProgramme(team.name)];
+      for (const driver of team.drivers) {
+        const pace = lapPace.paceRating(driver.rating, this.rivalRating(team.name, team.rating), this.rivalReliability(team.name, team.reliability));
+        rows.push({ name: driver.name, team: team.name, own: false, lap: base + (100 - pace) * 0.035 + this.trackFitFor(team.name, false) - this.rivalPracticeGain(team.name, 'qualifying') + fuel + (random() - 0.5) * 0.5 });
+      }
+    }
+    const reliability = this.managedTeamReliability(this.selectedCareerConstructor?.reliability ?? 80);
+    for (const car of this.fridayPracticeView()?.cars ?? []) {
+      const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === car.driver);
+      if (!asset) continue;
+      const pace = lapPace.paceRating(asset.rating, this.effectiveConstructorRating, reliability);
+      const lap = base + (100 - pace) * 0.035 - this.managedCarLapTimeGain + this.trackFitFor(this.playerEntryTeamName(car.driver), true)
+        - this.practiceGainFor(car.driver, 'qualifying') + setup.PRACTICE_FUEL_SECONDS[car.outcome.programme] + (car.outcome.incident ? 0.4 : 0) + (random() - 0.5) * 0.5;
+      rows.push({ name: car.driver, team: this.selectedCareerConstructorName, own: true, lap });
+    }
+    return rows.sort((a, b) => a.lap - b.lap).map(row => ({ ...row, lap: Math.round(row.lap * 1000) / 1000 }));
+  }
+  /** The top of the Friday times, with your cars always in. */
+  practiceTimesShown(this: AppComponent): { position: number; name: string; team: string; own: boolean; time: string; gap: string; color: string }[] {
+    const times = this.fridayPracticeView()?.times ?? [];
+    const fastest = times[0]?.lap ?? 0;
+    return times.map((row, i) => ({ row, position: i + 1 })).filter(({ row, position }) => position <= 8 || row.own)
+      .map(({ row, position }) => ({ position, name: row.name, team: row.team, own: row.own, time: this.formatLapTime(row.lap), gap: position === 1 ? '' : `+${(row.lap - fastest).toFixed(3)}`, color: this.teamColor(row.team) }));
   }
 }

@@ -676,6 +676,8 @@ export class AppComponent {
   transferRules: TransferRulesState = emptyTransferRules();
   /** This weekend's Friday practice: the plan per car and the engineer's report (GPD-38). */
   fridayPractice: FridayPracticeState = emptyFridayPractice();
+  /** The driver the setup finder shows; not saved. */
+  setupFinderDriverName = '';
   /** Clauses and the meeting place chosen for the offer on the screen. */
   talkOption: ContractOption = 'none';
   talkPerformanceClause = false;
