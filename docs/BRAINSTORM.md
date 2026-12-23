@@ -9,7 +9,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | Ticket | Idea | Notes |
 | --- | --- | --- |
 | GPD-40 | Split the main template into page components | Built on features/GPD-40. Moves to Done when merged. |
-| GPD-38 | Friday practice with a choice | Agreed plan below. |
+| GPD-38 | Friday practice with a choice | Built on features/GPD-38: setup work, long runs, qualifying runs and wet running per car, the engineer's report with a read of the rivals, and rivals running programmes too. Moves to Done when merged. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |

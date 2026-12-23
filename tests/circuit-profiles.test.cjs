@@ -96,8 +96,9 @@ test('the race engine and qualifying use track fit, circuit wear, Safety Car ris
   assert.match(ts, /const wetGripPenalty = \(rawWetGripPenalty > 0 \? rawWetGripPenalty \* entry\.wetSetup : rawWetGripPenalty\) \+ /);
   assert.match(ts, /lapPace\.compareStopCounts\(laps, pitBaseLoss \+ 1\.6, entryWear\(entry\)\)/);
   assert.doesNotMatch(ts, /random\(\) < 0\.27 \? 2 : 1/);
-  assert.match(ts, /- \(this\.trackFitFor\(team\.name, false\) - lapPace\.setupGain\(this\.teamFeedback\(team\.name\)\)\) \/ \.035;/);
-  assert.match(ts, /- \(this\.trackFitFor\(this\.playerEntryTeamName\(driverName\), true\) - lapPace\.setupGain\(this\.teamFeedback\(this\.playerEntryTeamName\(driverName\)\)\)\) \/ \.035;/);
+  // Friday practice gains come on top of the setup gain (GPD-38).
+  assert.match(ts, /- \(this\.trackFitFor\(team\.name, false\) - lapPace\.setupGain\(this\.teamFeedback\(team\.name\)\) - this\.rivalPracticeGain\(team\.name, 'qualifying'\)\) \/ \.035;/);
+  assert.match(ts, /- \(this\.trackFitFor\(this\.playerEntryTeamName\(driverName\), true\) - lapPace\.setupGain\(this\.teamFeedback\(this\.playerEntryTeamName\(driverName\)\)\) - this\.practiceGainFor\(driverName, 'qualifying'\)\) \/ \.035;/);
   assert.match(ts, /const circuitWear = liveCircuit\.tyreWear \* liveWing\.tyreWear \* heatWear \* hurt\.tyreWear;/);
 });
 

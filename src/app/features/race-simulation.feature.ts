@@ -75,18 +75,21 @@ export class RaceSimulationFeature {
     // How each car suits this circuit with its wing level. One rating point is worth 0.035 s a lap (see
     // lapPace.paceAdvantage), so the track-fit seconds are folded into pace rating: lap times, overtaking and
     // traffic all see the same advantage, and the live race reads it from the lap snapshots.
-    const carSetup = (teamName: string, fantasy: boolean) => {
+    // Friday practice adds what each car learned: a lap time gain and a better wet setup.
+    const carSetup = (teamName: string, fantasy: boolean, driverName: string) => {
       const wing = this.wingLevelFor(teamName, fantasy);
       const car = this.teamCarCharacter(teamName);
       const setup = circuitProfiles.WING_SETUPS[wing];
-      return { fit: circuitProfiles.trackFitSeconds(car, circuit, wing) - lapPace.setupGain(this.teamFeedback(teamName)), fields: { wing, straightLineEdge: car.powerEdge + setup.power, tyreWearSetup: setup.tyreWear, wetSetup: setup.wetPenalty } };
+      const friday = fantasy ? this.practiceGainFor(driverName, 'race') : this.rivalPracticeGain(teamName, 'race');
+      const wetFriday = fantasy ? this.practiceWetSetupFor(driverName) : this.rivalPracticeWetSetup(teamName);
+      return { fit: circuitProfiles.trackFitSeconds(car, circuit, wing) - lapPace.setupGain(this.teamFeedback(teamName)) - friday, fields: { wing, straightLineEdge: car.powerEdge + setup.power, tyreWearSetup: setup.tyreWear, wetSetup: setup.wetPenalty * wetFriday } };
     };
     const gridPos = (name: string, fantasy: boolean, fallback: number) => { const index = grid.findIndex(q => q.name === name && q.fantasy === fantasy); return index >= 0 ? index + 1 : fallback; };
     for (const team of this.constructors) for (const driver of team.drivers) {
       if (this.careerStarted && team.name === this.selectedCareerConstructorName) continue;
       const rivalTeamRating = this.rivalRating(team.name, team.rating);
       const reliability = this.rivalReliability(team.name, team.reliability);
-      const setup = carSetup(team.name, false);
+      const setup = carSetup(team.name, false, driver.name);
       const paceRating = lapPace.paceRating(driver.rating, rivalTeamRating, reliability) - (this.rivalLapTimeAdjustment(driver.name) + setup.fit) / 0.035;
       entries.push(Object.assign(startingEntry({driver, teamName:team.name, fantasy:false, driverRating:driver.rating,
         constructorRating:rivalTeamRating, reliability, paceRating,
@@ -102,7 +105,7 @@ export class RaceSimulationFeature {
       const baseReliability = isManagedTeam ? (this.selectedCareerConstructor?.reliability ?? baseTeam.reliability) : (historicalTeam?.reliability ?? baseTeam.reliability);
       const reliability = isManagedTeam ? this.managedTeamReliability(baseReliability) : Math.min(99, baseReliability);
       const driver: Driver = {name:asset.displayName ?? asset.name, rating:asset.rating, team:asset.constructorName ?? baseTeam.name};
-      const setup = carSetup(this.playerEntryTeamName(driver.name), true);
+      const setup = carSetup(this.playerEntryTeamName(driver.name), true, driver.name);
       const paceRating = lapPace.paceRating(driver.rating, teamRating, reliability) - (this.driverLapTimeAdjustment(driver.name) + setup.fit) / 0.035;
       entries.push(Object.assign(startingEntry({driver, teamName:this.teamName || 'My Fantasy Team', fantasy:true, driverRating:driver.rating,
         constructorRating:teamRating, reliability, paceRating,

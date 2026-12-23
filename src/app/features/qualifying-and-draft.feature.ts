@@ -107,6 +107,8 @@ export class QualifyingAndDraftFeature {
     if (this.blockedByDriverContracts()) return;
     const race = this.nextRace;
     if (this.qualifyingStage === 0) {
+      // Friday comes first: a Friday nobody ran is run now, with the plan or the engineer's choice.
+      this.ensureFridayPractice();
       const random = this.hashRandom(`qualifying-${this.nextRound}-${race.name}-realistic${this.raceSeasonSeedSuffix}`);
       const lapBase = this.circuitLapSeconds(race.name);
       const saturdayForecast = this.weekendForecast[1];
@@ -122,8 +124,8 @@ export class QualifyingAndDraftFeature {
         const qualifyingSkill=this.driverAttributeValue(driver.name,'qualifying',driver.rating);
         const wetSkill=this.driverAttributeValue(driver.name,'wetWeather',driver.rating);
         // Track fit (car character plus wing level) in rating points: 0.035 s a lap per point.
-        const pace = lapPace.paceRating(driver.rating, rivalTeamRating, reliability) + (qualifyingSkill-driver.rating)*.65 - (this.trackFitFor(team.name, false) - lapPace.setupGain(this.teamFeedback(team.name))) / .035;
-        const driverWeatherPenalty=qualifyingWeatherPenalty*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(saturdayForecast.rainChance>=55,wetSkill);
+        const pace = lapPace.paceRating(driver.rating, rivalTeamRating, reliability) + (qualifyingSkill-driver.rating)*.65 - (this.trackFitFor(team.name, false) - lapPace.setupGain(this.teamFeedback(team.name)) - this.rivalPracticeGain(team.name, 'qualifying')) / .035;
+        const driverWeatherPenalty=qualifyingWeatherPenalty*this.rivalPracticeWetSetup(team.name)*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(saturdayForecast.rainChance>=55,wetSkill);
         candidates.push({name:driver.name,team:team.name,rating:driver.rating,teamRating:rivalTeamRating,reliability,fantasy:false,pace,lapSeconds:lapBase + (100-pace)*.035 + this.rivalLapTimeAdjustment(driver.name) + driverWeatherPenalty + (random()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
       }
       const fantasyRandom = this.hashRandom(`qualifying-${this.nextRound}-${race.name}-fantasy-realistic${this.raceSeasonSeedSuffix}`);
@@ -138,9 +140,9 @@ export class QualifyingAndDraftFeature {
         const driverName=asset.displayName ?? asset.name;
         const qualifyingSkill=this.driverAttributeValue(driverName,'qualifying',asset.rating);
         const wetSkill=this.driverAttributeValue(driverName,'wetWeather',asset.rating);
-        const pace = lapPace.paceRating(asset.rating, teamRating, reliability) + (qualifyingSkill-asset.rating)*.65 - (this.trackFitFor(this.playerEntryTeamName(driverName), true) - lapPace.setupGain(this.teamFeedback(this.playerEntryTeamName(driverName)))) / .035;
+        const pace = lapPace.paceRating(asset.rating, teamRating, reliability) + (qualifyingSkill-asset.rating)*.65 - (this.trackFitFor(this.playerEntryTeamName(driverName), true) - lapPace.setupGain(this.teamFeedback(this.playerEntryTeamName(driverName))) - this.practiceGainFor(driverName, 'qualifying')) / .035;
         const adjustedPace=pace-this.driverLapTimeAdjustment(driverName)*5;
-        const driverWeatherPenalty=qualifyingWeatherPenalty*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(saturdayForecast.rainChance>=55,wetSkill);
+        const driverWeatherPenalty=qualifyingWeatherPenalty*this.practiceWetSetupFor(driverName)*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(saturdayForecast.rainChance>=55,wetSkill);
         candidates.push({name:driverName,team:this.careerStarted ? this.selectedCareerConstructorName : 'Your Team',rating:asset.rating,teamRating,reliability,fantasy:true,pace:adjustedPace,lapSeconds:lapBase+(100-pace)*.035-(isManagedTeam ? this.managedCarLapTimeGain : 0)+this.driverLapTimeAdjustment(driverName)+driverWeatherPenalty+(fantasyRandom()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
       }
       this.qualifyingPool = candidates;

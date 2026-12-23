@@ -2,6 +2,7 @@ import type { DriverAttributeKey } from '../app.models';
 import { classifyCareerMail } from './career-inbox';
 import { restoreAgentTalks } from './agent-talks';
 import { restoreTransferRules } from './transfer-rules';
+import { restoreFridayPractice } from './friday-practice';
 import { DEFAULT_START_SEASON, LEGACY_START_SEASON, isStartSeasonYear, type StartSeasonYear } from './start-seasons';
 
 /**
@@ -291,6 +292,7 @@ export const restoreSaved = {
   contractTalkCooldowns(parsed: any) { return restoreContractTalkCooldowns(parsed?.contractTalkCooldowns); },
   agentTalks(parsed: any) { return restoreAgentTalks(parsed?.agentTalks); },
   transferRules(parsed: any) { return restoreTransferRules(parsed?.transferRules); },
+  fridayPractice(parsed: any) { return restoreFridayPractice(parsed?.fridayPractice); },
   seasonRivalTeam(parsed: any) { return typeof parsed?.seasonRivalTeam === 'string' ? parsed.seasonRivalTeam.slice(0, 60) : ''; },
   seasonRivalYear(parsed: any) { return Number.isInteger(parsed?.seasonRivalYear) ? parsed.seasonRivalYear : 0; },
   weekendGoalLog(parsed: any) { return restoreWeekendGoalLog(parsed?.weekendGoalLog); },

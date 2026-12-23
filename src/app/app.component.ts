@@ -172,6 +172,8 @@ import type { CarArea, CarDesign } from './domain/car-design';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
 import { TransferRulesFeature } from './features/transfer-rules.feature';
+import { FridayPracticeFeature } from './features/friday-practice.feature';
+import { emptyFridayPractice, type FridayPracticeState } from './domain/friday-practice';
 import { emptyTransferRules, type ContractOption, type MeetingPlace, type TransferRulesState } from './domain/transfer-rules';
 import { emptyAgentTalks, type AgentTalksState, type AnswerBy } from './domain/agent-talks';
 import { DockFeature } from './features/dock.feature';
@@ -672,6 +674,8 @@ export class AppComponent {
   agentReplyArrived = false;
   /** Gardening leave, announcements, rumours, choices by mail and the rookie rule (GPD-23). */
   transferRules: TransferRulesState = emptyTransferRules();
+  /** This weekend's Friday practice: the plan per car and the engineer's report (GPD-38). */
+  fridayPractice: FridayPracticeState = emptyFridayPractice();
   /** Clauses and the meeting place chosen for the offer on the screen. */
   talkOption: ContractOption = 'none';
   talkPerformanceClause = false;
@@ -1864,7 +1868,8 @@ export class AppComponent {
   get strategyOneStopSummary(): string { const [first, second] = this.strategyPlanTyres('one'); return `One pit stop on lap ${this.strategyPitLapOne}: ${first.toLowerCase()} tyres to the stop, then ${second.toLowerCase()} to the finish.`; }
   get strategyTwoStopSummary(): string { return `Two stops on laps ${this.strategyPitLapTwoA} and ${this.strategyPitLapTwoB}: three shorter stints on younger tyres, for one extra trip through the pit lane.`; }
   /** How fast tyres age in the strategy planner: forecast temperature, circuit and the weekend wing level. */
-  get strategyWearFactor(): number { return lapPace.trackTemperatureFactor(this.weekendForecast[2]?.temperature ?? 25) * this.nextCircuitProfile.tyreWear * circuitProfiles.WING_SETUPS[this.effectiveWingLevel].tyreWear; }
+  /** Tyre wear the race plan works with. Without long runs on Friday it is the team's guess, a few per cent off. */
+  get strategyWearFactor(): number { return lapPace.trackTemperatureFactor(this.weekendForecast[2]?.temperature ?? 25) * this.nextCircuitProfile.tyreWear * circuitProfiles.WING_SETUPS[this.effectiveWingLevel].tyreWear * this.tyreReadError(); }
   get strategyOneStopTotal(): number { return this.strategyTotalLoss('one'); }
   get strategyTwoStopTotal(): number { return this.strategyTotalLoss('two'); }
   get weekendDebrief(): {good:string[]; bad:string[]; tip:string} {
@@ -2374,6 +2379,7 @@ export interface AppComponent extends
   ContractTalksFeature,
   AgentTalksFeature,
   TransferRulesFeature,
+  FridayPracticeFeature,
   DockFeature,
   RaceCommentaryFeature,
   WeekendGoalsFeature,
@@ -2426,6 +2432,7 @@ applyFeatures(AppComponent, [
   ContractTalksFeature,
   AgentTalksFeature,
   TransferRulesFeature,
+  FridayPracticeFeature,
   DockFeature,
   RaceCommentaryFeature,
   WeekendGoalsFeature,

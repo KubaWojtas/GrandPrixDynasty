@@ -684,7 +684,7 @@ export class LiveRaceFeature {
         : rainActive && tyre === 'Intermediate' && heavyRain ? 1.0
         : rainActive && tyre === 'Wet' && !heavyRain ? 0.55
         : 0;
-      const wetPenalty = wetPenaltyBase*Math.max(0.78,Math.min(1.18,1-(wetWeatherSkill-70)*0.004))*liveWing.wetPenalty + lapPace.wetPace(rainActive, wetWeatherSkill);
+      const wetPenalty = wetPenaltyBase*Math.max(0.78,Math.min(1.18,1-(wetWeatherSkill-70)*0.004))*liveWing.wetPenalty*(!wetPenaltyBase ? 1 : entry.fantasy ? this.practiceWetSetupFor(entry.name) : this.rivalPracticeWetSetup(entry.team)) + lapPace.wetPace(rainActive, wetWeatherSkill);
       const safetyCarPace = lapPace.neutralisationPace(baseLap, neutralised, virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR');
       const damagePenalty = hurt.pace;
       const fuelEffect = (fuelPercent / 100) * 2.6;
