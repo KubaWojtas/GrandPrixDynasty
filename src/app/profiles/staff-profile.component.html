@@ -2,7 +2,7 @@
   <section class="driver-profile staff-profile" role="dialog" aria-modal="true" [attr.aria-label]="staff.name + ', staff profile'" (click)="$event.stopPropagation()">
     <header class="driver-profile-head">
       <strong class="driver-profile-rating" title="Rating">{{ staff.rating }}</strong>
-      <div><h2>{{ staff.name }}</h2><small><span class="season-dot" [style.background]="g.teamColor(staff.team)"></span>{{ staff.roleTitle }} · {{ staff.team }} · age {{ staff.age }}</small><small>{{ staff.status }}</small></div>
+      <div><h2>{{ staff.name }}</h2><small><span class="season-dot" [style.background]="g.teamColor(staff.team)"></span>{{ staff.roleTitle }} · <button type="button" class="name-link" *ngIf="g.isTeamOnGrid(staff.team); else plainTeam" (click)="g.openTeamProfile(staff.team)">{{ staff.team }}</button><ng-template #plainTeam>{{ staff.team }}</ng-template> · age {{ staff.age }}</small><small>{{ staff.status }}</small></div>
       <button type="button" class="ui-link driver-profile-close" (click)="g.closeStaffProfile()" aria-label="Close the profile">Close</button>
     </header>
     <div class="ui-tabs" role="tablist" aria-label="Staff profile pages">

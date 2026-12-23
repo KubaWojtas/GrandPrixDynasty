@@ -246,7 +246,7 @@
                 <div class="pw-duel"><div><small>{{ selectedCareerConstructorName || 'You' }}</small><strong>{{ fight.own }}</strong></div><span>vs</span><div><small>{{ fight.rival }}</small><strong class="tone-warn">{{ fight.theirs }}</strong></div></div>
                 <p class="ui-soft">{{ fight.line }}<ng-container *ngIf="seasonRivalTeam && rivalHeadToHeadNow() as h2h"> Head to head {{ h2h.wins }}–{{ h2h.losses }}.</ng-container></p>
                 <div class="pw-choice pw-standings-switch" role="group" aria-label="Which standings"><button type="button" [attr.aria-pressed]="homeStandingsView === 'teams'" (click)="homeStandingsView = 'teams'">Teams</button><button type="button" [attr.aria-pressed]="homeStandingsView === 'drivers'" (click)="homeStandingsView = 'drivers'">Drivers</button></div>
-                <ng-container *ngIf="homeStandingsView === 'teams'"><div class="pw-fight-bar" *ngFor="let row of homeTeamRows()" [class.own]="row.fantasy" [class.hq-managed-row]="row.fantasy"><span>{{ completedRaces.length ? row.position + '. ' : '' }}{{ row.name }}</span><i><em [style.width.%]="completedRaces.length ? row.points / fight.max * 100 : 4" [style.background]="row.fantasy ? '#ff3b47' : teamColor(row.name)"></em></i><b>{{ row.points }}</b></div></ng-container>
+                <ng-container *ngIf="homeStandingsView === 'teams'"><div class="pw-fight-bar" *ngFor="let row of homeTeamRows()" [class.own]="row.fantasy" [class.hq-managed-row]="row.fantasy"><span>{{ completedRaces.length ? row.position + '. ' : '' }}<button type="button" class="name-link" (click)="openTeamProfile(row.fantasy ? selectedCareerConstructorName : row.name)">{{ row.name }}</button></span><i><em [style.width.%]="completedRaces.length ? row.points / fight.max * 100 : 4" [style.background]="row.fantasy ? '#ff3b47' : teamColor(row.name)"></em></i><b>{{ row.points }}</b></div></ng-container>
                 <table class="pw-mini-table" *ngIf="homeStandingsView === 'drivers'"><tbody><tr *ngFor="let row of careerHqDriverLeaderboard" [class.hq-managed-row]="row.fantasy"><td>{{ completedRaces.length ? row.position : '–' }}</td><td>{{ row.name }}</td><td>{{ row.points }}</td></tr></tbody></table>
                 <div class="pw-board"><span>Board mood</span><b [class]="'tone-' + fight.boardTone">{{ fight.board }} · {{ fight.boardValue }}</b></div>
               </section>
@@ -889,7 +889,7 @@
               </div>
               <div class="market-side">
                 <section class="ui-card" aria-label="Rival order"><div class="ui-head"><h2>Rival order</h2></div>
-                  <div class="ui-row" *ngFor="let rival of rivalCompetitiveOrder.slice(0,6)"><span class="season-round">{{ rival.rank }}</span><div><b><span class="season-dot" [style.background]="rival.color"></span>{{ rival.name }}</b><small>{{ rivalMoveLabel(rival.positionChange) }} · {{ rival.focus | lowercase }} focus · {{ rival.regulationStatus | lowercase }}</small><small>{{ rival.lastDecision }}</small></div><strong class="money-amount">{{ rival.rating | number:'1.1-1' }}</strong></div>
+                  <div class="ui-row" *ngFor="let rival of rivalCompetitiveOrder.slice(0,6)"><span class="season-round">{{ rival.rank }}</span><div><b><span class="season-dot" [style.background]="rival.color"></span><button type="button" class="name-link" (click)="openTeamProfile(rival.name)">{{ rival.name }}</button></b><small>{{ rivalMoveLabel(rival.positionChange) }} · {{ rival.focus | lowercase }} focus · {{ rival.regulationStatus | lowercase }}</small><small>{{ rival.lastDecision }}</small></div><strong class="money-amount">{{ rival.rating | number:'1.1-1' }}</strong></div>
                   <p class="ui-soft market-gap">Rivals choose their own focus and spend what they can. These are simulated choices, not a fixed script.</p>
                 </section>
                 <section class="ui-card" aria-label="Driver market watch"><div class="ui-head"><h2>Drivers who might move</h2><small>{{ rivalDriverMarketFreeAgents.length }} free</small></div>
@@ -1789,7 +1789,7 @@
               <p class="ui-soft market-gap">Leading the teams: {{ leader }}.</p>
             </section>
             <section class="ui-card standings-panel" *ngIf="showWeekendOverview" aria-label="Team standings"><div class="ui-head"><h2>Teams</h2><button type="button" class="ui-link" (click)="activeTab='standings'">Full table</button></div>
-              <div class="ui-row" *ngFor="let row of championshipStandings.slice(0, 6); let i=index"><span class="season-round">{{ i + 1 }}</span><div><b><span class="season-dot" *ngIf="!row.fantasy" [style.background]="teamColor(row.name)"></span>{{ row.name }}</b></div><strong class="money-amount">{{ row.points }}</strong></div>
+              <div class="ui-row" *ngFor="let row of championshipStandings.slice(0, 6); let i=index"><span class="season-round">{{ i + 1 }}</span><div><b><span class="season-dot" *ngIf="!row.fantasy" [style.background]="teamColor(row.name)"></span><button type="button" class="name-link" (click)="openTeamProfile(row.fantasy ? selectedCareerConstructorName : row.name)">{{ row.name }}</button></b></div><strong class="money-amount">{{ row.points }}</strong></div>
             </section>
             <section class="ui-card" *ngIf="showWeekendOverview" aria-label="Season progress"><div class="ui-head"><h2>Calendar</h2><small>{{ completedRaces.length }} done</small></div>
               <ng-container *ngFor="let race of calendar; let i=index">
@@ -1849,7 +1849,7 @@
             <div class="market-main">
               <section class="ui-card" aria-label="Constructor standings"><div class="ui-head"><h2>Teams</h2><small>After {{ completedRaces.length }} race{{ completedRaces.length === 1 ? '' : 's' }}</small></div>
                 <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Team</th><th class="num">Wins</th><th class="num">Podiums</th><th class="num">Points</th></tr></thead><tbody>
-                  <tr *ngFor="let row of championshipStandings; let i=index" [class.you]="row.fantasy"><td>{{ i + 1 }}</td><td><span class="season-dot" *ngIf="!row.fantasy" [style.background]="teamColor(row.name)"></span><b>{{ row.name }}</b><small class="season-tag" *ngIf="row.fantasy">you</small></td><td class="num">{{ constructorWins(row.name, !!row.fantasy) }}</td><td class="num">{{ constructorPodiums(row.name, !!row.fantasy) }}</td><td class="num"><b>{{ row.points }}</b></td></tr>
+                  <tr *ngFor="let row of championshipStandings; let i=index" [class.you]="row.fantasy"><td>{{ i + 1 }}</td><td><span class="season-dot" *ngIf="!row.fantasy" [style.background]="teamColor(row.name)"></span><b><button type="button" class="name-link" (click)="openTeamProfile(row.fantasy ? selectedCareerConstructorName : row.name)">{{ row.name }}</button></b><small class="season-tag" *ngIf="row.fantasy">you</small></td><td class="num">{{ constructorWins(row.name, !!row.fantasy) }}</td><td class="num">{{ constructorPodiums(row.name, !!row.fantasy) }}</td><td class="num"><b>{{ row.points }}</b></td></tr>
                 </tbody></table></div>
                 <p class="ui-soft market-gap">Real teams score from real F1 results. Your team is scored on its own.</p>
               </section>
@@ -2179,7 +2179,7 @@
       <section class="driver-profile" role="dialog" aria-modal="true" [attr.aria-label]="profile.name + ', driver profile'" (click)="$event.stopPropagation()">
         <header class="driver-profile-head">
           <strong class="driver-profile-rating" title="Rating">{{ profile.rating }}</strong>
-          <div><h2>{{ profile.name }}</h2><small><span class="season-dot" [style.background]="teamColor(profile.team)"></span>{{ profile.team }} · age {{ profile.age }} · {{ profile.type }}</small><small>Potential {{ profile.potential }}<ng-container *ngIf="profile.health"> · <span class="money-warn">{{ profile.health }}</span></ng-container></small>
+          <div><h2>{{ profile.name }}</h2><small><span class="season-dot" [style.background]="teamColor(profile.team)"></span><button type="button" class="name-link" *ngIf="isTeamOnGrid(profile.team); else plainTeam" (click)="openTeamProfile(profile.team)">{{ profile.team }}</button><ng-template #plainTeam>{{ profile.team }}</ng-template> · age {{ profile.age }} · {{ profile.type }}</small><small>Potential {{ profile.potential }}<ng-container *ngIf="profile.health"> · <span class="money-warn">{{ profile.health }}</span></ng-container></small>
             <small *ngIf="profile.history.length; else noCareer">{{ profile.totals.titles }} title{{ profile.totals.titles === 1 ? '' : 's' }} · {{ profile.totals.wins }} win{{ profile.totals.wins === 1 ? '' : 's' }} · {{ profile.history.length }} season{{ profile.history.length === 1 ? '' : 's' }}</small><ng-template #noCareer><small>No Formula 1 races yet</small></ng-template></div>
           <button type="button" class="ui-link driver-profile-close" (click)="closeDriverProfile()" aria-label="Close the profile">Close</button>
         </header>
@@ -2267,5 +2267,6 @@
       </section>
     </div>
     <gpd-staff-profile [g]="this"></gpd-staff-profile>
+    <gpd-team-profile [g]="this"></gpd-team-profile>
     <div class="toast" *ngIf="toast">{{ toast }}</div>
   </div>

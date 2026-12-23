@@ -203,6 +203,8 @@ import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-p
 import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { StaffProfileComponent } from './profiles/staff-profile.component';
+import { TeamProfileComponent } from './profiles/team-profile.component';
+import { TeamProfileFeature } from './features/team-profile.feature';
 import { SERIOUS_TENSION } from './domain/driver-relationships';
 import { DockGliderDirective } from './dock/dock-glider.directive';
 
@@ -210,7 +212,7 @@ import { DockGliderDirective } from './dock/dock-glider.directive';
 export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, DockGliderDirective],
+  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, DockGliderDirective],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -277,6 +279,11 @@ export class AppComponent {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       this.commandPaletteOpen ? this.closeCommandPalette() : this.openCommandPalette();
+      return;
+    }
+    if (event.key === 'Escape' && this.teamProfileName) {
+      event.preventDefault();
+      this.closeTeamProfile();
       return;
     }
     if (event.key === 'Escape' && this.staffProfileId) {
@@ -674,12 +681,16 @@ export class AppComponent {
   /** The driver whose release the player is about to confirm on the contracts page. */
   driverReleaseConfirm = '';
   /** The driver whose profile is open, or '' when it is closed. */
-  readonly driverNameLinks: DriverNameLinks = { names: () => this.driverNamesInGame(), open: name => this.openDriverProfile(name) };
+  /** Every driver and team name on the screen opens its profile, also inside mails and news. */
+  readonly driverNameLinks: DriverNameLinks = { names: () => [...this.driverNamesInGame(), ...this.teamNamesInGame()], open: name => this.openNameLink(name) };
   driverProfileName = '';
   driverProfileTab: 'overview' | 'contract' | 'relationships' | 'career' = 'overview';
   /** The staff member whose profile is open, by id; empty when none is. */
   staffProfileId = '';
   staffProfileTab: 'overview' | 'contract' | 'history' = 'overview';
+  /** The team whose profile is open; empty when none is. */
+  teamProfileName = '';
+  teamProfileTab: 'overview' | 'people' | 'money' | 'history' = 'overview';
   /** Which role the staff hire list shows. */
   staffHireRoleFilter: StaffRole | 'all' = 'all';
   /** Specialists for the chosen role, best rated first. */
@@ -2362,6 +2373,7 @@ export interface AppComponent extends
   SeasonPageFeature,
   DriverProfileFeature,
   StaffProfileFeature,
+  TeamProfileFeature,
   DriverRelationshipsFeature {}
 
 applyFeatures(AppComponent, [
@@ -2411,5 +2423,6 @@ applyFeatures(AppComponent, [
   SeasonPageFeature,
   DriverProfileFeature,
   StaffProfileFeature,
+  TeamProfileFeature,
   DriverRelationshipsFeature,
 ]);

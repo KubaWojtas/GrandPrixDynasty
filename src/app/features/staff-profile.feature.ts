@@ -31,7 +31,7 @@ type Found = { person: StaffPerson; status: string; contract: Term[]; specialism
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class StaffProfileFeature {
-  openStaffProfile(this: AppComponent, id: string): void { if (!id) return; this.staffProfileId = id; this.staffProfileTab = 'overview'; this.commandPaletteOpen = false; }
+  openStaffProfile(this: AppComponent, id: string): void { if (!id) return; this.teamProfileName = ''; this.driverProfileName = ''; this.staffProfileId = id; this.staffProfileTab = 'overview'; this.commandPaletteOpen = false; }
   closeStaffProfile(this: AppComponent): void { this.staffProfileId = ''; }
 
   /** Experience for people the game gives none: better people have usually worked longer. */

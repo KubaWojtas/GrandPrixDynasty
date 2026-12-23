@@ -22,7 +22,7 @@ export type DriverProfileView = {
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class DriverProfileFeature {
-  openDriverProfile(this: AppComponent, name: string): void { if (!name) return; this.driverProfileName = name; this.driverProfileTab = 'overview'; this.commandPaletteOpen = false; }
+  openDriverProfile(this: AppComponent, name: string): void { if (!name) return; this.teamProfileName = ''; this.staffProfileId = ''; this.driverProfileName = name; this.driverProfileTab = 'overview'; this.commandPaletteOpen = false; }
   /** Every driver whose name can be clicked; the profile on the screen does not link to itself. */
   driverNamesInGame(this: AppComponent): string[] {
     const names = new Set([

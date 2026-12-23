@@ -28,7 +28,7 @@ test('the money tabs use calm cards with plain amounts', () => {
 
 test('sponsors split into partners, offers and fans & brand with every action kept', () => {
   assert.match(component, /sponsorTab: SponsorTab = 'partners'/);
-  assert.match(component, /SponsorsPageFeature,\n  SeasonPageFeature,\n  DriverProfileFeature,\n  StaffProfileFeature,\n  DriverRelationshipsFeature,\n\]\);/);
+  assert.match(component, /SponsorsPageFeature,\n  SeasonPageFeature,\n  DriverProfileFeature,\n  StaffProfileFeature,\n  TeamProfileFeature,\n  DriverRelationshipsFeature,\n\]\);/);
   for (const tab of ['partners', 'offers', 'business']) assert.match(html, new RegExp(`\\*ngIf="sponsorTab === '${tab}'"`));
   for (const call of ['signSponsor(offer)', 'negotiateSponsor(offer)', "resolveSponsorRenewal(deal, 'walk-away')", "attachSponsorClause(deal,'top5')", 'reviewSponsorPerformance(deal)', "deliverSponsorActivation(deal,'appearance')", "planSponsorActivation(deal,'hospitality')", 'delegateSponsorActivation(plan)', 'trainSponsorCommercialStaff()', 'negotiateSponsorExclusivity(deal)', 'removeSponsorExclusivity(deal)', 'endConflictingSponsor(deal, conflict)', "runCommercialAction('bids')", "runSponsorBrandAction('response')", "runSponsorMarketAction('exclusive')", 'generateRivalSponsorApproaches()', "respondToRivalSponsor(approach,'release')"]) {
     assert.ok(html.includes(call), call);

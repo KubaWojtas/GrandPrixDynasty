@@ -1,0 +1,63 @@
+<div class="driver-profile-backdrop" *ngIf="g.teamProfileView() as team" (click)="g.closeTeamProfile()">
+  <section class="driver-profile team-profile" role="dialog" aria-modal="true" [attr.aria-label]="team.name + ', team profile'" (click)="$event.stopPropagation()" [style.--team-accent]="team.color">
+    <header class="driver-profile-head">
+      <strong class="driver-profile-rating" title="Car rating">{{ team.rating }}</strong>
+      <div><h2>{{ team.name }}</h2><small>{{ team.standing }} · reliability {{ team.reliability }}</small><small>{{ team.totals.constructorsTitles }} constructors' title{{ team.totals.constructorsTitles === 1 ? '' : 's' }} · {{ team.totals.wins }} win{{ team.totals.wins === 1 ? '' : 's' }}{{ team.own ? ' · your team' : '' }}</small></div>
+      <button type="button" class="ui-link driver-profile-close" (click)="g.closeTeamProfile()" aria-label="Close the profile">Close</button>
+    </header>
+    <div class="ui-tabs" role="tablist" aria-label="Team profile pages">
+      <button type="button" role="tab" [attr.aria-selected]="g.teamProfileTab === 'overview'" (click)="g.teamProfileTab = 'overview'">Overview</button>
+      <button type="button" role="tab" [attr.aria-selected]="g.teamProfileTab === 'people'" (click)="g.teamProfileTab = 'people'">Drivers and staff</button>
+      <button type="button" role="tab" [attr.aria-selected]="g.teamProfileTab === 'money'" (click)="g.teamProfileTab = 'money'">Money and sponsors</button>
+      <button type="button" role="tab" [attr.aria-selected]="g.teamProfileTab === 'history'" (click)="g.teamProfileTab = 'history'">History and you</button>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="Overview" *ngIf="g.teamProfileTab === 'overview'">
+      <section class="ui-card" aria-label="The team"><div class="ui-head"><h3>The team</h3></div>
+        <div class="driver-profile-term" *ngFor="let fact of team.overview"><small>{{ fact.label }}</small><b>{{ fact.value }}</b></div>
+      </section>
+      <section class="ui-card" aria-label="Their plan"><div class="ui-head"><h3>{{ team.own ? 'Your plan' : 'Their plan' }}</h3></div>
+        <div class="driver-profile-term" *ngFor="let fact of team.plan"><small>{{ fact.label }}</small><b>{{ fact.value }}</b></div>
+        <p class="ui-soft" *ngIf="!team.plan.length">Your own plan is on the Team and Car pages.</p>
+      </section>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="Drivers and staff" *ngIf="g.teamProfileTab === 'people'">
+      <section class="ui-card" aria-label="Drivers"><div class="ui-head"><h3>Drivers</h3></div>
+        <div class="ui-row" *ngFor="let driver of team.drivers"><strong class="market-rating">{{ driver.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.role }}</small></div></div>
+      </section>
+      <section class="ui-card" aria-label="Key staff"><div class="ui-head"><h3>Key staff</h3><small>{{ team.own ? 'Under contract' : 'Known to your scouts' }}</small></div>
+        <div class="ui-row" *ngFor="let person of team.staff"><strong class="market-rating">{{ person.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(person.staffId!)">{{ person.name }}</button></b><small>{{ person.role }}</small></div></div>
+        <p class="ui-soft" *ngIf="!team.staff.length">{{ team.own ? 'Nobody is under contract yet.' : 'Your scouts have not reported on their staff yet.' }}</p>
+      </section>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="Money and sponsors" *ngIf="g.teamProfileTab === 'money'">
+      <section class="ui-card" aria-label="Money"><div class="ui-head"><h3>Money</h3><small>{{ team.own ? 'Exact' : 'What the paddock knows' }}</small></div>
+        <div class="driver-profile-term" *ngFor="let fact of team.money"><small>{{ fact.label }}</small><b>{{ fact.value }}</b></div>
+      </section>
+      <section class="ui-card" aria-label="Sponsors" *ngIf="team.own"><div class="ui-head"><h3>Sponsors</h3><small>{{ team.sponsors.length }}</small></div>
+        <div class="driver-profile-moment staff-profile-line" *ngFor="let sponsor of team.sponsors"><span>{{ sponsor }}</span></div>
+        <p class="ui-soft" *ngIf="!team.sponsors.length">No sponsors signed yet.</p>
+      </section>
+    </div>
+    <div class="driver-profile-grid" role="tabpanel" aria-label="History and you" *ngIf="g.teamProfileTab === 'history'">
+      <div class="driver-profile-story">
+        <section class="ui-card" aria-label="History"><div class="ui-head"><h3>History</h3><small *ngIf="team.real">since {{ team.real.since }}</small></div>
+          <div class="driver-profile-stats">
+            <div><b>{{ team.totals.constructorsTitles }}</b><small>Constructors' titles</small></div>
+            <div><b>{{ team.totals.driversTitles }}</b><small>Drivers' titles</small></div>
+            <div><b>{{ team.totals.wins }}</b><small>Wins</small></div>
+          </div>
+          <p *ngIf="team.real">{{ team.real.story }}<ng-container *ngIf="team.real.lastTitle"> Last constructors' title before this career: {{ team.real.lastTitle }}.</ng-container></p>
+        </section>
+        <section class="ui-card" aria-label="You and this team"><div class="ui-head"><h3>You and {{ team.name }}</h3></div>
+          <div class="driver-profile-moment staff-profile-line" *ngFor="let line of team.you"><span>{{ line }}</span></div>
+        </section>
+      </div>
+      <section class="ui-card" aria-label="In this career"><div class="ui-head"><h3>In this career</h3><small>{{ team.seasons.length }} season{{ team.seasons.length === 1 ? '' : 's' }}</small></div>
+        <div class="ui-table-wrap driver-profile-scroll driver-profile-history" tabindex="0" role="region" aria-label="All seasons in this career" *ngIf="team.seasons.length; else noSeasons"><table class="ui-table driver-profile-races"><thead><tr><th>Year</th><th>Place</th><th>Wins</th><th>Pts</th></tr></thead><tbody>
+          <tr *ngFor="let season of team.seasons"><td>{{ season.year }}</td><td>{{ !season.position ? '–' : season.position === 1 && !season.running ? 'Champions' : 'P' + season.position + (season.running ? ' so far' : '') }}</td><td>{{ season.wins }}</td><td>{{ season.points }}</td></tr>
+        </tbody></table></div>
+        <ng-template #noSeasons><p class="ui-soft">No races in this career yet.</p></ng-template>
+      </section>
+    </div>
+  </section>
+</div>
