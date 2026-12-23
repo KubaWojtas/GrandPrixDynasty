@@ -281,6 +281,10 @@ test('answers show in the calendar and as the next step on Home', () => {
   waitForAnswer(game, driver.name);
   assert.equal(game.agentAnswerWaiting().target, driver.name);
   game.acknowledgeAllRequiredBriefings();
+  // During a race weekend the answer waits until after the race; outside it, it is the next step.
+  assert.equal(game.weekendMode(), true);
+  assert.notEqual(game.buildDockNextStep().key, 'agent-answer');
+  game.gameMode = 'casual';
   const step = game.buildDockNextStep();
   assert.equal(step.key, 'agent-answer', JSON.stringify(step));
 });

@@ -46,7 +46,7 @@ test('Race entry is clearly presented as a weekend briefing', () => {
 });
 
 test('Main navigation uses the seven-destination dock instead of the fixed left rail', () => {
-  assert.match(app, /<nav class="icon-dock" aria-label="Main navigation"[^>]*>/);
+  assert.match(app, /<nav class="icon-dock" \*ngIf="!weekendMode\(\)" aria-label="Main navigation"[^>]*>/, 'the dock hides during a race weekend');
   for (const label of ['Home', 'Team', 'Car', 'Finances', 'Season', 'Inbox', 'Search']) assert.match(app, new RegExp(`class="dock-label">${label}<`));
   for (const destination of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('season','standings')", "navigateDock('season','analysis')"]) assert.ok(app.includes(destination));
   assert.match(css, /\.app-shell > \.icon-dock\s*\{\s*position:fixed/);

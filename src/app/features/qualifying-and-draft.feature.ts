@@ -21,6 +21,9 @@ import * as lapPace from '../domain/lap-pace';
  * Qualifying, season simulation, lap times and the fantasy draft.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
+/** Chance a car still in qualifying loses its engine in one session, when the player runs the sessions one by one. */
+export const QUALIFYING_FAILURE_CHANCE = 0.02;
+
 export class QualifyingAndDraftFeature {
 
   circuitRaceLaps(this: AppComponent, name: string): number { return circuits.circuitRaceLaps(name); }
@@ -89,10 +92,21 @@ export class QualifyingAndDraftFeature {
     if (!this.qualifyingReady()) return;
     const stage = this.qualifyingStage || 1;
     this.runQualifying();
-    this.toast = this.qualifyingRound === this.nextRound ? `${this.nextRace.name} qualifying complete · starting grid is ready` : `Q${stage} done · see who goes through`;
+    // A car still in qualifying can lose its engine on its last run: the next session waits for a new one.
+    let failed = '';
+    if (this.qualifyingRound !== this.nextRound) {
+      for (const row of this.currentQualifyingSessionResults.filter(item => item.fantasy && !item.status.startsWith('Eliminated'))) {
+        const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === row.name);
+        if (asset && this.hashRandom(`quali-engine-${this.seasonYear}-${this.nextRound}-q${stage}-${row.name}`)() < QUALIFYING_FAILURE_CHANCE) { this.powerUnitState(asset).engineBroken = true; failed = row.name; }
+      }
+      if (failed) this.save();
+    }
+    this.toast = failed ? `Q${stage} done, but ${failed}'s engine failed on the last run. Fit a new one before Q${stage + 1}.`
+      : this.qualifyingRound === this.nextRound ? `${this.nextRace.name} qualifying complete · starting grid is ready` : `Q${stage} done · see who goes through`;
     setTimeout(() => this.toast = '', 3000);
   }
   runFullQualifying(this: AppComponent): void {
+    if (this.qualifyingStage && this.failedEngineCars().length) { this.qualifyingReady(); return; }
     if (!this.qualifyingReady()) return;
     // Run what is left of Q1, Q2 and Q3 in sequence; one action sets the grid.
     let safety = 0;

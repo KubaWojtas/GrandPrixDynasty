@@ -3,23 +3,23 @@
   <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section>
   <section class="career-start-screen" *ngIf="!careerStarted" gpdCareerStart [g]="this"></section>
   <div class="save-failing" role="alert" *ngIf="careerStarted && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
-  <div class="app-shell" *ngIf="careerStarted" [appDriverNameLinks]="driverNameLinks">
+  <div class="app-shell" *ngIf="careerStarted" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
       <div class="brand"><div class="brand-mark">GP</div><div><strong>GRAND PRIX DYNASTY</strong><span>{{ teamName || 'CAREER CONTROL' }}</span></div></div>
       <div class="nav-label">CAREER</div>
-      <nav class="icon-dock" aria-label="Main navigation" gpdDockGlider (mouseover)="onDockHover($event)" (mouseleave)="scheduleDockFlyoutClose()" gpdDock [g]="this"></nav>
+      <nav class="icon-dock" *ngIf="!weekendMode()" aria-label="Main navigation" gpdDockGlider (mouseover)="onDockHover($event)" (mouseleave)="scheduleDockFlyoutClose()" gpdDock [g]="this"></nav>
       <div class="dock-flyout-backdrop" *ngIf="dockFlyoutSection && dockTouchMode()" (click)="closeDockFlyout()"></div>
       <div class="dock-flyout" *ngIf="dockFlyoutSection" [style.left.px]="dockFlyoutX" role="menu" [attr.aria-label]="dockSectionTitle(dockFlyoutSection) + ' pages'" (mouseenter)="cancelDockFlyoutClose()" (mouseleave)="scheduleDockFlyoutClose()" gpdDockFlyout [g]="this" [section]="dockFlyoutSection"></div>
-      <ng-container *ngIf="!dockFlyoutSection && dockNextStep() as step"><button type="button" class="dock-next-step dock-next-step-floating" [class.urgent]="step.urgent" (click)="runDockNextStep()" [attr.aria-label]="'Next step: ' + step.label"><span class="dock-next-icon">{{ step.icon }}</span><span class="dock-next-copy"><small>NEXT STEP</small><b>{{ step.label }}</b><em>{{ step.hint }}</em></span></button></ng-container>
+      <ng-container *ngIf="!dockFlyoutSection && !showRaceSummary && dockNextStep() as step"><button type="button" class="dock-next-step dock-next-step-floating" [class.urgent]="step.urgent" (click)="runDockNextStep()" [attr.aria-label]="'Next step: ' + step.label"><span class="dock-next-icon">{{ step.icon }}</span><span class="dock-next-copy"><small>NEXT STEP</small><b>{{ step.label }}</b><em>{{ step.hint }}</em></span></button></ng-container>
       <div class="sidebar-bottom"><div class="season-tag">SEASON <b>{{ seasonYear }}</b></div><div class="save-state"><i></i> {{ saveStatus }}</div></div>
     <main class="main" [class.career-focus-mode]="careerFocusMode && activeTab === 'career' && careerHqTab === 'overview'">
       <header class="topbar" [class.page-hero-race]="pageHero().race" [class.page-hero-green]="pageHero().green" [class.page-hero-live]="liveRaceActive && activeTab === 'race'" gpdPageHeader [g]="this"></header>
       <nav class="destination-tabs" data-section="Team" *ngIf="activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market')" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
       <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
       <nav class="destination-tabs finance-destination-tabs" data-section="Business" *ngIf="activeDockSection === 'business' && activeTab === 'history'" aria-label="Finances sections" gpdBusinessTabs [g]="this"></nav>
-      <nav class="destination-tabs" data-section="Season" *ngIf="activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings' || activeTab === 'analysis' || (activeTab === 'history' && careerHqTab === 'regulations') || (activeTab === 'career' && (careerHqTab === 'seasonFinance' || careerHqTab === 'legacy')))" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
+      <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings' || activeTab === 'analysis' || (activeTab === 'history' && careerHqTab === 'regulations') || (activeTab === 'career' && (careerHqTab === 'seasonFinance' || careerHqTab === 'legacy')))" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
       <gpd-pit-wall view="flow" [g]="this"></gpd-pit-wall>
 
-      <nav class="ui-card race-flow" *ngIf="activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps" gpdRaceFlow [g]="this"></nav>
+      <nav class="ui-card race-flow" *ngIf="!weekendMode() && activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps" gpdRaceFlow [g]="this"></nav>
       <ng-container *ngIf="activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history'">
         <section class="team-hub team-destination-overview" *ngIf="activeTab === 'team' && careerHqTab === 'teamOverview'" aria-label="Team overview" gpdTeamOverview [g]="this"></section>
         <gpd-pit-wall view="contracts-top" [g]="this"></gpd-pit-wall>
@@ -39,14 +39,14 @@
       </ng-container>
       <ng-container *ngIf="activeTab === 'race'">
         <gpd-pit-wall view="race-top" [g]="this"></gpd-pit-wall>
-        <section class="ui-card race-hero" *ngIf="!seasonComplete && !liveRaceActive" aria-label="Race weekend" gpdRaceHero [g]="this"></section>
+        <section class="ui-card race-hero" *ngIf="!weekendMode() && !seasonComplete && !liveRaceActive" aria-label="Race weekend" gpdRaceHero [g]="this"></section>
         <section class="ui-card race-live" *ngIf="liveRaceActive && pendingRace as liveRace" aria-label="Live race" gpdLiveRace [g]="this" [liveRace]="liveRace"></section>
         <section class="ui-card race-session qualifying-session-panel" *ngIf="!liveRaceActive && qualifyingStage > 1 && qualifyingStage <= 3 && qualifyingRound !== nextRound" aria-label="Qualifying" gpdQualifyingSession [g]="this"></section>
         <section class="ui-card race-session final-grid-panel" *ngIf="!strategyScreenOpen && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Qualifying result" gpdFinalGrid [g]="this"></section>
         <section class="ui-card race-session strategy-screen" *ngIf="strategyScreenOpen && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race plan" gpdStrategyScreen [g]="this"></section>
-        <section class="ui-card historical-race-detail race-archive" *ngIf="selectedHistoryRace" aria-label="Race archive" gpdRaceArchive [g]="this" [race]="selectedHistoryRace"></section>
+        <section class="ui-card historical-race-detail race-archive" *ngIf="!weekendMode() && selectedHistoryRace" aria-label="Race archive" gpdRaceArchive [g]="this" [race]="selectedHistoryRace"></section>
 
-        <div class="market-split race-week" [class.race-solo]="!showWeekendOverview" *ngIf="!liveRaceActive" gpdRaceWeek [g]="this"></div>
+        <div class="market-split race-week" [class.race-solo]="!showWeekendOverview" *ngIf="!liveRaceActive && (!weekendMode() || driverNeedingCover())" gpdRaceWeek [g]="this"></div>
       </ng-container>
       <ng-container *ngIf="activeTab === 'analysis'">
         <section class="season analysis" aria-label="Statistics" gpdStatisticsPage [g]="this"></section>
@@ -62,7 +62,7 @@
         <section class="inbox inbox-hero" aria-label="Inbox" gpdInboxPage [g]="this"></section>
       </ng-container>
 
-      <section class="paddock-wire" *ngIf="homeNews().length" aria-label="Paddock wire" title="Rumours are made up by the paddock press. They never change a contract or a team."><span class="paddock-wire-label">Paddock wire</span><button type="button" *ngFor="let item of homeNews().slice(0, 3); trackBy: trackHomeKey" (click)="navigateDock('inbox','inbox')"><small>{{ item.when }}</small>{{ item.title }}</button></section>
+      <section class="paddock-wire" *ngIf="!weekendMode() && homeNews().length" aria-label="Paddock wire" title="Rumours are made up by the paddock press. They never change a contract or a team."><span class="paddock-wire-label">Paddock wire</span><button type="button" *ngFor="let item of homeNews().slice(0, 3); trackBy: trackHomeKey" (click)="navigateDock('inbox','inbox')"><small>{{ item.when }}</small>{{ item.title }}</button></section>
       <footer><span>GRAND PRIX DYNASTY</span><span>Career simulation · sample ratings · saved in this browser</span></footer>
     </main>
     <div class="race-summary-overlay" *ngIf="showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div>

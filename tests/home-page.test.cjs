@@ -40,6 +40,7 @@ test('a department dispute leads to the page with the choices', () => {
   const game = newCareer('Williams', 5);
   game.acknowledgeAllRequiredBriefings();
   game.departmentDisputes = [{ id: 'd', date: '2026-03-01', title: 'What comes first?', resolved: false }];
+  game.gameMode = 'casual'; // outside a race weekend: during one the dispute waits until after the race
   assert.match(game.calendarWaitReason(), /department heads disagree/);
   game.openHomePlace(decision(game, 'dispute').place);
   assert.equal(game.activeTab, 'staff');

@@ -37,5 +37,5 @@ test('the game knows the grid, the market and the academy, but not the profile t
 });
 
 test('the links cover the whole game screen', () => {
-  assert.match(appTemplate(), /<div class="app-shell" \*ngIf="careerStarted" \[appDriverNameLinks\]="driverNameLinks">/);
+  assert.match(appTemplate(), /<div class="app-shell" \*ngIf="careerStarted" \[class\.weekend-mode\]="weekendMode\(\)" \[appDriverNameLinks\]="driverNameLinks">/);
 });

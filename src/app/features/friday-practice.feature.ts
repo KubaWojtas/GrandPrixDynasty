@@ -107,6 +107,8 @@ export class FridayPracticeFeature {
       const outcome = practice.sessionShare(practice.runProgramme(programme, feedbackSkill, this.hashRandom(`friday-practice-${key}-${seat}-${driver}`)));
       const unit = this.powerUnitState(asset);
       unit.engineWearPercent = Math.min(99, unit.engineWearPercent + outcome.engineWearPercent);
+      // A failure in a session the player runs can kill the engine: the next session waits for a new one.
+      if (!quiet && outcome.incident === 'failure' && this.hashRandom(`practice-engine-${key}-${driver}`)() < 0.5) unit.engineBroken = true;
       const used = [...this.setupValuesFor(driver)];
       const ideal = this.idealSetupFor(driver);
       const feedback = setup.SETUP_SETTINGS.map((setting, i) => setup.settingFeedback(setting.key, used[i], ideal[i], feedbackSkill));
@@ -132,7 +134,9 @@ export class FridayPracticeFeature {
     if (engineerSetups) for (const run of runs) if (!state.touched.includes(run.driver)) state.setups = { ...state.setups, [run.driver]: this.engineerSetupFor(run.driver) };
     this.save();
     if (quiet) return;
-    this.toast = `${info.short} done at ${this.nextRace.name}. ${state.ran ? 'Practice is over: qualifying is next.' : 'The drivers have told the engineers how the car feels.'}`;
+    const broken = this.failedEngineCars()[0];
+    this.toast = broken ? `${info.short} done, but ${broken.displayName || broken.name}'s engine failed. Fit a new one before the next session.`
+      : `${info.short} done at ${this.nextRace.name}. ${state.ran ? 'Practice is over: qualifying is next.' : 'The drivers have told the engineers how the car feels.'}`;
     setTimeout(() => this.toast = '', 3500);
   }
   /** Cars whose engine has failed: the weekend waits until they have a new one. */

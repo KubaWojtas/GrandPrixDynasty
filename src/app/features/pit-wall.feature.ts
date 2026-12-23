@@ -3,6 +3,7 @@ import type { TrackMapCar } from '../pit-wall/track-map.component';
 import type { AppComponent } from '../app.component';
 import type { CareerMail, FantasyAsset } from '../app.models';
 import { stable } from './dock.feature';
+import { contractDecisionStage } from '../domain/contract-expiry';
 import * as lapPace from '../domain/lap-pace';
 import * as allocation from '../domain/power-unit-allocation';
 
@@ -61,6 +62,29 @@ export class PitWallFeature {
     return 'qualifying';
   }
 
+  /**
+   * Weekend mode: from race week (day 0) until the results are in, the game shows only the race weekend. Every step
+   * of the flow has its own screen, the dock and the other pages are hidden, and mail waits until after the race.
+   * Casual careers simulate the weekend in one go, so they never enter it.
+   */
+  weekendMode(this: AppComponent): boolean {
+    if (!this.careerStarted || this.gameMode === 'casual' || this.seasonComplete || this.careerDismissed || !this.draftComplete) return false;
+    if (this.liveRaceActive || this.pendingRace || this.showRaceSummary) return true;
+    return this.calendarDaysUntilRaceWeekend <= 0;
+  }
+  /** The one way out during the weekend: a driver contract that must be settled before the final race. */
+  weekendDetourAllowed(this: AppComponent): boolean {
+    return this.activeTab === 'team' && this.qualifyingStage === 0 && this.undecidedDriverContracts().length > 0
+      && contractDecisionStage(this.racesLeftThisSeason()) === 'must-decide';
+  }
+  /** Keeps the player on the weekend screen: called on every check of the app. */
+  holdWeekendScreen(this: AppComponent): void {
+    if (!this.weekendMode() || this.activeTab === 'race' || this.weekendDetourAllowed()) return;
+    this.activeTab = 'race';
+    this.activeDockSection = 'season';
+    this.commandPaletteOpen = false;
+    this.dockFlyoutSection = '';
+  }
   /** Which panel the header shows on its right. */
   heroSideKind(this: AppComponent): string {
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
@@ -222,10 +246,10 @@ export class PitWallFeature {
         list.push({ key: 'skip', label: 'Skip to next call' });
         list.push({ key: 'finish', label: 'Simulate to the flag' });
       }
-      if (stage === 'qualifying' && !this.qualifyingStage) list.push({ key: 'setup', label: 'Wing & engines' });
+      if (stage === 'qualifying' && !this.qualifyingStage && !this.weekendMode()) list.push({ key: 'setup', label: 'Wing & engines' });
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
-      if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
+      if (stage === 'briefings' && !this.weekendMode()) list.push({ key: 'briefings', label: 'Open the inbox' });
       if (stage === 'practice' && !this.failedEngineCars().length) { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
       if (stage === 'qualifying') list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
     }

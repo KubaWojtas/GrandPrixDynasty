@@ -269,3 +269,25 @@ test('a failed engine stops the weekend: no practice until a new one is in, and 
   game.runPracticeSession();
   assert.equal(game.practiceSessionsRun(), 1);
 });
+
+test('weekend mode: from race week until the results the game stays on the race weekend, casual careers never enter it', () => {
+  const game = newCareer('Williams', 33, 2026);
+  assert.equal(game.weekendMode(), true, 'the career starts in race week');
+  assert.equal(game.dockNextStep().key, 'file-briefings', 'briefings are read on the weekend screen');
+  game.navigateDock('team', 'contracts');
+  game.holdWeekendScreen();
+  assert.equal(game.activeTab, 'race', 'other pages wait until after the race');
+  game.openCommandPalette();
+  assert.equal(game.commandPaletteOpen, false, 'no search during the weekend');
+  startNextRace(game, true);
+  if (game.liveRaceActive) { assert.equal(game.weekendMode(), true); game.finishRace(); }
+  game.showRaceSummary = false;
+  assert.ok(game.calendarDaysUntilRaceWeekend > 0);
+  assert.equal(game.weekendMode(), false, 'the weekend is over once the results are seen');
+  game.navigateDock('team', 'contracts');
+  game.holdWeekendScreen();
+  assert.equal(game.activeTab, 'team');
+  game.gameMode = 'casual';
+  toRaceWeek(game);
+  assert.equal(game.weekendMode(), false, 'casual careers simulate the weekend in one go');
+});

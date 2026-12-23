@@ -1707,6 +1707,8 @@ export class AppComponent {
   cloudBusy = false;
   cloudMessage = '';
   cloudRevision = 0;
+  /** Angular calls this on every check: during a race weekend the app stays on the weekend screen. */
+  ngDoCheck(): void { this.holdWeekendScreen(); }
   constructor() { this.restoreCloudSession(); this.applyStartSeason(this.startSeason); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions(); }
   get historicalConstructorsForSelectedSeason(): HistoricalConstructorSeason[] {
     return this.historicalConstructorSeasons.filter(team => team.season === this.selectedHistoricalSeason).sort((a,b) => a.name.localeCompare(b.name));

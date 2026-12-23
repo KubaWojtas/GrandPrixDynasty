@@ -46,7 +46,7 @@ export class NavigationFeature {
   openNotification(this: AppComponent, item:{id:string;tab:string;mailId?:string;driverName?:string}): void { this.closeNotificationCenter(); this.goToAlertTarget(item); }
 
   openCommandPalette(this: AppComponent): void {
-    if (!this.careerStarted) return;
+    if (!this.careerStarted || this.weekendMode()) return;
     this.commandPaletteOpen = true;
     this.commandPaletteQuery = '';
     this.commandPaletteIndex = 0;

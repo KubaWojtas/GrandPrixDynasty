@@ -164,22 +164,25 @@ export class DockFeature {
       if (this.offseasonActive) return { key: 'offseason', label: 'Continue off-season', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
       return { key: 'awards', label: 'Season awards', hint: 'Review the season and start the next year', icon: '🏆', urgent: true };
     }
+    // In the race weekend the briefings are read on the weekend screen, and everything else waits until after the race.
+    if (this.weekendMode() && this.hasUnresolvedPreRaceBriefings) return { key: 'file-briefings', label: 'File briefings', hint: `Read them here, then file all ${this.unresolvedPreRaceBriefings.length}`, icon: '✓', urgent: true };
+    const weekend = this.weekendMode();
     if (this.hasUnresolvedPreRaceBriefings && this.activeTab === 'inbox') return { key: 'file-briefings', label: 'File briefings', hint: `Acknowledge all ${this.unresolvedPreRaceBriefings.length} and unlock the weekend`, icon: '✓', urgent: true };
     if (this.hasUnresolvedPreRaceBriefings) return { key: 'briefings', label: 'Read briefings', hint: `${this.unresolvedPreRaceBriefings.length} required before qualifying`, icon: '⚠', urgent: true };
-    if (this.pendingDepartmentDispute) return { key: 'dispute', label: 'Settle dispute', hint: 'A department dispute blocks the calendar', icon: '⚑', urgent: true };
+    if (!weekend && this.pendingDepartmentDispute) return { key: 'dispute', label: 'Settle dispute', hint: 'A department dispute blocks the calendar', icon: '⚑', urgent: true };
     const decision = this.activeCalendarDecisionEvent;
-    if (decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
+    if (!weekend && decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
     const answer = this.agentAnswerWaiting();
     const choice = this.transferChoiceWaiting();
-    if (choice) return { key: 'transfer-choice', label: 'Decide', hint: choice.subject, icon: '✉', urgent: false };
-    if (answer && this.canManageTeamOrders) return { key: 'agent-answer', label: answer.kind === 'match' ? 'Match an offer?' : 'Answer an offer', hint: answer.kind === 'match' ? `A rival wants ${answer.target}` : `${answer.target} is waiting for your answer`, icon: '✉', urgent: false };
+    if (!weekend && choice) return { key: 'transfer-choice', label: 'Decide', hint: choice.subject, icon: '✉', urgent: false };
+    if (!weekend && answer && this.canManageTeamOrders) return { key: 'agent-answer', label: answer.kind === 'match' ? 'Match an offer?' : 'Answer an offer', hint: answer.kind === 'match' ? `A rival wants ${answer.target}` : `${answer.target} is waiting for your answer`, icon: '✉', urgent: false };
     if (this.canManageTeamOrders) {
       const lastChance = contractDecisionStage(this.racesLeftThisSeason()) === 'must-decide';
       // Before the last race it waits for an answer. Earlier it is a reminder: it steps aside on the contracts page
       // and while an agent refuses to talk. It also steps aside on the race weekend screen: the car wear reminder leads
       // there, and the two would otherwise send the player back and forth.
       const onContracts = this.activeTab === 'race' || (this.activeTab === 'team' && this.isContractsDestination());
-      const undecided = this.undecidedDriverContracts().filter(driver => lastChance || (!onContracts && !this.contractTalkOnCooldown({ kind: 'driver-contract', target: driver.displayName || driver.name })));
+      const undecided = this.undecidedDriverContracts().filter(driver => lastChance || !weekend && (!onContracts && !this.contractTalkOnCooldown({ kind: 'driver-contract', target: driver.displayName || driver.name })));
       if (undecided.length) return { key: 'driver-contracts', label: undecided.length > 1 ? 'Drivers leaving' : 'Driver leaving', hint: `Renew or release ${undecided.map(driver => (driver.displayName || driver.name).split(' ').slice(-1)[0]).join(' and ')}`, icon: '⚠', urgent: true };
     }
     const injured = this.driverNeedingCover();

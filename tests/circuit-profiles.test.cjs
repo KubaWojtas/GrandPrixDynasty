@@ -115,7 +115,7 @@ test('the player chooses a wing level before qualifying; it is saved and resets 
 });
 
 test('the race weekend screen shows the circuit profile, car fit and wing-level buttons', () => {
-  assert.match(html, /class="ui-card race-circuit" \*ngIf="draftComplete && !seasonComplete"/);
+  assert.match(html, /class="ui-card race-circuit" \*ngIf="!weekendMode\(\) && draftComplete && !seasonComplete"/);
   assert.match(html, /\*ngFor="let meter of nextCircuitMeters"/);
   assert.match(html, /\{\{ playerCarFitSummary \}\}/);
   assert.match(html, /\*ngFor="let option of wingLevelOptions"[^>]*\[disabled\]="wingLevelLocked" \(click\)="setWingLevel\(option\.key\)"/);
