@@ -1,0 +1,109 @@
+
+          <div class="drivers-side">
+            <section class="ui-card drivers-list" aria-label="Your drivers">
+              <button type="button" class="drivers-person" *ngFor="let seat of g.fantasyDriverAssets" [attr.aria-pressed]="seat === driver" (click)="g.openDriverPage(g.driverName(seat))"><strong>{{ seat.rating }}</strong><span><b>{{ g.driverName(seat) }}</b><small>{{ g.driverListNote(seat) }}</small></span></button>
+            </section>
+            <section class="ui-card drivers-orders" *ngIf="g.fantasyDriverAssets.length >= 2" aria-label="Team orders"><div class="ui-head"><h2>Team orders</h2></div>
+              <div class="ui-switch" role="group" aria-label="Team orders"><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'equal'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('equal')">Equal</button><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'driver1-priority'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('driver1-priority')">{{ g.driverName(g.fantasyDriverAssets[0]).split(' ').slice(-1)[0] }}</button><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'driver2-priority'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('driver2-priority')">{{ g.driverName(g.fantasyDriverAssets[1]).split(' ').slice(-1)[0] }}</button></div>
+              <p class="ui-soft">{{ g.teamOrderNote() }}</p>
+              <p class="ui-soft">Tension between them: {{ g.driverRivalry }} of 100.</p>
+              <p class="ui-soft drivers-wait" *ngIf="!g.canManageTeamOrders">You can change this between race weekends.</p>
+            </section>
+            <section class="ui-card drivers-find" aria-label="Find a driver"><h2>Find a driver</h2>
+              <p class="ui-soft">Free agents, drivers with ending contracts, your academy and your reserves.</p>
+              <button type="button" class="ui-link" (click)="g.navigateDock('team','market')">Open Academy &amp; Market</button>
+            </section>
+          </div>
+
+          <div class="drivers-main" *ngIf="g.driverName(driver) as name">
+            <section class="ui-card drivers-detail" [attr.aria-label]="name">
+              <div class="drivers-title"><div><h2><button type="button" class="name-link" (click)="g.openDriverProfile(name)">{{ name }}</button></h2><small>{{ g.driverPersonality(name) }} · age {{ g.driverCareerProfile(name).age }} · {{ g.teamOrderSeatLabel(g.fantasyDriverAssets.indexOf(driver)) }}</small></div><strong>{{ driver.rating }}</strong></div>
+              <div class="ui-tabs" role="tablist" aria-label="About this driver">
+                <button type="button" role="tab" [attr.aria-selected]="g.driversTab === 'overview'" (click)="g.driversTab = 'overview'">Overview</button>
+                <button type="button" role="tab" [attr.aria-selected]="g.driversTab === 'talks'" (click)="g.driversTab = 'talks'">Talks</button>
+                <button type="button" role="tab" [attr.aria-selected]="g.driversTab === 'training'" (click)="g.driversTab = 'training'">Training</button>
+                <button type="button" role="tab" [attr.aria-selected]="g.driversTab === 'compare'" (click)="g.driversTab = 'compare'">Compare</button>
+                <button type="button" role="tab" [attr.aria-selected]="g.driversTab === 'history'" (click)="g.driversTab = 'history'">History</button>
+              </div>
+
+              <div role="tabpanel" *ngIf="g.driversTab === 'overview'">
+                <div class="ui-row drivers-alert" *ngIf="g.driverHealthStatus(name) as health"><div><b>{{ health.condition === 'illness' ? 'Ill' : 'Injured' }}, out {{ health.roundsRemaining }} race{{ health.roundsRemaining === 1 ? '' : 's' }}</b><small>{{ health.note }}</small></div></div>
+                <div class="ui-row"><div><b>Morale {{ g.driverMoraleValue(name) }}, {{ g.driverMoraleLabel(name) | lowercase }}</b><small>{{ g.sentence(g.driverMoodOnTrack(name)) }}<ng-container *ngIf="(g.driverLapTimeAdjustment(name) | number:'1.3-3') !== '0.000'">, {{ g.driverLapTimeAdjustment(name) > 0 ? '+' : '' }}{{ g.driverLapTimeAdjustment(name) | number:'1.3-3' }} s a lap from morale, orders, pressure and fitness</ng-container>.</small><span class="ui-bar"><span [style.width.%]="g.driverMoraleValue(name)" [class.low]="g.driverMoraleValue(name) < 45" [class.high]="g.driverMoraleValue(name) >= 65"></span></span></div></div>
+                <div class="ui-row"><div><b>On track</b><small>{{ g.sentence(g.driverPersonalityOnTrack(name)) }}</small></div></div>
+                <ng-container *ngIf="g.driverRelation(name) as relation">
+                  <div class="ui-row"><div><b>Trust {{ relation.loyalty }}, motivation {{ relation.motivation }}</b><small>{{ g.driverRelationOutlook(name) }}. {{ g.driverRelationHint(name) }}</small></div></div>
+                </ng-container>
+                <div class="ui-row" *ngIf="g.driverRetentionFor(name) as item"><div><b>{{ item.yearsLeft === 0 ? 'Contract has ended' : item.yearsLeft === 1 ? 'Contract ends this season' : 'Contract for ' + item.yearsLeft + ' more seasons' }}</b><small>{{ g.shortMoney(item.salary) }} a year · chance of leaving {{ item.risk }}% · rival interest {{ item.rivalInterest }}%</small><small>{{ item.reason }}</small></div>
+                  <div class="ui-actions drivers-contract-actions" *ngIf="item.status !== 'SECURE' || item.yearsLeft <= 1"><button type="button" class="ui-btn" [class.ui-btn-main]="item.status === 'URGENT' || item.yearsLeft === 0" (click)="g.handleDriverRetentionChoice(name,'talks')" [disabled]="!g.canManageTeamOrders">Open talks</button><button type="button" class="ui-link" (click)="g.handleDriverRetentionChoice(name,'promise')" [disabled]="!g.canManageTeamOrders">Promise to talk later</button><button type="button" class="ui-link" (click)="g.handleDriverRetentionChoice(name,'defer')" [disabled]="!g.canManageTeamOrders">Wait</button></div>
+                </div>
+                <div class="ui-row"><div><b>{{ g.fantasyDriverPoints(name) }} points this season</b><small>{{ g.driverTypeLabel(name) }} · {{ g.driverCareerStage(name) }}</small></div></div>
+              </div>
+
+              <div role="tabpanel" *ngIf="g.driversTab === 'talks' && g.driverRelation(name) as relation">
+                <p class="drivers-quote">{{ g.driverRelationOpening(name) }}</p>
+                <small class="drivers-count">{{ relation.talksThisSeason }} of 2 talks used this season</small><small class="drivers-count">{{ g.driverAgentStyle(name).label }}: {{ g.driverAgentDemandNote(name) }}</small>
+                <div class="ui-row" *ngFor="let topic of g.driverConversationTopics"><div><b>{{ topic.label }}</b><small>{{ topic.description }}</small></div><button type="button" class="ui-btn" (click)="g.beginDriverTalk(name, topic.id)" [disabled]="relation.talksThisSeason >= 2 || !g.canManageTeamOrders">Talk</button></div>
+                <p class="ui-soft drivers-wait" *ngIf="!g.canManageTeamOrders">You can talk between race weekends.</p>
+                <p class="ui-soft drivers-wait" *ngIf="g.canManageTeamOrders && relation.talksThisSeason >= 2">Two talks a season is the useful limit. Give them time to work.</p>
+                <ng-container *ngIf="g.driverPromisesFor(name).length">
+                  <h3 class="drivers-sub">Promises</h3>
+                  <div class="ui-row" *ngFor="let promise of g.driverPromisesFor(name)"><div><b>{{ promise.promise }}</b><small>Made {{ promise.createdYear }} round {{ promise.createdRound }} · due {{ promise.dueYear }} round {{ promise.dueRound }} · {{ promise.status }}</small></div>
+                    <div class="ui-actions" *ngIf="promise.status === 'pending' && g.driverCommitmentIsDue(promise)"><button type="button" class="ui-btn ui-btn-main" (click)="g.resolveDriverCommitment(promise.id,'fulfill')">Keep it</button><button type="button" class="ui-btn" (click)="g.resolveDriverCommitment(promise.id,'renegotiate')">Explain the delay</button><button type="button" class="ui-link" (click)="g.resolveDriverCommitment(promise.id,'break')">Break it</button></div>
+                  </div>
+                </ng-container>
+              </div>
+
+              <div role="tabpanel" *ngIf="g.driversTab === 'training'">
+                <div class="drivers-facts"><div><small>Potential</small><b>{{ g.driverComparisonPotentialLabel(name) }}</b></div><div><small>Experience</small><b>{{ g.driverCareerProfile(name).experience }}</b></div><div><small>Seasons</small><b>{{ g.driverCareerProfile(name).seasons }}</b></div></div>
+                <p class="ui-soft">{{ g.driverDevelopmentOutlook(name) }}</p>
+                <div class="drivers-skills"><div *ngFor="let stat of g.driverAttributeDefinitions"><span><small>{{ stat.label }}</small><b>{{ g.driverAttributeValue(name, stat.key, driver.rating) }}</b></span><span class="ui-bar"><span [style.width.%]="g.driverAttributeValue(name, stat.key, driver.rating)" [class.high]="g.driverAttributeValue(name, stat.key, driver.rating) >= 85" [class.low]="g.driverAttributeValue(name, stat.key, driver.rating) < 60"></span></span></div></div>
+                <div class="ui-row drivers-train"><label><small>Train</small><select [ngModel]="g.driverTrainingFocusFor(name)" (ngModelChange)="g.setDriverTrainingFocus(name, $event)"><option *ngFor="let stat of g.driverAttributeDefinitions" [ngValue]="stat.key">{{ stat.label }}</option></select></label><span><small>{{ g.driverAttributeTrainingStatus(name) }}</small></span><button type="button" class="ui-btn ui-btn-main" (click)="g.trainDriverAttribute(name)" [disabled]="!g.canTrainDriverAttribute(name)">Train, €250k</button></div>
+                <ng-container *ngIf="g.driverAttributeHistory(name).length">
+                  <h3 class="drivers-sub">Recent changes</h3>
+                  <div class="ui-row" *ngFor="let change of g.driverAttributeHistory(name).slice(0,4)"><div><b>{{ change.attributeLabel }} {{ change.delta > 0 ? '+' : '' }}{{ change.delta }}</b><small>{{ change.reason }}</small></div><small>{{ change.year }}, round {{ change.round }}</small></div>
+                </ng-container>
+              </div>
+
+              <div role="tabpanel" *ngIf="g.driversTab === 'compare' && g.driverCompareTarget(name) as other">
+                <label class="drivers-pick"><small>Compare with</small><select [ngModel]="other" (ngModelChange)="g.setDriverComparisonName(1, $event)"><ng-container *ngFor="let item of g.driverComparisonOptions()"><option *ngIf="item.name !== name" [ngValue]="item.name">{{ item.name }}, {{ item.rating }} · {{ item.team }}</option></ng-container></select></label>
+                <div class="drivers-versus"><div><b>{{ name }}</b><small>Best at {{ g.driverComparisonStrengths(name).join(', ') | lowercase }}</small></div><div *ngIf="g.driverComparisonInfo(other) as info"><b>{{ other }}</b><small>{{ info.team }} · age {{ info.age }} · potential {{ g.driverComparisonPotentialLabel(other) }}</small><small>Best at {{ g.driverComparisonStrengths(other).join(', ') | lowercase }}</small></div></div>
+                <div class="drivers-compare-row" *ngFor="let stat of g.driverAttributeDefinitions"><small>{{ stat.label }}</small><b [class.drivers-ahead]="g.driverComparisonAttribute(name, stat.key) > g.driverComparisonAttribute(other, stat.key)">{{ g.driverComparisonAttribute(name, stat.key) }}</b><span class="drivers-duel"><span [style.width.%]="g.driverComparisonAttribute(name, stat.key)"></span><span [style.width.%]="g.driverComparisonAttribute(other, stat.key)"></span></span><b [class.drivers-ahead]="g.driverComparisonAttribute(other, stat.key) > g.driverComparisonAttribute(name, stat.key)">{{ g.driverComparisonAttribute(other, stat.key) }}</b></div>
+                <p class="ui-soft drivers-wait">Potential stays a guess until a driver is scouted on the market page.</p>
+              </div>
+
+              <div role="tabpanel" *ngIf="g.driversTab === 'history'">
+                <ng-container *ngIf="g.driverTrustHistory(name) as trust">
+                  <div class="ui-row"><div><b>Trust in you: {{ trust.score }}, {{ trust.label | lowercase }}</b><small>{{ trust.kept }} good moments · {{ trust.broken }} broken promises · {{ g.driverContractSecurity(name) }}</small><span class="ui-bar"><span [style.width.%]="trust.score" [class.low]="trust.score < 40" [class.high]="trust.score >= 65"></span></span></div></div>
+                </ng-container>
+                <ng-container *ngIf="g.driverPersonalityEvolution(name) as change">
+                  <div class="ui-row"><div><b>{{ change.changed ? 'Now ' + change.current : change.current }}</b><small>{{ change.lastShift }}</small><small>Pressure {{ change.pressureResilience }} · teamwork {{ change.teamwork }} · flexible on ambitions {{ change.ambitionFlexibility }}</small></div></div>
+                </ng-container>
+                <div class="ui-row" *ngFor="let memory of g.driverLoyaltyMemoriesFor(name).slice(0,6)"><div><b [class.drivers-good]="memory.impact === 'positive'" [class.drivers-bad]="memory.impact === 'negative'">{{ g.driverMemoryTitle(memory.kind) }}</b><small>{{ memory.summary }}</small></div><small>{{ memory.year }}, round {{ memory.round }}</small></div>
+                <div class="ui-row" *ngFor="let report of g.driverReportsFor(name)"><div><small>{{ report }}</small></div></div>
+                <p class="ui-soft" *ngIf="!g.driverLoyaltyMemoriesFor(name).length && !g.driverReportsFor(name).length">Nothing yet. What you do for {{ name.split(' ')[0] }} will be remembered here.</p>
+              </div>
+            </section>
+
+            <section class="ui-card drivers-pair" *ngIf="g.fantasyDriverAssets.length >= 2 && g.teammateRelationship() as pair" aria-label="Teammates"><div class="ui-head"><h2>{{ pair.driverA }} and {{ pair.driverB }}</h2><small [class.drivers-bad]="g.teammateRelationshipLabel(pair) === 'Hostile rivals'" [class.drivers-good]="g.teammateRelationshipLabel(pair) === 'Close allies'">{{ g.teammateRelationshipLabel(pair) }}</small></div>
+              <p class="ui-soft">{{ g.teammateRelationshipSummary(pair) }}</p>
+              <div class="drivers-facts"><div><small>Respect</small><b>{{ pair.respect }}</b></div><div><small>Trust</small><b>{{ pair.trust }}</b></div><div><small>Friction</small><b>{{ pair.friction }}</b></div></div>
+              <div class="drivers-politics" *ngIf="g.driverContractPolitics as issue" [hidden]="issue.phase === 'resolved'">
+                <b>{{ issue.phase === 'transfer-demand' ? issue.affectedDriver + ' wants to leave' : issue.affectedDriver + ' feels sidelined' }}</b>
+                <small>{{ issue.phase === 'transfer-demand' ? issue.lastOutcome : issue.favouredDriver + ' has ' + (issue.cause === 'number-one' ? 'number-one status' : 'first call on upgrades') + ', and ' + issue.affectedDriver + '\'s race engineer is asking questions. Left alone into next season, this becomes a transfer request.' }}</small>
+                <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveDriverContractPolitics('uphold')" [disabled]="!g.canManageTeamOrders">Back {{ issue.favouredDriver }}</button><button type="button" class="ui-btn" (click)="g.resolveDriverContractPolitics('equalise')" [disabled]="!g.canManageTeamOrders">Treat them equally</button><button type="button" class="ui-btn" (click)="g.resolveDriverContractPolitics('mediate')" [disabled]="!g.canManageTeamOrders">Talk it out privately</button><button type="button" class="ui-link" (click)="g.resolveDriverContractPolitics('transfer')" [disabled]="!g.canManageTeamOrders">Let them ask to leave</button></div>
+              </div>
+              <div class="ui-row" *ngFor="let story of (g.openSections['teammateStories'] ? pair.history : pair.history.slice(0,2))"><div><b [class.drivers-good]="story.impact === 'positive'" [class.drivers-bad]="story.impact === 'negative'">{{ story.title }}</b><small>{{ story.detail }}</small></div><small>{{ story.year }}, round {{ story.round }}</small></div>
+              <div class="drivers-foot"><button type="button" class="ui-link" *ngIf="pair.history.length > 2" (click)="g.openSections['teammateStories'] = !g.openSections['teammateStories']">{{ g.openSections['teammateStories'] ? 'Show less' : 'All ' + pair.history.length + ' moments' }}</button><button type="button" class="ui-btn" (click)="g.mediateTeammateRelationship()" [disabled]="!g.canManageTeamOrders || pair.friction < 18" title="Lowers tension, but does not erase what happened">Calm things down</button></div>
+            </section>
+
+            <section class="ui-card drivers-paddock" *ngIf="g.paddockDriverRivalries.length" aria-label="Across the paddock"><div class="ui-head"><h2>Across the paddock</h2><small>{{ g.paddockDriverRivalries.length }} rivalr{{ g.paddockDriverRivalries.length === 1 ? 'y' : 'ies' }}</small></div>
+              <p class="ui-soft">What you say in public about a rivalry can cool it down or raise the stakes.</p>
+              <div class="drivers-rivalry" *ngFor="let pair of g.paddockDriverRivalries">
+                <div class="ui-row"><div><b>{{ pair.driverA }} vs {{ pair.driverB }}</b><small>{{ pair.latestStory }}</small><small>Respect {{ pair.respect }} · warmth {{ pair.warmth }} · tension {{ pair.tension }} · {{ g.paddockPoliticsLabel(pair) | lowercase }}</small></div><small [class.drivers-bad]="pair.tension >= 55">{{ g.paddockRelationshipLabel(pair) }}</small></div>
+                <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.respondToPaddockRelationship(pair.key,'praise')" [disabled]="!g.canManageTeamOrders">Praise their racing</button><button type="button" class="ui-btn" (click)="g.respondToPaddockRelationship(pair.key,'challenge')" [disabled]="!g.canManageTeamOrders">Play mind games</button><button type="button" class="ui-btn" (click)="g.respondToPaddockPolitics(pair.key,'back')" [disabled]="!g.canManageTeamOrders">Back them in public</button><button type="button" class="ui-btn" (click)="g.respondToPaddockPolitics(pair.key,'restraint')" [disabled]="!g.canManageTeamOrders">Ask for calm</button><button type="button" class="ui-btn" (click)="g.respondToPaddockPolitics(pair.key,'weaponize')" [disabled]="!g.canManageTeamOrders">Use the title fight</button></div>
+              </div>
+              <ng-container *ngIf="g.paddockDramaNews.length"><h3 class="drivers-sub">Paddock headlines</h3><div class="ui-row" *ngFor="let item of g.paddockDramaNews.slice(0,4)"><div><small>{{ item }}</small></div></div></ng-container>
+              <p class="ui-soft drivers-wait" *ngIf="!g.canManageTeamOrders">You can speak to the press between race weekends.</p>
+            </section>
+          </div>
+        

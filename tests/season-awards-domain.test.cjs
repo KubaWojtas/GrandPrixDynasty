@@ -1,10 +1,11 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const awards = loadTs('src/app/domain/season-awards.ts');
-const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+const html = appTemplate();
 const table = [{ name: 'McLaren', points: 600 }, { name: 'Williams', points: 412, fantasy: true }, { name: 'Ferrari', points: 300 }];
 
 test('the constructors award names the real champion, not your team', () => {

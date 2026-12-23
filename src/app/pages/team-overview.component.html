@@ -1,0 +1,34 @@
+
+          <div class="team-hub-grid">
+            <button type="button" class="ui-card team-tile" (click)="g.navigateDock('team','drivers')" aria-label="Drivers">
+              <span class="team-tile-head"><span class="team-tile-title">Drivers</span><small>Open</small></span>
+              <span class="team-tile-line team-tile-person" *ngFor="let driver of g.fantasyDriverAssets" [style.--team]="g.teamColor(g.teamName)"><i class="team-tile-stripe"></i><span><b>{{ g.driverName(driver) }}</b><small>Morale {{ g.driverMoraleValue(g.driverName(driver)) | number:'1.0-0' }} · {{ g.driverListNote(driver) }}</small></span><strong>{{ driver.rating }}</strong></span>
+              <span class="team-tile-notice" *ngIf="g.marketExpiringCount">{{ g.marketExpiringCount }} driver contract{{ g.marketExpiringCount === 1 ? '' : 's' }} end this season.</span>
+            </button>
+            <button type="button" class="ui-card team-tile" (click)="g.navigateDock('team','staff')" aria-label="Staff">
+              <span class="team-tile-head"><span class="team-tile-title">Key staff</span><small>{{ g.staffFilledSlots }} of 3 roles · {{ g.staffFilledSlots ? g.shortMoney(g.staffAnnualPayroll) + ' a year' : 'nobody hired' }}</small></span>
+              <span class="team-tile-line team-tile-person" *ngFor="let role of g.staffRoleCards"><span><b>{{ g.staffRoster[role.key]?.name || 'Vacant' }}</b><small>{{ role.title }}{{ g.staffRoster[role.key] ? ' · ' + g.staffRoster[role.key]!.rating : '' }}</small></span><em class="team-tile-pill" [class.warn]="!g.staffRoster[role.key]" [class.bad]="g.staffRoster[role.key] && g.staffRoster[role.key]!.racesRemaining > 0 && g.staffRoster[role.key]!.racesRemaining <= 6">{{ !g.staffRoster[role.key] ? 'Hire' : g.staffRoster[role.key]!.racesRemaining > 0 && g.staffRoster[role.key]!.racesRemaining <= 6 ? 'Expiring' : 'Secure' }}</em></span>
+              <span class="team-tile-line" *ngIf="g.pendingDepartmentDispute || g.staffCareerMoves.length"><b class="team-tile-warn">Needs your decision</b><small>{{ g.pendingDepartmentDispute ? g.pendingDepartmentDispute.title : g.staffCareerMoves.length + ' rival approach' + (g.staffCareerMoves.length === 1 ? '' : 'es') }}</small></span>
+            </button>
+            <button type="button" class="ui-card team-tile" (click)="g.navigateDock('team','market')" aria-label="Academy and market">
+              <span class="team-tile-head"><span class="team-tile-title">Academy &amp; market</span><small>{{ g.academyRoster.length }} junior{{ g.academyRoster.length === 1 ? '' : 's' }}</small></span>
+              <span class="team-tile-line team-tile-person" *ngFor="let junior of g.academyRoster.slice(0, 2)"><span><b>{{ junior.name }}</b><small>Age {{ junior.age }} · ready for F1: {{ g.academyPathwayReadiness(junior) }} of 100</small></span><strong>{{ junior.rating }}</strong></span>
+              <span class="team-tile-line"><b>{{ g.careerScouts.length ? g.careerScouts.length + ' scout' + (g.careerScouts.length === 1 ? '' : 's') : 'No scouts yet' }}</b><small>{{ g.careerScouts.length ? 'Looking for drivers and juniors' : 'Hire one on the Scouts tab' }}</small></span>
+              <span class="team-tile-line" *ngIf="g.pendingRivalAcademyOffers.length"><b class="team-tile-warn">{{ g.pendingRivalAcademyOffers.length }} offer{{ g.pendingRivalAcademyOffers.length === 1 ? '' : 's' }} for your juniors</b><small>Answer on the Academy tab</small></span>
+            </button>
+          </div>
+          <div class="team-hub-lower">
+            <button type="button" class="ui-card team-tile" (click)="g.navigateDock('team','contracts')" aria-label="Contracts">
+              <span class="team-tile-head"><span class="team-tile-title">Contracts ahead</span><small>{{ g.expiringTeamContractCount ? g.expiringTeamContractCount + ' need' + (g.expiringTeamContractCount === 1 ? 's' : '') + ' attention' : 'All settled' }}</small></span>
+              <span class="team-contract-bar" *ngFor="let driver of g.fantasyDriverAssets"><span><b>{{ g.driverName(driver) }}</b><small>Driver</small></span><span class="team-contract-track"><i [class.warn]="g.contractState(driver).racesRemaining <= g.seasonRaceCount" [style.width.%]="g.contractTrackPercent(g.contractState(driver).racesRemaining)">to {{ g.contractState(driver).contractEndYear || g.seasonYear }}</i></span></span>
+              <ng-container *ngFor="let role of g.staffRoleCards"><span class="team-contract-bar" *ngIf="g.staffRoster[role.key] as member"><span><b>{{ member.name }}</b><small>{{ role.title }}</small></span><span class="team-contract-track"><i [class.warn]="member.racesRemaining <= 6" [style.width.%]="g.contractTrackPercent(member.racesRemaining)">{{ member.racesRemaining > 0 ? member.racesRemaining + ' races' : 'Rolling' }}</i></span></span></ng-container>
+              <span class="team-contract-bar"><span><b>You</b><small>Team principal</small></span><span class="team-contract-track"><i class="you" [style.width.%]="g.contractTrackPercent((g.managerContractEndYear - g.seasonYear + 1) * g.seasonRaceCount)">to {{ g.managerContractEndYear }}</i></span></span>
+            </button>
+            <section class="ui-card team-mood" aria-label="Mood in the team"><div class="ui-head"><h2>Mood in the team</h2><small>{{ g.managerJobSecurityLabel }}</small></div>
+              <div class="market-line"><small>Driver morale</small><b>{{ g.careerOverviewAverageMorale }}</b></div><span class="ui-bar"><span [style.width.%]="g.careerOverviewAverageMorale" [class.low]="g.careerOverviewAverageMorale < 40" [class.high]="g.careerOverviewAverageMorale >= 65"></span></span>
+              <div class="market-line"><small>Board confidence</small><b>{{ g.boardConfidence }}</b></div><span class="ui-bar"><span [style.width.%]="g.boardConfidence" [class.low]="g.boardConfidence < 40" [class.high]="g.boardConfidence >= 65"></span></span>
+              <div class="market-line"><small>Job security</small><b>{{ g.managerJobSecurityScore }}</b></div><span class="ui-bar"><span [style.width.%]="g.managerJobSecurityScore" [class.low]="g.managerJobSecurityScore < 40" [class.high]="g.managerJobSecurityScore >= 65"></span></span>
+              <small class="ui-soft team-hub-note">{{ g.managerContractEndYear >= g.seasonYear ? 'Your contract runs to ' + g.managerContractEndYear : 'Your contract is up for review' }}. Facilities are under Car.</small>
+            </section>
+          </div>
+        

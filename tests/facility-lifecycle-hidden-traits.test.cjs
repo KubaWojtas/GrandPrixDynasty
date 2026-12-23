@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const ts = require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts'));
 const models = fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 test('Defines ten hidden personality traits for drivers and staff', () => {
   for (const trait of ['model-citizen','fickle','professional','perfectionist','resilient','workaholic','pressure-sensitive','ambitious','team-player','independent']) {

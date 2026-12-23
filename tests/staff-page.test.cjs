@@ -1,10 +1,11 @@
 // The Staff page: decisions on top, three tabs, and every action the old staff panel had.
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { newCareer } = require('./helpers/real-game.cjs');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 const start = html.indexOf('<section class="staff-page staff-management-panel"');
 const page = html.slice(start, html.indexOf('\n        </section>', start));

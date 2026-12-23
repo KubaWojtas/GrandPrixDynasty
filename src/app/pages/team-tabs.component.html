@@ -1,0 +1,7 @@
+
+        <button type="button" [class.active]="g.activeTab === 'team' && g.careerHqTab === 'teamOverview'" (click)="g.navigateDock('team','team')"><span>▦</span> Overview</button>
+        <button type="button" [class.active]="g.activeTab === 'drivers'" (click)="g.navigateDock('team','drivers')"><span>♙</span> Drivers</button>
+        <button type="button" [class.active]="g.activeTab === 'staff'" (click)="g.navigateDock('team','staff')"><span>★</span> Staff</button>
+        <button type="button" [class.active]="g.activeTab === 'market'" (click)="g.navigateDock('team','market')"><span>⇄</span> Academy &amp; Market</button>
+        <button type="button" [class.active]="g.activeTab === 'team' && g.isContractsDestination()" (click)="g.navigateDock('team','contracts')"><span>▤</span> Contracts <small *ngIf="g.expiringTeamContractCount">{{ g.expiringTeamContractCount }}</small></button>
+      

@@ -1,0 +1,27 @@
+
+    <button type="button" class="settings-launcher settings-launcher-start" (click)="g.openSettingsPanel()" aria-label="Career settings" title="Career settings"><span>⚙</span></button><button type="button" class="profile-launcher profile-launcher-start" (click)="g.openProfilePanel()" aria-label="Account and save options" title="Account and save options"><span>♙</span></button>
+    <div class="mode-brand"><span>GP</span><b>GRAND PRIX DYNASTY</b></div>
+    <div class="mode-kicker">YOUR FORMULA 1 CAREER</div>
+    <h1>Take the pit wall.</h1>
+    <p class="mode-intro">Choose an existing {{ g.startSeason }} constructor to manage. Build your budget, invest in car performance and reliability, and turn race results into a championship campaign.</p>
+    <div class="career-start-season"><div class="pw-choice" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of g.startSeasonYears" [class.on]="g.startSeason === year" [attr.aria-pressed]="g.startSeason === year" (click)="g.chooseStartSeason(year)">{{ year }} season</button></div>
+      <small>{{ g.startSeason === 2027 ? 'The real 2027 grid and its 24 races. Cars and drivers are rated on the real 2026 results.' : 'The 2026 grid and calendar as the season began.' }}</small></div>
+    <div class="career-constructor-grid">
+      <article class="career-constructor-card" *ngFor="let team of g.constructors" [style.--team-accent]="team.color">
+        <div class="career-constructor-top"><span class="team-dot" [style.background]="team.color"></span><span class="eyebrow">{{ g.startSeason }} CONSTRUCTOR</span><b>{{ team.rating }}/100</b></div>
+        <h2>{{ team.name }}</h2>
+        <div class="career-driver-pair"><span><small>DRIVER 1</small><b>{{ team.drivers[0].name }}</b><em>{{ team.drivers[0].rating }} OVR</em></span><span><small>DRIVER 2</small><b>{{ team.drivers[1].name }}</b><em>{{ team.drivers[1].rating }} OVR</em></span></div>
+        <div class="career-team-meta"><span>Reliability <b>{{ team.reliability }}</b></span><span>Team rating <b>{{ team.rating }}</b></span></div>
+        <button type="button" class="team-preview-toggle" [attr.aria-expanded]="g.expandedConstructorPreview === team.name" (click)="g.toggleConstructorPreview(team.name)">{{ g.expandedConstructorPreview === team.name ? 'HIDE TEAM PROFILE −' : 'EXPLORE TEAM PROFILE +' }}</button>
+        <div class="career-team-preview" *ngIf="g.expandedConstructorPreview === team.name">
+          <div><span>SEASON FINANCES</span><b>{{ g.constructorPreviewBudget(team) | currency:'EUR':'symbol':'1.0-0' }}</b><small>Estimated operating budget</small></div>
+          <div><span>TEAM PHILOSOPHY</span><b>{{ g.constructorPreviewPhilosophy(team) }}</b><small>{{ g.constructorPreviewPhilosophyDetail(team) }}</small></div>
+          <div><span>BOARD GOALS</span><b>{{ g.constructorPreviewGoal(team) }}</b><small>{{ g.constructorPreviewGoalDetail(team) }}</small></div>
+          <div><span>DEVELOPMENT CAPACITY</span><b>{{ team.rating >= 90 ? 'Front-running' : team.rating >= 83 ? 'Competitive' : 'Build and improve' }}</b><small>Starting capability reflects team rating and reliability.</small></div>
+          <p>Preview values are game-start estimates. Your finances, objectives and board expectations become part of the career when you take over.</p>
+        </div>
+        <button class="primary-btn" (click)="g.startCareer(team)">MANAGE {{ team.name.toUpperCase() }} →</button>
+      </article>
+    </div>
+    <p class="career-start-footnote">Choose a constructor to begin your career. Your team, race results and component condition are saved locally.</p>
+  

@@ -1,10 +1,11 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const component=require('./helpers/component-source.cjs').readComponent(path.join(root,'src/app/app.component.ts'));
-const template=fs.readFileSync(path.join(root,'src/app/app.component.html'),'utf8');
+const template=appTemplate();
 
 test('Routes alumni appointments into active department impact',()=>{
   assert.match(component,/activeAlumniStaff\(role:/);

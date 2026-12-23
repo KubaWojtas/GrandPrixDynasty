@@ -1,10 +1,11 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const ts = require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts'));
-const html = fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const models = fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8');
 test('academy career plans are persisted on junior model', () => {
   assert.match(models, /careerPlan\?:'develop'\|'fast-track'\|'hold'/);

@@ -1,0 +1,114 @@
+
+            <div class="ui-tabs" role="tablist" aria-label="Career history">
+              <button type="button" role="tab" [attr.aria-selected]="g.historyTab === 'reputation'" (click)="g.historyTab = 'reputation'">Reputation</button>
+              <button type="button" role="tab" [attr.aria-selected]="g.historyTab === 'story'" (click)="g.historyTab = 'story'">The story <small *ngIf="g.activeCareerMediaPrompt && !g.activeCareerMediaPrompt.resolved">1</small></button>
+              <button type="button" role="tab" [attr.aria-selected]="g.historyTab === 'records'" (click)="g.historyTab = 'records'">Records</button>
+            </div>
+
+            <div class="market-split" role="tabpanel" *ngIf="g.historyTab === 'reputation'">
+              <div class="market-main">
+                <section class="ui-card" aria-label="How the paddock sees you"><div class="ui-head"><h2>How the paddock sees you</h2><small>{{ g.teamReputation >= 75 ? 'Established' : g.teamReputation >= 45 ? 'Building' : 'Under pressure' }}</small></div>
+                  <div class="drivers-facts money-facts"><div><small>Team</small><b>{{ g.teamReputation }}</b></div><div><small>Sponsors</small><b>{{ g.sponsorReputation }}</b></div><div><small>Media</small><b>{{ g.careerMediaReputation }}</b></div><div><small>Pressure</small><b [class.money-warn]="g.careerTeamIdentity.pressure >= 70">{{ g.careerTeamIdentity.pressure }}</b></div></div>
+                  <p class="ui-soft market-gap">Known as: {{ g.careerTeamIdentity.signature }} ({{ g.careerTeamIdentity.style | lowercase }}). {{ g.teamReputation >= 75 ? 'Brands find you attractive.' : g.teamReputation >= 45 ? 'Good results will build your standing.' : 'Poor results are hurting your standing.' }} {{ g.careerTeamIdentity.pressure >= 70 ? 'The board and garage are watching closely.' : g.careerTeamIdentity.pressure >= 40 ? 'Expectations are rising.' : 'There is room to build.' }}</p>
+                </section>
+                <section class="ui-card" aria-label="Paddock politics"><div class="ui-head"><h2>Work the paddock</h2><small>Each once a season</small></div>
+                  <div class="ui-row sponsors-action" *ngFor="let action of g.paddockPoliticsActions"><div><b>{{ action.title }}</b><small>{{ action.summary }} {{ action.effect }}</small></div><button type="button" class="ui-btn" (click)="g.usePaddockAction(action.id)" [disabled]="!g.canUsePaddockAction(action.id)">{{ g.paddockActionLabel(action) }}</button></div>
+                  <p class="ui-soft market-gap">Only between race weekends. Reputation also moves with every result.</p>
+                </section>
+                <section class="ui-card" aria-label="Team priority"><div class="ui-head"><h2>Who gets your backing</h2><small>Internal tension {{ g.careerPoliticsTension }}</small></div>
+                  <p class="ui-soft">{{ g.careerPoliticsUsedThisSeason ? 'You have set this season\'s priority.' : g.careerPoliticsTension >= 70 ? 'Tension needs attention. Pick a side to set the team\'s focus for the season.' : 'Pick a side to set the team\'s focus, morale and pressure for the season.' }}</p>
+                  <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.resolveCareerPolitics('engineering')" [disabled]="!g.canManageTeamOrders || g.careerPoliticsUsedThisSeason">The engineers</button><button type="button" class="ui-btn" (click)="g.resolveCareerPolitics('drivers')" [disabled]="!g.canManageTeamOrders || g.careerPoliticsUsedThisSeason">The drivers' confidence</button><button type="button" class="ui-btn" (click)="g.resolveCareerPolitics('sporting')" [disabled]="!g.canManageTeamOrders || g.careerPoliticsUsedThisSeason">Sharper race execution</button></div>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" *ngIf="g.paddockPoliticsNews.length" aria-label="Paddock news"><div class="ui-head"><h2>Paddock news</h2></div>
+                  <div class="ui-row" *ngFor="let item of g.paddockPoliticsNews"><div><small>{{ item }}</small></div></div>
+                </section>
+                <section class="ui-card" *ngIf="g.careerJournalistProfiles.length" aria-label="Journalists"><div class="ui-head"><h2>Journalists</h2><small>They remember</small></div>
+                  <div class="ui-row" *ngFor="let journalist of g.careerJournalistProfiles"><div><b>{{ journalist.name }}</b><small>{{ g.careerJournalistStanding(journalist) }} · trust {{ journalist.trust }} · access {{ journalist.access }} · {{ journalist.interviews }} interview{{ journalist.interviews === 1 ? '' : 's' }}</small><small>{{ journalist.lastOutcome }}</small></div></div>
+                </section>
+              </div>
+            </div>
+
+            <div class="market-split" role="tabpanel" *ngIf="g.historyTab === 'story'">
+              <div class="market-main">
+                <section class="ui-card" aria-label="Media room"><div class="ui-head"><h2>Media room</h2><button type="button" class="ui-btn" (click)="g.holdPreRacePressConference()" [disabled]="!g.canManageTeamOrders || g.careerPressConferenceUsedThisRound">{{ g.careerPressConferenceUsedThisRound ? 'Press conference held' : 'Hold a press conference' }}</button></div>
+                  <ng-container *ngIf="g.activeCareerMediaPrompt as prompt">
+                    <h3 class="drivers-sub">{{ prompt.headline }}</h3>
+                    <small>Round {{ prompt.round }} · asked by {{ prompt.journalist || g.careerJournalistForRound(prompt.round) }} ({{ g.careerJournalistStanding(g.careerJournalistProfile(prompt.journalist || g.careerJournalistForRound(prompt.round))) | lowercase }}, trust {{ g.careerJournalistProfile(prompt.journalist || g.careerJournalistForRound(prompt.round)).trust }})</small>
+                    <p class="market-gap">{{ prompt.context }}</p>
+                    <ng-container *ngIf="!prompt.resolved">
+                      <div class="ui-actions market-gap" *ngIf="prompt.rumourDriver && !prompt.rumourInvestigated"><button type="button" class="ui-btn" (click)="g.investigateCareerTransferRumour(prompt.id)">Look into the transfer rumour, €75k</button></div>
+                      <ng-container *ngIf="prompt.rumourInvestigated && prompt.rumourDriver"><small class="market-gap">You have the confidential report. How do you keep {{ prompt.rumourDriver }}?</small>
+                        <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveCareerRumourRetention(prompt.id,'renew')">Better contract, +15% salary</button><button type="button" class="ui-btn" (click)="g.resolveCareerRumourRetention(prompt.id,'promise')">Promise an aero review</button><button type="button" class="ui-link" (click)="g.resolveCareerRumourRetention(prompt.id,'wait')">Wait and watch</button></div>
+                      </ng-container>
+                      <small class="market-gap">Your answer:</small>
+                      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.respondToCareerMedia(prompt.id,'confident')">Back the team</button><button type="button" class="ui-btn" (click)="g.respondToCareerMedia(prompt.id,'measured')">Keep it measured</button><button type="button" class="ui-btn" (click)="g.respondToCareerMedia(prompt.id,'protect-driver')">Protect the driver</button><button type="button" class="ui-btn" *ngIf="prompt.format === 'pre-race'" (click)="g.respondToCareerMedia(prompt.id,'call-out-rival')">Call out the rival</button><button type="button" class="ui-btn" *ngIf="prompt.format === 'pre-race'" (click)="g.respondToCareerMedia(prompt.id,'deflect-rival')">Ignore the mind games</button></div>
+                    </ng-container>
+                    <small *ngIf="prompt.resolved">You answered: {{ prompt.response === 'confident' ? 'backed the team' : prompt.response === 'protect-driver' ? 'protected the driver' : prompt.response === 'call-out-rival' ? 'called out the rival' : prompt.response === 'deflect-rival' ? 'ignored the mind games' : 'kept it measured' }}.</small>
+                  </ng-container>
+                  <p class="ui-soft" *ngIf="!g.activeCareerMediaPrompt">No questions waiting. Hold a press conference before a race to set the tone.</p>
+                </section>
+                <section class="ui-card living-paddock-panel" aria-label="What happened"><div class="ui-head"><h2>What happened</h2><small>{{ g.careerWorldEvents.length }} moments</small></div>
+                  <div class="ui-row" *ngFor="let event of g.careerWorldEvents.slice(0,8)" [attr.data-kind]="event.kind"><div><b>{{ event.title }}</b><small>{{ event.year }}, round {{ event.round }} · {{ event.kind | lowercase }}</small><small>{{ event.body }}{{ event.outcome ? ' ' + event.outcome : '' }}</small></div></div>
+                  <p class="ui-soft" *ngIf="!g.careerWorldEvents.length">Your first race starts the team's story.</p>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card career-chronicle-panel" aria-label="Around the grid"><div class="ui-head"><h2>Around the grid</h2></div>
+                  <div class="ui-row" *ngFor="let entry of g.careerChronicle.slice(0,12)" [attr.data-kind]="entry.category"><div><b>{{ entry.title }}</b><small>{{ entry.year }} · {{ entry.category | lowercase }}</small><small>{{ entry.body }}</small></div></div>
+                  <p class="ui-soft" *ngIf="!g.careerChronicle.length">Quiet for now. The first season finale starts the news.</p>
+                </section>
+                <section class="ui-card" *ngIf="g.careerRivalMindGames.length" aria-label="Rival mind games"><div class="ui-head"><h2>Rival mind games</h2></div>
+                  <div class="ui-row" *ngFor="let item of g.careerRivalMindGames.slice(0,4)"><div><small>{{ item }}</small></div></div>
+                </section>
+              </div>
+            </div>
+
+            <div class="market-split hall-of-fame-panel" role="tabpanel" *ngIf="g.historyTab === 'records'">
+              <div class="market-main">
+                <section class="ui-card" aria-label="Hall of fame"><div class="ui-head"><h2>Hall of fame</h2><small>{{ g.careerSeasonHistory.length + (g.completedRaces.length ? 1 : 0) }} season{{ g.careerSeasonHistory.length + (g.completedRaces.length ? 1 : 0) === 1 ? '' : 's' }}</small></div>
+                  <div class="drivers-facts money-facts"><div><small>Most team titles</small><b>{{ g.hallOfFameConstructorChampions[0]?.titles || 0 }}</b><small>{{ g.hallOfFameConstructorChampions[0]?.name || 'No champion yet' }}</small></div><div><small>Most driver titles</small><b>{{ g.hallOfFameDriverChampions[0]?.titles || 0 }}</b><small>{{ g.hallOfFameDriverChampions[0]?.name || 'No champion yet' }}</small></div><div><small>Most wins</small><b>{{ g.hallOfFameRaceWinners[0]?.wins || 0 }}</b><small>{{ g.hallOfFameRaceWinners[0]?.name || 'No wins yet' }}</small></div><div><small>Your best season</small><b>{{ g.hallOfFameBestTeamSeason?.points || 0 }}</b><small>{{ g.hallOfFameBestTeamSeason?.year ? g.hallOfFameBestTeamSeason?.year + ', ' + g.hallOfFameBestTeamSeason?.positionLabel : 'In progress' }}</small></div></div>
+                  <div class="history-records">
+                    <div><h3 class="drivers-sub">Team champions</h3><div class="history-record" *ngFor="let entry of g.hallOfFameConstructorChampions.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b><small>{{ entry.years.join(', ') }}</small></span><strong>{{ entry.titles }}</strong></div><small *ngIf="!g.hallOfFameConstructorChampions.length">Decided at the first season finale.</small></div>
+                    <div><h3 class="drivers-sub">Driver champions</h3><div class="history-record" *ngFor="let entry of g.hallOfFameDriverChampions.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b><small>{{ entry.years.join(', ') }}</small></span><strong>{{ entry.titles }}</strong></div><small *ngIf="!g.hallOfFameDriverChampions.length">Decided at the first season finale.</small></div>
+                    <div><h3 class="drivers-sub">Grand Prix wins</h3><div class="history-record" *ngFor="let entry of g.hallOfFameRaceWinners.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b><small>Last in {{ entry.lastWinYear }}</small></span><strong>{{ entry.wins }}</strong></div><small *ngIf="!g.hallOfFameRaceWinners.length">Builds up race by race.</small></div>
+                    <div><h3 class="drivers-sub">Team wins</h3><div class="history-record" *ngFor="let entry of g.hallOfFameConstructorWins.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b></span><strong>{{ entry.wins }}</strong></div><small *ngIf="!g.hallOfFameConstructorWins.length">Builds up race by race.</small></div>
+                    <div><h3 class="drivers-sub">Podiums</h3><div class="history-record" *ngFor="let entry of g.hallOfFameDriverPodiums.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b></span><strong>{{ entry.podiums }}</strong></div><small *ngIf="!g.hallOfFameDriverPodiums.length">Builds up race by race.</small></div>
+                    <div><h3 class="drivers-sub">Pole positions</h3><div class="history-record" *ngFor="let entry of g.hallOfFamePoles.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b></span><strong>{{ entry.poles }}</strong></div><small *ngIf="!g.hallOfFamePoles.length">Builds up race by race.</small></div>
+                    <div><h3 class="drivers-sub">Fastest laps</h3><div class="history-record" *ngFor="let entry of g.hallOfFameFastestLaps.slice(0,5); let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ entry.name }}</b></span><strong>{{ entry.fastestLaps }}</strong></div><small *ngIf="!g.hallOfFameFastestLaps.length">Builds up race by race.</small></div>
+                  </div>
+                  <p class="ui-soft market-gap">From your saved seasons and this year's races. What older saves didn't record is left empty.</p>
+                </section>
+                <section class="ui-card" *ngIf="g.careerSeasonHistory.length" aria-label="Previous seasons"><div class="ui-head"><h2>Previous seasons</h2></div>
+                  <div class="market-junior" *ngFor="let season of g.careerSeasonHistory">
+                    <div class="ui-row"><strong class="market-rating">{{ season.finalPosition ? 'P' + season.finalPosition : '—' }}</strong><div><b>{{ season.year }}</b><small>{{ season.racesCompleted }} races · {{ season.teamPoints }} points · ended with {{ g.shortMoney(season.budgetAtFinish) }}</small><small *ngIf="season.driverLineup?.length">{{ season.driverLineup?.join(', ') }}</small></div>
+                      <div class="ui-actions market-row-actions" *ngIf="season.raceResults?.length"><button type="button" class="ui-link" (click)="g.openSections['season-' + season.year] = !g.openSections['season-' + season.year]" [attr.aria-expanded]="!!g.openSections['season-' + season.year]">{{ g.openSections['season-' + season.year] ? 'Less' : 'Details' }}</button></div></div>
+                    <div class="market-more" *ngIf="g.openSections['season-' + season.year]">
+                      <small *ngIf="season.regulationAtFinish">Rules: {{ season.regulationAtFinish.title }}, {{ season.regulationAtFinish.adapted ? 'adapted' : 'not adapted' }}.</small>
+                      <small *ngIf="season.constructorStandings?.length">Top teams: <ng-container *ngFor="let standing of season.constructorStandings?.slice(0,3); let last=last">{{ standing.name }} ({{ standing.points }}){{ last ? '' : ', ' }}</ng-container></small>
+                      <small *ngIf="season.driverStandings?.length">Top drivers: <ng-container *ngFor="let standing of season.driverStandings?.slice(0,3); let last=last">{{ standing.name }} ({{ standing.points }}){{ last ? '' : ', ' }}</ng-container></small>
+                      <small>Earned {{ g.shortMoney(season.totalIncome || 0) }}, spent {{ g.shortMoney(season.totalExpenses || 0) }}, title bonus {{ g.shortMoney(season.seasonEndBonus || 0) }}.</small>
+                      <div class="market-line" *ngFor="let archivedRace of season.raceResults"><small>{{ archivedRace.round }}. {{ archivedRace.name }}, won by {{ archivedRace.winner }}</small><b>{{ archivedRace.teamPoints }}</b></div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" aria-label="Former drivers"><div class="ui-head"><h2>Former drivers</h2></div>
+                  <p class="ui-soft">Drivers who leave on good terms can come back as mentors or ambassadors, and later as staff.</p>
+                  <div class="market-junior" *ngFor="let legend of g.retiredDriverLegends">
+                    <div class="ui-row"><div><b>{{ legend.name }}</b><small>{{ legend.seasons }} seasons · trust {{ legend.legacyTrust || 0 }} · {{ legend.legacyRole ? (legend.legacyRole | lowercase) : 'no role' }}{{ legend.legacyTeam ? ' at ' + legend.legacyTeam : '' }}</small><small *ngIf="legend.staffCareerRating">Staff rating {{ legend.staffCareerRating }} · {{ legend.staffCareerYears || 1 }} season{{ (legend.staffCareerYears || 1) === 1 ? '' : 's' }} in the job · {{ legend.staffCareerProgress || 0 }}% to the next step · {{ g.alumniDepartmentImpact(legend.legacyRole === 'driverCoach' || legend.legacyRole === 'academyDirector' || legend.legacyRole === 'sportingDirector' || legend.legacyRole === 'teamPrincipal' ? legend.legacyRole : 'driverCoach') }}</small><small *ngIf="legend.staffCareerRivalOffer?.status === 'accepted'">Now works for {{ legend.staffCareerRivalOffer?.team }}.</small></div></div>
+                    <div class="market-more">
+                      <div class="ui-actions"><button type="button" class="ui-btn" *ngIf="legend.legacyRole !== 'mentor'" (click)="g.appointRetiredDriverRole(legend.name,'mentor')">Make mentor</button><button type="button" class="ui-btn" *ngIf="legend.legacyRole !== 'ambassador'" (click)="g.appointRetiredDriverRole(legend.name,'ambassador')">Make ambassador</button></div>
+                      <ng-container *ngIf="legend.legacyRole === 'mentor' || legend.legacyRole === 'ambassador'"><small>Or give them a staff job:</small>
+                        <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.appointFormerDriverToStaff(legend.name,'driverCoach')">Driver coach</button><button type="button" class="ui-btn" (click)="g.appointFormerDriverToStaff(legend.name,'academyDirector')">Academy director</button><button type="button" class="ui-btn" (click)="g.appointFormerDriverToStaff(legend.name,'sportingDirector')">Sporting director</button><button type="button" class="ui-btn" (click)="g.appointFormerDriverToStaff(legend.name,'teamPrincipal')">Team principal</button></div></ng-container>
+                      <ng-container *ngIf="legend.staffCareerRivalOffer?.status === 'pending'"><small class="market-warn">{{ legend.staffCareerRivalOffer?.team }} offer them {{ g.shortMoney(legend.staffCareerRivalOffer?.salary || 0) }} a year.</small>
+                        <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.resolveAlumniRivalOffer(legend.name,'retain')">Match, +25% a year</button><button type="button" class="ui-btn" (click)="g.resolveAlumniRivalOffer(legend.name,'decline')">Turn it down for them</button><button type="button" class="ui-link" (click)="g.resolveAlumniRivalOffer(legend.name,'accept')">Let them go</button></div></ng-container>
+                    </div>
+                  </div>
+                  <p class="ui-soft market-gap" *ngIf="!g.retiredDriverLegends.length">Nobody has retired yet.</p>
+                </section>
+              </div>
+            </div>
+          

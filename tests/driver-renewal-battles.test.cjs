@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const html=fs.readFileSync('src/app/app.component.html','utf8');
+const html=appTemplate();
 
 test('Evaluates renewal requests for the user team before contract expiry',()=>{
   assert.match(source,/for\(const asset of this\.fantasyDriverAssets\)/);

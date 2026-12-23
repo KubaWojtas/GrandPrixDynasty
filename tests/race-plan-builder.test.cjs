@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+const html = appTemplate();
 const plan = fs.readFileSync('src/app/features/weekend-and-stats.feature.ts', 'utf8');
 const sim = fs.readFileSync('src/app/features/race-simulation.feature.ts', 'utf8');
 

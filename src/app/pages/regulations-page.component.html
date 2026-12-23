@@ -1,0 +1,33 @@
+
+            <div class="market-split">
+              <div class="market-main">
+                <section class="ui-card" aria-label="This year's rules"><div class="ui-head"><h2>{{ g.currentRegulation.year }} rules: {{ g.currentRegulation.title }}</h2><small>{{ g.currentRegulation.year === 2026 ? 'Starting rules' : g.currentRegulation.adapted ? 'Car adapted' : 'Car not adapted' }}</small></div>
+                  <p>{{ g.currentRegulation.description }}</p>
+                  <div class="drivers-facts money-facts market-gap"><div><small>Area</small><b>{{ g.sentence(g.packageCategoryLabel(g.currentRegulation.category) | lowercase) }}</b></div><div *ngIf="!g.currentRegulation.major"><small>Working at</small><b>{{ (g.regulationEfficiency(g.currentRegulation.category) * 100) | number:'1.0-0' }}%</b></div><div *ngIf="g.currentRegulation.major"><small>Change</small><b>Major</b></div><div><small>{{ g.currentRegulation.major ? 'Rebuild cost' : 'Adapt cost' }}</small><b>{{ g.shortMoney(g.regulationAdaptationCost) }}</b></div></div>
+                  <p class="ui-soft market-gap">{{ g.currentRegulation.year === g.startSeason ? 'The first season uses the starting rules. Next year\'s change is already announced.' : g.currentRegulation.major ? (g.currentRegulation.adapted ? 'Your rebuild for the new rules is finished.' : 'Part of this area no longer works on your car. A rebuild wins back 10% to 95% of the loss; a better technical director and wind tunnel improve the odds. It counts towards the cost cap.') : g.currentRegulation.adapted ? 'Adapted. Experience with rule changes can bring this area back to 99.5% of what it was.' : 'Until you adapt, this area of the car works less well.' }}</p>
+                  <div class="ui-actions market-gap"><button type="button" class="ui-btn" [class.ui-btn-main]="g.canAdaptCurrentRegulation" (click)="g.adaptToCurrentRegulation()" [disabled]="!g.canAdaptCurrentRegulation">{{ g.regulationButtonLabel() }}</button></div>
+                </section>
+                <section class="ui-card" aria-label="Next year"><div class="ui-head"><h2>{{ g.upcomingRegulation.year }}: {{ g.upcomingRegulation.title }}</h2><small>{{ g.upcomingRegulation.major ? 'Major change' : 'Announced' }}</small></div>
+                  <p>{{ g.upcomingRegulation.description }}</p>
+                  <p class="ui-soft market-gap">Hits {{ g.packageCategoryLabel(g.upcomingRegulation.category) | lowercase }}. Adapting will cost about {{ g.shortMoney(g.upcomingRegulation.adaptationCost) }}.</p>
+                  <h3 class="drivers-sub">The next four seasons</h3>
+                  <div class="ui-row" *ngFor="let rule of g.regulationCycleForecast" [class.season-cal]="true" [class.next]="rule.status === 'current'"><span class="season-round">{{ rule.year }}</span><div><b>{{ rule.title }}</b><small>{{ rule.status === 'current' ? 'Now' : rule.status === 'announced' ? 'Announced' : 'Forecast' }} · {{ rule.major ? 'major change, ' + g.packageCategoryLabel(rule.category).toLowerCase() + ' has to be rebuilt' : g.packageCategoryLabel(rule.category).toLowerCase() + ', small change, ' + (rule.efficiency * 100).toFixed(0) + '% before adapting' }}</small></div></div>
+                  <p class="ui-soft market-gap">{{ g.regulationExpertiseSummary }} Facility plans make adapting cheaper; repeated reliability or performance plans make you better at it for up to three seasons.</p>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" aria-label="Rival order"><div class="ui-head"><h2>Rival order</h2></div>
+                  <div class="ui-row" *ngFor="let rival of g.rivalCompetitiveOrder.slice(0,6)"><span class="season-round">{{ rival.rank }}</span><div><b><span class="season-dot" [style.background]="rival.color"></span><button type="button" class="name-link" (click)="g.openTeamProfile(rival.name)">{{ rival.name }}</button></b><small>{{ g.rivalMoveLabel(rival.positionChange) }} · {{ rival.focus | lowercase }} focus · {{ rival.regulationStatus | lowercase }}</small><small>{{ rival.lastDecision }}</small></div><strong class="money-amount">{{ rival.rating | number:'1.1-1' }}</strong></div>
+                  <p class="ui-soft market-gap">Rivals choose their own focus and spend what they can. These are simulated choices, not a fixed script.</p>
+                </section>
+                <section class="ui-card" aria-label="Driver market watch"><div class="ui-head"><h2>Drivers who might move</h2><small>{{ g.rivalDriverMarketFreeAgents.length }} free</small></div>
+                  <div class="ui-row" *ngFor="let item of g.rivalDriverRecruitmentWatch.slice(0,6)"><strong class="market-rating" [class.money-warn]="item.status === 'HOT'">{{ item.risk }}</strong><div><b>{{ item.driver }}</b><small>{{ item.team }} · rating {{ item.rating }} · {{ item.age }} · {{ item.contractRaces === 0 ? 'contract ended' : item.contractRaces <= g.seasonRaceCount ? 'contract ends this season' : 'contract for ' + (item.contractRaces / g.seasonRaceCount | number:'1.0-0') + ' more seasons' }}</small><small>{{ item.reason }}</small></div></div>
+                  <p class="ui-soft" *ngIf="!g.rivalDriverRecruitmentWatch.length">No rival seats look shaky.</p>
+                  <h3 class="drivers-sub" *ngIf="g.rivalDriverMarketFreeAgents.length">Free right now</h3>
+                  <div class="ui-row" *ngFor="let driver of g.rivalDriverMarketFreeAgents.slice(0,4)"><strong class="market-rating">{{ driver.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.age }} · {{ driver.potentialLabel | lowercase }} · {{ g.shortMoney(driver.salary) }} a year, {{ g.shortMoney(driver.signingBonus) }} to sign</small></div></div>
+                  <small class="market-gap" *ngFor="let story of g.recentRivalDriverMarketStories">{{ story }}</small>
+                  <p class="ui-soft market-gap">The number is the chance of a move, an estimate. Rivals can also renew or promote.</p>
+                </section>
+              </div>
+            </div>
+          

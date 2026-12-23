@@ -1,0 +1,209 @@
+
+          <gpd-agent-talks view="list" [g]="g"></gpd-agent-talks>
+          <section class="ui-card market-talks market-negotiation-panel" *ngIf="g.marketNegotiationStep && g.marketNegotiationDriver as target" aria-label="Contract talks">
+            <div class="ui-head"><div><small>{{ target.currentTeam === 'Free Agent' ? 'Free agent' : target.currentTeam }} · {{ target.rating }}</small><h2>Talks with {{ target.name }}</h2></div><button type="button" class="ui-link" (click)="g.cancelMarketNegotiation()">Close</button></div>
+            <p class="drivers-quote">{{ g.marketNegotiationMessage || 'The agent is ready to discuss salary, sporting ambition and the role you can offer.' }}</p>
+            <p class="ui-soft">{{ g.driverNegotiationPersonality(target.name).label }}: {{ g.driverNegotiationPersonality(target.name).preference }}. {{ g.driverAgentStyle(target.name).description }} {{ g.driverAgentDemandNote(target.name) }}</p>
+            <p class="ui-soft market-note" *ngIf="g.talksTeammateNote(target.name, g.marketNegotiationSeat) as note">{{ note }}</p>
+            <p class="ui-soft market-note" *ngIf="g.injuryTalksNote(target.name) as note">{{ note }}</p>
+            <p class="ui-soft market-note" *ngIf="g.marketNegotiationSeatNeedsSuccession()">{{ g.driverSuccessionSeatName() }} is leaving or out of contract. Agreeing now keeps this seat from being filled automatically.</p>
+            <p class="ui-soft market-note" *ngIf="g.marketNegotiationExclusiveActive(target)">You have them to yourself: rival bids wait until this race is done.</p>
+
+            <h3 class="drivers-sub">The offer, for seat {{ g.marketNegotiationSeat + 1 }}</h3>
+            <div class="market-terms">
+              <label><small>Length</small><select [(ngModel)]="g.marketNegotiationYears"><option [ngValue]="1">1 year</option><option [ngValue]="2">2 years</option><option [ngValue]="3">3 years</option><option [ngValue]="4">4 years</option><option [ngValue]="5">5 years</option></select></label>
+              <label><small>Role</small><select [(ngModel)]="g.marketNegotiationRole"><option value="number-one">Number one driver</option><option value="equal">Equal status</option><option value="number-two">Support driver</option></select></label>
+              <label><small>Season bonus</small><select [(ngModel)]="g.marketNegotiationBonusPct"><option [ngValue]="0">No bonus</option><option [ngValue]="5">5% of salary</option><option [ngValue]="10">10% of salary</option><option [ngValue]="20">20% of salary</option></select></label>
+              <label><small>Bonus target</small><select [(ngModel)]="g.marketNegotiationTarget"><option value="points">Score championship points</option><option value="podium">Finish top 3 in team standings</option><option value="championship">Win constructors' title</option></select></label>
+              <label><small>Exit clause</small><select [(ngModel)]="g.marketNegotiationExitClause"><option value="none">No performance exit clause</option><option value="missed-target">Driver may leave if target is missed</option><option value="no-title">Driver may leave if title is missed</option></select></label>
+              <label><small>Car promise</small><select [(ngModel)]="g.marketNegotiationDevelopmentPromise"><option value="none">No specific promise</option><option value="aero">Prioritise aerodynamics</option><option value="chassis">Prioritise chassis &amp; grip</option><option value="reliability">Prioritise reliability</option></select></label>
+              <label><small>Race starts</small><select [(ngModel)]="g.marketNegotiationRaceStartGuarantee"><option value="none">No guaranteed starts</option><option value="minimum-75">At least 75% of race starts</option><option value="full-season">Full-season race seat</option></select></label>
+              <label><small>Upgrades</small><select [(ngModel)]="g.marketNegotiationUpgradePriority"><option value="shared">Shared upgrade evaluation</option><option value="first-call">First call on new upgrades</option></select></label>
+              <label><small>Path to number one</small><select [(ngModel)]="g.marketNegotiationNumberOnePath"><option value="none">No future status promise</option><option value="performance-review">Performance-based review next season</option></select></label>
+            </div>
+            <button type="button" class="ui-link" (click)="g.openSections['marketTerms'] = !g.openSections['marketTerms']">{{ g.openSections['marketTerms'] ? 'Hide what these mean' : 'What these mean' }}</button>
+            <p class="ui-soft market-note" *ngIf="g.openSections['marketTerms']">Bonuses are paid at season end only when the target is met. A car promise must be kept by the end of next season, or trust falls. Race-start guarantees are checked at season end. First call on upgrades gives this driver new parts first. The number-one review looks at points after next season. Exit clauses can make the driver a free agent after a missed target.</p>
+
+            <ng-container *ngIf="g.marketNegotiationCompetingOffers.length">
+              <h3 class="drivers-sub">Other offers on the table</h3>
+              <div class="ui-row" *ngFor="let bid of g.marketNegotiationCompetingOffers"><div><b>{{ bid.team }}</b><small>{{ bid.source === 'incumbent-renewal' ? 'Their current team, renewing' : 'A rival team' }} · {{ bid.years }} year{{ bid.years === 1 ? '' : 's' }} · {{ bid.role === 'number-one' ? 'number one' : bid.role === 'number-two' ? 'support role' : 'equal status' }} · {{ bid.bonusPct }}% bonus · project {{ bid.teamRating }} of 100</small></div><b>{{ g.shortMoney(bid.annualSalary) }} a year</b></div>
+              <p class="ui-soft" *ngIf="g.marketBestCompetingOffer() as bestBid">{{ bestBid.team }} is the offer to beat. Length, role and bonus count as well as salary.</p>
+            </ng-container>
+
+            <gpd-agent-talks view="terms" [g]="g" [driver]="target.name"></gpd-agent-talks>
+            <div class="market-deal" *ngIf="g.marketNegotiationStep === 'offer' || g.marketNegotiationStep === 'rejected'">
+              <label class="market-salary"><small>Salary a year</small><span class="contract-salary-input"><button type="button" (click)="g.adjustMarketOffer(-1)" aria-label="Lower the salary">−</button><b>€</b><input type="number" min="0.05" step="0.05" [ngModel]="g.marketOfferMillions()" (ngModelChange)="g.setMarketOfferMillions($event)" aria-label="Salary per year, in millions of euros" /><b>m</b><button type="button" (click)="g.adjustMarketOffer(1)" aria-label="Raise the salary">+</button></span></label>
+              <div><small>You offer</small><b>{{ g.formatContractSalary(g.marketNegotiationOfferAnnual) }} × {{ g.marketNegotiationYears }}</b><small>{{ g.shortMoney(g.marketNegotiationOfferAnnual * g.marketNegotiationYears) }} in total</small></div>
+              <div><small>The agent asks</small><b>{{ g.formatContractSalary(g.marketAgentAsk(target)) }} × {{ g.marketNegotiationYears }}</b><small>Prefers {{ g.ensureMarketNegotiationTalk(target).preferredYears }} years</small></div>
+              <button type="button" class="ui-btn ui-btn-main" (click)="g.sendMarketOffer()">Send the offer</button>
+            </div>
+            <div class="market-deal" *ngIf="g.marketNegotiationStep === 'counter'">
+              <div><small>They come back with</small><b>{{ g.shortMoney(g.marketNegotiationCounterAnnual) }} a year · {{ g.marketNegotiationTalk?.counterYears || g.marketNegotiationYears }} years</b></div>
+              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.acceptMarketCounteroffer()" [disabled]="g.careerBudget < g.driverMarketTotalCost(target) || g.careerBudget < g.marketNegotiationCounterAnnual * 0.1">Accept {{ g.formatContractSalary(g.marketNegotiationCounterAnnual) }}</button><button type="button" class="ui-btn" (click)="g.reviseMarketOffer()">Offer something else</button><button type="button" class="ui-link" (click)="g.walkAwayMarketNegotiation()">Walk away</button></div>
+            </div>
+            <div class="market-deal" *ngIf="g.marketNegotiationStep === 'ready'">
+              <div><small>Agreed in principle</small><b>{{ g.shortMoney(g.marketNegotiationOfferAnnual) }} a year</b><small>{{ g.isPreContractTarget(target) ? 'A pre-contract: it starts next season, and the signing bonus is paid on arrival.' : 'Signs for ' + g.marketNegotiationYears + ' season' + (g.marketNegotiationYears === 1 ? '' : 's') + '. Transfer and signing costs are paid now.' }}</small></div>
+              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.completeMarketNegotiation()" [disabled]="!g.marketNegotiationCanComplete(target)">{{ g.marketNegotiationConfirmLabel(target) }}</button><button type="button" class="ui-link" (click)="g.cancelMarketNegotiation()">Keep looking</button></div>
+              <small class="market-warn" *ngIf="!g.marketNegotiationCanComplete(target)">Not enough budget, or this transfer is no longer possible.</small>
+            </div>
+          </section>
+
+          <div class="ui-tabs" role="tablist" aria-label="Academy and market">
+            <button type="button" role="tab" [attr.aria-selected]="g.marketTab === 'drivers'" (click)="g.marketTab = 'drivers'">Market</button>
+            <button type="button" role="tab" [attr.aria-selected]="g.marketTab === 'academy'" (click)="g.marketTab = 'academy'">Academy <small *ngIf="g.pendingRivalAcademyOffers.length">{{ g.pendingRivalAcademyOffers.length }}</small></button>
+            <button type="button" role="tab" [attr.aria-selected]="g.marketTab === 'scouts'" (click)="g.marketTab = 'scouts'">Scouts</button>
+          </div>
+
+          <div class="market-split" role="tabpanel" *ngIf="g.marketTab === 'drivers'">
+            <section class="ui-card market-list" aria-label="Available drivers"><div class="ui-head"><h2>Available drivers</h2><small>{{ g.driverMarketCandidates.length }} shown</small></div>
+              <div class="market-filters">
+                <div class="ui-switch" role="group" aria-label="Which drivers"><button type="button" [attr.aria-pressed]="g.driverMarketFilter === 'all'" (click)="g.driverMarketFilter = 'all'">All</button><button type="button" [attr.aria-pressed]="g.driverMarketFilter === 'free'" (click)="g.driverMarketFilter = 'free'">Free agents</button><button type="button" [attr.aria-pressed]="g.driverMarketFilter === 'expiring'" (click)="g.driverMarketFilter = 'expiring'">Contracts ending</button></div>
+                <div class="ui-switch" role="group" aria-label="Seat to fill"><button type="button" [attr.aria-pressed]="g.marketNegotiationSeat === 0" (click)="g.marketNegotiationSeat = 0">Replace {{ g.seatSurname(0) }}</button><button type="button" [attr.aria-pressed]="g.marketNegotiationSeat === 1" (click)="g.marketNegotiationSeat = 1">Replace {{ g.seatSurname(1) }}</button></div>
+              </div>
+              <p class="ui-soft">The seat applies to signing a free agent. Talks are always for the seat whose contract ends first.</p>
+              <div class="market-driver" *ngFor="let driver of (g.openSections['marketAll'] ? g.driverMarketCandidates : g.driverMarketCandidates.slice(0,10))">
+                <div class="ui-row"><strong class="market-rating">{{ driver.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ g.marketDriverStatus(driver) }} · {{ g.driverTypeLabel(driver.name) }} · potential {{ g.driverComparisonPotentialLabel(driver.name) }}</small><small>Asks about {{ g.shortMoney(g.marketDemandEstimate(driver)) }} a year<ng-container *ngIf="g.driverMarketBuyout(driver)"> · buyout {{ g.shortMoney(g.driverMarketBuyout(driver)) }}</ng-container></small></div>
+                  <div class="ui-actions market-row-actions"><button type="button" class="ui-link" (click)="g.openSections['market-' + driver.id] = !g.openSections['market-' + driver.id]" [attr.aria-expanded]="!!g.openSections['market-' + driver.id]">{{ g.openSections['market-' + driver.id] ? 'Less' : 'Details' }}</button><button type="button" class="ui-btn" *ngIf="driver.currentTeam !== 'Free Agent' || g.offseasonActive" (click)="g.openMarketTalks(driver)" [disabled]="!g.canOpenMarketTalks(driver) || !!g.marketDriverRefusal(driver, g.marketNegotiationSeat)">Talk</button><button type="button" class="ui-btn ui-btn-main" *ngIf="driver.currentTeam === 'Free Agent' && !g.offseasonActive" (click)="g.signMarketDriver(driver, g.marketNegotiationSeat)" [disabled]="!g.canSignMarketDriver(driver, g.marketNegotiationSeat)">Sign, {{ g.shortMoney(g.driverMarketTotalCost(driver)) }}</button></div>
+                </div>
+                <small class="market-warn" *ngIf="g.marketDriverRefusal(driver, g.marketNegotiationSeat) as refusal">{{ refusal }}</small>
+                <small class="market-warn" *ngIf="(driver.currentTeam !== 'Free Agent' || g.offseasonActive) && !g.canOpenMarketTalks(driver)">Talks pause during race weekends.</small>
+                <small class="market-warn" *ngIf="!g.canSignMarketDriver(driver, g.marketNegotiationSeat) && driver.currentTeam === 'Free Agent' && !g.offseasonActive">{{ g.seasonComplete ? 'Continue to the next season first.' : g.liveRaceActive || g.pendingRace || g.qualifyingRound === g.nextRound || g.qualifyingStage ? 'Transfers close once a race weekend starts.' : g.careerBudget < g.driverMarketTotalCost(driver) ? 'Not enough budget for this transfer.' : driver.currentTeam === g.selectedCareerConstructorName ? 'Already on your team.' : '' }}</small>
+                <div class="market-more" *ngIf="g.openSections['market-' + driver.id]">
+                  <p class="ui-soft">{{ g.driverTypeSummary(driver.name) }}</p>
+                  <div class="drivers-facts"><div><small>Salary now</small><b>{{ g.shortMoney(driver.annualSalary) }}</b></div><div><small>Signing bonus</small><b>{{ g.shortMoney(g.driverMarketSigningBonus(driver)) }}</b></div><div><small>Contract</small><b>{{ driver.currentTeam === 'Free Agent' ? 'None' : g.Math.ceil(driver.racesRemaining / g.seasonRaceCount) + ' yr' }}</b></div></div>
+                  <p class="ui-soft">{{ g.driverAgentStyle(driver.name).label }} · {{ g.driverAgentProfile(driver.name).rivalInterest }}% rival interest</p>
+                  <div class="market-report" *ngIf="g.driverScoutReport(driver) as report">
+                    <b>{{ report.level === 'full' ? 'Full scout report' : 'First scout report' }}: potential {{ report.potentialLow }}–{{ report.potentialHigh }}</b>
+                    <small>Interest in joining you {{ report.interest }}% · fit {{ report.fit }} of 100 · seen in {{ report.observationCount || 0 }} race{{ report.observationCount === 1 ? '' : 's' }}</small>
+                    <small>{{ report.report }}</small>
+                    <small *ngIf="report.attributeStrengths?.length">Strong at {{ report.attributeStrengths?.join(', ') | lowercase }}; could improve {{ report.developmentAreas?.[0] | lowercase }}.</small>
+                    <small *ngFor="let evidence of report.evidenceHistory?.slice(0,3)">{{ evidence.year }}, round {{ evidence.round }}: {{ evidence.summary }}</small>
+                    <div class="market-ranges" *ngIf="report.attributeRanges"><span *ngFor="let stat of g.driverAttributeDefinitions"><small>{{ stat.label }}</small><b>{{ report.attributeRanges?.[stat.key]?.low }}–{{ report.attributeRanges?.[stat.key]?.high }}</b></span></div>
+                  </div>
+                  <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.scoutDriver(driver, 'quick')" [disabled]="!g.canScoutDriver(driver, 'quick')">{{ g.driverScoutReport(driver) ? 'Report done' : 'Scout, €100k' }}</button><button type="button" class="ui-btn" (click)="g.scoutDriver(driver, 'full')" [disabled]="!g.canScoutFull(driver)">Full report, €250k</button></div>
+                </div>
+              </div>
+              <button type="button" class="ui-link market-gap" *ngIf="g.driverMarketCandidates.length > 10" (click)="g.openSections['marketAll'] = !g.openSections['marketAll']">{{ g.openSections['marketAll'] ? 'Show fewer' : 'Show all ' + g.driverMarketCandidates.length + ' drivers' }}</button>
+              <p class="ui-soft" *ngIf="!g.driverMarketCandidates.length">No drivers match this filter.</p>
+            </section>
+
+            <div class="market-side">
+              <section class="ui-card" aria-label="Your contracts"><div class="ui-head"><h2>Your drivers</h2><small>{{ g.marketExpiringCount }} ending · {{ g.marketRivalInterestCount }} wanted elsewhere</small></div>
+                <div class="ui-row" *ngFor="let driver of g.fantasyDriverAssets"><div><b>{{ g.driverName(driver) }}</b><small>{{ g.contractYearsRemaining(driver) }} year{{ g.contractYearsRemaining(driver) === 1 ? '' : 's' }} left · {{ g.shortMoney(g.contractState(driver).annualSalary) }} a year</small><small>Trust {{ g.driverRelation(g.driverName(driver)).loyalty }} · {{ g.driverAgentProfile(g.driverName(driver)).rivalInterest }}% rival interest</small></div><button type="button" class="ui-btn" (click)="g.beginDriverContractNegotiation(driver)" [disabled]="g.contractState(driver).racesRemaining > g.seasonRaceCount || !g.canManageTeamOrders">Renew</button></div>
+              </section>
+              <section class="ui-card" *ngIf="g.driverMarketNews.length || g.driverAgentNews.length" aria-label="Market news"><div class="ui-head"><h2>Market news</h2></div>
+                <div class="ui-row" *ngFor="let item of (g.openSections['marketNews'] ? g.driverMarketNews : g.driverMarketNews.slice(0,4))"><div><small>{{ item }}</small></div></div>
+                <div class="ui-row" *ngFor="let item of (g.openSections['marketNews'] ? g.driverAgentNews.slice(0,4) : g.driverAgentNews.slice(0,2))"><div><small>{{ item }}</small></div></div>
+                <button type="button" class="ui-link" *ngIf="g.driverMarketNews.length > 4 || g.driverAgentNews.length > 2" (click)="g.openSections['marketNews'] = !g.openSections['marketNews']">{{ g.openSections['marketNews'] ? 'Show less' : 'Show more' }}</button>
+              </section>
+            </div>
+          </div>
+
+          <div class="market-split" role="tabpanel" *ngIf="g.marketTab === 'academy'">
+            <div class="market-main">
+              <section class="ui-card youth-academy-panel" aria-label="Your academy"><div class="ui-head"><h2>Your academy</h2><small>{{ g.academyRoster.length }} of 5 places · {{ g.shortMoney(g.academyProgrammeCostPerRace) }} a race</small></div>
+                <div class="market-filters" *ngIf="g.academyRoster.length"><small>Promote into</small><div class="ui-switch" role="group" aria-label="Seat to promote into"><button type="button" [attr.aria-pressed]="g.selectedAcademySeat === 0" (click)="g.selectedAcademySeat = 0">{{ g.seatSurname(0) }}'s seat</button><button type="button" [attr.aria-pressed]="g.selectedAcademySeat === 1" (click)="g.selectedAcademySeat = 1">{{ g.seatSurname(1) }}'s seat</button></div></div>
+                <div class="market-junior" *ngFor="let junior of g.academyRoster">
+                  <div class="ui-row"><strong class="market-rating">{{ junior.rating }}</strong><div><b>{{ junior.name }}</b><small>Age {{ junior.age }} · {{ junior.role === 'reserve' ? 'reserve driver' : (g.academyPathwayStage(junior) | lowercase) }} · {{ junior.academySeasons }} season{{ junior.academySeasons === 1 ? '' : 's' }} with you</small><small>Ready for F1: {{ g.academyPathwayReadiness(junior) }} of 100</small><span class="ui-bar"><span [style.width.%]="g.academyPathwayReadiness(junior)" [class.low]="g.academyPathwayReadiness(junior) < 48" [class.high]="g.academyPathwayReadiness(junior) >= 75"></span></span></div>
+                    <div class="ui-actions market-row-actions"><button type="button" class="ui-link" (click)="g.openSections['junior-' + junior.id] = !g.openSections['junior-' + junior.id]" [attr.aria-expanded]="!!g.openSections['junior-' + junior.id]">{{ g.openSections['junior-' + junior.id] ? 'Less' : 'Manage' }}</button><button type="button" class="ui-btn" (click)="g.runAcademyTraining(junior)" [disabled]="!g.canTrainAcademy(junior)">Train, €150k</button></div>
+                  </div>
+                  <div class="market-more" *ngIf="g.openSections['junior-' + junior.id]">
+                    <div class="market-two">
+                      <div>
+                        <h3>Against the F1 market</h3>
+                        <small>{{ g.academyGraduateComparison(junior, g.selectedAcademySeat).outlook }}</small>
+                        <div class="market-line"><small>In the seat now ({{ g.academySeatVacancyLabel(g.selectedAcademySeat) | lowercase }})</small><b>{{ g.academyGraduateComparison(junior, g.selectedAcademySeat).incumbentName }}, {{ g.academyGraduateComparison(junior, g.selectedAcademySeat).incumbentRating }}</b></div>
+                        <div class="market-line"><small>Best free agent</small><b>{{ g.academyGraduateComparison(junior, g.selectedAcademySeat).freeAgentName }}, {{ g.academyGraduateComparison(junior, g.selectedAcademySeat).freeAgentRating }}</b></div>
+                        <div class="market-line"><small>F1 salary</small><b>{{ g.shortMoney(g.academyGraduateComparison(junior, g.selectedAcademySeat).salary) }} a year, {{ g.academyGraduateTerm(junior) }} yr</b></div>
+                      </div>
+                      <div>
+                        <h3>{{ g.academyPersonalityLabel(junior) }}</h3>
+                        <small>{{ g.academyDevelopmentStateLabel(junior) }} · {{ g.academySpecialStrengthLabel(junior) }}</small>
+                        <div class="market-line"><small>Motivation, confidence</small><b>{{ junior.motivation || 65 }}, {{ junior.confidence || 65 }}</b></div>
+                        <div class="market-line"><small>{{ g.academyRivalryLabel(junior) }}: {{ g.academyRivalryPartner(junior) }}</small><b>{{ junior.rivalry || 0 }}</b></div>
+                        <div class="market-line"><small>Training</small><b>{{ junior.trainingProgress }} of 3 · mentor {{ junior.mentorInfluence || 0 }}</b></div>
+                      </div>
+                    </div>
+
+                    <div class="market-line market-focus"><label><small>Training focus</small><select [ngModel]="junior.trainingFocus" (ngModelChange)="g.setAcademyFocus(junior, $event)"><option *ngFor="let focus of g.academyFocusOptions" [value]="focus.value">{{ focus.label }}</option></select></label><small>{{ g.academyFocusDescription(junior.trainingFocus) }}</small></div>
+
+                    <h3 class="drivers-sub">Career plan: {{ g.academyCareerPlanLabel(junior) | lowercase }}</h3>
+                    <small>{{ g.academyCareerPlanHint(junior) }}<ng-container *ngIf="junior.careerPlanYear === g.seasonYear"> Set for this season.</ng-container></small>
+                    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.setAcademyCareerPlan(junior,'develop')" [disabled]="!g.canSetAcademyCareerPlan(junior)">Standard</button><button type="button" class="ui-btn" (click)="g.setAcademyCareerPlan(junior,'fast-track')" [disabled]="!g.canSetAcademyCareerPlan(junior)">Fast-track</button><button type="button" class="ui-btn" (click)="g.setAcademyCareerPlan(junior,'hold')" [disabled]="!g.canSetAcademyCareerPlan(junior)">Protect the year</button><button type="button" class="ui-link" (click)="g.mentorAcademyJunior(junior)" [disabled]="!g.canScoutOrManageAcademy || g.seasonComplete || junior.lastPersonalityInterventionYear === g.seasonYear || g.careerBudget < 100000">Mentor one-to-one, €100k</button></div>
+
+                    <ng-container *ngIf="junior.agent as agent">
+                      <h3 class="drivers-sub">Agent: {{ agent.style }}, {{ g.academyAgentMood(junior) | lowercase }} ({{ agent.mood }})</h3>
+                      <small>{{ agent.contractYearsRemaining }} year{{ agent.contractYearsRemaining === 1 ? '' : 's' }} left · ambition {{ agent.ambition }} · {{ g.shortMoney(agent.annualSupport) }} support a year. {{ g.academyAgentDemand(junior) }}</small>
+                      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.negotiateAcademyAgent(junior,'development')" [disabled]="!g.canNegotiateAcademyAgent(junior,'development')">Fund development, €250k</button><button type="button" class="ui-btn" (click)="g.negotiateAcademyAgent(junior,'reserve-seat')" [disabled]="!g.canNegotiateAcademyAgent(junior,'reserve-seat')">Promise a reserve role, €150k</button><button type="button" class="ui-btn" (click)="g.negotiateAcademyAgent(junior,'f1-pathway')" [disabled]="!g.canNegotiateAcademyAgent(junior,'f1-pathway')">Promise an F1 path, €100k</button><button type="button" class="ui-link" (click)="g.negotiateAcademyAgent(junior,'salary')" [disabled]="!g.canNegotiateAcademyAgent(junior,'salary')">More support, {{ g.shortMoney(g.academyAgentNegotiationCost(junior,'salary')) }}</button></div>
+                      <small class="market-warn" *ngIf="junior.loan">Agent talks resume when the driver is back from loan.</small><small class="market-warn" *ngIf="!g.canScoutOrManageAcademy">Agent talks are possible between race weekends.</small>
+                    </ng-container>
+
+                    <h3 class="drivers-sub">Racing elsewhere</h3>
+                    <div *ngIf="junior.loan"><small>On loan in {{ junior.loan.series }} with {{ junior.loan.team }}: {{ junior.loan.weekends }} weekends, {{ junior.loan.points }} points, {{ junior.loan.podiums }} podiums. {{ junior.loan.durationSeasons }}-season deal, aiming for {{ junior.loan.objective }}.</small><div class="ui-actions"><button type="button" class="ui-link" (click)="g.recallAcademyLoan(junior)" [disabled]="!g.canScoutOrManageAcademy">Bring them back</button></div></div>
+                    <div *ngIf="!junior.loan && junior.role !== 'reserve'"><small>A loan builds experience and results outside the academy.</small><div class="ui-actions"><button type="button" class="ui-btn" (click)="g.loanAcademyDriver(junior,'F3')" [disabled]="!g.canLoanAcademyDriver(junior)">F3 with {{ g.academyLoanOptions(junior,'F3')[0] }}</button><button type="button" class="ui-btn" (click)="g.loanAcademyDriver(junior,'F2')" [disabled]="!g.canLoanAcademyDriver(junior)">F2 with {{ g.academyLoanOptions(junior,'F2')[0] }}</button></div></div>
+                    <small *ngIf="junior.loanHistory?.length">Last loan: {{ junior.loanHistory?.[0]?.team }}, {{ junior.loanHistory?.[0]?.year }}</small>
+
+                    <h3 class="drivers-sub">Move up</h3>
+                    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.promoteAcademyToReserve(junior)" [disabled]="!g.canPromoteToReserve(junior)">{{ junior.role === 'reserve' ? 'Already a reserve' : 'Make reserve, €250k' }}</button><button type="button" class="ui-btn ui-btn-main" (click)="junior.role === 'reserve' ? g.promoteReserveToRaceSeat(junior, g.selectedAcademySeat) : g.promoteAcademyDriver(junior, g.selectedAcademySeat)" [disabled]="junior.role === 'reserve' ? !g.canPromoteReserveToRaceSeat(junior, g.selectedAcademySeat) : !g.canPromoteAcademy(junior, g.selectedAcademySeat)">Race in {{ g.seatSurname(g.selectedAcademySeat) }}'s seat</button><button type="button" class="ui-btn" (click)="g.planAcademyPromotion(junior,g.selectedAcademySeat)" [disabled]="!g.canPlanAcademyPromotion(junior,g.selectedAcademySeat)" *ngIf="!junior.promotionPlan">Give them the seat next season</button></div>
+                    <small *ngIf="junior.promotionPlan">Seat {{ junior.promotionPlan.seat + 1 }} is theirs from {{ junior.promotionPlan.effectiveYear }}.</small>
+                    <small class="market-warn" *ngIf="junior.role !== 'reserve' && !g.canPromoteToReserve(junior)">{{ !g.canScoutOrManageAcademy ? 'Reserve moves are possible between race weekends.' : g.academyReserveCount >= 2 ? 'You already have two reserves.' : junior.rating < 55 ? 'Needs a rating of 55 to be a reserve.' : g.academyPathwayReadiness(junior) < 48 ? 'Needs more racing and mentoring first.' : g.careerBudget < 250000 ? 'Making a reserve costs €250,000.' : '' }}</small>
+                    <small class="market-warn" *ngIf="junior.role === 'reserve' && !g.canPromoteReserveToRaceSeat(junior, g.selectedAcademySeat)">{{ g.reserveRaceSeatAssessment(junior).reason }} · {{ g.reserveRaceSeatAssessment(junior).practiceSessions }} of 2 practice runs · ready {{ g.reserveRaceSeatAssessment(junior).readiness }} of 100</small>
+                    <small class="market-warn" *ngIf="junior.role !== 'reserve' && !g.canPromoteAcademy(junior, g.selectedAcademySeat)">{{ g.seasonComplete ? 'Continue into the next season first.' : g.liveRaceActive || g.pendingRace || g.qualifyingRound === g.nextRound || g.qualifyingStage ? 'Race-seat moves close once a race weekend starts.' : junior.rating < 65 ? 'Needs a rating of 65 for a race seat.' : g.careerBudget < 500000 ? 'A race seat costs €500,000.' : 'Choose a race seat.' }}</small>
+                  </div>
+                </div>
+                <p class="ui-soft" *ngIf="!g.academyRoster.length">Your academy is empty. Scout some prospects to find your first junior.</p>
+              </section>
+
+              <section class="ui-card reserve-performance-panel" *ngIf="g.reserveDrivers.length" aria-label="Reserve drivers"><div class="ui-head"><h2>Reserves</h2><small>{{ g.academyReserveCount }} of 2</small></div>
+                <div class="ui-row" *ngFor="let reserve of g.reserveDrivers"><strong class="market-rating">{{ reserve.rating }}</strong><div><b>{{ reserve.name }}: {{ g.reservePerformanceReport(reserve).readinessLabel | lowercase }}</b><small>{{ g.reservePerformanceReport(reserve).outlook }} {{ g.reservePerformanceReport(reserve).trendLabel }}</small><small>{{ g.reservePerformanceReport(reserve).sampleCount ? (g.reservePerformanceReport(reserve).averagePaceDelta > 0 ? '+' : '') + (g.reservePerformanceReport(reserve).averagePaceDelta | number:'1.3-3') + ' s a lap against your race drivers · consistency ' + g.reservePerformanceReport(reserve).consistency : 'No practice runs yet' }} · {{ reserve.practiceSessions || 0 }} sessions, age {{ reserve.age }}</small><span class="ui-bar"><span [style.width.%]="g.reservePerformanceReport(reserve).readiness" [class.low]="g.reservePerformanceReport(reserve).readiness < 50" [class.high]="g.reservePerformanceReport(reserve).readiness >= 75"></span></span></div></div>
+                <p class="ui-soft">Pace is an estimate from ratings and practice, not real timing.</p>
+              </section>
+            </div>
+
+            <div class="market-side">
+              <section class="ui-card" aria-label="Find juniors"><div class="ui-head"><h2>Find juniors</h2></div>
+                <p class="ui-soft">A scouting report finds three young drivers. Their potential stays hidden.</p>
+                <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.scoutAcademyProspects()" [disabled]="!g.canScoutAcademy">{{ g.academyProspects.length ? 'New report, €250k' : 'Scout, €250k' }}</button></div>
+                <div class="ui-row" *ngFor="let prospect of g.academyProspects"><strong class="market-rating">{{ prospect.rating }}</strong><div><b>{{ prospect.name }}</b><small>Age {{ prospect.age }} · pace {{ prospect.pace }}, consistency {{ prospect.consistency }}, racecraft {{ prospect.racecraft }}, wet {{ prospect.wetWeather }}</small></div><button type="button" class="ui-btn" (click)="g.recruitAcademyProspect(prospect)" [disabled]="!g.canRecruitAcademyProspect(prospect)">{{ g.canRecruitAcademyProspect(prospect) ? 'Sign, ' + g.shortMoney(g.academyRecruitmentCost(prospect)) : g.academyRoster.length >= 5 ? 'Academy full' : 'Too expensive' }}</button></div>
+              </section>
+
+              <section class="ui-card academy-rival-market" *ngIf="g.rivalAcademyProspects.length || g.pendingRivalAcademyOffers.length" aria-label="Other academies"><div class="ui-head"><h2>Other academies</h2><small>{{ g.rivalAcademyProspects.length }} juniors</small></div>
+                <div class="market-offer" *ngFor="let offer of g.rivalAcademyOffers" [hidden]="offer.status !== 'pending'">
+                  <b>{{ offer.team }} want {{ offer.juniorName }}</b>
+                  <small *ngIf="offer.offerType === 'f1-graduate'">An F1 seat: {{ g.shortMoney(offer.annualSalary || 0) }} a year for {{ offer.contractYears || 1 }} year{{ (offer.contractYears || 1) === 1 ? '' : 's' }}, {{ g.shortMoney(offer.fee) }} to you</small><small *ngIf="offer.offerType !== 'f1-graduate'">A place in their academy, {{ g.shortMoney(offer.fee) }} to you</small>
+                  <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveRivalAcademyOffer(offer.id,'retain')" [disabled]="!g.canScoutOrManageAcademy || g.careerBudget < offer.fee * 0.22"><ng-container *ngIf="offer.offerType === 'f1-graduate'; else academyRetainLabel">Match it, {{ g.shortMoney((offer.annualSalary || 0) * 0.18) }}</ng-container><ng-template #academyRetainLabel>Keep them, {{ g.shortMoney(offer.fee * 0.22) }}</ng-template></button><button type="button" class="ui-btn" (click)="g.resolveRivalAcademyOffer(offer.id,'decline')" [disabled]="!g.canScoutOrManageAcademy">Say no</button><button type="button" class="ui-link" (click)="g.resolveRivalAcademyOffer(offer.id,'accept')" [disabled]="!g.canScoutOrManageAcademy">Let them go</button></div>
+                </div>
+                <div class="ui-row" *ngFor="let prospect of g.rivalAcademyProspects.slice(0,4)"><strong class="market-rating">{{ prospect.rating }}</strong><div><b>{{ prospect.name }}</b><small>{{ prospect.team }} · age {{ prospect.age }} · potential about {{ g.academyPotentialEstimate(prospect) }}{{ prospect.loanUntilYear ? ' · on loan in ' + prospect.loanSeries : '' }}</small></div><button type="button" class="ui-btn" (click)="g.recruitRivalAcademyProspect(prospect)" [disabled]="!g.canRecruitRivalAcademyProspect(prospect)">Sign, {{ g.shortMoney(g.rivalAcademyRecruitmentCost(prospect)) }}</button></div>
+              </section>
+
+              <section class="ui-card" *ngIf="g.academyNews.length" aria-label="Academy news"><div class="ui-head"><h2>Academy news</h2></div>
+                <div class="ui-row" *ngFor="let news of g.academyNews.slice(0,5)"><div><small>{{ news.message }}</small></div><small>{{ news.year }}, round {{ news.round }}</small></div>
+              </section>
+            </div>
+          </div>
+
+          <div class="market-split" role="tabpanel" *ngIf="g.marketTab === 'scouts'">
+            <div class="market-main">
+              <section class="ui-card scouting-department-panel" aria-label="Your scouts"><div class="ui-head"><h2>Your scouts</h2><small>{{ g.careerScouts.length }} of 3</small></div>
+                <div class="drivers-facts"><div><small>Department</small><b>{{ g.scoutingDepartmentQuality() }}</b></div><div><small>Pay a year</small><b>{{ g.shortMoney(g.scoutingAnnualPayroll()) }}</b></div><div><small>Reports done</small><b>{{ g.driverScoutReportCount }}</b></div></div>
+                <div class="ui-row" *ngFor="let scout of g.careerScouts"><strong class="market-rating">{{ scout.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(scout.id)">{{ scout.name }}</button></b><small>{{ scout.reportsCompleted }} reports · experience {{ scout.experience }} · {{ g.shortMoney(scout.annualSalary) }} a year</small></div><label class="market-select"><small>Looks for</small><select [ngModel]="scout.focus" (ngModelChange)="g.setScoutFocus(scout,$event)"><option *ngFor="let focus of g.scoutFocusOptions" [ngValue]="focus.value">{{ focus.label }}</option></select></label></div>
+                <p class="ui-soft" *ngIf="!g.careerScouts.length">No scouts yet. Reports come from a basic shared pool until you hire one.</p>
+                <p class="ui-soft market-gap">Better scouts narrow the guess at a driver's potential. No report ever shows the exact ceiling. Scouts gain experience every three reports.</p>
+              </section>
+              <section class="ui-card" aria-label="Scouts for hire"><div class="ui-head"><h2>Scouts for hire</h2><small>Signing cost is paid now</small></div>
+                <div class="ui-row" *ngFor="let candidate of g.scoutCandidates"><strong class="market-rating">{{ candidate.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(candidate.id)">{{ candidate.name }}</button>, {{ g.scoutFocusLabel(candidate.focus) | lowercase }}</b><small>{{ candidate.description }}</small><small>{{ g.shortMoney(candidate.annualSalary) }} a year · {{ g.shortMoney(candidate.signingCost) }} to sign</small></div><button type="button" class="ui-btn" (click)="g.hireScout(candidate)" [disabled]="!g.canHireScout(candidate)">{{ g.scoutCandidateHired(candidate) ? 'Hired' : 'Hire' }}</button></div>
+              </section>
+            </div>
+            <div class="market-side">
+              <section class="ui-card" aria-label="Scout a driver"><div class="ui-head"><h2>Scout a driver</h2></div>
+                <label class="market-select market-wide"><small>Driver</small><select [(ngModel)]="g.selectedScoutingDriverId"><option value="">Choose a driver</option><option *ngFor="let driver of g.careerDriverMarket" [ngValue]="driver.id" [disabled]="g.driverAlreadyOnMyTeam(driver)">{{ driver.name }}, {{ driver.rating }} · {{ driver.currentTeam }}</option></select></label>
+                <div class="ui-actions market-gap" *ngIf="g.selectedScoutingDriver as target"><button type="button" class="ui-btn" (click)="g.scoutDriver(target,'quick')" [disabled]="!g.canScoutDriver(target,'quick')">First report, €100k</button><button type="button" class="ui-btn ui-btn-main" (click)="g.scoutDriver(target,'full')" [disabled]="!g.canScoutDriver(target,'full')">Full report, €250k</button></div>
+                <p class="ui-soft market-gap">Reports appear under Details on the Drivers tab.</p>
+              </section>
+              <section class="ui-card" *ngIf="g.driverScoutingNews.length || g.rivalScoutingNews.length" aria-label="Scouting news"><div class="ui-head"><h2>Scouting news</h2></div>
+                <div class="ui-row" *ngFor="let item of g.driverScoutingNews.slice(0,4)"><div><small>{{ item }}</small></div></div>
+                <ng-container *ngIf="g.rivalScoutingNews.length"><h3 class="drivers-sub">What rivals are scouting</h3><div class="ui-row" *ngFor="let item of g.rivalScoutingNews.slice(0,4)"><div><small>{{ item }}</small></div></div></ng-container>
+              </section>
+            </div>
+          </div>
+        

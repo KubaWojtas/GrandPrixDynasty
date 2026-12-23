@@ -1,0 +1,20 @@
+
+        <section class="negotiation-modal owner-talk" role="dialog" aria-modal="true" aria-label="Talk with the owner about a building" (click)="$event.stopPropagation()">
+          <div class="negotiation-modal-head"><div><div class="eyebrow">MEETING WITH THE OWNER</div><h2>{{ g.facilityTalkCard?.name }} · level {{ g.facilities[talk.key] + 1 }}</h2><p>The building costs {{ g.facilityCost(talk.key) | currency:'EUR':'symbol':'1.0-0' }} and takes {{ g.facilityConstructionDays(talk.key) }} days. The team has {{ g.careerBudget | currency:'EUR':'symbol':'1.0-0' }}.</p></div><button class="secondary-btn" type="button" (click)="g.closeFacilityTalk()">CLOSE ×</button></div>
+          <div class="negotiation-dialogue"><span class="negotiation-avatar">{{ g.investorName.slice(0,1) }}</span><div><b>{{ g.investorName }}</b><p>{{ talk.answer ? talk.answer.reason : g.facilityTalkOpening() }}</p></div></div>
+          <ng-container *ngIf="!talk.answer">
+            <div class="owner-talk-funding" role="group" aria-label="Who pays"><span>Who pays?</span><button type="button" class="secondary-btn" [class.active]="talk.funding === 'team'" [attr.aria-pressed]="talk.funding === 'team'" [disabled]="g.careerBudget < g.facilityCost(talk.key)" (click)="talk.funding = 'team'">THE TEAM · {{ g.facilityTeamShare(talk.key, 'team') | currency:'EUR':'symbol':'1.0-0' }}</button><button type="button" class="secondary-btn" [class.active]="talk.funding === 'shared'" [attr.aria-pressed]="talk.funding === 'shared'" (click)="talk.funding = 'shared'">ASK THE OWNER FOR HALF · {{ g.facilityTeamShare(talk.key, 'shared') | currency:'EUR':'symbol':'1.0-0' }}</button></div>
+            <div class="negotiation-choice-grid">
+              <button class="negotiation-choice" type="button" (click)="g.presentFacilityCase('performance')"><b>“It makes us faster soon”</b><span>Talk about results on the track this season.</span></button>
+              <button class="negotiation-choice" type="button" (click)="g.presentFacilityCase('future')"><b>“It is the base for years”</b><span>Talk about where the team can be in five years.</span></button>
+              <button class="negotiation-choice" type="button" (click)="g.presentFacilityCase('finance')"><b>“It saves money”</b><span>Talk about less waste and fewer failed parts.</span></button>
+            </div>
+            <p class="contract-talk-note">You get one chance. After a no, the owner does not want to talk about buildings for four weeks. Asking for money makes a yes harder.</p>
+          </ng-container>
+          <div class="negotiation-choice-grid" *ngIf="talk.answer?.answer === 'counter'">
+            <button class="negotiation-choice negotiation-choice-primary" type="button" [disabled]="g.careerBudget < g.facilityCost(talk.key)" (click)="g.acceptFacilityCounter()"><b>Accept</b><span>The team pays {{ g.facilityCost(talk.key) | currency:'EUR':'symbol':'1.0-0' }} and building starts.</span></button>
+            <button class="negotiation-choice" type="button" (click)="g.closeFacilityTalk()"><b>Not now</b><span>You can ask again in four weeks.</span></button>
+          </div>
+          <div class="negotiation-modal-foot" *ngIf="talk.answer && talk.answer.answer !== 'counter'"><span>{{ talk.answer.answer === 'yes' ? 'BUILDING STARTS TODAY' : 'YOU CAN ASK AGAIN LATER' }}</span><button class="secondary-btn" type="button" (click)="g.closeFacilityTalk()">LEAVE THE MEETING</button></div>
+        </section>
+      

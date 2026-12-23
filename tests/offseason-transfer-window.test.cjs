@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const html = fs.readFileSync('src/app/app.component.html','utf8');
+const html = appTemplate();
 
 test('Exposes a ranked free-agent shortlist from the existing driver market',()=>{
   assert.match(ts,/get offseasonTransferFreeAgents\(\):CareerMarketDriver\[\]/);

@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const component = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const template = fs.readFileSync('src/app/app.component.html', 'utf8');
+const template = appTemplate();
 const models = fs.readFileSync('src/app/app.models.ts', 'utf8');
 
 test('driver recruitment and renewal can include a specific technical development promise', () => {

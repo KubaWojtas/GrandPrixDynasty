@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8'));
+const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate());
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 test('Sponsor offers respond to commercial appeal and bidding heat', () => { assert.match(app, /this\.commercialAppeal \/ 500 \+ this\.commercialBiddingHeat \/ 700/); assert.match(app, /makeSponsorOffer/); });
 test('additional clauses are gated to active contracts and between-weekend decisions', () => { for (const clause of ['points','top5','podium']) assert.match(app, new RegExp(`attachSponsorClause\\(deal,'${clause}'\\)`)); assert.match(app, /canAttachSponsorClause\(deal:SponsorDeal\)/); assert.match(app, /this\.paddockActionsAvailable&&this\.sponsorContracts\.some/); });

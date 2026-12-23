@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -32,7 +33,7 @@ test('organisation costs are charged every race and the size is saved and grows 
   assert.match(rollover, /teamCosts\.nextOrganisationRating\(before, this\.effectiveConstructorRating, this\.seasonIncome\)/);
   assert.ok(rollover.indexOf('this.resizeOrganisationForNewSeason();') < rollover.indexOf('this.seasonIncome = 0;'), 'resized before the income resets');
   assert.match(read('src/app/domain/save-load.ts'), /'teamOrganisationRating'/);
-  assert.match(read('src/app/app.component.html'), /class="[^"]*organisation-cost-note"/);
+  assert.match(appTemplate(), /class="[^"]*organisation-cost-note"/);
 });
 
 test('parts are changed so that four units cover the season, and never after the last race', () => {
@@ -81,5 +82,5 @@ test('the Bahrain Grand Prix held in Malaysia uses the Sepang track', () => {
 test('the awards speak about your team, not a fantasy game, and use the real season length', () => {
   const app = read('src/app/app.component.ts');
   for (const old of ['Fantasy championship', 'Top drafted driver', 'Best fantasy weekend', 'Fantasy podiums', 'your fantasy entries', 'of 24']) assert.ok(!app.includes(old), old);
-  assert.ok(!read('src/app/app.component.html').includes('of 24 rounds'));
+  assert.ok(!appTemplate().includes('of 24 rounds'));
 });

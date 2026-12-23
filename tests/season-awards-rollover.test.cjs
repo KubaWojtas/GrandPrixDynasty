@@ -1,7 +1,8 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const html = fs.readFileSync('src/app/app.component.html','utf8');
+const html = appTemplate();
 const ts = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
 const css = fs.readFileSync('src/styles.css','utf8');
 test('Next season opens the season awards ceremony first', () => {

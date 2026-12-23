@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -9,7 +10,7 @@ const circuits = loadTs('src/app/domain/circuits.ts');
 const environment = loadTs('src/app/domain/race-environment.ts');
 const lapPace = loadTs('src/app/domain/lap-pace.ts');
 const ts = require('./helpers/component-source.cjs').readComponentSource(path.join(__dirname, '../src/app/app.component.ts'));
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const component = fs.readFileSync(path.join(__dirname, '../src/app/app.component.ts'), 'utf8');
 const seasons = loadTs('src/app/domain/start-seasons.ts');
 const calendars = seasons.START_SEASON_YEARS.map(year => seasons.startSeason(year).races.map(race => ({ name: `${race.title}`, circuit: race.venue })));

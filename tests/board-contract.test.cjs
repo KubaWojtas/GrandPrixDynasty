@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const app = (require('./helpers/component-source.cjs').readComponent(path.join(__dirname, '../src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(__dirname, '../src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8'));
+const app = (require('./helpers/component-source.cjs').readComponent(path.join(__dirname, '../src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(__dirname, '../src/app/app.models.ts'), 'utf8') + '\n' + appTemplate());
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 test('Career HQ exposes season board objectives and confidence', () => { assert.match(app, /<h2>The board<\/h2>/); assert.match(app, /boardConfidence/); assert.match(app, /value="top10"/); assert.match(app, /value="top6"/); assert.match(app, /value="top3"/); assert.match(app, /value="title"/); });
 test('board objective locks once season starts', () => { assert.match(app, /completedRaces\.length>0\|\|this\.seasonComplete\|\|this\.careerDismissed/); });

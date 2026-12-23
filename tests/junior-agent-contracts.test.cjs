@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const model = fs.readFileSync('src/app/app.models.ts','utf8');
 const component = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const html = fs.readFileSync('src/app/app.component.html','utf8');
+const html = appTemplate();
 
 test('academy drivers persist agent personality, ambition and contract terms',()=>{
   assert.match(model,/export type AcademyAgentProfile/);

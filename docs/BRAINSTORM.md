@@ -8,7 +8,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
-| GPD-31 | Compare a driver's profile with your own drivers | Built on features/GPD-31: a Compare tab in the driver profile. Moves to Done when merged. |
+| GPD-40 | Split the main template into page components | Built on features/GPD-40. Moves to Done when merged. |
 | GPD-38 | Friday practice with a choice | Agreed plan below. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
@@ -17,6 +17,15 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-20 | Sprint weekends like real F1 | 6 weekends, sprint qualifying, points for the top 8. |
 | GPD-21 | Season-end overview in the new look | |
 | GPD-22 | Balance | Board too lenient, McLaren wins about 9 of 10 seasons. Agree a direction first. Claude's top pick: a dynasty needs rivals that catch up through rule changes and spending, and a board whose patience can run out. |
+
+## How the templates are organised (GPD-40)
+
+One template of about 400 KB was too large for Angular to type-check. Every page now has its own component in `src/app/pages`, and `app.component.html` is only the frame (dock, header and one element per page).
+
+- A page component sits on its existing element through an attribute selector, for example `<section class="home" *ngIf="…" gpdHome [g]="this">`, so the page keeps the same elements and CSS.
+- The page reads the game through `g` (`g.seasonYear`, `g.navigateDock(…)`). A value the parent narrowed or named, such as `profile` or `flow`, comes in as an input.
+- New UI goes into a page component, or a new one, never back into `app.component.html`. `tests/app-template-split.test.cjs` keeps the main template under 20 KB and every page under 60 KB.
+- Source-reading tests use `appTemplate()` from `tests/helpers/app-template.cjs`, which puts every page back on its element.
 
 ## Ideas without a ticket yet
 
@@ -31,7 +40,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 ## Done
 
-GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-23 (agents take time to answer, real transfer rules, a calmer rival grid), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories).
+GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-31 (compare a driver with your own drivers), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-23 (agents take time to answer, real transfer rules, a calmer rival grid), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories).
 
 ## Current brainstorm
 

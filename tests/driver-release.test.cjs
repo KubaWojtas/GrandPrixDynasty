@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+const html = appTemplate();
 const contracts = fs.readFileSync('src/app/features/contracts-and-finance.feature.ts', 'utf8');
 
 test('every driver on the contracts page can be released after a confirmation', () => {

@@ -1,0 +1,8 @@
+
+        <button type="button" [class.active]="g.activeTab === 'development' && g.carViewTab === 'spec'" (click)="g.navigateDock('car','development'); g.carViewTab='spec'"><span>▣</span> Car specification</button>
+        <button type="button" [class.active]="g.activeTab === 'development' && g.carViewTab === 'development'" (click)="g.navigateDock('car','development'); g.carViewTab='development'"><span>⚙</span> Development</button>
+        <button type="button" [class.active]="g.activeTab === 'development' && g.carViewTab === 'history'" (click)="g.navigateDock('car','development'); g.carViewTab='history'"><span>↗</span> Evolution</button>
+        <button type="button" [class.active]="g.activeTab === 'development' && g.carViewTab === 'rivals'" (click)="g.navigateDock('car','development'); g.carViewTab='rivals'"><span>◎</span> Rivals</button>
+        <button type="button" [class.active]="g.activeTab === 'development' && g.carViewTab === 'regulations'" (click)="g.navigateDock('car','development'); g.carViewTab='regulations'"><span>§</span> Regulations</button>
+        <button type="button" [class.active]="g.activeTab === 'team' && g.careerHqTab === 'team'" (click)="g.navigateDock('car','team')"><span>⌂</span> Facilities</button>
+      

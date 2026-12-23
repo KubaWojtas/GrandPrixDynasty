@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 const root = path.resolve(__dirname, '..');
 const save = loadTs('src/app/domain/save-load.ts');
 const component = require('./helpers/component-source.cjs').readComponentSource(path.join(root, 'src/app/app.component.ts'));
-const html = fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 /** In-memory localStorage. `quota` caps the total characters stored, like a browser's per-site limit. */
 function memoryStorage(initial = {}, { blockRemove = false, quota = Infinity, failWrites = false } = {}) {

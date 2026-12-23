@@ -1,7 +1,8 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const source = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + fs.readFileSync('src/app/app.component.html', 'utf8'));
+const source = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + appTemplate());
 
 test('Re-evaluates AI stops from live weather, neutralisation and tyre age', () => {
   assert.match(source, /AI pit wall re-evaluates the planned stop using live race conditions/);

@@ -1,0 +1,39 @@
+
+          <section class="ui-card historical-race-detail" *ngIf="g.selectedHistoryRace" aria-label="Race archive"><div class="ui-head"><h2>Round {{ g.selectedHistoryRace.round }}: {{ g.selectedHistoryRace.name }}</h2><button type="button" class="ui-link" (click)="g.selectedHistoryRace = null">Close</button></div>
+            <p class="ui-soft" *ngIf="g.selectedHistoryRace.raceEvents?.length || g.selectedHistoryRace.weather">{{ g.selectedHistoryRace.weather || 'Dry' }} · {{ g.selectedHistoryRace.overtakes ?? 0 }} overtakes</p>
+            <div class="season-weather" *ngIf="g.selectedHistoryRace.forecastUsed?.length"><div *ngFor="let day of g.selectedHistoryRace.forecastUsed"><small>{{ day.day.slice(0, 3) }}</small><b>{{ day.icon }} {{ day.temperature }}°</b><small>{{ day.rainChance }}% rain</small></div></div>
+            <h3 class="drivers-sub">Race result</h3>
+            <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Gap</th><th>Tyres</th><th class="num">Pts</th></tr></thead><tbody>
+              <tr *ngFor="let result of g.historicalRaceDisplayResults" [class.you]="result.fantasy"><td>{{ result.position }}</td><td><b><button type="button" class="name-link" (click)="g.openDriverProfile(result.name)">{{ result.name }}</button></b><small class="season-tag" *ngIf="result.fastestLap">fastest lap</small></td><td><span class="season-dot" *ngIf="!result.fantasy" [style.background]="g.teamColor(result.team)"></span>{{ result.team }}</td><td>{{ result.status === 'DNF' ? 'Out' : result.gap }}</td><td>{{ result.strategy || '—' }}</td><td class="num">{{ result.points }}</td></tr>
+            </tbody></table></div>
+            <ng-container *ngIf="g.selectedHistoryRace.qualifying?.length"><h3 class="drivers-sub">Qualifying</h3>
+            <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Time</th></tr></thead><tbody>
+              <tr *ngFor="let result of g.historicalQualifyingDisplayResults" [class.you]="result.fantasy"><td>{{ result.position }}</td><td><b><button type="button" class="name-link" (click)="g.openDriverProfile(result.name)">{{ result.name }}</button></b></td><td><span class="season-dot" *ngIf="!result.fantasy" [style.background]="g.teamColor(result.team)"></span>{{ result.team }}</td><td>{{ result.gap }}</td></tr>
+            </tbody></table></div></ng-container>
+            <ng-container *ngIf="g.selectedHistoryRace.raceEvents?.length"><h3 class="drivers-sub">What happened</h3>
+            <div class="ui-row" *ngFor="let event of g.selectedHistoryRace.raceEvents"><div><small>{{ event }}</small></div></div></ng-container>
+          </section>
+
+          <div class="market-split">
+            <div class="market-main">
+              <section class="ui-card" aria-label="Constructor standings"><div class="ui-head"><h2>Teams</h2><small>After {{ g.completedRaces.length }} race{{ g.completedRaces.length === 1 ? '' : 's' }}</small></div>
+                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Team</th><th class="num">Wins</th><th class="num">Podiums</th><th class="num">Points</th></tr></thead><tbody>
+                  <tr *ngFor="let row of g.championshipStandings; let i=index" [class.you]="row.fantasy"><td>{{ i + 1 }}</td><td><span class="season-dot" *ngIf="!row.fantasy" [style.background]="g.teamColor(row.name)"></span><b><button type="button" class="name-link" (click)="g.openTeamProfile(row.fantasy ? g.selectedCareerConstructorName : row.name)">{{ row.name }}</button></b><small class="season-tag" *ngIf="row.fantasy">you</small></td><td class="num">{{ g.constructorWins(row.name, !!row.fantasy) }}</td><td class="num">{{ g.constructorPodiums(row.name, !!row.fantasy) }}</td><td class="num"><b>{{ row.points }}</b></td></tr>
+                </tbody></table></div>
+                <p class="ui-soft market-gap">Real teams score from real F1 results. Your team is scored on its own.</p>
+              </section>
+              <section class="ui-card" aria-label="Driver standings"><div class="ui-head"><h2>Drivers</h2></div>
+                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="num">Wins</th><th class="num">Podiums</th><th class="num">Points</th></tr></thead><tbody>
+                  <tr *ngFor="let row of g.driverStandings; let i=index" [class.you]="row.fantasy || g.isMyDriver(row.name)"><td>{{ i + 1 }}</td><td><b><button type="button" class="name-link" (click)="g.openDriverProfile(row.name)">{{ row.name }}</button></b><small class="season-tag" *ngIf="row.fantasy || g.isMyDriver(row.name)">yours</small><small class="season-tag" *ngIf="row.note">{{ row.note }}</small></td><td><span class="season-dot" *ngIf="!row.fantasy" [style.background]="g.teamColor(row.team)"></span>{{ row.team }}</td><td class="num">{{ g.driverWins(row.name, !!row.fantasy) }}</td><td class="num">{{ g.driverPodiums(row.name, !!row.fantasy) }}</td><td class="num"><b>{{ row.points }}</b></td></tr>
+                </tbody></table></div>
+                <p class="ui-soft market-gap">Real drivers and your own drivers share one table. Your cars never add points to a real team.</p>
+              </section>
+            </div>
+            <div class="market-side">
+              <section class="ui-card" aria-label="Your races"><div class="ui-head"><h2>Your races</h2><small>Points each round</small></div>
+                <button type="button" class="ui-row season-race" *ngFor="let race of g.completedRaces" (click)="g.openRace(race)"><span class="season-round">{{ race.round }}</span><span><b>{{ race.name }}</b><small>Won by {{ race.winner }}</small><span class="ui-bar"><span [style.width.%]="g.roundPointsWidth(race.fantasyPoints)" [class.high]="race.fantasyPoints > 0"></span></span></span><strong>{{ race.fantasyPoints }}</strong></button>
+                <p class="ui-soft" *ngIf="!g.completedRaces.length">No races yet. Each result lands here; tap one to see the full race.</p>
+              </section>
+            </div>
+          </div>
+        

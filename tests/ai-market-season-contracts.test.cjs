@@ -1,7 +1,8 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const app = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + fs.readFileSync('src/app/app.component.html', 'utf8'));
+const app = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + appTemplate());
 const css = fs.readFileSync('src/styles.css', 'utf8');
 
 test('driver signings offer a one-to-five year term and persist the chosen length', () => {

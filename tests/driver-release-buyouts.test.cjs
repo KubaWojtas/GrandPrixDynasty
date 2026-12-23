@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const component = require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts'));
 const models = fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 test('missed contractual targets create a release request instead of silently expiring the driver', () => {
   assert.match(component, /kind:'driver-release-request'/);

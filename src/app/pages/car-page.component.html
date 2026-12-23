@@ -1,0 +1,145 @@
+
+
+            <div class="market-split" *ngIf="g.carViewTab === 'spec'">
+              <div class="market-main">
+                <section class="ui-card car-hero" aria-label="Your car"><div class="ui-head"><h2>{{ g.selectedCareerConstructorName || 'Your team' }} {{ g.seasonYear }}</h2><small>Spec {{ g.totalUpgradeLevels + g.developmentReports.length + 1 }}</small></div>
+                  <svg class="car-drawing" viewBox="0 0 600 220" role="img" [style.--car]="g.carColor()" aria-label="Your car seen from above, in team colours">
+                    <path class="car-floor" d="M92 92C140 84 168 50 212 48L300 48C334 50 352 78 370 90L370 130C352 142 334 170 300 172L212 172C168 170 140 136 92 128Z"/>
+                    <g class="car-arm"><path d="M140 98L100 62M176 90L128 62M140 122L100 158M176 130L128 158M392 104L430 62M420 106L448 62M392 116L430 158M420 114L448 158"/></g>
+                    <g class="car-tyre"><rect x="72" y="20" width="78" height="42" rx="12"/><rect x="72" y="158" width="78" height="42" rx="12"/><rect x="408" y="24" width="62" height="38" rx="11"/><rect x="408" y="158" width="62" height="38" rx="11"/></g>
+                    <g class="car-tread"><path d="M82 30H140M82 52H140M82 168H140M82 190H140M417 33H461M417 53H461M417 167H461M417 187H461"/></g>
+                    <rect class="car-wing" x="18" y="50" width="30" height="120" rx="4"/><rect class="car-paint" x="18" y="50" width="10" height="120" rx="3"/>
+                    <rect class="car-plate" x="12" y="42" width="42" height="9" rx="3"/><rect class="car-plate" x="12" y="169" width="42" height="9" rx="3"/>
+                    <rect class="car-dark" x="46" y="101" width="62" height="18" rx="6"/>
+                    <path class="car-paint" d="M100 98C140 94 170 64 214 62L292 62C322 62 338 82 352 96L392 102C450 105 510 107 552 108Q562 110 552 112C510 113 450 115 392 118L352 124C338 138 322 158 292 158L214 158C170 156 140 126 100 122Z"/>
+                    <path class="car-shade" d="M120 104C200 97 262 97 304 100L304 120C262 123 200 123 120 116Z"/>
+                    <path class="car-shade" d="M392 104C450 107 510 108 548 109.5L548 110.5C510 112 450 113 392 116Z"/>
+                    <rect class="car-dark" x="284" y="68" width="16" height="15" rx="4"/><rect class="car-dark" x="284" y="137" width="16" height="15" rx="4"/>
+                    <path class="car-line" d="M140 110H300"/>
+                    <ellipse class="car-cockpit" cx="333" cy="110" rx="24" ry="12"/>
+                    <circle class="car-helmet" cx="327" cy="110" r="7"/>
+                    <path class="car-halo" d="M313 110C313 96 346 94 357 106M313 110C313 124 346 126 357 114M357 110H373"/>
+                    <rect class="car-plate" x="360" y="83" width="11" height="5" rx="2"/><rect class="car-plate" x="360" y="132" width="11" height="5" rx="2"/>
+                    <path class="car-wing" d="M532 28L568 34Q584 110 568 186L532 192Q548 110 532 28Z"/>
+                    <path class="car-flap" d="M548 42Q564 110 548 178"/>
+                    <rect class="car-plate" x="526" y="21" width="46" height="9" rx="3"/><rect class="car-plate" x="526" y="190" width="46" height="9" rx="3"/>
+                  </svg>
+                  <div class="drivers-facts car-facts"><div><small>Car rating</small><b>{{ g.effectiveConstructorRating | number:'1.0-1' }}</b></div><div><small>Gained this season</small><b>+{{ g.seasonCarGain | number:'1.1-1' }}</b></div><div><small>Reliability</small><b>{{ g.effectiveReliability | number:'1.0-0' }}%</b></div><div><small>Rivals gained</small><b>+{{ g.totalRivalDevelopment / 10 | number:'1.1-1' }}</b></div></div>
+                  <p class="ui-soft market-gap">The rating decides qualifying and race pace together with your drivers. Rivals pay the same prices under the same cost cap and bring upgrades during the season too.</p>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" aria-label="Car performance"><div class="ui-head"><h2>What the car is good at</h2><small>Out of 99</small></div>
+                  <div class="car-stat" *ngFor="let stat of g.carPerformanceStats">
+                    <div class="market-line"><small>{{ stat.label }}</small><b>{{ stat.value }}</b></div>
+                    <span class="ui-bar"><span [style.width.%]="stat.value" [class.low]="stat.value < 60" [class.high]="stat.value >= 75"></span></span>
+                    <small class="ui-soft">{{ stat.detail }}</small>
+                  </div>
+                  <p class="ui-soft market-gap">These change when an upgrade or package is fitted.</p>
+                </section>
+              </div>
+            </div>
+
+            <div class="market-split" *ngIf="g.carViewTab === 'development'">
+              <div class="market-main">
+                <section class="ui-card" aria-label="Parts in the works"><div class="ui-head"><h2>Parts in the works</h2><small>{{ g.developmentProjects.length }} of 3 groups busy</small></div>
+                  <p class="ui-soft" *ngIf="!g.developmentProjects.length">Nothing in the works. Start a part or a package below.</p>
+                  <div class="car-project" *ngFor="let project of g.developmentProjects">
+                    <div class="ui-row"><div><b>{{ g.projectPackage(project)?.name || 'Development project' }}</b><small>{{ g.sentence(g.packageCategoryLabel(project.category) | lowercase) }} · {{ g.partStatus(project) }} · on the car around {{ g.developmentDueDate(project) }} ({{ g.developmentDaysRemaining(project) }} days)</small></div><small>Week {{ project.progress }} of {{ project.duration }}</small></div>
+                    <div class="car-stages"><span *ngFor="let stage of g.partStageCards" [class]="'car-stage car-stage-' + g.partStageState(project, stage.key)">{{ g.sentence(stage.label | lowercase) }}</span></div>
+                    <span class="ui-bar"><span [style.width.%]="g.projectProgressPercent(project)"></span></span>
+                    <div class="ui-row car-project-foot"><div><small>{{ g.partFailurePercent(project) }}% chance it fails its test{{ project.failedTests ? ', failed ' + project.failedTests + ' time' + (project.failedTests === 1 ? '' : 's') + ' so far' : '' }}. {{ project.tested ? 'Extra tests are planned.' : 'Extra tests halve that chance.' }}</small></div><button type="button" class="ui-btn" (click)="g.validateDevelopmentProject(project)" [disabled]="project.tested || !g.canSpendOnCar(350000)">{{ project.tested ? 'Tests planned' : 'Extra tests, €350k' }}</button></div>
+                  </div>
+                  <h3 class="drivers-sub">Next up</h3>
+                  <p class="ui-soft" *ngIf="!g.developmentQueue.length">Nothing queued. You have {{ 3 - g.developmentProjects.length }} free group{{ 3 - g.developmentProjects.length === 1 ? '' : 's' }}.</p>
+                  <div class="ui-row" *ngFor="let queued of g.developmentQueue; let queueIndex = index"><strong class="market-rating">{{ queueIndex + 1 }}</strong><div><b>{{ g.queuedPackage(queued)?.name || 'Development project' }}</b><small>{{ g.sentence(g.packageCategoryLabel(queued.category) | lowercase) }} · added {{ queued.queuedYear }}, round {{ queued.queuedRound }} · {{ g.shortMoney(g.queuedPackage(queued)?.cost || 0) }}</small></div><button type="button" class="ui-link" (click)="g.cancelQueuedDevelopmentProject(queued.id)">Remove</button></div>
+                  <p class="ui-soft market-gap" *ngIf="g.developmentQueue.length">Queued work starts by itself when a group is free and the money is there. {{ g.shortMoney(g.queuedDevelopmentCommitment) }} is set aside for it.</p>
+                </section>
+
+                <section class="ui-card" aria-label="Upgrade areas"><div class="ui-head"><h2>Upgrade an area</h2><small>{{ g.totalUpgradeLevels }} of 20 levels</small></div>
+                  <div class="ui-row car-area" *ngFor="let upgrade of g.upgradeCards"><strong class="market-rating">{{ g.careerUpgrades[upgrade.key] }}</strong>
+                    <div><b>{{ upgrade.title }}</b><small>{{ upgrade.description }} {{ upgrade.nextEffect }}.</small><small *ngIf="g.upgradeCapability(upgrade.key) as capability">Now {{ capability }} out of 99 · level {{ g.careerUpgrades[upgrade.key] }} of 5</small><small *ngIf="!g.upgradeCapability(upgrade.key)">Level {{ g.careerUpgrades[upgrade.key] }} of 5</small></div>
+                    <div class="ui-actions market-row-actions"><small>{{ g.shortMoney(g.upgradeCost(upgrade.key)) }}</small><button type="button" class="ui-btn" (click)="g.buyUpgrade(upgrade.key)" [disabled]="!g.canStartUpgrade(upgrade.key)">{{ g.upgradeButtonLabel(upgrade.key) }}</button></div>
+                  </div>
+                  <p class="ui-soft market-gap">A part takes six to eight weeks: analysis, factory and test. About one in three fails its test and goes back. Over the winter about half the levels carry into the new car.</p>
+                </section>
+
+                <section class="ui-card" aria-label="Packages"><div class="ui-head"><h2>Packages</h2><small>{{ g.developmentQueue.length }} of 5 queued</small></div>
+                  <div class="market-junior" *ngFor="let package of g.developmentPackages">
+                    <div class="ui-row"><div><b>{{ package.name }}<span class="car-fitted" *ngIf="g.careerPackages[package.category] === package.id">Fitted</span></b><small>{{ g.sentence(g.packageCategoryLabel(package.category) | lowercase) }} · {{ g.packageImpactPreview(package) }} · {{ g.shortMoney(package.cost) }}</small></div>
+                      <div class="ui-actions market-row-actions"><button type="button" class="ui-link" (click)="g.openSections['package-' + package.id] = !g.openSections['package-' + package.id]" [attr.aria-expanded]="!!g.openSections['package-' + package.id]">{{ g.openSections['package-' + package.id] ? 'Less' : 'Details' }}</button><button type="button" class="ui-btn" (click)="g.queueDevelopmentProject(package)" [disabled]="!g.canQueueDevelopmentProject(package)">Queue</button><button type="button" class="ui-btn" (click)="g.startDevelopmentProject(package)" [disabled]="!g.canStartDevelopmentProject(package)">{{ g.careerPackages[package.category] === package.id ? 'Fitted' : 'Start' }}</button></div>
+                    </div>
+                    <div class="market-more" *ngIf="g.openSections['package-' + package.id]">
+                      <small>{{ package.description }}</small>
+                      <small><ng-container *ngIf="package.lapGain > 0">+{{ g.packageRatingGain(package) | number:'1.1-1' }} car rating. </ng-container><ng-container *ngIf="package.reliabilityBonus > 0">+{{ package.reliabilityBonus }} reliability. </ng-container><ng-container *ngIf="package.reliabilityBonus < 0">−{{ -package.reliabilityBonus }} reliability. </ng-container><ng-container *ngIf="package.tyreWearMultiplier < 1">{{ (1 - package.tyreWearMultiplier) * 100 | number:'1.0-0' }}% less tyre wear. </ng-container><ng-container *ngIf="package.tyreWearMultiplier > 1">{{ (package.tyreWearMultiplier - 1) * 100 | number:'1.0-0' }}% more tyre wear. </ng-container></small>
+                      <small class="market-warn">{{ package.tradeoff }}</small>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <div class="market-side">
+                <section class="ui-card" aria-label="Cost cap"><div class="ui-head"><h2>Cost cap {{ g.seasonYear }}</h2><small>{{ g.costCapPercent | number:'1.0-0' }}% used</small></div>
+                  <div class="market-line"><small>{{ g.shortMoney(g.costCapSpent) }} of {{ g.shortMoney(g.costCap) }}</small><b>{{ g.shortMoney(g.costCapLeft) }} left</b></div>
+                  <span class="ui-bar"><span [style.width.%]="g.costCapPercent" [class.low]="g.costCapPercent >= 90"></span></span>
+                  <p class="ui-soft market-gap">Upgrades, packages and rebuilds count. Wages, facilities and drivers don't. Every team has the same cap.</p>
+                </section>
+
+                <section class="ui-card" aria-label="Season focus"><div class="ui-head"><h2>Season focus</h2><small>{{ g.developmentPriorityYear === g.seasonYear ? 'Set for this season' : 'Once a season' }}</small></div>
+                  <div class="ui-switch car-focus" role="group" aria-label="Season focus"><button type="button" *ngFor="let priority of g.developmentPriorityOptions" [attr.aria-pressed]="g.developmentPriority === priority.key" [disabled]="!g.canSetDevelopmentPriority" (click)="g.setDevelopmentPriority(priority.key)">{{ priority.label }}</button></div>
+                  <p class="ui-soft market-gap">Now: {{ g.developmentPriorityLabel() | lowercase }}. Costs €500k. Parts in that area get 4% better and need a week less analysis; other areas lose a little.</p>
+                </section>
+
+                <section class="ui-card" *ngIf="g.developmentPackagePoints || g.developmentPackageReliabilityBonus" aria-label="Fitted packages"><div class="ui-head"><h2>Fitted packages</h2></div>
+                  <div class="drivers-facts"><div><small>Car rating</small><b>+{{ g.developmentPackagePoints | number:'1.1-1' }}</b></div><div><small>Reliability</small><b>+{{ g.developmentPackageReliabilityBonus }}</b></div><div><small>Tyre wear</small><b>{{ (g.developmentPackageWearMultiplier - 1) * 100 >= 0 ? '+' : '' }}{{ (g.developmentPackageWearMultiplier - 1) * 100 | number:'1.0-0' }}%</b></div></div>
+                </section>
+
+                <section class="ui-card" *ngIf="g.developmentReports.length" aria-label="Recent upgrades"><div class="ui-head"><h2>Recently fitted</h2><button type="button" class="ui-link" (click)="g.carViewTab = 'history'">All</button></div>
+                  <div class="ui-row" *ngFor="let report of g.developmentReports.slice(0,3)"><div><b>{{ report.packageName }}</b><small>{{ report.year }}, round {{ report.round }} · {{ report.statLabel }} {{ report.beforeStat | number:'1.0-0' }} → {{ report.afterStat | number:'1.0-0' }}</small></div></div>
+                </section>
+              </div>
+            </div>
+
+            <section class="ui-card" *ngIf="g.carViewTab === 'history'" aria-label="Car evolution"><div class="ui-head"><h2>What changed on the car</h2><small>{{ g.developmentReports.length }} upgrade{{ g.developmentReports.length === 1 ? '' : 's' }} fitted</small></div>
+              <p class="ui-soft" *ngIf="!g.developmentReports.length">Nothing fitted yet. Finished parts show up here with the car's rating before and after.</p>
+              <div class="ui-row" *ngFor="let report of g.developmentReports.slice(0,8)"><div><b>{{ report.packageName }}</b><small>{{ report.year }}, round {{ report.round }} · {{ report.replacedPackage ? 'replaced ' + report.replacedPackage : 'new part' }} · {{ report.tested ? 'extra tested' : 'standard test' }}</small></div>
+                <div class="car-change"><small>{{ report.statLabel || g.sentence(g.packageCategoryLabel(report.category) | lowercase) }}</small><b>{{ report.beforeStat ?? '–' }} → {{ report.afterStat ?? '–' }}</b></div>
+                <strong class="car-delta" [class.up]="(report.afterStat ?? 0) > (report.beforeStat ?? 0)">{{ report.beforeStat !== undefined && report.afterStat !== undefined ? ((report.afterStat - report.beforeStat) > 0 ? '+' : '') + (report.afterStat - report.beforeStat) : '–' }}</strong>
+              </div>
+              <p class="ui-soft market-gap" *ngIf="g.developmentReports.length">Older saves without these numbers are still listed, without made-up values.</p>
+            </section>
+
+            <div class="market-split" *ngIf="g.carViewTab === 'rivals'">
+              <div class="market-main">
+                <section class="ui-card" aria-label="Rival cars"><div class="ui-head"><h2>Rival cars</h2><small>Estimates</small></div>
+                  <p class="ui-soft car-rival-legend"><i class="car-rival-you-key"></i>The white line is your car ({{ g.effectiveConstructorRating | number:'1.0-1' }}). Bars run from {{ g.rivalBarRange.min }} to {{ g.rivalBarRange.max }}.</p>
+                  <div class="car-rival" *ngFor="let rival of g.rivalPaddockCards">
+                    <div class="market-line"><b><i class="car-dot" [style.background]="rival.color"></i>{{ rival.name }}</b><b>{{ rival.rating | number:'1.0-1' }} <small [class.money-out]="rival.rating > g.effectiveConstructorRating" [class.money-in]="rival.rating < g.effectiveConstructorRating">{{ g.rivalGapLabel(rival.rating) }}</small></b></div>
+                    <span class="ui-bar car-rival-bar"><span [style.width.%]="g.rivalBarPercent(rival.rating)" [style.background]="rival.color"></span><i class="car-rival-you" [style.left.%]="g.rivalBarPercent(g.effectiveConstructorRating)" title="Your car"></i></span>
+                    <small class="ui-soft">Engine {{ g.carAreaStrength(rival.name, 'engine') }} (you {{ g.carAreaStrength(g.selectedCareerConstructorName, 'engine') }}), aero {{ g.carAreaStrength(rival.name, 'aero') }} (you {{ g.carAreaStrength(g.selectedCareerConstructorName, 'aero') }}), chassis {{ g.carAreaStrength(rival.name, 'chassis') }} (you {{ g.carAreaStrength(g.selectedCareerConstructorName, 'chassis') }}) · working on {{ g.packageCategoryLabel(rival.focus) | lowercase }}, level {{ rival.focusLevel }} of 5 · {{ rival.regulationStatus }}</small>
+                  </div>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" aria-label="Your car compared"><div class="ui-head"><h2>Your car</h2><small>{{ g.effectiveConstructorRating | number:'1.0-1' }}</small></div>
+                  <div class="drivers-facts"><div><small>Engine</small><b>{{ g.carAreaStrength(g.selectedCareerConstructorName, 'engine') }}</b></div><div><small>Aero</small><b>{{ g.carAreaStrength(g.selectedCareerConstructorName, 'aero') }}</b></div><div><small>Chassis</small><b>{{ g.carAreaStrength(g.selectedCareerConstructorName, 'chassis') }}</b></div></div>
+                  <p class="ui-soft market-gap">{{ g.carStrengthSummary(g.selectedCareerConstructorName) }}. A strong engine helps on fast circuits, strong aero on twisty ones. New rules can turn a strength into a weakness.</p>
+                </section>
+              </div>
+            </div>
+
+            <div class="market-split" *ngIf="g.carViewTab === 'regulations'">
+              <div class="market-main">
+                <section class="ui-card" aria-label="This year's rules"><div class="ui-head"><h2>{{ g.currentRegulation.title }}</h2><small>{{ g.currentRegulation.year }} rules</small></div>
+                  <p class="ui-soft">{{ g.currentRegulation.description }}</p>
+                  <div class="drivers-facts market-gap"><div><small>{{ g.currentRegulation.major ? 'Change' : 'Development efficiency' }}</small><b>{{ g.currentRegulation.major ? 'Major, ' + (g.packageCategoryLabel(g.currentRegulation.category) | lowercase) : (g.currentRegulation.efficiency * 100).toFixed(0) + '%' }}</b></div><div><small>{{ g.currentRegulation.major ? 'Rebuild cost' : 'Adapting costs' }}</small><b>{{ g.shortMoney(g.regulationAdaptationCost) }}</b></div><div><small>Your car</small><b [class.car-warn]="!g.currentRegulation.adapted">{{ g.currentRegulation.adapted ? 'Adapted' : 'Not adapted' }}</b></div></div>
+                  <div class="ui-actions market-gap" *ngIf="g.canAdaptCurrentRegulation"><button type="button" class="ui-btn" [class.ui-btn-main]="g.canAdaptCurrentRegulation" (click)="g.adaptToCurrentRegulation()">{{ g.currentRegulation.major ? 'Rebuild' : 'Adapt the design' }}, {{ g.shortMoney(g.regulationAdaptationCost) }}</button></div>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" aria-label="Next year's rules"><div class="ui-head"><h2>Next year</h2><small>{{ g.upcomingRegulation.year }}</small></div>
+                  <div class="ui-row"><div><b>{{ g.upcomingRegulation.title }}{{ g.upcomingRegulation.major ? ', a major change' : '' }}</b><small>{{ g.upcomingRegulation.description }}</small></div></div>
+                </section>
+              </div>
+            </div>
+          

@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const models = fs.readFileSync('src/app/app.models.ts','utf8');
 const component = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const template = fs.readFileSync('src/app/app.component.html','utf8');
+const template = appTemplate();
 test('academy junior stores development events and special strength',()=>{ for(const field of ['developmentState?','specialStrength?','developmentEventYear?']) assert.ok(models.includes(field),field); });
 test('development event is deterministic and limited to once per season',()=>{ assert.match(component,/academy-development-event\|\$\{this\.seasonYear\}\|\$\{junior\.id\}/); assert.match(component,/developmentEventYear===this\.seasonYear/); });
 test('breakthroughs and setbacks have different meaningful effects',()=>{ assert.match(component,/developmentState='breakthrough'/); assert.match(component,/developmentState='setback'/); assert.match(component,/trainingProgress=Math\.min/); assert.match(component,/confidence=Math\.max/); });

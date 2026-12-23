@@ -5,14 +5,6 @@ import { Component, HostListener } from '@angular/core';
 import { seasonScores } from './domain/season-scores';
 import { podiumStory, type PodiumStory } from './domain/podium';
 import { DriverNameLinksDirective, type DriverNameLinks } from './driver-name-links.directive';
-import { HqDockItemComponent } from './dock/hq-dock-item.component';
-import { InboxDockItemComponent } from './dock/inbox-dock-item.component';
-import { TeamDockItemComponent } from './dock/team-dock-item.component';
-import { CarDockItemComponent } from './dock/car-dock-item.component';
-import { FinancesDockItemComponent } from './dock/finances-dock-item.component';
-import { SeasonDockItemComponent } from './dock/season-dock-item.component';
-import { SearchDockItemComponent } from './dock/search-dock-item.component';
-import { FormsModule } from '@angular/forms';
 import * as circuits from './domain/circuits';
 import * as lapPace from './domain/lap-pace';
 import * as finance from './domain/finance';
@@ -207,10 +199,8 @@ import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-p
 import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { StaffProfileComponent } from './profiles/staff-profile.component';
-import { DriverCompareComponent } from './profiles/driver-compare.component';
-import { DriverCareerComponent } from './profiles/driver-career.component';
 import { TeamProfileComponent } from './profiles/team-profile.component';
-import { AgentTalksComponent } from './talks/agent-talks.component';
+import { APP_PAGES } from './pages';
 import { TeamProfileFeature } from './features/team-profile.feature';
 import { SERIOUS_TENSION } from './domain/driver-relationships';
 import { DockGliderDirective } from './dock/dock-glider.directive';
@@ -219,7 +209,7 @@ import { DockGliderDirective } from './dock/dock-glider.directive';
 export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, DriverCompareComponent, DriverCareerComponent, TeamProfileComponent, AgentTalksComponent, DockGliderDirective],
+  selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, ...APP_PAGES],
   templateUrl: './app.component.html'
 })
 export class AppComponent {

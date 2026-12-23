@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -53,7 +54,7 @@ test('goals are settled once per race with a reward, and the rival is saved and 
   assert.match(feature, /weekendGoalLog\.some\(record => record\.year === this\.seasonYear && record\.round === race\.round\)/);
   const saved = read('src/app/domain/save-load.ts');
   for (const field of ['seasonRivalTeam', 'seasonRivalYear', 'weekendGoalLog']) assert.ok(saved.includes(`'${field}'`), field);
-  const html = read('src/app/app.component.html');
+  const html = appTemplate();
   assert.match(html, /home-weekend[^]*home-rival/);
   assert.match(html, /currentWeekendGoal\(\) as goal/);
   assert.match(html, /\[class\.rival-row\]="entry\.team === seasonRivalTeam/);

@@ -1,10 +1,11 @@
 // The Home page: what it asks of the player, where its buttons lead, and that nobody gets stuck.
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 const decision = (game, key) => game.homeDecisions().find(item => item.key === key);
 const raceOnce = game => { startNextRace(game, true); if (game.liveRaceActive) game.finishRace(); };

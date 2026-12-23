@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +7,7 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 const commentary = loadTs('src/app/domain/race-commentary.ts');
 const risk = loadTs('src/app/domain/race-risk.ts');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const html = read('src/app/app.component.html');
+const html = appTemplate();
 
 test('simulator events become varied broadcast lines and internal notes stay out', () => {
   const pass = commentary.commentaryForEvent('Alex Albon completes an aggressive overtake on Lance Stroll on lap 12.', 12, ['Alex Albon']);

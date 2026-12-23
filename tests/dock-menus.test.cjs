@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 const dock = fs.readFileSync(path.join(__dirname, '../src/app/features/dock.feature.ts'), 'utf8');
 
@@ -12,7 +13,9 @@ test('each section icon opens a page menu with badges above the dock', () => {
   }
   assert.match(html, /\(mouseover\)="onDockHover\(\$event\)"/);
   assert.match(html, /class="dock-flyout" \*ngIf="dockFlyoutSection"/);
-  assert.match(html, /\*ngFor="let page of dockSubPages\(dockFlyoutSection\)"/);
+  // The menu is its own component; the parent passes in the open section.
+  assert.match(fs.readFileSync('src/app/app.component.html', 'utf8'), /gpdDockFlyout \[g\]="this" \[section\]="dockFlyoutSection">/);
+  assert.match(html, /\*ngFor="let page of dockSubPages\(section\)"/);
   assert.match(html, /class="dock-flyout-badge"/);
   assert.match(dock, /matchMedia\('\(hover: none\)'\)/, 'touch screens open the menu on tap');
 });

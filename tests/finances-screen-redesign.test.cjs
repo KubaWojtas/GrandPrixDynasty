@@ -1,10 +1,11 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const app = require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts'));
-const html = fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 test('Renames Business to Finances in the main dock', () => {
   const dockItem = fs.readFileSync(path.join(root, 'src/app/dock/finances-dock-item.component.ts'), 'utf8');

@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8'));
+const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate());
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 test('Adds a commercial director dashboard and core business metrics', () => { for (const field of ['commercialFanPopularity','commercialMerchandiseLevel','commercialCampaignsUsed','commercialBusinessNews','commercialBiddingHeat']) assert.match(app, new RegExp(field)); assert.match(app, /get commercialAppeal\(\)/); });
 test('commercial actions have costs, weekend gating and round-level limits', () => { assert.match(app, /canRunCommercialAction\(action:'merchandise'\|'fans'\|'bids'\)/); assert.match(app, /this\.canManageTeamOrders&&this\.careerBudget>=costs\[action\]/); assert.match(app, /this\.recordFinance\(action==='merchandise'\?'Commercial merchandise launch'/); });

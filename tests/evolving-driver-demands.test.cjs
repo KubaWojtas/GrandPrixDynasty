@@ -1,7 +1,8 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const source = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + fs.readFileSync('src/app/app.component.html', 'utf8'));
+const source = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + appTemplate());
 
 test('Evaluates driver demands at regular season checkpoints after race results are archived', () => {
   assert.match(source, /this\.completedRaces = \[\.\.\.this\.completedRaces, archivedRace\];\s*this\.updateScoutingFromRace\(completed\);\s*this\.generateDynamicDriverDemands\(completed\.round\);/);

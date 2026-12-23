@@ -1,0 +1,9 @@
+
+        <button type="button" [class.active]="g.activeTab === 'calendar'" (click)="g.navigateDock('season','calendar')"><span>▦</span> Calendar</button>
+        <button type="button" [class.active]="g.activeTab === 'race'" (click)="g.navigateDock('season','race')"><span>🏁</span> Race Weekend</button>
+        <button type="button" [class.active]="g.activeTab === 'standings'" (click)="g.navigateDock('season','standings')"><span>🏆</span> Standings</button>
+        <button type="button" [class.active]="g.activeTab === 'analysis'" (click)="g.navigateDock('season','analysis')"><span>▥</span> Statistics</button>
+        <button type="button" [class.active]="g.activeTab === 'career' && g.careerHqTab === 'seasonFinance'" (click)="g.navigateDock('season','careerHistory')"><span>★</span> Career History</button>
+        <button type="button" [class.active]="g.activeTab === 'career' && g.careerHqTab === 'legacy'" (click)="g.navigateDock('season','careerLegacy')"><span>♜</span> Board &amp; your job</button>
+        <button type="button" [class.active]="g.activeTab === 'history' && g.careerHqTab === 'regulations'" (click)="g.navigateDock('season','history')"><span>⚖</span> Regulations</button>
+      

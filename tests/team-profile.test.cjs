@@ -1,4 +1,5 @@
 // Team profiles: overview, drivers and staff, money and sponsors, and history and you.
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +7,7 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
 const history = loadTs('src/app/domain/team-history.ts');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const popup = fs.readFileSync(path.join(__dirname, '../src/app/profiles/team-profile.component.html'), 'utf8');
 
 test('the real record counts up to the end of 2026, and a 2026 career plays that season itself', () => {

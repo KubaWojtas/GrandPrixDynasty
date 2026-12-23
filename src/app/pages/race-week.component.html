@@ -1,0 +1,108 @@
+
+          <div class="market-main">
+            <section class="ui-card" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound" aria-label="Engineer's briefing"><div class="ui-head"><h2>What to watch this weekend</h2><small>From your race engineer</small></div>
+              <div class="ui-row"><div><small>The goal</small><b>{{ g.completedRaces.length ? 'Build on the last result' : 'Score your first points' }}</b><small>{{ g.fantasyDriverAssets.length ? (g.fantasyDriverAssets[0].displayName || g.fantasyDriverAssets[0].name) + ' and ' + (g.fantasyDriverAssets[1]?.displayName || g.fantasyDriverAssets[1]?.name || 'your second driver') + ' score your points.' : 'Your drivers score your points.' }}</small></div></div>
+              <div class="ui-row"><div><small>Weather</small><b>{{ g.briefingWeatherTitle }}</b><small>{{ g.briefingWeatherAdvice }}</small></div></div>
+              <div class="ui-row"><div><small>Strategy</small><b>{{ g.briefingStrategyTitle }}</b><small>{{ g.briefingStrategyAdvice }}</small></div></div>
+              <div class="ui-row"><div><small>Rival to watch</small><b>{{ g.briefingRivalName }}</b><small>{{ g.briefingRivalAdvice }}</small></div></div>
+              <div class="ui-row"><div><small>Season goal</small><b>{{ g.seasonObjectiveTitle }}</b><small>{{ g.seasonObjectiveAdvice }}</small></div></div>
+              <p class="ui-soft market-gap">"I'll call out the chances during the race. You can pause, speed up or skip ahead whenever you like."</p>
+            </section>
+
+            <section class="ui-card race-circuit" *ngIf="g.draftComplete && !g.seasonComplete" aria-labelledby="circuit-profile-title"><div class="ui-head"><h2 id="circuit-profile-title">What matters at {{ g.nextCircuitProfile.shortName }}</h2><small>{{ g.nextCircuitTraits.join(' · ') | lowercase }}</small></div>
+              <p class="ui-soft">{{ g.nextCircuitProfile.character }}</p>
+              <div class="race-meters">
+                <div *ngFor="let meter of g.nextCircuitMeters"><div class="market-line"><small>{{ meter.label }}</small><b>{{ meter.text }}</b></div><span class="ui-bar"><span [style.width.%]="meter.value"></span></span></div>
+              </div>
+              <div class="money-note" [class.warn]="g.playerTrackFitSeconds > 0.03"><b>{{ g.playerTrackFitSeconds < -0.03 ? 'Your car suits this track' : g.playerTrackFitSeconds > 0.03 ? 'Your car struggles here' : 'Your car is neither here nor there' }} ({{ g.formatLapDelta(g.playerTrackFitSeconds) }}, {{ g.effectiveWingLevel }} downforce)</b><small>{{ g.playerCarFitSummary }}<ng-container *ngIf="g.bestSuitedRivalCar"> Best-suited rival: {{ g.bestSuitedRivalCar.team }} ({{ g.formatLapDelta(g.bestSuitedRivalCar.fit) }}).</ng-container></small></div>
+              <h3 class="drivers-sub">Wing level for both cars</h3>
+              <small>{{ g.wingLevelLocked ? 'Locked from qualifying until the race ends.' : 'Choose before qualifying; it holds for the whole weekend.' }}</small>
+              <div class="race-wings" role="group" aria-label="Wing level">
+                <button type="button" *ngFor="let option of g.wingLevelOptions" [attr.aria-pressed]="g.wingLevelChoice === option.key" [disabled]="g.wingLevelLocked" (click)="g.setWingLevel(option.key)"><b>{{ option.label }}</b><small>{{ option.detail }}</small></button>
+              </div>
+              <p class="ui-soft market-gap">{{ g.wingLevelSummary }}</p>
+            </section>
+
+            <section class="ui-card race-units" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound" aria-label="Engines and gearboxes"><div class="ui-head"><h2>Engines &amp; gearboxes</h2><small [class.money-warn]="g.powerUnitNeedsAttention">{{ g.powerUnitNeedsAttention ? 'Needs attention' : 'All fine' }}</small></div>
+              <div class="race-unit" *ngFor="let asset of g.fantasyDriverAssets">
+                <div class="market-line"><b>{{ asset.displayName || asset.name }}</b><small [class.money-warn]="g.powerUnitState(asset).engineBroken || g.powerUnitState(asset).engineWearPercent >= 80">{{ g.powerUnitState(asset).engineBroken ? 'Engine failed' : g.powerUnitState(asset).engineWearPercent >= 80 ? 'Worn out' : 'Running fine' }}</small></div>
+                <div class="market-line"><small>Engine health</small><b>{{ 100 - g.powerUnitState(asset).engineWearPercent | number:'1.0-0' }}%</b></div>
+                <span class="ui-bar"><span [style.width.%]="100 - g.powerUnitState(asset).engineWearPercent" [class.low]="g.powerUnitState(asset).engineWearPercent >= 80" [class.high]="g.powerUnitState(asset).engineWearPercent < 45"></span></span>
+                <div class="market-line market-gap"><small>Gearbox health</small><b>{{ 100 - g.powerUnitState(asset).gearboxWearPercent | number:'1.0-0' }}%</b></div>
+                <span class="ui-bar"><span [style.width.%]="100 - g.powerUnitState(asset).gearboxWearPercent" [class.low]="g.powerUnitState(asset).gearboxWearPercent >= 80" [class.high]="g.powerUnitState(asset).gearboxWearPercent < 45"></span></span>
+                <small class="market-warn" *ngIf="g.powerUnitState(asset).engineBroken">The engine has failed. Fit a new one before qualifying; that costs 5 grid places.</small>
+                <small class="market-warn" *ngIf="!g.powerUnitState(asset).engineBroken && g.powerUnitState(asset).engineWearPercent >= 80">Time for a new engine. Carrying on costs lap time and risks a breakdown.</small>
+                <small>{{ g.engineAllocationLabel(asset) }} this season · {{ g.powerUnitState(asset).gridPenaltyNextRace ? g.powerUnitState(asset).gridPenaltyNextRace + ' grid places to serve after qualifying' : 'no grid penalty waiting' }}</small>
+                <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.replaceEngine(asset)" [disabled]="!g.canReplaceEngine(asset)">{{ g.powerUnitState(asset).engineBroken ? 'Replace failed engine' : 'New engine' }} · {{ g.enginePenaltyLabel(asset) | lowercase }}</button><button type="button" class="ui-btn" (click)="g.replaceGearbox(asset)" [disabled]="!g.canReplaceGearbox(asset)">New gearbox · {{ g.gearboxPenaltyLabel(asset) | lowercase }}</button></div>
+              </div>
+              <p class="ui-soft market-gap">Wear carries over between races; tyres start fresh each weekend. Every car gets four engines and four gearboxes a season. A fifth engine costs five grid places, a fifth gearbox three, served after qualifying.</p>
+            </section>
+
+            <section class="ui-card race-fitness" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound" aria-label="Driver fitness"><div class="ui-head"><h2>Are the drivers fit?</h2><small [class.money-warn]="g.activeDriverHealthStatuses.length">{{ g.activeDriverHealthStatuses.length ? g.activeDriverHealthStatuses.length + ' not fully fit' : 'Both fit' }}</small></div>
+              <div class="ui-row" *ngFor="let asset of g.regularRaceSeatAssets; let i=index"><div><b>{{ asset.displayName || asset.name }}</b><small>{{ g.driverHealthStatus(asset.displayName || asset.name) ? g.sentence(g.driverHealthLabel(g.driverHealthStatus(asset.displayName || asset.name)!) | lowercase) + ' · ' + g.driverHealthStatus(asset.displayName || asset.name)?.roundsRemaining + ' more race weekend(s) · ' + (g.driverHealthStatus(asset.displayName || asset.name)?.lapPenalty | number:'1.2-2') + ' s a lap slower' : 'Fit, no time lost' }}</small><small>{{ g.driverHealthStatus(asset.displayName || asset.name)?.note || 'No injury or illness.' }}</small><small class="market-warn" *ngIf="g.isDriverMedicallyUnavailable(asset.displayName || asset.name)">Not cleared to drive. Find cover before qualifying.</small></div></div>
+              <div class="ui-row sponsors-action"><div><b>Fitness programme, level {{ g.fitnessProgramLevel }} of 2</b><small>Fewer injuries and quicker recovery, for the rest of your career.</small></div><button type="button" class="ui-btn" (click)="g.upgradeFitnessProgram()" [disabled]="!g.canUpgradeFitnessProgram">{{ g.fitnessProgramLevel === 2 ? 'Max level' : 'Upgrade, ' + (g.fitnessProgramLevel === 0 ? '€1.25m' : '€2m') }}</button></div>
+              <small class="market-gap" *ngFor="let item of g.driverHealthNews.slice(0,4)">{{ item }}</small>
+            </section>
+
+            <section class="ui-card reserve-practice-panel" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound && g.reserveDrivers.length" aria-label="Friday practice"><div class="ui-head"><h2>Friday practice for a reserve</h2><small>{{ g.currentReservePractice ? 'Done' : 'One session' }}</small></div>
+              <p class="ui-soft">A reserve gets real mileage and learns; one race driver loses setup time.</p>
+              <ng-container *ngIf="!g.currentReservePractice">
+                <div class="board-terms"><label><small>Reserve</small><select [ngModel]="g.selectedReserveDriverId || g.reserveDrivers[0]?.id" (ngModelChange)="g.selectedReserveDriverId=$event"><option *ngFor="let reserve of g.reserveDrivers" [ngValue]="reserve.id">{{ reserve.name }}, {{ reserve.rating }}</option></select></label><label><small>Gives up the car</small><select [ngModel]="g.selectedReservePracticeSeat" (ngModelChange)="g.selectedReservePracticeSeat=$event"><option [ngValue]="0">{{ g.fantasyDriverAssets[0]?.displayName || g.fantasyDriverAssets[0]?.name }}</option><option [ngValue]="1">{{ g.fantasyDriverAssets[1]?.displayName || g.fantasyDriverAssets[1]?.name }}</option></select></label><button type="button" class="ui-btn ui-btn-main" (click)="g.runReservePractice()" [disabled]="!g.canRunReservePractice">Send them out</button></div>
+                <small>Knows {{ g.reserveTrackName() }}: {{ g.selectedReserveTrackKnowledge }} of 100.</small>
+              </ng-container>
+              <ng-container *ngIf="g.currentReservePractice as report">
+                <div class="money-note"><b>{{ report.reserveName }} drove at {{ report.trackName || g.reserveTrackName() }}</b><small>{{ report.note }}</small></div>
+                <div class="market-line"><small>Feedback · {{ report.engineerFeedback || 'recorded' }}</small><b>{{ report.feedbackQuality || 0 }}</b></div>
+                <div class="market-line"><small>Track knowledge, kept for next time</small><b>{{ g.reserveDriverById(report.reserveId) ? g.reserveTrackKnowledge(g.reserveDriverById(report.reserveId)!,report.trackName || g.reserveTrackName()) : '—' }}</b></div>
+                <div class="market-line"><small>Team setup gain</small><b>{{ (report.setupBenefitSec || 0) | number:'1.3-3' }} s</b></div>
+                <div class="market-line"><small>{{ report.raceDriverName }} loses</small><b>{{ report.confidencePenalty | number:'1.3-3' }} s</b></div>
+                <small>Only for this weekend.</small>
+              </ng-container>
+              <ng-container *ngIf="g.currentRivalReservePractice.length"><h3 class="drivers-sub">Rivals did the same</h3>
+                <div class="market-line" *ngFor="let rival of g.currentRivalReservePractice"><small>{{ rival.team }}: {{ rival.reserveName }} ({{ rival.rating }}), feedback {{ rival.feedbackQuality }}</small><b>{{ rival.paceDeltaSec > 0 ? '+' : '' }}{{ rival.paceDeltaSec | number:'1.3-3' }} s</b></div></ng-container>
+              <p class="ui-soft market-gap">Each session adds 2 experience and one development step. Track knowledge builds per circuit.</p>
+            </section>
+
+            <section class="ui-card reserve-substitution-panel" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound && (g.reserveDrivers.length || g.eligibleEmergencyFreeAgents.length)" aria-label="Emergency cover"><div class="ui-head"><h2>Someone can't race?</h2><small>{{ g.raceDaySubstitution ? 'Cover arranged' : g.eligibleEmergencyReserves.length + ' reserve' + (g.eligibleEmergencyReserves.length === 1 ? '' : 's') + ' allowed' }}</small></div>
+              <div class="money-note" *ngIf="g.raceDaySubstitution as cover"><b>{{ cover.reserveName }} drives for {{ cover.unavailableDriverName }}</b><small>For {{ g.nextRace.name }} only; {{ cover.unavailableDriverName }} is back after the race. Fee {{ g.shortMoney(cover.fee) }}{{ cover.source === 'free-agent' ? ', plus a week of salary' : '' }}.</small></div>
+              <ng-container *ngIf="!g.raceDaySubstitution">
+                <p class="ui-soft">Put a reserve in the car for this Grand Prix. They race with their own rating.</p>
+                <div class="board-terms"><label><small>Who is out</small><select [(ngModel)]="g.selectedReserveSubstitutionSeat"><option [ngValue]="0">{{ g.fantasyDriverAssets[0]?.displayName || g.fantasyDriverAssets[0]?.name }}</option><option [ngValue]="1">{{ g.fantasyDriverAssets[1]?.displayName || g.fantasyDriverAssets[1]?.name }}</option></select></label>
+                  <label><small>Who drives</small><select [ngModel]="g.selectedReserveSubstitutionId || g.eligibleEmergencyReserves[0]?.id || (g.eligibleEmergencyFreeAgents[0] ? 'market:'+g.eligibleEmergencyFreeAgents[0].id : '')" (ngModelChange)="g.selectedReserveSubstitutionId=$event"><option *ngFor="let reserve of g.reserveDrivers" [ngValue]="reserve.id" [disabled]="!g.reserveHasSuperLicence(reserve)">{{ reserve.name }}, {{ reserve.rating }} · {{ g.reserveEligibilityLabel(reserve) | lowercase }}</option><optgroup label="Free agents, one weekend"><option *ngFor="let agent of g.eligibleEmergencyFreeAgents" [ngValue]="'market:'+agent.id">{{ agent.name }}, {{ agent.rating }}</option></optgroup></select></label></div>
+                <label class="race-confirm"><input type="checkbox" [(ngModel)]="g.driverUnavailableConfirmed" /><span>Yes, this driver can't race this weekend.</span></label>
+                <small>Needs to be 18 or older with 40 super licence points. {{ g.selectedEmergencyReserve ? g.reserveEligibilityLabel(g.selectedEmergencyReserve) : g.selectedEmergencyFreeAgent ? 'A free agent on a one-week deal.' : 'Nobody eligible right now.' }}</small>
+                <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.substituteReserveForRace()" [disabled]="!g.canSubstituteReserve">Confirm cover, €500k</button></div>
+              </ng-container>
+              <ng-container *ngIf="g.currentRivalEmergencyCovers.length"><h3 class="drivers-sub">Other teams' stand-ins</h3>
+                <small *ngFor="let cover of g.currentRivalEmergencyCovers">{{ cover.team }}: {{ cover.replacementName }} for {{ cover.unavailableDriverName }} ({{ cover.source === 'academy' ? 'academy' : 'short deal' }}, {{ cover.roundsRemaining }} more weekend(s)).</small></ng-container>
+            </section>
+
+            <section class="ui-card results-panel" *ngIf="g.showWeekendOverview" aria-label="Last race"><div class="ui-head"><h2>{{ g.latestRace ? 'Last race: ' + g.latestRace.name : 'No races yet' }}</h2><small *ngIf="g.latestRace">{{ g.latestRace.weather || 'Dry' }} · {{ g.latestRace.overtakes ?? 0 }} overtakes</small></div>
+              <ng-container *ngIf="g.latestRace">
+                <p class="ui-soft">{{ g.latestRace.winner }} won.{{ g.latestRace.raceEvents?.length ? ' ' + g.latestRace.raceEvents?.[0] : '' }}</p>
+                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Gap</th><th>Tyres</th><th class="num">Pts</th></tr></thead><tbody>
+                  <tr *ngFor="let result of g.latestRaceDisplayResults" [class.you]="result.fantasy"><td>{{ result.position }}</td><td><b><button type="button" class="name-link" (click)="g.openDriverProfile(result.name)">{{ result.name }}</button></b><small class="season-tag" *ngIf="result.fastestLap">fastest lap</small></td><td><span class="season-dot" *ngIf="!result.fantasy" [style.background]="g.teamColor(result.team)"></span>{{ result.team }}</td><td>{{ result.status === 'DNF' ? 'Out' : result.gap }}</td><td>{{ result.strategy || '—' }}</td><td class="num">{{ result.points }}</td></tr>
+                </tbody></table></div>
+              </ng-container>
+              <p class="ui-soft" *ngIf="!g.latestRace">Your first race fills this in.</p>
+            </section>
+          </div>
+
+          <div class="market-side">
+            <section class="ui-card" *ngIf="g.showWeekendOverview" aria-label="Your season"><div class="ui-head"><h2>Your season</h2><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} races</small></div>
+              <div class="drivers-facts race-facts"><div><small>Points</small><b>{{ g.fantasyTotal }}</b></div><div><small>Best finish</small><b>{{ g.bestFantasyFinish ? 'P' + g.bestFantasyFinish.position : '—' }}</b></div></div>
+              <small *ngIf="g.bestFantasyFinish">{{ g.bestFantasyFinish.driverName }}, round {{ g.bestFantasyFinish.round }}, {{ g.bestFantasyFinish.raceName }}.</small>
+              <div class="market-line market-gap" *ngFor="let asset of g.fantasyDriverAssets"><small>{{ asset.displayName || asset.name }}</small><b>{{ g.fantasyDriverPoints(asset.displayName || asset.name) }}</b></div>
+              <p class="ui-soft market-gap">Leading the teams: {{ g.leader }}.</p>
+            </section>
+            <section class="ui-card standings-panel" *ngIf="g.showWeekendOverview" aria-label="Team standings"><div class="ui-head"><h2>Teams</h2><button type="button" class="ui-link" (click)="g.activeTab='standings'">Full table</button></div>
+              <div class="ui-row" *ngFor="let row of g.championshipStandings.slice(0, 6); let i=index"><span class="season-round">{{ i + 1 }}</span><div><b><span class="season-dot" *ngIf="!row.fantasy" [style.background]="g.teamColor(row.name)"></span><button type="button" class="name-link" (click)="g.openTeamProfile(row.fantasy ? g.selectedCareerConstructorName : row.name)">{{ row.name }}</button></b></div><strong class="money-amount">{{ row.points }}</strong></div>
+            </section>
+            <section class="ui-card" *ngIf="g.showWeekendOverview" aria-label="Season progress"><div class="ui-head"><h2>Calendar</h2><small>{{ g.completedRaces.length }} done</small></div>
+              <ng-container *ngFor="let race of g.calendar; let i=index">
+                <button type="button" class="ui-row season-cal" *ngIf="i < g.completedRaces.length" [class.done]="true" (click)="g.openCalendarRace(i)"><span class="season-round">{{ i + 1 }}</span><span><b>{{ race.name }}</b><small>Done, see the result</small></span></button>
+                <div class="ui-row season-cal" *ngIf="i >= g.completedRaces.length && i < g.completedRaces.length + 4" [class.next]="i === g.completedRaces.length"><span class="season-round">{{ i + 1 }}</span><div><b>{{ race.name }}</b><small>{{ i === g.completedRaces.length ? 'Next' : race.country }}</small></div></div>
+              </ng-container>
+            </section>
+          </div>
+        

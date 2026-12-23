@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const html = fs.readFileSync('src/app/app.component.html','utf8');
+const html = appTemplate();
 
 test('Number-one contract promises trigger garage politics',()=>{
   assert.match(ts,/triggerDriverContractPolitics\(target\.name,this\.marketNegotiationRole==='number-one'\?'number-one':'upgrade-priority'\)/);

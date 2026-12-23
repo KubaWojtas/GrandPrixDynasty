@@ -1,0 +1,11 @@
+
+      <div class="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-palette-title" (click)="$event.stopPropagation()">
+        <div class="command-palette-search"><span class="command-search-glyph">⌕</span><input #commandSearch type="text" [(ngModel)]="g.commandPaletteQuery" (ngModelChange)="g.commandPaletteQuery=$event; g.onCommandQueryChanged()" (keydown.arrowdown)="g.moveCommandSelection(1, $event)" (keydown.arrowup)="g.moveCommandSelection(-1, $event)" (keydown.enter)="g.runSelectedCommand()" placeholder="Search screens, drivers, staff, upgrades…" aria-label="Search commands" /><button type="button" (click)="g.closeCommandPalette()" aria-label="Close command palette">Esc</button></div>
+        <div class="command-palette-meta"><b id="command-palette-title">QUICK NAVIGATION</b><span>{{ g.filteredCommandItems.length }} RESULTS</span></div>
+        <div class="command-palette-results" *ngIf="g.filteredCommandItems.length; else noCommandResults">
+          <button type="button" class="command-result" *ngFor="let item of g.filteredCommandItems; let i=index" [class.command-result-first]="i===g.commandPaletteIndex" (click)="g.executeCommand(item)"><span class="command-result-icon">{{ item.icon }}</span><span class="command-result-copy"><b>{{ item.label }}</b><small>{{ item.description }}</small></span><span class="command-result-category">{{ item.category }}</span><span class="command-result-enter">↵</span></button>
+        </div>
+        <ng-template #noCommandResults><div class="command-palette-empty">No matches. Try a screen name, driver, staff role or action.</div></ng-template>
+        <div class="command-palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Search results</span><span><kbd>↵</kbd> Open destination</span><span><kbd>Esc</kbd> Close</span></div>
+      </div>
+    

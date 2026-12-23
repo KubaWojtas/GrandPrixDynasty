@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -290,7 +291,7 @@ test('the grid board shows every team, and choices and gardening leave survive s
 });
 
 test('the screens show the board, the choices and the new terms', () => {
-  const html = read('src/app/app.component.html');
+  const html = appTemplate();
   assert.match(html, /<gpd-agent-talks \*ngIf="mail\.action && !mail\.action\.resolved" view="reply"/);
   const terms = read('src/app/talks/agent-talks.component.html');
   assert.match(terms, /<gpd-transfer-board \*ngIf="view === 'list'" view="board"/);

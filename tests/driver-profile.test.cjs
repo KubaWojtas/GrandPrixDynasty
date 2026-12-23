@@ -1,10 +1,11 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const profile = loadTs('src/app/domain/driver-profile.ts');
-const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+const html = appTemplate();
 const feature = fs.readFileSync('src/app/features/driver-profile.feature.ts', 'utf8');
 const app = fs.readFileSync('src/app/app.component.ts', 'utf8');
 

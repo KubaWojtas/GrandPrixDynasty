@@ -1,0 +1,4 @@
+
+        <div class="dock-flyout-title">{{ g.dockSectionTitle(section) }}</div>
+        <button type="button" role="menuitem" class="dock-flyout-item" *ngFor="let page of g.dockSubPages(section)" [class.active]="page.active" [class.has-badge]="page.badge" (click)="g.openDockSubPage(page)"><span class="dock-flyout-icon">{{ page.icon }}</span><span class="dock-flyout-copy"><b>{{ page.label }}</b><small>{{ page.note }}</small></span><i *ngIf="page.badge" class="dock-flyout-badge">{{ page.badge }}</i></button>
+      

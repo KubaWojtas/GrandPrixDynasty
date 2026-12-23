@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,5 +37,5 @@ test('the game knows the grid, the market and the academy, but not the profile t
 });
 
 test('the links cover the whole game screen', () => {
-  assert.match(fs.readFileSync('src/app/app.component.html', 'utf8'), /<div class="app-shell" \*ngIf="careerStarted" \[appDriverNameLinks\]="driverNameLinks">/);
+  assert.match(appTemplate(), /<div class="app-shell" \*ngIf="careerStarted" \[appDriverNameLinks\]="driverNameLinks">/);
 });

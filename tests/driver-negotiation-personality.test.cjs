@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const component = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const template = fs.readFileSync('src/app/app.component.html', 'utf8');
+const template = appTemplate();
 const styles = fs.readFileSync('src/styles.css', 'utf8');
 
 test('driver ambition and personality shape recruitment preferences', () => {

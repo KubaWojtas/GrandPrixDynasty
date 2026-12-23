@@ -1,3 +1,4 @@
-const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const ts=require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');const html=fs.readFileSync('src/app/app.component.html','utf8');
+const { appTemplate } = require('./helpers/app-template.cjs');
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const ts=require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');const html=appTemplate();
 test('Resolves investigated rumours through a meaningful retention choice',()=>{assert.match(ts,/resolveCareerRumourRetention\(id:string,choice:'renew'\|'promise'\|'wait'\)/);assert.match(ts,/contract\.annualSalary\+=increase/);assert.match(ts,/contract\.developmentPromise='aero'/);assert.match(ts,/agent\.rivalInterest=Math\.min\(100,agent\.rivalInterest\+8\)/);});
 test('Exposes the three retention decisions in the media room',()=>{assert.match(html,/Better contract, \+15% salary/);assert.match(html,/Promise an aero review/);assert.match(html,/Wait and watch/);});

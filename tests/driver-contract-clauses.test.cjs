@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const component = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
 const models = fs.readFileSync('src/app/app.models.ts', 'utf8');
-const template = fs.readFileSync('src/app/app.component.html', 'utf8');
+const template = appTemplate();
 
 test('driver-specific contract clauses are typed and persisted', () => {
   for (const field of ['raceStartGuarantee','upgradePriority','numberOnePath']) {

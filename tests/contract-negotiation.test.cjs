@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const { readComponentSource } = require('./helpers/component-source.cjs');
 
 const cn = loadTs('src/app/domain/contract-negotiation.ts');
 const app = readComponentSource(path.join(__dirname, '../src/app/app.component.ts'));
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 /** Plays offers until they accept, walk away or the offers run out; returns the replies. */
 function negotiate(offers, { demand = 1_200_000, floor = 0.895, preferredYears = 3, patience = 3 } = {}) {

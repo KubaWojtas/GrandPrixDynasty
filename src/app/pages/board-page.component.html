@@ -1,0 +1,107 @@
+
+          <section class="ui-card staff-decisions" *ngIf="g.careerDismissed || g.boardGovernanceStatus === 'pending' || g.investorOfferStatus === 'pending'" aria-label="Decisions"><div class="ui-head"><h2>{{ g.careerDismissed ? 'You have been sacked' : 'The board wants an answer' }}</h2></div>
+            <div class="staff-decision" *ngIf="g.careerDismissed"><b>The board let you go after missing too many targets.</b><small>Your career history is kept. Look at the open jobs below, or wait for another one.</small></div>
+            <div class="staff-decision" *ngIf="g.boardGovernanceStatus === 'pending'"><b>{{ g.boardGovernanceType === 'formal-hearing' ? 'A formal board hearing' : 'An improvement plan' }}</b><small>{{ g.boardGovernanceReason }}</small>
+              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.resolveBoardGovernance('accept-plan')">Accept and rebuild trust</button><button type="button" class="ui-btn" (click)="g.resolveBoardGovernance('defend-record')">Defend my record</button><button type="button" class="ui-btn" (click)="g.resolveBoardGovernance('request-review')">Ask for an independent review</button></div></div>
+            <div class="staff-decision" *ngIf="g.investorOfferStatus === 'pending'"><b>{{ g.investorName }} want to buy in</b><small>They offer {{ g.shortMoney(g.investorOfferCapital) }} of new money for majority ownership and more say over the business. More money to spend, but new owners.</small>
+              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.resolveInvestorOffer('accept')">Accept the money</button><button type="button" class="ui-btn" (click)="g.resolveInvestorOffer('reject')">Turn it down</button></div></div>
+          </section>
+
+          <div class="market-split">
+            <div class="market-main">
+              <section class="ui-card" aria-label="The board"><div class="ui-head"><h2>The board</h2><small [class.money-warn]="g.boardConfidence < 40">{{ g.boardConfidence >= 75 ? 'Fully behind you' : g.boardConfidence >= 50 ? 'Patient for now' : g.boardConfidence >= 30 ? 'Pressure is building' : 'Your job is at risk' }}</small></div>
+                <div class="market-line"><small>Confidence in you</small><b>{{ g.boardConfidence }}</b></div>
+                <span class="ui-bar"><span [style.width.%]="g.boardConfidence" [class.low]="g.boardConfidence < 35" [class.high]="g.boardConfidence >= 70"></span></span>
+                <div class="market-line market-gap"><small>Job security</small><b>{{ g.managerJobSecurityScore }}</b></div>
+                <span class="ui-bar"><span [style.width.%]="g.managerJobSecurityScore" [class.low]="g.managerJobSecurityScore < 45" [class.high]="g.managerJobSecurityScore >= 70"></span></span>
+                <p class="ui-soft market-gap">{{ g.boardGovernanceOutcome }} {{ g.boardPoorSeasons ? g.boardPoorSeasons + ' season' + (g.boardPoorSeasons === 1 ? '' : 's') + ' in a row below target.' : '' }} One bad race won't cost you the job; a bad run can.</p>
+                <small class="market-gap" *ngIf="g.managerImprovementPlanYear > 0">Improvement plan since {{ g.managerImprovementPlanYear }}. The next season review checks whether results came back.</small>
+                <small class="market-gap" *ngIf="g.managerMidseasonReviewYear === g.seasonYear">The mid-season review is done. The verdict is in your inbox.</small>
+                <h3 class="drivers-sub">This season's target</h3>
+                <select class="market-select market-wide" [ngModel]="g.boardSeasonGoal" (ngModelChange)="g.setBoardSeasonGoal($event)" [disabled]="g.completedRaces.length > 0 || g.seasonComplete || g.careerDismissed" aria-label="Season target"><option value="top10">Top 10: find stability</option><option value="top6">Top 6: steady progress</option><option value="top3">Top 3: fight for podiums</option><option value="title">Win the championship</option></select>
+                <small>{{ g.boardGoalDescription }}</small>
+                <h3 class="drivers-sub">What kind of board</h3>
+                <select class="market-select market-wide" [ngModel]="g.managerBoardPersonality" (ngModelChange)="g.setManagerBoardPersonality($event)" [disabled]="g.completedRaces.length > 0 || g.seasonComplete || g.careerDismissed" aria-label="Board approach"><option value="patient">Patient builders</option><option value="demanding">Win at all costs</option><option value="commercial">Business first</option></select>
+                <small>{{ g.managerBoardPersonalityLabel }}: {{ g.managerBoardPersonalityDescription }}</small>
+                <p class="ui-soft market-gap" *ngIf="g.completedRaces.length === 0 && !g.seasonComplete">You can change these until the first race.</p>
+                <p class="ui-soft market-gap">The mid-season review comes after round {{ g.managerMidseasonReviewRound }}.</p>
+              </section>
+
+              <section class="ui-card" aria-label="Your contract"><div class="ui-head"><h2>Your contract</h2><small>Reputation {{ g.managerReputationScore }}</small></div>
+                <div class="market-line"><small>Runs</small><b>{{ g.managerContractStartYear }} to {{ g.managerContractEndYear }}</b></div>
+                <div class="market-line"><small>Salary</small><b>{{ g.shortMoney(g.managerAnnualSalary) }} a year</b></div>
+                <div class="market-line"><small>Team position now</small><b>{{ g.finalFantasyStanding ? 'P' + g.finalFantasyStanding.position : 'Not yet' }}</b></div>
+                <p class="ui-soft market-gap">{{ g.managerReputationLabel }}</p>
+                <ng-container *ngIf="!g.careerDismissed && g.completedRaces.length === 0 && !g.seasonComplete">
+                  <h3 class="drivers-sub">Set your terms before the first race</h3>
+                  <div class="board-terms"><select class="market-select" [(ngModel)]="g.managerContractYears" aria-label="Contract length"><option [ngValue]="1">1 year</option><option [ngValue]="2">2 years</option><option [ngValue]="3">3 years</option><option [ngValue]="4">4 years</option><option [ngValue]="5">5 years</option></select><select class="market-select" [(ngModel)]="g.managerAnnualSalary" aria-label="Salary"><option [ngValue]="750000">€750k a year</option><option [ngValue]="1500000">€1.5m a year</option><option [ngValue]="2500000">€2.5m a year</option><option [ngValue]="4000000">€4m a year</option></select><button type="button" class="ui-btn" (click)="g.negotiateManagerContract()">Confirm</button></div>
+                </ng-container>
+                <small class="market-gap" *ngIf="g.managerContractNotice">{{ g.managerContractNotice }}</small>
+              </section>
+
+              <section class="ui-card board-offers" *ngIf="g.managerJobOffers.length || g.careerDismissed" aria-label="Job offers"><div class="ui-head"><h2>{{ g.careerDismissed ? 'Open jobs' : 'Other teams want you' }}</h2><small>{{ g.managerJobOffers.length }}</small></div>
+                <div class="market-junior" *ngFor="let offer of g.managerJobOffers">
+                  <div class="ui-row"><div><b>{{ offer.team }}</b><small>{{ offer.years }} years · {{ g.shortMoney(offer.annualSalary) }} a year · target {{ g.managerObjectiveLabel(offer.objective) | lowercase }}</small><small>{{ offer.message }}</small></div>
+                    <div class="ui-actions market-row-actions"><button type="button" class="ui-btn" (click)="g.openManagerJobNegotiation(offer.id)">{{ g.selectedManagerJobOfferId === offer.id ? 'Talking' : 'Talk terms' }}</button><button type="button" class="ui-btn ui-btn-main" (click)="g.acceptManagerJobOffer(offer.id)">Accept as offered</button></div></div>
+                  <div class="market-more" *ngIf="g.selectedManagerJobOfferId === offer.id">
+                    <small>Ask for more and they may say no. You can try again.</small>
+                    <div class="board-terms"><label><small>Salary a year</small><input class="market-select" type="number" min="500000" max="8000000" step="50000" [(ngModel)]="g.managerOfferNegotiatedSalary"></label><label><small>Length</small><select class="market-select" [(ngModel)]="g.managerOfferNegotiatedYears"><option [ngValue]="1">1 year</option><option [ngValue]="2">2 years</option><option [ngValue]="3">3 years</option><option [ngValue]="4">4 years</option><option [ngValue]="5">5 years</option></select></label><label><small>Target</small><select class="market-select" [(ngModel)]="g.managerOfferNegotiatedObjective"><option value="top10">Top 10</option><option value="top6">Top 6</option><option value="top3">Top 3</option><option value="title">Win the title</option></select></label></div>
+                    <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.submitManagerJobCounteroffer()">Send counter-offer</button></div>
+                  </div>
+                </div>
+                <small class="market-gap" *ngIf="g.managerJobMarketNotice">{{ g.managerJobMarketNotice }}</small>
+                <div class="ui-actions market-gap"><button type="button" class="ui-link" *ngIf="!g.careerDismissed" (click)="g.declineManagerJobOffers()">Turn them all down</button><button type="button" class="ui-btn" *ngIf="g.careerDismissed" (click)="g.waitForManagerJobOffers()">Wait for another job</button></div>
+              </section>
+
+              <section class="ui-card" aria-label="Season plan"><div class="ui-head"><h2>Your plan for the season</h2><small>{{ g.careerRebuildPhilosophyYear === g.seasonYear ? 'Set for ' + g.seasonYear : 'Open' }}</small></div>
+                <p class="ui-soft">Now: {{ g.rebuildPhilosophyLabel(g.careerRebuildPhilosophy) }}. {{ g.rebuildPhilosophyDescription(g.careerRebuildPhilosophy) }}</p>
+                <div class="ui-row sponsors-action" [class.on]="g.careerRebuildPhilosophy === 'facilities'"><div><b>Facilities &amp; simulation</b><small>Better tools: better and quicker R&amp;D. €2.5m.</small></div><button type="button" class="ui-btn" (click)="g.setCareerRebuildPhilosophy('facilities')" [disabled]="!g.canChooseCareerRebuildPhilosophy || g.careerBudget < 2500000 || g.facilities.simulator >= 3 && g.facilities.windTunnel >= 3">{{ g.careerRebuildPhilosophyYear === g.seasonYear && g.careerRebuildPhilosophy === 'facilities' ? 'This season' : 'Choose' }}</button></div>
+                <div class="ui-row sponsors-action" [class.on]="g.careerRebuildPhilosophy === 'academy'"><div><b>Young drivers</b><small>More loyal, motivated drivers and better academy prospects. €1.2m.</small></div><button type="button" class="ui-btn" (click)="g.setCareerRebuildPhilosophy('academy')" [disabled]="!g.canChooseCareerRebuildPhilosophy || g.careerBudget < 1200000">{{ g.careerRebuildPhilosophyYear === g.seasonYear && g.careerRebuildPhilosophy === 'academy' ? 'This season' : 'Choose' }}</button></div>
+                <div class="ui-row sponsors-action" [class.on]="g.careerRebuildPhilosophy === 'reliability'"><div><b>Reliability first</b><small>Less wear and fewer breakdowns, so fewer lost points. €2m.</small></div><button type="button" class="ui-btn" (click)="g.setCareerRebuildPhilosophy('reliability')" [disabled]="!g.canChooseCareerRebuildPhilosophy || g.careerBudget < 2000000">{{ g.careerRebuildPhilosophyYear === g.seasonYear && g.careerRebuildPhilosophy === 'reliability' ? 'This season' : 'Choose' }}</button></div>
+                <div class="ui-row sponsors-action" [class.on]="g.careerRebuildPhilosophy === 'performance'"><div><b>Speed now</b><small>Aero and chassis gains to close the gap, with more pressure to deliver. €3m.</small></div><button type="button" class="ui-btn" (click)="g.setCareerRebuildPhilosophy('performance')" [disabled]="!g.canChooseCareerRebuildPhilosophy || g.careerBudget < 3000000 || g.careerUpgrades.aero >= 5 && g.careerUpgrades.chassis >= 5">{{ g.careerRebuildPhilosophyYear === g.seasonYear && g.careerRebuildPhilosophy === 'performance' ? 'This season' : 'Choose' }}</button></div>
+                <p class="ui-soft market-gap">{{ g.careerRebuildPlanNotice || 'One plan a season. It costs real money and helps matching work until next season.' }}</p>
+                <ng-container *ngIf="g.careerRebuildPlanHistory.length"><h3 class="drivers-sub">Earlier plans</h3>
+                  <div class="market-line" *ngFor="let plan of g.careerRebuildPlanHistory.slice().reverse().slice(0,4)"><small>{{ plan.year }}: {{ g.rebuildPhilosophyLabel(plan.philosophy) }}. {{ plan.summary }}</small><b>{{ g.shortMoney(plan.investment) }}</b></div></ng-container>
+              </section>
+            </div>
+
+            <div class="market-side">
+              <section class="ui-card investor-governance-panel" aria-label="Owners"><div class="ui-head"><h2>Owners &amp; investors</h2><small [class.money-warn]="g.investorPressure >= 65">Pressure {{ g.investorPressure }}</small></div>
+                <p class="ui-soft">{{ g.investorOwnershipModel === 'founder-led' ? 'Run by its founder.' : g.investorOwnershipModel === 'strategic-investor' ? 'A strategic investor sits on the board.' : 'Owned by a private-equity firm.' }} {{ g.investorGovernanceOutcome }}</p>
+                <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.holdInvestorBriefing()" [disabled]="!g.canHoldInvestorBriefing">{{ g.investorBriefingYear === g.seasonYear ? 'Briefed this season' : 'Brief the investors' }}</button></div>
+                <h3 class="drivers-sub">Their agenda: {{ g.investorMandateLabel | lowercase }}</h3>
+                <small>{{ g.investorMandateStatusLabel }}{{ g.investorMandateDeadlineYear ? ', due ' + g.investorMandateDeadlineYear : '' }}. {{ g.investorMandateSummary }}</small>
+                <div class="market-line market-gap"><small>Racing side</small><b>{{ g.investorSportingFactionSupport }}</b></div>
+                <span class="ui-bar"><span [style.width.%]="g.investorSportingFactionSupport"></span></span>
+                <div class="market-line market-gap"><small>Business side</small><b>{{ g.investorCommercialFactionSupport }}</b></div>
+                <span class="ui-bar"><span [style.width.%]="g.investorCommercialFactionSupport"></span></span>
+                <div class="ui-actions market-gap" *ngIf="g.investorMandateSetYear !== g.seasonYear && !g.careerDismissed && !g.seasonComplete && g.completedRaces.length === 0"><button type="button" class="ui-btn" (click)="g.setInvestorMandate('growth')">Racing growth</button><button type="button" class="ui-btn" (click)="g.setInvestorMandate('profitability')">Profit</button><button type="button" class="ui-btn" (click)="g.setInvestorMandate('rebuild')">Long rebuild</button></div>
+                <small class="market-gap" *ngIf="g.investorMandateSetYear === g.seasonYear">Agenda set for this season.</small>
+                <h3 class="drivers-sub">Could the team be sold?</h3>
+                <small>Owner for {{ g.ownershipTenureYears }} seasons · risk {{ g.ownershipSuccessionRisk }}. {{ g.ownershipSuccessionSummary }}</small>
+                <small class="market-gap" *ngIf="g.ownershipSaleStatus === 'pending'">The owner is looking at an offer from {{ g.ownershipBuyerName }}. You'll hear the outcome in your inbox.</small>
+                <small class="market-gap" *ngIf="g.ownershipSaleStatus === 'completed'">The team changed owners in {{ g.ownershipSaleYear }}.</small>
+                <small class="market-gap" *ngIf="g.ownershipSaleStatus === 'rejected'">The owner turned down the sale.</small>
+                <p class="ui-soft market-gap">Only the owner decides on a sale. You run the racing side.</p>
+                <ng-container *ngIf="g.investorHistory.length"><h3 class="drivers-sub">Recently</h3><small *ngFor="let item of g.investorHistory.slice(0,4)">{{ item }}</small></ng-container>
+              </section>
+
+              <section class="ui-card manager-employer-panel" aria-label="Your team"><div class="ui-head"><h2>{{ g.selectedCareerConstructorName || 'Your team' }}</h2></div>
+                <div class="market-line"><small>Money</small><b>{{ g.shortMoney(g.careerBudget) }}</b></div>
+                <div class="market-line"><small>Car upgrades</small><b>{{ g.totalUpgradeLevels }} of 20</b></div>
+                <div class="market-line"><small>Facilities</small><b>{{ g.facilities.simulator + g.facilities.windTunnel + g.facilities.pitCrew }} of 9</b></div>
+                <div class="market-line"><small>Drivers</small><b>{{ g.fantasyDriverAssets.length }}</b></div>
+                <div class="money-note market-gap" *ngIf="g.pendingManagerTakeover"><b>You are moving to {{ g.pendingManagerTakeover.team }}</b><small>This season stays as it is. Their drivers, money, facilities and car take over when next season starts.</small></div>
+                <ng-container *ngIf="g.managerEmployerHistory.length"><h3 class="drivers-sub">Earlier teams</h3>
+                  <div class="ui-row" *ngFor="let employer of g.managerEmployerHistory"><strong class="market-rating">{{ employer.finalPosition ? 'P' + employer.finalPosition : '—' }}</strong><div><b>{{ employer.team }}</b><small>{{ employer.startYear }} to {{ employer.endYear }} · {{ employer.exitReason | lowercase }} · {{ employer.teamPoints }} points · left {{ g.shortMoney(employer.budgetAtDeparture) }}</small><small>{{ employer.drivers.join(', ') }}</small></div></div></ng-container>
+              </section>
+
+              <section class="ui-card rival-intelligence-panel" aria-label="Other teams"><div class="ui-head"><h2>Other teams</h2><button type="button" class="ui-link" (click)="g.openSections['rivalTeams'] = !g.openSections['rivalTeams']" [attr.aria-expanded]="!!g.openSections['rivalTeams']">{{ g.openSections['rivalTeams'] ? 'Hide' : 'Show ' + g.rivalTeamIntelligence.length }}</button></div>
+                <p class="ui-soft">What you'd walk into if you moved: speed, money and what their board wants. Estimates.</p>
+                <ng-container *ngIf="g.openSections['rivalTeams']">
+                  <div class="ui-row" *ngFor="let rival of g.rivalTeamIntelligence"><strong class="market-rating">{{ rival.rating }}</strong><div><b><span class="season-dot" [style.background]="rival.color"></span>{{ rival.name }}</b><small>{{ rival.championshipPosition ? 'P' + rival.championshipPosition + ' now' : 'Not ranked yet' }}{{ rival.previousPosition ? ', P' + rival.previousPosition + ' last year' : '' }} · {{ rival.points }} points · about {{ g.shortMoney(rival.budget) }}</small><small>Board wants {{ rival.boardExpectation | lowercase }} ({{ rival.boardStyle | lowercase }}). Car: {{ rival.developmentLabel | lowercase }}, working on {{ g.packageCategoryLabel(rival.focus) | lowercase }}.</small><small>{{ rival.drivers.join(', ') }}</small><small>Why: {{ rival.opportunity }} Watch: {{ rival.risk }}</small></div></div>
+                </ng-container>
+              </section>
+            </div>
+          </div>
+        

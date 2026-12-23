@@ -1,4 +1,5 @@
 // Staff profiles: a short biography, the contract and the jobs before and with your team.
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +7,7 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 const { newCareer } = require('./helpers/real-game.cjs');
 const staff = loadTs('src/app/domain/staff-profile.ts');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 const engineer = { id: 'staff-x', name: 'Grace Holm', roleKey: 'raceEngineer', roleTitle: 'Race Engineer', kind: 'technical', rating: 84, experienceYears: 9, team: 'Haas', since: 2024 };
 

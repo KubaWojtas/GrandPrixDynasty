@@ -1,0 +1,6 @@
+
+            <section class="ui-card" aria-label="Recent transactions"><div class="ui-head"><h2>Recent transactions</h2><small>{{ g.careerTransactions.length }}</small></div>
+              <div class="ui-row" *ngFor="let transaction of g.careerTransactions"><div><b>{{ transaction.label }}</b><small>Round {{ transaction.round }} · {{ transaction.type === 'income' ? 'income' : 'cost' }}</small></div><strong class="money-amount" [class.money-in]="transaction.type === 'income'">{{ transaction.type === 'income' ? '+' : '−' }}{{ transaction.amount | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
+              <p class="ui-soft" *ngIf="!g.careerTransactions.length">Nothing yet. Your first race starts the list.</p>
+            </section>
+          

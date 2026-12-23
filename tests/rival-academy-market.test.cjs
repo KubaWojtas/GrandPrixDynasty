@@ -1,8 +1,9 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const html = fs.readFileSync('src/app/app.component.html','utf8');
+const html = appTemplate();
 const models = fs.readFileSync('src/app/app.models.ts','utf8');
 test('rival academy prospects carry a team and development profile',()=>{assert.match(models,/RivalAcademyProspect = AcademyProspect & \{ team:string; discoveredYear:number; annualDevelopment:number;/);});
 test('rival academies recruit and develop prospects deterministically each season',()=>{assert.match(ts,/processRivalAcademyEcosystem\(\):void/);assert.match(ts,/rival-academy-intake/);assert.match(ts,/rival-growth/);assert.match(ts,/rival-loan-decision/);assert.match(ts,/rivalAcademyProcessedYears\.includes\(this\.seasonYear\)/);});

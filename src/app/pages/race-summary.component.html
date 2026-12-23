@@ -1,0 +1,45 @@
+
+      <section class="race-summary-modal race-sum" [class.summary-debrief-mode]="g.raceSummaryView === 'debrief'">
+        <small>Round {{ raceSummary.round }} · {{ raceSummary.name }}</small>
+        <div class="ui-tabs race-sum-tabs" role="tablist" aria-label="Post-race review progress"><button type="button" role="tab" [attr.aria-selected]="g.raceSummaryView === 'results'" (click)="g.backToRaceResults()">Podium</button><button type="button" role="tab" [attr.aria-selected]="g.raceSummaryView === 'debrief'" (click)="g.openRaceDebrief()">Debrief</button></div>
+        <ng-container *ngIf="g.raceSummaryView === 'results'; else raceDebriefPage">
+          <gpd-pit-wall view="results-hero" [g]="g"></gpd-pit-wall>
+          <h2 id="raceSummaryTitle">Race podium</h2>
+          <div class="race-podium podium-grid">
+            <div *ngIf="g.raceSummaryTopThree[0] as driver" [class.you]="driver.fantasy" [style.--team]="g.teamColor(driver.team)"><small>Winner{{ driver.fantasy ? ' · your driver' : '' }}</small><b>{{ driver.name }}</b><small>{{ driver.team }} · {{ driver.points }} pts</small></div>
+            <div *ngIf="g.raceSummaryTopThree[1] as driver" [class.you]="driver.fantasy" [style.--team]="g.teamColor(driver.team)"><small>P2{{ driver.fantasy ? ' · your driver' : '' }}</small><b>{{ driver.name }}</b><small>{{ driver.team }} · {{ driver.gap }} · {{ driver.points }} pts</small></div>
+            <div *ngIf="g.raceSummaryTopThree[2] as driver" [class.you]="driver.fantasy" [style.--team]="g.teamColor(driver.team)"><small>P3{{ driver.fantasy ? ' · your driver' : '' }}</small><b>{{ driver.name }}</b><small>{{ driver.team }} · {{ driver.gap }} · {{ driver.points }} pts</small></div>
+          </div>
+          <div class="money-note" *ngIf="g.racePodiumStory as story"><b>{{ story.headline }}</b><small>{{ story.detail }}</small><small>"{{ story.quote }}" · {{ story.speaker }} on the radio</small></div>
+          <div class="money-note warn" *ngIf="g.racePodiumPenalties.length"><b>Stewards' decisions</b><small *ngFor="let decision of g.racePodiumPenalties">{{ decision }}</small></div>
+          <p class="ui-soft">{{ raceSummary.weather || 'Dry' }}<ng-container *ngIf="raceSummary.overtakes"> · {{ raceSummary.overtakes }} overtakes</ng-container> · {{ raceSummary.fantasyPoints }} point{{ raceSummary.fantasyPoints === 1 ? '' : 's' }} for your team</p>
+          <h3 class="drivers-sub">Your driver head-to-head</h3>
+          <div *ngIf="raceSummary.fantasyResults?.length; else noRaceH2h">
+            <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.strategy || 'No strategy saved' }} · {{ driver.pitStops ?? 0 }} stop(s)</small></div><strong class="money-amount">{{ driver.points }}</strong></div>
+          </div>
+          <ng-template #noRaceH2h><p class="ui-soft">No result was saved for your drivers.</p></ng-template>
+          <div class="money-note" [class.warn]="!g.seasonObjectiveMet(raceSummary)"><b>{{ g.seasonObjectiveMet(raceSummary) ? 'Goal met' : 'Goal missed' }}: {{ g.seasonObjectiveTitleForRace(raceSummary) }}</b><small>{{ g.seasonObjectiveResultAdvice(raceSummary) }}</small></div>
+          <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.openRaceDebrief()">Race debrief</button><button type="button" class="ui-btn" (click)="g.openRaceReportInInbox()">Read the report in your inbox</button><button type="button" class="ui-btn" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
+        </ng-container>
+        <ng-template #raceDebriefPage>
+          <h2 id="raceSummaryTitle">Race debrief</h2>
+          <div class="race-debrief">
+            <div class="money-note"><b>What went well</b><small *ngFor="let item of g.weekendDebrief.good">{{ item }}</small></div>
+            <div class="money-note warn"><b>What went wrong</b><small *ngFor="let item of g.weekendDebrief.bad">{{ item }}</small></div>
+          </div>
+          <p class="ui-soft">Your engineer: {{ g.weekendDebrief.tip }}</p>
+          <ng-container *ngIf="raceSummary.fantasyResults?.length">
+            <div class="drivers-facts race-live-facts debrief-metric-grid"><div><small>Places gained</small><b>{{ g.debriefPositionDelta(raceSummary) }}</b></div><div><small>Pit stops</small><b>{{ g.debriefPitStops(raceSummary) }}</b></div><div><small>Points this race</small><b>{{ raceSummary.fantasyPoints }}</b></div><div><small>Season total</small><b>{{ g.fantasyTotal }}</b></div></div>
+            <div class="ui-row sponsors-action"><div><small>Championship</small><b>{{ g.finalFantasyStanding ? 'P' + g.finalFantasyStanding.position + ' overall' : 'Standings updating' }}</b><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} rounds · {{ g.fantasyTotal }} points</small></div><button type="button" class="ui-btn" (click)="g.dismissRaceSummary(); g.activeTab='standings'">View standings</button></div>
+            <small class="race-insight" *ngFor="let insight of g.debriefStrategyInsights(raceSummary)">{{ insight }}</small>
+            <h3 class="drivers-sub">Your drivers this race</h3>
+            <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.status }} · {{ driver.strategy || 'No strategy saved' }}</small></div><strong class="money-amount">{{ driver.points }}</strong></div>
+          </ng-container>
+          <h3 class="drivers-sub">What does the team take from this?</h3>
+          <p class="ui-soft">One choice per Grand Prix. It shapes relationships, development focus and pressure inside the team.</p>
+          <div class="ui-actions career-debrief-actions"><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(raceSummary,'development')" [disabled]="g.hasCareerDebriefChoice(raceSummary)">Learn on the technical side</button><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(raceSummary,'driver')" [disabled]="g.hasCareerDebriefChoice(raceSummary)">Back the drivers</button><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(raceSummary,'reliability')" [disabled]="g.hasCareerDebriefChoice(raceSummary)">Focus on reliability</button></div>
+          <small *ngIf="g.careerDebriefChoiceFor(raceSummary) as choice">Chosen: {{ choice.label }}. It has been added to your career record.</small>
+          <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.backToRaceResults()">Back to the podium</button><button type="button" class="ui-btn ui-btn-main" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
+        </ng-template>
+      </section>
+    

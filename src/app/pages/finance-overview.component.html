@@ -1,0 +1,18 @@
+
+            <div class="market-split">
+              <div class="market-main">
+                <section class="ui-card" aria-label="Your money"><div class="ui-head"><h2>Your money</h2><small [class.money-warn]="g.careerBudget < 5000000">{{ g.careerBudget < 2000000 ? 'Low reserve' : g.careerBudget < 5000000 ? 'Watch your spending' : 'Healthy reserve' }}</small></div>
+                  <div class="drivers-facts money-facts"><div><small>Cash now</small><b>{{ g.shortMoney(g.careerBudget) }}</b></div><div><small>Earned so far</small><b>{{ g.shortMoney(g.careerTotalIncome) }}</b></div><div><small>Spent so far</small><b>{{ g.shortMoney(g.careerTotalExpenses) }}</b></div><div><small>Overall</small><b [class.money-in]="g.financeNetChange >= 0" [class.money-out]="g.financeNetChange < 0">{{ g.financeNetChange >= 0 ? '+' : '−' }}{{ g.shortMoney(g.financeNetChange < 0 ? -g.financeNetChange : g.financeNetChange) }}</b></div></div>
+                  <p class="ui-soft market-gap organisation-cost-note">Your organisation is about {{ g.organisationHeadcount | number }} people and a factory, costing {{ g.shortMoney(g.organisationAnnualCost) }} a season on top of drivers and race costs. It grows towards your car's level each season.</p>
+                </section>
+              </div>
+              <div class="market-side">
+                <section class="ui-card" aria-label="This season"><div class="ui-head"><h2>This season</h2><small>{{ g.seasonYear }}</small></div>
+                  <div class="market-line"><small>Income</small><b class="money-in">+{{ g.shortMoney(g.seasonIncome) }}</b></div>
+                  <div class="market-line"><small>Spending</small><b>−{{ g.shortMoney(g.seasonExpenses) }}</b></div>
+                  <div class="market-line money-total"><small>Net</small><b [class.money-in]="g.seasonIncome >= g.seasonExpenses" [class.money-out]="g.seasonIncome < g.seasonExpenses">{{ g.seasonIncome >= g.seasonExpenses ? '+' : '−' }}{{ g.shortMoney(g.seasonIncome >= g.seasonExpenses ? g.seasonIncome - g.seasonExpenses : g.seasonExpenses - g.seasonIncome) }}</b></div>
+                  <p class="ui-soft market-gap">Prize money comes after each Grand Prix. Salaries and running costs are paid per race; parts and R&amp;D when they start.</p>
+                </section>
+              </div>
+            </div>
+          

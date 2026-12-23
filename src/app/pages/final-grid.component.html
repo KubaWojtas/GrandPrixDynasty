@@ -1,0 +1,10 @@
+
+          <div class="ui-head"><h2>Qualifying result</h2><small>Grid set</small></div>
+          <div class="race-podium"><div *ngFor="let q of g.qualifyingDisplayResults.slice(0, 3); let i = index" [class.you]="q.fantasy"><small>P{{ q.position }}</small><b><button type="button" class="name-link" (click)="g.openDriverProfile(q.name)">{{ q.name }}</button></b><small>{{ q.team }} · {{ q.gap }}</small></div></div>
+          <ng-container *ngIf="g.qualifyingFantasyDisplayResults.length"><h3 class="drivers-sub">Your drivers</h3>
+            <div class="ui-row" *ngFor="let q of g.qualifyingFantasyDisplayResults"><span class="season-round">P{{ q.position }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(q.name)">{{ q.name }}</button></b><small>Starts the race from P{{ g.raceGridPositionForResult(q) }}</small></div><strong class="money-amount">{{ q.gap }}</strong></div></ng-container>
+          <p class="ui-soft market-gap">Engine and gearbox penalties move cars back after qualifying; the table shows where a penalised car starts.<ng-container *ngIf="g.seasonRivalTeam"> Your season rival {{ g.seasonRivalTeam }} is marked in blue.</ng-container> Set your race plan when you're ready.</p>
+          <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Time</th><th>Gap</th></tr></thead><tbody>
+            <tr *ngFor="let q of g.qualifyingDisplayResults" [class.you]="q.fantasy" [class.rival-row]="q.team === g.seasonRivalTeam && !q.fantasy"><td>{{ q.position }}</td><td><b><button type="button" class="name-link" (click)="g.openDriverProfile(q.name)">{{ q.name }}</button></b><small class="money-warn" *ngIf="g.raceGridPositionForResult(q) > q.position"> starts P{{ g.raceGridPositionForResult(q) }} · grid penalty</small></td><td><span class="season-dot" *ngIf="!q.fantasy" [style.background]="g.teamColor(q.team)"></span>{{ q.team }}<small class="season-tag rival-tag" *ngIf="q.team === g.seasonRivalTeam && !q.fantasy">rival</small></td><td>{{ q.gap }}</td><td>{{ g.qualifyingDelta(q, g.qualifyingDisplayResults) }}</td></tr>
+          </tbody></table></div>
+        

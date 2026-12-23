@@ -1,0 +1,45 @@
+
+          <section class="ui-card contracts-leaving" *ngFor="let driver of g.driversLeavingAfterSeason()" [class.accepted]="g.departureAccepted(driver)" aria-label="Contract ending">
+            <div class="ui-row"><div><b>{{ g.departureAccepted(driver) ? g.driverName(driver) + ' will leave after the season' : g.driverName(driver) + ' is out of contract after ' + g.racesLeftThisSeason() + ' more race' + (g.racesLeftThisSeason() === 1 ? '' : 's') }}</b><small>{{ g.departureAccepted(driver) ? 'If you sign nobody for the seat, the best free agent fills it on a one-year deal.' : 'Renew for two years or more to keep them next season; a one-year deal only covers the rest of this one. Talks close after the final race.' }}</small></div>
+              <div class="ui-actions market-row-actions"><button type="button" class="ui-btn ui-btn-main" *ngIf="!g.departureAccepted(driver)" (click)="g.beginDriverContractNegotiation(driver, true)" [disabled]="!g.canManageTeamOrders || g.seasonComplete">Open talks</button><button type="button" class="ui-btn" *ngIf="!g.driverReleased(driver)" (click)="g.toggleDriverDeparture(driver)" [disabled]="!g.canManageTeamOrders">{{ g.departureAccepted(driver) ? 'Change my mind' : 'Let them leave' }}</button></div>
+            </div>
+          </section>
+
+          <div class="market-split">
+            <div class="market-main">
+              <section class="ui-card" aria-label="Driver contracts"><div class="ui-head"><h2>Drivers</h2><small>{{ g.fantasyDriverAssets.length }} race seats</small></div>
+                <ng-container *ngFor="let driver of g.fantasyDriverAssets"><div class="ui-row contracts-row"><strong class="market-rating">{{ driver.rating }}</strong>
+                  <div><b>{{ g.driverName(driver) }}</b><small>Ends {{ g.contractState(driver).contractEndYear || g.seasonYear }} · {{ g.contractYearsRemaining(driver) }} season{{ g.contractYearsRemaining(driver) === 1 ? '' : 's' }} left · {{ g.shortMoney(g.contractState(driver).annualSalary) }} a year · {{ g.contractState(driver).role || 'equal' }} status</small></div>
+                  <span class="contracts-status" [class.warn]="g.departureAccepted(driver) || g.contractState(driver).racesRemaining <= g.seasonRaceCount">{{ g.departureAccepted(driver) ? 'Leaves after the season' : g.sentence(g.driverContractStatus(driver) | lowercase) }}</span>
+                  <div class="ui-actions market-row-actions"><button type="button" class="ui-btn" [class.ui-btn-main]="g.contractState(driver).racesRemaining <= g.seasonRaceCount && !g.driverReleased(driver)" (click)="g.beginDriverContractNegotiation(driver, true)" [disabled]="!g.canManageTeamOrders || g.seasonComplete || g.driverReleased(driver)">Open talks</button><button type="button" class="ui-btn" *ngIf="!g.driverReleased(driver)" (click)="g.driverReleaseConfirm = g.driverReleaseConfirm === g.driverName(driver) ? '' : g.driverName(driver)" [disabled]="!g.canReleaseDriver(driver)">Release</button></div>
+                </div>
+                <div class="money-note warn contracts-release" *ngIf="g.driverReleaseConfirm === g.driverName(driver) && !g.departureAccepted(driver)"><b>Release {{ g.driverName(driver) }}?</b><small>{{ g.driverName(driver) }} keeps racing until the end of this season and then leaves; you choose a new driver for the seat, or the best free agent fills it. {{ g.driverReleaseSettlement(driver) ? 'The contract runs on after this season, so you pay a settlement of ' + g.shortMoney(g.driverReleaseSettlement(driver)) + ', half of the salary still owed.' : 'The contract ends this season, so there is nothing to pay.' }}</small><div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.releaseDriverContract(driver)" [disabled]="g.careerBudget < g.driverReleaseSettlement(driver)">{{ g.driverReleaseSettlement(driver) ? 'Release for ' + g.shortMoney(g.driverReleaseSettlement(driver)) : 'Release' }}</button><button type="button" class="ui-btn" (click)="g.driverReleaseConfirm = ''">Keep them</button></div></div></ng-container>
+              </section>
+
+              <section class="ui-card" aria-label="Staff contracts"><div class="ui-head"><h2>Key staff</h2><small>Renewals open 6 races before the end</small></div>
+                <ng-container *ngFor="let role of g.staffRoleCards">
+                  <div class="ui-row contracts-row" *ngIf="g.staffRoster[role.key] as staff; else noStaffContract"><strong class="market-rating">{{ staff.rating }}</strong>
+                    <div><b><button type="button" class="name-link" (click)="g.openStaffProfile(staff.id)">{{ staff.name }}</button></b><small>{{ role.title }} · {{ staff.racesRemaining > 0 ? staff.racesRemaining + ' races left' : 'rolling on' }} · {{ g.shortMoney(staff.annualSalary) }} a year · {{ staff.renewals }} renewal{{ staff.renewals === 1 ? '' : 's' }}</small></div>
+                    <span class="contracts-status" [class.warn]="staff.racesRemaining <= 6">{{ g.sentence(g.staffContractStatus(staff) | lowercase) }}</span>
+                    <button type="button" class="ui-btn" [class.ui-btn-main]="staff.racesRemaining <= 6" (click)="g.renewStaffContract(staff)" [disabled]="!g.canRenewStaff(staff)">{{ staff.racesRemaining <= 6 ? 'Renew contract' : 'Renew in ' + (staff.racesRemaining - 6) + ' races' }}</button>
+                  </div>
+                  <ng-template #noStaffContract><div class="ui-row contracts-row"><strong class="market-rating staff-empty">–</strong><div><b>No {{ role.title | lowercase }}</b><small>Nobody is under contract for this role.</small></div><button type="button" class="ui-btn" (click)="g.navigateDock('team','staff'); g.staffTab = 'hire'">Find one</button></div></ng-template>
+                </ng-container>
+              </section>
+            </div>
+
+            <div class="market-side">
+              <section class="ui-card" aria-label="Contract summary"><div class="ui-head"><h2>At a glance</h2></div>
+                <div class="drivers-facts"><div><small>Need attention</small><b [class.contracts-warn]="g.expiringTeamContractCount > 0">{{ g.expiringTeamContractCount }}</b></div><div><small>Drivers</small><b>{{ g.fantasyDriverAssets.length }}</b></div><div><small>Key staff</small><b>{{ g.teamOverviewStaffCount }}</b></div></div>
+              </section>
+
+              <section class="ui-card" *ngIf="g.commercialSpecialistCount" aria-label="Commercial contracts"><div class="ui-head"><h2>Commercial staff</h2><button type="button" class="ui-link" (click)="g.navigateDock('team','staff'); g.staffTab = 'commercial'">Manage</button></div>
+                <ng-container *ngFor="let role of g.commercialSpecialistRoles"><div class="ui-row" *ngIf="g.commercialSpecialists[role.key] as specialist"><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(specialist.id)">{{ specialist.name }}</button></b><small>{{ role.title }} · {{ g.commercialStaffReview(role.key).contractYearsRemaining }} year{{ g.commercialStaffReview(role.key).contractYearsRemaining === 1 ? '' : 's' }} left · {{ g.shortMoney(specialist.annualSalary) }} a year</small></div></div></ng-container>
+              </section>
+
+              <section class="ui-card" aria-label="How renewals work"><div class="ui-head"><h2>How talks work</h2></div>
+                <p class="ui-soft">You offer a salary and a length. The agent or staff member accepts, counters with their own figure, or walks away after too many low offers. Drivers also discuss their role, bonus and exit clauses. Every change shows up in Finances.</p>
+              </section>
+            </div>
+          </div>
+        

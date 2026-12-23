@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -51,7 +52,7 @@ test('the Compare tab puts a rival next to both your drivers, and your driver ne
 });
 
 test('the profile has a Compare tab drawn by its own component', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+  const html = appTemplate();
   assert.match(html, /driverProfileTab = 'compare'">Compare<\/button>/);
   assert.match(html, /<gpd-driver-compare \*ngIf="driverProfileTab === 'compare'" \[g\]="this" \[name\]="profile.name"><\/gpd-driver-compare>/);
 });

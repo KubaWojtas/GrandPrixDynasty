@@ -1,10 +1,11 @@
 // The Drivers page: one driver at a time beside the list, and nothing that belongs on the market page.
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { newCareer } = require('./helpers/real-game.cjs');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 const names = game => game.fantasyDriverAssets.map(driver => game.driverName(driver));
 

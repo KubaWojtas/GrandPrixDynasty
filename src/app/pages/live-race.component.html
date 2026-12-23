@@ -1,0 +1,129 @@
+
+          <div class="ui-head"><h2>{{ liveRace.name }}</h2><small>{{ g.liveRaceLap >= (liveRace.totalLaps || 0) ? 'Finished' : g.liveRaceLap === 0 ? 'On the grid' : 'Lap ' + g.liveRaceLap + ' of ' + liveRace.totalLaps }}</small></div>
+          <span class="ui-bar race-progress"><span [style.width.%]="g.liveRaceProgress"></span></span>
+          <div class="drivers-facts race-live-facts">
+            <div><small>{{ g.liveRaceLap === 0 ? 'On pole' : g.liveRaceOver ? 'Winner' : 'Leading' }}</small><b>{{ g.liveRaceLapSnapshot?.entries?.[0]?.name || 'Lights out' }}</b></div>
+            <div><small>Your cars</small><b>{{ g.liveFantasyPositions }}</b><small>from <ng-container *ngFor="let driver of g.fantasyDriverAssets; let last = last">P{{ g.startingGridPosition(driver) }}{{ last ? '' : ' · ' }}</ng-container></small></div>
+            <div><small>Weather</small><b>{{ g.liveWeatherLabel }}</b></div>
+            <div><small>Overtakes</small><b>{{ g.liveOvertakesSoFar }}</b></div>
+          </div>
+          <div class="ui-row sponsors-action race-pitwall-row" *ngIf="!g.liveRaceOver"><ng-container *ngIf="g.liveRaceLap <= 3 && g.liveEngineerRecommendation as recommendation; else pitWallBrief"><div><small [class.money-warn]="recommendation.level === 'urgent'">Your engineer says</small><b>{{ recommendation.title }}</b><small>{{ recommendation.detail }}</small></div><button type="button" class="ui-btn" (click)="g.toggleStrategyPlanner()">{{ g.strategyPlannerOpen ? 'Hide options' : recommendation.action }}</button></ng-container><ng-template #pitWallBrief><div><small>Pit wall</small><b>{{ g.livePitWallBrief.title }}</b><small>{{ g.livePitWallBrief.detail }}</small></div><button type="button" *ngIf="g.strategyLapsRemaining > 0" class="ui-btn" (click)="g.toggleStrategyPlanner()">{{ g.strategyPlannerOpen ? 'Hide pit options' : 'Pit options' }}</button></ng-template></div>
+          <div class="money-note race-finish live-race-finish" *ngIf="g.liveRaceOver; else raceControls"><b>Chequered flag · {{ g.liveRaceLapSnapshot?.entries?.[0]?.name }} wins</b><small>Your cars finished {{ g.liveFantasyPositions }}. Save the result to collect the points.</small><div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.finishRace()">See the results</button></div></div>
+          <ng-template #raceControls><div class="race-controls">
+            <label><small>Pace</small><select [(ngModel)]="g.racePaceMode" (ngModelChange)="g.setRadioPace($event)" aria-label="Race pace mode"><option value="push">Push, more risk</option><option value="balanced">Balanced</option><option value="conserve">Save the tyres</option></select></label>
+            <label><small>Fights</small><select [(ngModel)]="g.raceBattleMode" aria-label="Overtaking and defending mode"><option value="attack">Attack</option><option value="balanced">Balanced</option><option value="defend">Defend</option></select></label>
+            <div class="race-play" role="group" aria-label="Race playback">
+              <button type="button" class="ui-btn ui-btn-main" (click)="g.autoRace()" [disabled]="g.liveRaceLap >= (liveRace.totalLaps || 0) || !!g.pendingRaceDecision">{{ g.autoRaceHandleActive ? 'Pause' : g.liveRaceLap === 0 ? 'Lights out' : 'Resume' }}</button>
+              <div class="race-speeds" role="group" aria-label="Race speed"><button type="button" *ngFor="let speed of g.racePlaybackSpeeds" [attr.aria-pressed]="g.racePlaybackSpeed === speed" (click)="g.setRacePlaybackSpeed(speed)">{{ speed }}×</button></div>
+              <button type="button" class="ui-btn" (click)="g.skipToNextDecision()" [disabled]="g.liveRaceLap >= (liveRace.totalLaps || 0) || !!g.pendingRaceDecision">Skip to next call</button>
+              <button type="button" class="ui-btn" (click)="g.finishRace()" [disabled]="!!g.pendingRaceDecision" title="Your engineer makes the remaining decisions and the race runs to the flag">Simulate to the flag</button>
+            </div>
+          </div></ng-template>
+          <small class="race-status" role="status">{{ g.racePlaybackStatus }}</small>
+          <nav class="ui-tabs race-views" role="tablist" aria-label="Live race views">
+            <button type="button" role="tab" [attr.aria-selected]="g.liveRaceView === 'race'" (click)="g.liveRaceView = 'race'">Timing</button>
+            <button type="button" role="tab" [attr.aria-selected]="g.liveRaceView === 'pitwall'" (click)="g.liveRaceView = 'pitwall'">Pit wall</button>
+            <button type="button" role="tab" [attr.aria-selected]="g.liveRaceView === 'telemetry'" (click)="g.liveRaceView = 'telemetry'">Car condition</button>
+          </nav>
+          <div class="live-race-view-content" *ngIf="g.liveRaceView === 'pitwall'">
+          <section class="race-radio" aria-label="Race engineer team radio">
+            <h3 class="drivers-sub">Team radio <small>{{ g.teamRadioMessages.length }} message{{ g.teamRadioMessages.length === 1 ? '' : 's' }}</small></h3>
+            <p class="ui-soft" *ngIf="!g.teamRadioMessages.length">Quiet for now. Your engineer calls out tyre wear, traffic, damage and chances as they come.</p>
+            <div class="ui-row sponsors-action" *ngFor="let radio of g.teamRadioMessages.slice(0,3)"><div><small>{{ radio.driver }} · lap {{ radio.lap }} · {{ radio.category.replace('-', ' ') }}</small><b>{{ radio.message }}</b></div><button type="button" class="ui-btn" *ngIf="radio.action" (click)="g.handleRadioAction(radio)">{{ radio.action === 'push' ? 'Push now' : radio.action === 'conserve' ? 'Save the tyres' : radio.action === 'balanced' ? 'Stay balanced' : radio.action === 'pit' ? 'Pit this lap' : radio.action === 'undercut' ? 'Try the undercut' : radio.action === 'overcut' ? 'Try the overcut' : radio.action === 'weather-pit' ? 'Box for inters' : 'Pit under the Safety Car' }}</button></div>
+          </section>
+          <section class="race-planner strategy-planner-live" *ngIf="g.liveRaceLap > 0 && g.liveRaceLap < (liveRace.totalLaps || 0)" aria-label="Pit options">
+            <div class="ui-row sponsors-action"><div><b>Pit options</b><small>Based on the gaps, tyre age and laps left. A guide, not a promise.</small></div><button type="button" class="ui-btn" (click)="g.toggleStrategyPlanner()">{{ g.strategyPlannerOpen ? 'Close' : 'Open' }}</button></div>
+            <ng-container *ngIf="g.strategyPlannerOpen">
+              <label class="race-planner-driver"><small>Driver</small><select [ngModel]="g.selectedStrategyEntry?.name" (ngModelChange)="g.selectedStrategyDriver=$event; g.save()" aria-label="Driver for pit options"><option *ngFor="let driver of g.strategyPlannerDrivers" [ngValue]="driver.name">{{ driver.name }}, P{{ driver.position }}</option></select></label>
+              <div class="drivers-facts race-live-facts" *ngIf="g.selectedStrategyEntry as selected"><div><small>Position</small><b>P{{ selected.position }}</b></div><div><small>Tyres</small><b>{{ selected.tyre }}, {{ selected.tyreAge }} laps</b></div><div><small>Stops</small><b>{{ selected.pitStops }}</b></div><div><small>Laps left</small><b>{{ g.strategyLapsRemaining }}</b></div></div>
+              <div class="race-plans">
+                <div class="race-plan" *ngFor="let option of g.strategyPlannerOptions" [attr.aria-pressed]="option.key === g.recommendedStrategyKey"><small>{{ option.key === g.recommendedStrategyKey ? 'Engineer picks this' : 'Other option' }} · {{ option.risk | lowercase }} risk</small><b>{{ option.title }}</b><small>{{ option.subtitle }}</small>
+                  <div class="market-line"><small>Time</small><b [class.money-in]="option.netSeconds < 0" [class.money-out]="option.netSeconds > 0">{{ option.netSeconds > 0 ? '+' : '' }}{{ option.netSeconds | number:'1.1-1' }} s</b></div>
+                  <div class="market-line"><small>Places</small><b>{{ option.positionDelta > 0 ? '+' : '' }}{{ option.positionDelta }}</b></div>
+                  <small>{{ option.reason }}</small>
+                  <div class="ui-actions"><button type="button" class="ui-btn" [class.ui-btn-main]="option.key === g.recommendedStrategyKey" (click)="g.applyStrategyPlan(option)" [disabled]="!!g.pendingRaceDecision">{{ g.sentence(option.actionLabel | lowercase) }}</button></div>
+                </div>
+              </div>
+              <div class="money-note" *ngIf="g.strategyImpactComparison as impact"><b>What if we chose differently? Estimate, not result</b>
+                <div class="strategy-counterfactual-grid race-impact"><div class="market-line"><small>Stay on the plan</small><b>{{ impact.baselineTitle }}</b></div><div class="market-line"><small>Best option</small><b>{{ impact.bestTitle }}, {{ impact.bestNet > 0 ? '+' : '' }}{{ impact.bestNet | number:'1.1-1' }} s</b></div><div class="market-line"><small>Difference</small><b [class.money-in]="impact.difference < 0" [class.money-out]="impact.difference > 0">{{ impact.difference > 0 ? '+' : '' }}{{ impact.difference | number:'1.1-1' }} s</b></div></div>
+                <small>{{ impact.explanation }}</small></div>
+              <ng-container *ngIf="g.projectedFinishingOrder.length"><h3 class="drivers-sub">Projected finishing order <small>Simplified estimate</small></h3>
+                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Now</th><th>Change</th><th class="num">Gap</th></tr></thead><tbody>
+                  <tr *ngFor="let rival of g.projectedFinishingOrder"><td>{{ rival.projectedPosition }}</td><td><b>{{ rival.name }}</b></td><td>P{{ rival.currentPosition }}</td><td [class.money-in]="rival.change > 0" [class.money-out]="rival.change < 0">{{ rival.change > 0 ? '+' : '' }}{{ rival.change }}</td><td class="num">{{ rival.projectedGap | number:'1.1-1' }} s</td></tr>
+                </tbody></table></div></ng-container>
+              <p class="ui-soft market-gap">Worked out from this lap, tyre wear, pit loss and how nearby rivals might react. It is not a full race replay and cannot promise finishing places.</p>
+            </ng-container>
+          </section>
+          </div>
+          <section class="race-call" *ngIf="g.pendingRaceDecision as decision" role="dialog" aria-modal="true" aria-labelledby="raceDecisionTitle">
+            <small>Lap {{ decision.lap }} · your call<ng-container *ngFor="let asset of g.fantasyDriverAssets"> · {{ asset.displayName || asset.name }}</ng-container></small>
+            <h3 id="raceDecisionTitle">{{ decision.title }}</h3>
+            <p>{{ decision.description }}</p>
+            <ng-container *ngIf="decision.kind === 'safety-car'">
+              <div class="money-note"><b>Engineer: {{ g.neutralisedPitCall('safety-car') }}</b><small>{{ g.safetyCarPitAdvice() }}</small></div>
+              <div class="race-call-options">
+                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','pit')" (click)="g.applyRaceDecision('pit')"><b>Box both drivers</b><small>Both pay the smaller pit loss. Good when both need tyres, but they may rejoin in traffic.</small></button>
+                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','pit-leader')" (click)="g.applyRaceDecision('pit-leader')"><b>Box the leading driver only</b><small>Fresh tyres for your lead car; the other stays out.</small></button>
+                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','pit-trailer')" (click)="g.applyRaceDecision('pit-trailer')"><b>Box the trailing driver only</b><small>Fresh tyres for the car behind; the leader keeps track position.</small></button>
+                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','stay')" (click)="g.applyRaceDecision('stay')"><b>Stay out</b><small>Both keep their tyres and their places.</small></button>
+              </div>
+            </ng-container>
+            <ng-container *ngIf="decision.kind === 'vsc'">
+              <div class="money-note"><b>Engineer: {{ g.neutralisedPitCall('vsc') }}</b><small>{{ g.vscPitAdvice() }}</small></div>
+              <div class="race-call-options">
+                <button type="button" [class.pick]="g.isRecommendedPitChoice('vsc','pit')" (click)="g.applyRaceDecision('pit')"><b>Pit both drivers</b><small>You still lose time, but usually less than under green flags.</small></button>
+                <button type="button" [class.pick]="g.isRecommendedPitChoice('vsc','stay')" (click)="g.applyRaceDecision('stay')"><b>Stay out</b><small>Keep your places and wait for a Safety Car or a better window.</small></button>
+              </div>
+            </ng-container>
+            <div class="race-call-options" *ngIf="decision.kind === 'rain'">
+              <button type="button" class="pick" (click)="g.applyRaceDecision('intermediate')"><b>Box for intermediates</b><small>The safe choice on a wet track. Lose pit time now for grip.</small></button>
+              <button type="button" (click)="g.applyRaceDecision('wet')"><b>Box for full wets</b><small>Best in heavy rain; slow if the track is only damp.</small></button>
+              <button type="button" (click)="g.applyRaceDecision('stay-slicks')"><b>Stay on slicks</b><small>Gamble that the rain stays light or passes quickly.</small></button>
+            </div>
+            <div class="race-call-options" *ngIf="decision.kind === 'damage'">
+              <button type="button" class="pick" (click)="g.applyRaceDecision('repair')"><b>Pit for a new front wing</b><small>Costs a stop now and wins back about {{ g.wingRepairGain(decision.driverName) | number:'1.1-1' }} s every lap.</small></button>
+              <button type="button" (click)="g.applyRaceDecision('limp')"><b>Stay out with damage</b><small>Keep the place for now, but the car keeps losing time.</small></button>
+            </div>
+            <div class="race-call-options" *ngIf="decision.kind === 'strategy'">
+              <button type="button" class="pick" (click)="g.resolveEngineerStrategy('undercut')"><b>Box now, try the undercut</b><small>Fresh tyres now to attack the car ahead. Depends on traffic and tyre warm-up.</small></button>
+              <button type="button" (click)="g.resolveEngineerStrategy('stay')"><b>Stay out</b><small>Keep your place and look again next lap.</small></button>
+              <button type="button" (click)="g.resolveEngineerStrategy('overcut')"><b>Try the overcut</b><small>Push on these tyres and stop later. Risky if they are already worn.</small></button>
+            </div>
+            <div class="race-call-options" *ngIf="decision.kind === 'team-orders'">
+              <button type="button" class="pick" (click)="g.applyRaceDecision('hold')"><b>Hold position</b><small>Less chance of the two touching; the order stays.</small></button>
+              <button type="button" (click)="g.applyRaceDecision('race')"><b>Let them race</b><small>Both can fight, with about a 1 in 10 chance of contact.</small></button>
+              <button type="button" (click)="g.applyRaceDecision('help')"><b>Help the leading driver</b><small>The driver behind gives up time to help the other.</small></button>
+              <button type="button" *ngIf="g.driverContractPolitics && (g.driverContractPolitics.phase === 'conflict' || g.driverContractPolitics.phase === 'transfer-demand')" (click)="g.applyRaceDecision('ignore')"><b>Let the unhappy driver ignore orders</b><small>They may gain a place, but contact (about 1 in 4) and more garage tension are likelier.</small></button>
+            </div>
+          </section>
+          <ng-container *ngIf="g.liveRaceView === 'race'">
+            <p class="ui-soft" *ngIf="g.liveRaceLap === 0">The cars are on the grid. The race runs by itself and stops whenever you have a call to make.</p>
+            <ng-container *ngIf="g.liveRaceLap > 0">
+              <div class="race-own">
+                <div class="money-note warn race-retired" *ngFor="let out of g.liveOwnRetirements"><b>{{ out.name }} is out of the race</b><small>{{ out.cause }} on lap {{ out.lap }}.{{ out.explanation ? ' ' + out.explanation : '' }}</small></div>
+                <div class="money-note" *ngIf="g.currentWeekendGoal() as goal" [class.warn]="!g.liveWeekendGoalStatus()?.met"><b>{{ g.liveWeekendGoalStatus()?.met ? 'On course' : 'Not yet' }}: {{ goal.title }}</b><small>{{ g.liveWeekendGoalStatus()?.summary }}</small></div>
+                <div class="ui-row" *ngFor="let entry of g.liveOwnCars"><span class="season-round">{{ entry.status === 'DNF' ? 'Out' : 'P' + entry.position }}</span><div><b>{{ entry.name }}</b><small *ngIf="entry.status === 'DNF'; else ownCarRunning">Out on lap {{ g.liveRetirement(entry.name)?.lap ?? g.liveRaceLap }} · {{ g.liveRetirement(entry.name)?.cause ?? 'Retired' }}</small><ng-template #ownCarRunning><small>{{ entry.gap === 'LEADER' ? 'Leading the race' : entry.gap + ' to the leader' }} · {{ entry.tyre }}, {{ entry.tyreAge }} laps · {{ entry.pitStops }} stop{{ entry.pitStops === 1 ? '' : 's' }}</small></ng-template></div><strong class="money-amount" *ngIf="g.positionDelta(entry) !== 0" [class.money-in]="g.positionDelta(entry) > 0" [class.money-out]="g.positionDelta(entry) < 0">{{ g.positionDelta(entry) > 0 ? '+' : '' }}{{ g.positionDelta(entry) }}</strong></div>
+              </div>
+              <h3 class="drivers-sub">Order after lap {{ g.liveRaceLap }}</h3>
+              <div class="ui-table-wrap"><table class="ui-table compact-timing-table"><thead><tr><th>Pos</th><th>Grid</th><th>Driver</th><th>Team</th><th>Gap</th><th>Last lap</th><th>Tyre</th><th>Pits</th></tr></thead><tbody>
+                <tr *ngFor="let entry of g.liveRaceLapSnapshot?.entries; trackBy: g.trackTimingEntry" [class.you]="entry.fantasy" [class.rival-row]="entry.team === g.seasonRivalTeam && !entry.fantasy"><td>{{ entry.position }}<small class="money-in" *ngIf="g.positionDelta(entry) > 0"> +{{ g.positionDelta(entry) }}</small><small class="money-out" *ngIf="g.positionDelta(entry) < 0"> {{ g.positionDelta(entry) }}</small></td><td>{{ entry.startingGridPosition ?? entry.position }}</td><td><b>{{ entry.name }}</b></td><td><span class="season-dot" *ngIf="!entry.fantasy" [style.background]="g.teamColor(entry.team)"></span>{{ entry.team }}</td><td [title]="entry.position === 1 ? 'Race leader' : 'Gap to the car ahead'">{{ entry.position === 1 ? 'Leader' : g.gapToNext(entry, g.liveRaceLapSnapshot?.entries ?? []) }}</td><td>{{ entry.lapSeconds != null ? (entry.lapSeconds | number:'1.3-3') + ' s' : '—' }}</td><td><span class="race-tyre" [ngClass]="g.tyreClass(entry.tyre)">{{ g.tyreLetter(entry.tyre) }}</span> {{ entry.tyreAge }}</td><td>{{ entry.pitStops }}</td></tr>
+              </tbody></table></div>
+              <h3 class="drivers-sub">Commentary <small><ng-container *ngFor="let entry of g.liveOwnCars; let last = last">{{ entry.name }} sounds {{ g.driverRadioPersona(entry.name) | lowercase }}{{ last ? '' : ', ' }}</ng-container></small></h3>
+              <ol class="race-feed" aria-label="Live commentary" aria-live="polite">
+                <li *ngFor="let line of g.liveCommentaryFeed(); trackBy: g.trackCommentary" [class]="'tone-' + line.tone" [class.own]="line.own"><small>Lap {{ line.lap }}</small><span><b *ngIf="line.speaker">{{ line.speaker }}: </b><q *ngIf="line.speaker">{{ line.text }}</q><ng-container *ngIf="!line.speaker">{{ line.text }}</ng-container></span></li>
+              </ol>
+            </ng-container>
+          </ng-container>
+          <section class="race-control live-event-panel" *ngIf="g.liveRaceView === 'pitwall'" aria-label="Race control">
+            <h3 class="drivers-sub">Race control</h3>
+            <div class="money-note" *ngIf="g.liveRaceControlEvent as controlEvent"><b>Latest: {{ g.sentence(g.raceEventLabel(controlEvent) | lowercase) }}</b><small>{{ controlEvent }}</small></div>
+            <div class="ui-row" *ngFor="let event of g.liveRaceEvents" [ngClass]="g.raceEventClass(event)"><div><small>{{ g.sentence(g.raceEventLabel(event) | lowercase) }}</small><b class="race-event-text">{{ event }}</b></div></div>
+            <p class="ui-soft" *ngIf="!g.liveRaceLapSnapshot?.events?.length">Nothing yet. Passes, pit stops, weather and incidents show up here.</p>
+          </section>
+          <section class="live-telemetry-page" *ngIf="g.liveRaceView === 'telemetry'" aria-label="Car condition">
+            <p class="ui-soft" *ngIf="g.liveRaceLap === 0">Tyre life, fuel, wear and lap times show up once the race starts.</p>
+            <div class="ui-table-wrap" *ngIf="g.liveRaceLap > 0"><table class="ui-table"><thead><tr><th>Driver</th><th>Gap ahead</th><th>Lap vs last</th><th>Tyre life</th><th class="num">Fuel</th><th class="num">Engine health</th><th class="num">Gearbox health</th><th>Damage</th></tr></thead><tbody>
+              <tr *ngFor="let entry of g.liveRaceLapSnapshot?.entries; trackBy: g.trackTimingEntry" [class.you]="entry.fantasy"><td><b>{{ entry.name }}</b></td><td>{{ g.gapToNext(entry, g.liveRaceLapSnapshot?.entries ?? []) }}</td><td [class.money-in]="entry.lapDeltaSeconds != null && entry.lapDeltaSeconds < 0" [class.money-out]="entry.lapDeltaSeconds != null && entry.lapDeltaSeconds > 0">{{ entry.lapDeltaSeconds != null ? (entry.lapDeltaSeconds > 0 ? '+' : '') + (entry.lapDeltaSeconds | number:'1.3-3') + ' s' : '—' }}</td><td><span class="race-life"><span class="ui-bar"><span [style.width.%]="entry.tyreConditionPercent ?? 100" [class.low]="(entry.tyreConditionPercent ?? 100) < 30"></span></span>{{ (entry.tyreConditionPercent ?? 100) | number:'1.0-0' }}%</span></td><td class="num">{{ (entry.fuelPercent ?? 0) | number:'1.0-0' }}%</td><td class="num">{{ 100 - (entry.engineWearPercent ?? 0) | number:'1.0-0' }}%</td><td class="num">{{ 100 - (entry.gearboxWearPercent ?? 0) | number:'1.0-0' }}%</td><td [class.money-out]="entry.damage?.length">{{ entry.damage?.length ? g.damageTag(entry) : '—' }}</td></tr>
+            </tbody></table></div>
+          </section>
+        

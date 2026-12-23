@@ -1,0 +1,10 @@
+
+        <gpd-hq-dock-item [active]="g.activeTab === 'career' && g.careerHqTab === 'overview'" (selected)="g.selectDockSection('hq','career')"></gpd-hq-dock-item>
+        <gpd-inbox-dock-item [active]="g.activeTab === 'inbox'" [count]="g.actionableMailCount" (selected)="g.selectDockSection('inbox','inbox')"></gpd-inbox-dock-item>
+        <gpd-team-dock-item data-dock-section="team" [active]="g.activeDockSection === 'team' || (g.activeDockSection !== 'car' && (g.activeTab === 'team' || g.activeTab === 'drivers' || g.activeTab === 'staff' || g.activeTab === 'market'))" [count]="g.dockSectionBadge('team')" (selected)="g.selectDockSection('team','team')"></gpd-team-dock-item>
+        <gpd-car-dock-item data-dock-section="car" [active]="g.activeDockSection === 'car' || g.activeTab === 'development'" [count]="g.dockSectionBadge('car')" (selected)="g.selectDockSection('car','development')"></gpd-car-dock-item>
+        <gpd-finances-dock-item data-dock-section="business" [active]="g.activeDockSection === 'business'" [count]="g.dockSectionBadge('business')" (selected)="g.selectDockSection('business','finances')"></gpd-finances-dock-item>
+        <gpd-season-dock-item data-dock-section="season" [active]="(g.activeDockSection === 'season' && !(g.activeTab === 'career' && g.careerHqTab === 'overview')) || g.activeTab === 'calendar' || g.activeTab === 'race' || g.activeTab === 'standings' || g.activeTab === 'analysis'" [count]="g.dockSectionBadge('season')" (selected)="g.selectDockSection('season','calendar')"></gpd-season-dock-item>
+        <gpd-search-dock-item (selected)="g.openCommandPalette()"></gpd-search-dock-item>
+        <ng-container *ngIf="g.dockNextStep() as step"><button type="button" class="dock-next-step" [class.urgent]="step.urgent" (click)="g.runDockNextStep()" [attr.aria-label]="'Next step: ' + step.label" [title]="step.hint"><span class="dock-next-icon">{{ step.icon }}</span><span class="dock-next-copy"><small>NEXT STEP</small><b>{{ step.label }}</b><em>{{ step.hint }}</em></span></button></ng-container>
+      

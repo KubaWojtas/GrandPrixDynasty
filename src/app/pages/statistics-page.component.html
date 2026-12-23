@@ -1,0 +1,26 @@
+
+          <section class="ui-card" aria-label="Season in numbers"><div class="ui-head"><h2>{{ g.teamName || 'Your team' }} this season</h2><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} races</small></div>
+            <div class="drivers-facts money-facts"><div><small>Points</small><b>{{ g.fantasyTotal }}</b></div><div><small>Per race</small><b>{{ g.analysisAveragePoints | number:'1.1-1' }}</b></div><div><small>Podiums</small><b>{{ g.analysisPodiums }}</b></div><div><small>Overtakes seen</small><b>{{ g.analysisTotalOvertakes }}</b></div></div>
+            <p class="ui-soft market-gap">{{ g.completedRaces.length ? g.analysisPodiumRate.toFixed(0) + '% of your entries ended on the podium. Numbers describe what happened; they don\'t prove why.' : 'Finish a race to start the numbers.' }}</p>
+          </section>
+          <div class="market-split">
+            <div class="market-main">
+              <section class="ui-card" aria-label="Points by race"><div class="ui-head"><h2>Points by race</h2><small>Each round on its own</small></div>
+                <button type="button" class="ui-row season-race" *ngFor="let race of g.completedRaces" (click)="g.openRace(race); g.activeTab='standings'"><span class="season-round">{{ race.round }}</span><span><b>{{ race.name }}</b><small>{{ race.weather || 'Dry' }} · {{ race.overtakes ?? 0 }} overtakes · won by {{ race.winner }}</small><span class="ui-bar"><span [style.width.%]="g.roundPointsWidth(race.fantasyPoints)" [class.high]="race.fantasyPoints > 0"></span></span></span><strong>{{ race.fantasyPoints }}</strong></button>
+                <p class="ui-soft" *ngIf="!g.completedRaces.length">Your trend shows here after your first race.</p>
+                <p class="ui-soft market-gap" *ngIf="g.completedRaces.length">Best: {{ g.analysisBestRace?.name || '—' }} ({{ g.analysisBestRace?.fantasyPoints ?? 0 }}). Worst: {{ g.analysisWorstRace?.name || '—' }} ({{ g.analysisWorstRace?.fantasyPoints ?? 0 }}). Tap a race for the full result.</p>
+              </section>
+              <section class="ui-card" aria-label="Your drivers"><div class="ui-head"><h2>Your drivers</h2></div>
+                <div class="ui-row" *ngFor="let asset of g.fantasyDriverAssets"><strong class="market-rating">{{ g.fantasyDriverPoints(asset.displayName || asset.name) }}</strong><div><b>{{ asset.displayName || asset.name }}</b><small>{{ asset.type }} · {{ g.seasonDriverStats(asset).wins }} win{{ g.seasonDriverStats(asset).wins === 1 ? '' : 's' }} · best {{ g.seasonDriverStats(asset).bestFinish === '—' ? '—' : 'P' + g.seasonDriverStats(asset).bestFinish }} · ahead of teammate {{ g.seasonDriverStats(asset).headToHeadWins }}×</small><div class="season-spark" *ngIf="g.completedRaces.length"><span *ngFor="let race of g.completedRaces" [title]="'Round ' + race.round + ': ' + g.driverRoundPoints(asset, race)" [style.height.%]="g.driverRoundPointsWidth(asset, race)" [class.zero]="g.driverRoundPoints(asset, race) <= 0"></span></div></div></div>
+                <p class="ui-soft" *ngIf="!g.fantasyDriverAssets.length">Your drivers show here once the line-up is ready.</p>
+                <p class="ui-soft market-gap" *ngIf="g.fantasyDriverAssets.length">The big number is points. The small bars are each round. Retirements don't count in the teammate battle.</p>
+              </section>
+            </div>
+            <div class="market-side">
+              <section class="ui-card season-awards-panel" aria-label="Season awards"><div class="ui-head"><h2>{{ g.seasonComplete ? 'Season awards' : 'Award race' }}</h2><small>{{ g.seasonComplete ? 'Final' : 'Can still change' }}</small></div>
+                <div class="ui-row" *ngFor="let award of g.seasonAwards"><span class="season-icon" aria-hidden="true">{{ award.icon }}</span><div><small>{{ award.title }}</small><b>{{ award.winner }}</b><small>{{ award.detail }}</small></div></div>
+                <p class="ui-soft" *ngIf="!g.completedRaces.length">Finish your first race to start the awards.</p>
+              </section>
+            </div>
+          </div>
+        

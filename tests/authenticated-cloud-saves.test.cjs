@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const read = (p) => p === 'src/app/app.component.ts' ? require('./helpers/component-source.cjs').readComponentSource(path.join(root, p)) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8') : fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => p === 'src/app/app.component.ts' ? require('./helpers/component-source.cjs').readComponentSource(path.join(root, p)) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate() : fs.readFileSync(path.join(root, p), 'utf8');
 const api = read('backend/src/main/java/com/f1draft/career/CareerSaveController.java');
 const ui = read('src/app/app.component.ts');
 

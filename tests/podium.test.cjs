@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -39,7 +40,7 @@ test('without your own cars in the results there is no story', () => {
 });
 
 test('the podium links to the debrief and closes with Escape', () => {
-  const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+  const html = appTemplate();
   const app = fs.readFileSync('src/app/app.component.ts', 'utf8');
   assert.match(html, /\(click\)="openRaceDebrief\(\)">Race debrief/);
   assert.match(app, /event\.key === 'Escape' && this\.showRaceSummary\) \{\s+event\.preventDefault\(\);\s+this\.dismissRaceSummary\(\);/);

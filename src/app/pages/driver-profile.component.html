@@ -1,0 +1,66 @@
+
+      <section class="driver-profile" role="dialog" aria-modal="true" [attr.aria-label]="profile.name + ', driver profile'" (click)="$event.stopPropagation()">
+        <header class="driver-profile-head">
+          <strong class="driver-profile-rating" title="Rating">{{ profile.rating }}</strong>
+          <div><h2>{{ profile.name }}</h2><small><span class="season-dot" [style.background]="g.teamColor(profile.team)"></span><button type="button" class="name-link" *ngIf="g.isTeamOnGrid(profile.team); else plainTeam" (click)="g.openTeamProfile(profile.team)">{{ profile.team }}</button><ng-template #plainTeam>{{ profile.team }}</ng-template> · age {{ profile.age }} · {{ profile.type }}</small><small>Potential {{ profile.potential }}<ng-container *ngIf="profile.health"> · <span class="money-warn">{{ profile.health }}</span></ng-container></small>
+            <small *ngIf="profile.history.length; else noCareer">{{ profile.totals.titles }} title{{ profile.totals.titles === 1 ? '' : 's' }} · {{ profile.totals.wins }} win{{ profile.totals.wins === 1 ? '' : 's' }} · {{ profile.history.length }} season{{ profile.history.length === 1 ? '' : 's' }}</small><ng-template #noCareer><small>No Formula 1 races yet</small></ng-template></div>
+          <button type="button" class="ui-link driver-profile-close" (click)="g.closeDriverProfile()" aria-label="Close the profile">Close</button>
+        </header>
+        <div class="ui-tabs" role="tablist" aria-label="Driver profile pages">
+          <button type="button" role="tab" [attr.aria-selected]="g.driverProfileTab === 'overview'" (click)="g.driverProfileTab = 'overview'">Overview</button>
+          <button type="button" role="tab" [attr.aria-selected]="g.driverProfileTab === 'contract'" (click)="g.driverProfileTab = 'contract'">Contract</button>
+          <button type="button" role="tab" [attr.aria-selected]="g.driverProfileTab === 'relationships'" (click)="g.driverProfileTab = 'relationships'">Relationships</button>
+          <button type="button" role="tab" [attr.aria-selected]="g.driverProfileTab === 'career'" (click)="g.driverProfileTab = 'career'">Career</button><button type="button" role="tab" *ngIf="g.fantasyDriverAssets.length" [attr.aria-selected]="g.driverProfileTab === 'compare'" (click)="g.driverProfileTab = 'compare'">Compare</button>
+        </div><gpd-driver-compare *ngIf="g.driverProfileTab === 'compare'" [g]="g" [name]="profile.name"></gpd-driver-compare>
+        <div class="driver-profile-grid" role="tabpanel" aria-label="Overview" *ngIf="g.driverProfileTab === 'overview'">
+          <section class="ui-card" aria-label="Skills"><div class="ui-head"><h3>Skills</h3><small>{{ profile.exact ? 'Measured' : 'Estimate' }}</small></div>
+            <div class="driver-profile-skill" *ngFor="let skill of profile.attributes"><small>{{ skill.label }}</small><span class="ui-bar"><span [style.width.%]="skill.value" [class.high]="skill.value >= 85" [class.low]="skill.value < 70"></span></span><b>{{ profile.exact ? '' : '≈' }}{{ skill.value }}</b></div>
+            <p class="ui-soft">{{ profile.typeSummary }}.<ng-container *ngIf="!profile.exact"> Rounded to the nearest five: a full scout report gives the exact figures.</ng-container></p>
+          </section>
+          <section class="ui-card" aria-label="This season"><div class="ui-head"><h3>This season</h3><small>{{ profile.season.starts }} start{{ profile.season.starts === 1 ? '' : 's' }}</small></div>
+            <div class="driver-profile-stats">
+              <div><b>{{ profile.season.points }}</b><small>Points</small></div>
+              <div><b>{{ profile.season.wins }}</b><small>Wins</small></div>
+              <div><b>{{ profile.season.podiums }}</b><small>Podiums</small></div>
+              <div><b>{{ profile.season.bestFinish ? 'P' + profile.season.bestFinish : '–' }}</b><small>Best finish</small></div>
+              <div><b>{{ profile.season.averageGrid ?? '–' }}</b><small>Average grid</small></div>
+              <div><b>{{ profile.season.averageFinish ?? '–' }}</b><small>Average finish</small></div>
+            </div>
+            <div class="ui-table-wrap driver-profile-scroll driver-profile-season" tabindex="0" role="region" aria-label="All races this season" *ngIf="profile.season.races.length; else noStarts"><table class="ui-table driver-profile-races"><thead><tr><th>Rd</th><th>Grand Prix</th><th>Grid</th><th>Finish</th><th>Pts</th></tr></thead><tbody>
+              <tr *ngFor="let race of profile.season.races.slice().reverse()"><td>{{ race.round }}</td><td>{{ race.race }}</td><td>{{ race.grid ? 'P' + race.grid : '–' }}</td><td [class.money-warn]="race.out">{{ race.out ? 'Out' : 'P' + race.finish }}</td><td>{{ race.points }}</td></tr>
+            </tbody></table></div>
+            <ng-template #noStarts><p class="ui-soft">No races this season yet.</p></ng-template>
+          </section>
+        </div>
+        <div class="driver-profile-grid" role="tabpanel" aria-label="Contract" *ngIf="g.driverProfileTab === 'contract'">
+          <section class="ui-card" aria-label="Contract details"><div class="ui-head"><h3>Contract</h3></div>
+            <div class="driver-profile-term" *ngFor="let term of profile.contract"><small>{{ term.label }}</small><b>{{ term.value }}</b></div>
+            <p class="ui-soft" *ngIf="!profile.contract.length">No contract details known.</p>
+          </section>
+          <section class="ui-card" *ngIf="profile.own || profile.market" aria-label="What you can do"><div class="ui-head"><h3>What you can do</h3></div>
+            <ng-container *ngIf="profile.own"><p class="ui-soft">{{ profile.name }} drives for you. Go to the driver's own page in your team.</p>
+              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.manageDriverFromProfile(profile.name)">Manage {{ profile.name }}</button></div></ng-container>
+            <ng-container *ngIf="profile.market as market"><p class="ui-soft">Start talks about a seat in your team.</p>
+              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.talkToDriverFromProfile(market)">Open talks</button></div></ng-container>
+          </section>
+        </div>
+        <ng-container *ngIf="g.driverProfileTab === 'relationships'">
+        <div class="driver-profile-grid" role="tabpanel" aria-label="Relationships" *ngIf="g.driverRelationshipsView(profile.name) as ties">
+          <div class="driver-profile-story">
+            <section class="ui-card" aria-label="Your drivers"><div class="ui-head"><h3>{{ ties.own ? 'Teammate' : 'Your drivers' }}</h3></div>
+              <div class="ui-row" *ngFor="let bond of ties.team"><div><b>{{ bond.title }}</b><small>{{ bond.reason }}</small><small class="driver-bond-talks" *ngIf="bond.talks">{{ bond.talks }}</small></div><span class="driver-bond" [ngClass]="bond.level">{{ g.bondLabel(bond) }}</span></div>
+            </section>
+            <section class="ui-card" *ngIf="ties.engineer as engineer" aria-label="Your race engineer"><div class="ui-head"><h3>Your race engineer</h3><small>{{ engineer.certain ? 'Certain' : 'Estimate' }}</small></div>
+              <div class="ui-row"><div><b>{{ engineer.name }}</b><small>{{ engineer.reason }}</small></div><span class="driver-bond" [ngClass]="engineer.fit">{{ engineer.title }}</span></div>
+              <p class="ui-soft">A good fit helps a driver develop.<ng-container *ngIf="!engineer.certain"> This is an estimate: a full scout report makes it certain.</ng-container></p>
+            </section>
+          </div>
+          <section class="ui-card" aria-label="Elsewhere on the grid"><div class="ui-head"><h3>Elsewhere on the grid</h3><small>{{ ties.others.length }} driver{{ ties.others.length === 1 ? '' : 's' }}</small></div>
+            <div class="driver-profile-scroll driver-profile-bonds" tabindex="0" role="region" aria-label="All relationships" *ngIf="ties.others.length; else noTies"><div class="ui-row" *ngFor="let bond of ties.others"><div><b>{{ bond.title }}</b><small>{{ bond.reason }}</small><small class="driver-bond-talks" *ngIf="bond.talks">{{ bond.talks }}</small></div><span class="driver-bond" [ngClass]="bond.level">{{ g.bondLabel(bond) }}</span></div></div>
+            <ng-template #noTies><p class="ui-soft">No friends or rivals yet. They come from racing each other.</p></ng-template>
+          </section>
+        </div>
+        </ng-container>
+        <gpd-driver-career *ngIf="g.driverProfileTab === 'career'" [profile]="profile"></gpd-driver-career>
+      </section>
+    

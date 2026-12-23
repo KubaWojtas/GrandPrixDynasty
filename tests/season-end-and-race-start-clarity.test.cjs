@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const pitWall = loadTs('src/app/domain/pit-wall.ts');
 const { startingGridSnapshot } = loadTs('src/app/domain/starting-grid.ts');
 const { mostRaceWins } = loadTs('src/app/domain/season-awards.ts');
 const expiry = loadTs('src/app/domain/contract-expiry.ts');
-const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+const html = appTemplate();
 
 const car = (name, over = {}) => ({ name, tyre: 'Hard', tyreAge: 12, tyreConditionPercent: 84, pitStops: 1, ...over });
 const worn = { tyreAge: 30, tyreConditionPercent: 40 };

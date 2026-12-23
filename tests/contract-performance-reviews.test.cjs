@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const model=fs.readFileSync('src/app/app.models.ts','utf8');
 const source=require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-const html=fs.readFileSync('src/app/app.component.html','utf8');
+const html=appTemplate();
 test('Persists annual review outcome and exit clause activation',()=>{
  assert.match(model,/lastPerformanceReviewYear\?:number/);
  assert.match(model,/lastPerformanceReviewOutcome\?:'exceeded'\|'met'\|'missed'/);

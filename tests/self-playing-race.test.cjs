@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +7,7 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 const { newCareer, startNextRace, tick, timerDelays } = require('./helpers/real-game.cjs');
 const engineer = loadTs('src/app/domain/race-engineer.ts');
 const plan = loadTs('src/app/domain/live-pit-plan.ts');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 
 const startedRace = seed => { const game = newCareer('Williams', seed); startNextRace(game, false); return game; };
 const lapNow = game => game.pendingRace.liveSnapshots[game.liveRaceLap - 1];

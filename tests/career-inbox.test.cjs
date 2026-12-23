@@ -1,3 +1,4 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 const { readComponentSource } = require('./helpers/component-source.cjs');
 const inbox = loadTs('src/app/domain/career-inbox.ts');
-const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
+const html = appTemplate();
 const source = readComponentSource(path.join(__dirname, '../src/app/app.component.ts'));
 const mailFeature = fs.readFileSync(path.join(__dirname, '../src/app/features/career-mail.feature.ts'), 'utf8');
 

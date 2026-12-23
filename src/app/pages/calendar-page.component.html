@@ -1,0 +1,84 @@
+
+          <section class="ui-card staff-decisions" *ngIf="g.activeCalendarDecisionEvent as event" [attr.data-event-type]="event.type" aria-label="Decision"><div class="ui-head"><h2>{{ event.title }}</h2><small>{{ event.resolved ? 'Decided' : 'Needs your decision' }}</small></div>
+            <p>{{ event.detail }}</p>
+            <div class="ui-actions market-gap" *ngIf="!event.resolved"><button type="button" class="ui-btn" (click)="g.resolveCalendarDecision(event.choiceA)" [disabled]="!g.canManageTeamOrders || (event.choiceA==='invest-partner' && g.careerBudget < 250000) || (event.choiceA==='deep-review' && g.careerBudget < 300000)">{{ event.labelA }}</button><button type="button" class="ui-btn" (click)="g.resolveCalendarDecision(event.choiceB)" [disabled]="!g.canManageTeamOrders">{{ event.labelB }}</button></div>
+            <p class="ui-soft market-gap" *ngIf="event.resolved">{{ event.result }}</p>
+            <small *ngIf="!event.resolved && !g.canManageTeamOrders">You can decide between race weekends.</small>
+          </section>
+
+          <div class="market-split">
+            <div class="market-main">
+              <section class="ui-card calendar-hero" aria-label="Coming up"><div class="ui-head"><h2>{{ g.nextRace.name }} Grand Prix</h2><small>{{ g.calendarDateForRound(g.nextRound) || 'Date to be confirmed' }}</small></div>
+                <div class="drivers-facts money-facts"><div><small>Days to train</small><b>{{ g.calendarTrainingDays }}</b></div><div><small>Round</small><b>{{ g.nextRound }} of {{ g.seasonRaceCount }}</b></div><div><small>Unread mail</small><b>{{ g.unreadMailCount }}</b></div></div>
+                <p class="ui-soft market-gap">{{ g.calendarTrainingWindowLabel }}. {{ g.travelRestrictionLabel }}</p>
+                <h3 class="drivers-sub">The next five days</h3>
+                <ng-container *ngFor="let day of g.fiveDayAgenda">
+                  <button type="button" class="ui-row calendar-day" [attr.data-kind]="day.kind" [class.on]="g.selectedAgendaAction?.dateIso === day.dateIso" (click)="g.selectedAgendaAction?.dateIso === day.dateIso ? g.selectedAgendaAction = null : g.selectAgendaEvent(day)" [attr.aria-expanded]="g.selectedAgendaAction?.dateIso === day.dateIso"><span class="calendar-date"><b>{{ day.dayLabel }}</b><small>{{ day.dateLabel }}</small></span><span><b>{{ day.title }}</b><small>{{ g.sentence(day.kind) }} · {{ day.detail }}</small></span></button>
+                  <div class="market-more calendar-actions" *ngIf="g.selectedAgendaAction?.dateIso === day.dateIso">
+                    <small>What you can do now:</small>
+                    <div class="ui-actions">
+                      <button type="button" class="ui-btn" *ngIf="day.kind === 'paddock'" (click)="g.runAgendaAction('driver-meeting')" [disabled]="g.agendaActionUsed('driver-meeting')">Driver meeting</button>
+                      <button type="button" class="ui-btn" *ngIf="day.kind === 'paddock'" (click)="g.runAgendaAction('resolve-dispute')" [disabled]="g.agendaActionUsed('resolve-dispute')">Settle a teammate dispute</button>
+                      <button type="button" class="ui-btn" *ngIf="day.kind === 'sponsor'" (click)="g.runAgendaAction('sponsor-event')" [disabled]="g.agendaActionUsed('sponsor-event') || g.careerBudget < 100000">Sponsor event, €100k</button>
+                      <button type="button" class="ui-btn" *ngIf="day.kind === 'engineering'" (click)="g.runAgendaAction('engineering-briefing')" [disabled]="g.agendaActionUsed('engineering-briefing') || g.careerBudget < 150000">Engineering briefing, €150k</button>
+                      <button type="button" class="ui-link" (click)="g.respondToRivalOfferFromAgenda()">Rival offers in the inbox</button>
+                    </div>
+                    <small *ngFor="let key of ['driver-meeting','resolve-dispute','sponsor-event','engineering-briefing']"><ng-container *ngIf="g.agendaActionResult(key)">{{ g.agendaActionResult(key) }}</ng-container></small>
+                    <small *ngIf="g.agendaActionNotice">{{ g.agendaActionNotice }}</small>
+                  </div>
+                </ng-container>
+              </section>
+
+              <section class="ui-card calendar-operations-panel" aria-label="This week's priority"><div class="ui-head"><h2>This week's priority</h2><small>{{ g.calendarWindowActivity() ? 'Chosen' : 'Pick one' }}</small></div>
+                <div class="money-note" *ngIf="g.calendarWindowActivity() as activity"><b>{{ activity.label }} done</b><small>{{ activity.result }} {{ activity.cost > 0 ? 'Cost ' + g.shortMoney(activity.cost) + '.' : 'Free.' }}</small></div>
+                <ng-container *ngIf="!g.calendarWindowActivity()">
+                  <div class="ui-row sponsors-action"><div><b>Test a new part</b><small *ngIf="g.firstUnvalidatedProject() as project">Validate {{ g.projectPackage(project)?.name || 'your project' }} so you know better what it will bring.</small><small *ngIf="!g.firstUnvalidatedProject()">Nothing to test. Start a part under Car first.</small></div><button type="button" class="ui-btn" (click)="g.runCalendarWindowActivity('rd-validation')" [disabled]="!g.canRunCalendarWindowActivity('rd-validation')">Test, €350k</button></div>
+                  <div class="ui-row sponsors-action"><div><b>Scouting trip</b><small *ngIf="g.firstUnscoutedCalendarCandidate() as candidate">Send a scout to see how good {{ candidate.name }} could become.</small><small *ngIf="!g.firstUnscoutedCalendarCandidate()">Every driver on the market has a report already.</small></div><button type="button" class="ui-btn" (click)="g.runCalendarWindowActivity('scouting')" [disabled]="!g.canRunCalendarWindowActivity('scouting')">Scout, €100k</button></div>
+                  <div class="ui-row sponsors-action"><div><b>Sponsor target briefing</b><small>Go over each partner's race target and mood. Sponsors stay happy when you deliver the result.</small></div><button type="button" class="ui-btn" (click)="g.runCalendarWindowActivity('sponsor-relations')" [disabled]="!g.canRunCalendarWindowActivity('sponsor-relations')">Review targets, free</button></div>
+                  <p class="ui-soft market-gap">One per gap between races. Each sends a report to your inbox.</p>
+                </ng-container>
+              </section>
+
+              <section class="ui-card" aria-label="Driver fitness"><div class="ui-head"><h2>Driver fitness</h2><small>{{ g.calendarTrainingDays < 10 ? 'Short gap' : g.calendarTrainingDays >= 24 ? 'Long break' : 'Normal gap' }}</small></div>
+                <div class="ui-row sponsors-action" *ngFor="let asset of g.regularRaceSeatAssets"><strong class="market-rating">{{ g.driverConditioningValue(asset.displayName || asset.name) }}</strong><div><b>{{ asset.displayName || asset.name }}</b><small>Fitness {{ g.driverConditioningValue(asset.displayName || asset.name) }} of 3 · {{ g.driverHealthStatus(asset.displayName || asset.name) ? g.sentence(g.driverHealthLabel(g.driverHealthStatus(asset.displayName || asset.name)!) | lowercase) : 'Fit' }}</small><small>{{ g.driverTrainingDescription(asset.displayName || asset.name) }} {{ g.driverTrainingStatus(asset.displayName || asset.name) }}</small></div>
+                  <div class="ui-actions market-row-actions"><button type="button" class="ui-btn" (click)="g.trainDriver(asset.displayName || asset.name, 'recovery')" [disabled]="!g.canTrainDriver(asset.displayName || asset.name)">Recovery week</button><button type="button" class="ui-btn" (click)="g.trainDriver(asset.displayName || asset.name, 'conditioning')" [disabled]="!g.canTrainDriver(asset.displayName || asset.name) || g.calendarTrainingDays < 10 || g.careerBudget < 150000 || g.driverConditioningValue(asset.displayName || asset.name) >= 3">Fitness block, €150k</button></div>
+                </div>
+                <p class="ui-soft market-gap">Recovery helps an injury or illness heal. A fitness block raises fitness for good, up to 3, so injuries happen less. It needs at least 10 days.</p>
+              </section>
+
+              <section class="ui-card" aria-label="Paddock watch"><div class="ui-head"><h2>Paddock watch</h2><button type="button" class="ui-link" *ngIf="g.paddockWatchItems.length > 3" (click)="g.openSections['paddockWatch'] = !g.openSections['paddockWatch']" [attr.aria-expanded]="!!g.openSections['paddockWatch']">{{ g.openSections['paddockWatch'] ? 'Show less' : 'Show all ' + g.paddockWatchItems.length }}</button></div>
+                <div class="ui-row" *ngFor="let item of (g.openSections['paddockWatch'] ? g.paddockWatchItems : g.paddockWatchItems.slice(0,3))"><div><b>{{ item.title }}</b><small>{{ g.sentence(item.kind | lowercase) }} · {{ item.detail }}</small></div></div>
+                <p class="ui-soft" *ngIf="!g.paddockWatchItems.length">No driver fights or contract deadlines right now.</p>
+              </section>
+            </div>
+
+            <div class="market-side">
+              <section class="ui-card" aria-label="Season progress"><div class="ui-head"><h2>{{ g.seasonYear }} season</h2><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} done</small></div>
+                <span class="ui-bar"><span class="high" [style.width.%]="g.completedRaces.length / g.seasonRaceCount * 100"></span></span>
+                <div class="ui-row season-cal" *ngFor="let race of g.careerCalendarPreview" [class.done]="g.calendar.indexOf(race) < g.completedRaces.length" [class.next]="g.calendar.indexOf(race) + 1 === g.nextRound"><span class="season-round">{{ g.calendar.indexOf(race) + 1 }}</span><div><b>{{ race.name }}</b><small>{{ g.calendar.indexOf(race) < g.completedRaces.length ? 'Done' : g.calendar.indexOf(race) + 1 === g.nextRound ? 'Next' : g.calendarDateForRound(g.calendar.indexOf(race) + 1) || 'Coming up' }}</small></div></div>
+              </section>
+
+              <section class="ui-card contract-calendar-panel" aria-label="Contract dates"><div class="ui-head"><h2>Contract dates</h2><button type="button" class="ui-link" *ngIf="g.contractCalendarEntries.length > 4" (click)="g.openSections['contractCalendar'] = !g.openSections['contractCalendar']" [attr.aria-expanded]="!!g.openSections['contractCalendar']">{{ g.openSections['contractCalendar'] ? 'Show less' : 'Show all' }}</button></div>
+                <div class="ui-row" *ngFor="let entry of (g.openSections['contractCalendar'] ? g.contractCalendarEntries : g.contractCalendarEntries.slice(0,4))" [attr.data-status]="entry.status"><div><b>{{ entry.title }}</b><small>{{ entry.dateLabel }} · {{ entry.status }}</small><small>{{ entry.detail }}</small></div></div>
+                <p class="ui-soft" *ngIf="!g.contractCalendarEntries.length">No deadlines or signed future deals.</p>
+                <p class="ui-soft market-gap" *ngIf="g.contractCalendarEntries.length">Future deals start next season. The signing fee is paid then; if the money or the driver is gone, the deal is cancelled and you get a message.</p>
+              </section>
+
+              <section class="ui-card calendar-plan-panel" aria-label="Next season's dates"><div class="ui-head"><h2>Next season's dates</h2><button type="button" class="ui-link" (click)="g.openSections['nextSeasonDates'] = !g.openSections['nextSeasonDates']" [attr.aria-expanded]="!!g.openSections['nextSeasonDates']">{{ g.openSections['nextSeasonDates'] ? 'Hide' : 'Change' }}</button></div>
+                <p class="ui-soft">{{ g.calendarPlanGapsValid ? 'The plan works.' : 'Some races are too close together.' }} Changes apply to {{ g.seasonYear + 1 }} only.</p>
+                <ng-container *ngIf="g.openSections['nextSeasonDates']">
+                  <label class="ui-row season-date" *ngFor="let event of g.calendar; let i=index"><span class="season-round">{{ i + 1 }}</span><span><b>{{ event.name }}</b><small>{{ event.circuit }}</small></span><input type="date" class="market-select" [ngModel]="g.futureCalendarDateIso(i + 1)" (ngModelChange)="g.setFutureCalendarDate(i + 1, $event)" [attr.aria-label]="'Date for ' + event.name + ' Grand Prix'" /></label>
+                  <p class="ui-soft market-gap">{{ g.calendarPlanNotice || 'Keep the order, with at least 7 days between race Sundays.' }}</p>
+                  <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.resetFutureCalendarPlan()">Reset dates</button></div>
+                </ng-container>
+              </section>
+
+              <section class="ui-card calendar-list-panel" [attr.aria-label]="'Real ' + g.startSeason + ' calendar'"><div class="ui-head"><h2>The real {{ g.startSeason }} calendar</h2><button type="button" class="ui-link" (click)="g.openSections['calendarReference'] = !g.openSections['calendarReference']" [attr.aria-expanded]="!!g.openSections['calendarReference']">{{ g.openSections['calendarReference'] ? 'Hide' : 'Show' }}</button></div>
+                <ng-container *ngIf="g.openSections['calendarReference']">
+                  <div class="ui-row" *ngFor="let event of g.realWorldCalendar"><span class="season-round">{{ event.round || '—' }}</span><div><b>{{ event.name }}</b><small>{{ event.date }} · {{ event.circuit }}{{ event.status === 'Cancelled' ? ' · cancelled' : '' }}</small></div></div>
+                  <p class="ui-soft market-gap"><ng-container *ngIf="g.startSeason === 2026">Bahrain and Saudi Arabia were dropped; Sepang takes Bahrain's slot here. </ng-container>The game season has {{ g.calendar.length }} rounds.</p>
+                </ng-container>
+              </section>
+            </div>
+          </div>
+        

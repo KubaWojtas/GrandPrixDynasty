@@ -1,10 +1,11 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const { retirementOf } = loadTs('src/app/domain/retirement.ts');
-const html = fs.readFileSync('src/app/app.component.html', 'utf8');
+const html = appTemplate();
 
 test('reads the cause and lap of every kind of retirement from the race log', () => {
   assert.deepEqual(retirementOf('Alex Albon', ['Alex Albon retires on lap 23 with a gearbox failure.']).cause, 'Gearbox failure');

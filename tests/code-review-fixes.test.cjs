@@ -1,9 +1,10 @@
+const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const read = path => fs.readFileSync(path, 'utf8');
-const html = read('src/app/app.component.html');
+const html = appTemplate();
 const app = read('src/app/app.component.ts');
 const contracts = read('src/app/features/contracts-and-finance.feature.ts');
 

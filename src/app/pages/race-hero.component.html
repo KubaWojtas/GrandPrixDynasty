@@ -1,0 +1,16 @@
+
+          <span class="race-stripe" [style.background]="g.raceStripeBackground(g.nextRace.country)" aria-hidden="true"></span>
+          <div class="race-hero-main">
+            <small>Round {{ g.nextRound }} of {{ g.seasonRaceCount }} · {{ g.nextRace.circuit }}</small>
+            <h2>{{ g.nextRace.name }} Grand Prix</h2>
+            <p class="ui-soft">{{ g.qualifyingRound === g.nextRound ? 'Qualifying is done. Check the grid, the weather and your plan before the race.' : g.qualifyingStage ? 'Qualifying is under way. Keep an eye on the weather for Sunday.' : g.completedRaces.length ? 'Look at the track, the weather and the car before qualifying.' : 'Your first race weekend. Look at the track and the weather, then get both cars ready for qualifying.' }}</p>
+            <div class="ui-actions market-gap" *ngIf="g.qualifyingRound !== g.nextRound">
+              <button type="button" *ngIf="g.gameMode === 'casual'" class="ui-btn ui-btn-main" (click)="g.playCasualRace()" [disabled]="!g.draftComplete">Simulate the weekend</button>
+              <button type="button" *ngIf="g.gameMode === 'realistic'" class="ui-btn ui-btn-main" (click)="g.runFullQualifying()" [disabled]="!g.draftComplete">{{ g.calendarDaysUntilRaceWeekend > 0 && !g.qualifyingStage ? 'Go to race week' : 'Run qualifying' }}</button>
+              <small class="race-hero-note">{{ !g.draftComplete ? 'Pick your drivers first' : g.gameMode === 'casual' ? 'Quick result, standings update' : g.qualifyingStage ? (g.qualifyingStage === 2 ? 'Q1 done, Q2 next' : g.qualifyingStage === 3 ? 'Q2 done, Q3 next' : 'Qualifying under way') : 'Q1, Q2 and Q3 before race day' }}</small>
+            </div>
+          </div>
+          <div class="race-weather" *ngIf="g.weekendForecast.length" aria-label="Simulated Friday to Sunday weather forecast">
+            <div *ngFor="let day of g.weekendForecast"><small>{{ day.day.slice(0, 3) }}</small><b>{{ day.icon }} {{ day.temperature }}°</b><small>{{ day.rainChance }}% rain</small></div>
+          </div>
+        

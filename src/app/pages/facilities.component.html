@@ -1,0 +1,24 @@
+
+          <div class="market-split">
+            <div class="market-main">
+              <section class="ui-card" aria-label="Buildings"><div class="ui-head"><h2>Facilities</h2><small>{{ g.totalFacilityLevels }} of 9 levels</small></div>
+                <div class="market-junior facility" *ngFor="let facility of g.facilityCards">
+                  <div class="ui-row"><strong class="market-rating">{{ g.facilities[facility.key] }}</strong>
+                    <div><b>{{ facility.name }}</b><small>{{ facility.description }}</small><small>{{ g.facilityConstruction[facility.key] ? 'Being built, ' + g.facilityConstruction[facility.key]?.daysRemaining + ' days to go' : 'Level ' + g.facilities[facility.key] + ' of 3' }}{{ g.facilities[facility.key] ? ' · ' + g.facilityConditionLabel(facility.key) + ' · ' + g.facilityEffect(facility.key) : '' }}</small></div>
+                    <div class="ui-actions market-row-actions"><small *ngIf="g.facilities[facility.key] < 3 && !g.facilityConstruction[facility.key]">{{ g.shortMoney(g.facilityCost(facility.key)) }}</small><button type="button" class="ui-btn" (click)="g.upgradeFacility(facility.key)" [disabled]="!!g.facilityTalkProblem(facility.key)">{{ g.facilities[facility.key] >= 3 ? 'Max level' : g.facilityConstruction[facility.key] ? 'Being built' : 'Talk to the owner' }}</button></div>
+                  </div>
+                                    <small class="market-warn" *ngIf="g.facilities[facility.key] < 3 && !g.facilityConstruction[facility.key] && g.facilityTalkProblem(facility.key) as problem">{{ problem }}</small>
+                </div>
+                <p class="ui-soft market-gap">The owner decides. Ask for a meeting and make your case; at most two buildings a season. Your share is paid when the owner agrees, then building starts.</p>
+              </section>
+            </div>
+            <div class="market-side">
+              <section class="ui-card" aria-label="What they give you"><div class="ui-head"><h2>What they give you</h2></div>
+                <div class="market-line"><small>Simulator: lap time</small><b>{{ g.facilities.simulator ? '−' + (g.facilities.simulator * 0.008 | number:'1.3-3') + ' s' : 'Not built yet' }}</b></div>
+                <div class="market-line"><small>Wind tunnel: less R&amp;D luck</small><b>{{ g.facilities.windTunnel ? g.facilities.windTunnel * 12 + '%' : 'Not built yet' }}</b></div>
+                <div class="market-line"><small>Pit crew: faster stops</small><b>{{ g.facilities.pitCrew ? g.facilities.pitCrew * 4 + '%' : 'Not built yet' }}</b></div>
+                <p class="ui-soft market-gap">Buildings age, so these drop a little as condition falls. They only help your team; rivals keep their own.</p>
+              </section>
+            </div>
+          </div>
+        
