@@ -114,7 +114,7 @@ export class HomeFeature {
     if (seat >= 0) this.selectedReserveSubstitutionSeat = seat;
   }
 
-  openDriverFromHome(this: AppComponent, name: string): void { this.selectedDriverRelationName = name; this.openHomePlace({ section: 'team', tab: 'drivers' }); }
+  openDriverFromHome(this: AppComponent, name: string): void { this.selectedDriverRelationName = name; this.openDriverProfile(name); }
 
   /** Why the days do not pass right now, or nothing when they can. */
   calendarWaitReason(this: AppComponent): string {

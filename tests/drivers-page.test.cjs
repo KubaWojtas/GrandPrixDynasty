@@ -8,10 +8,11 @@ const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 const names = game => game.fantasyDriverAssets.map(driver => game.driverName(driver));
 
-test('a driver picked on Home is the one the Drivers page shows', () => {
-  const game = newCareer('Williams', 5), [, second] = names(game);
+test('a driver picked on Home opens their profile and stays picked for the Drivers page', () => {
+  const game = newCareer('Williams', 5), [, second] = names(game), tab = [game.activeTab, game.careerHqTab];
   game.openDriverFromHome(second);
-  assert.deepEqual([game.activeTab, game.careerHqTab], ['drivers', 'drivers']);
+  assert.equal(game.driverProfileName, second);
+  assert.deepEqual([game.activeTab, game.careerHqTab], tab);
   assert.equal(game.driverName(game.driversPageDriver()), second);
 });
 
