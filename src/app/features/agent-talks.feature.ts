@@ -61,6 +61,21 @@ export class AgentTalksFeature {
     return deal ? `${name} has agreed to join ${deal.team} next season.` : '';
   }
 
+  /** Dates in the calendar: when an answer is expected, and when an open offer lapses. */
+  agentTalkCalendarEvents(this: AppComponent): { date: string; title: string; detail: string }[] {
+    return this.agentTalks.pending.map(talk => talk.kind === 'match'
+      ? { date: talk.replyIso, title: `Match ${talk.team}'s offer for ${talk.target}?`, detail: `Last day to match ${talk.team}'s offer, or ${talk.target} leaves at the end of the season.` }
+      : talk.status === 'waiting' || talk.status === 'waiting-week'
+        ? { date: talk.replyIso, title: talk.status === 'waiting' ? `Answer from ${talk.target}` : `${talk.target} wants your answer`, detail: this.agentTalkLine(talk) }
+        : { date: talk.replyIso, title: `Offer to ${talk.target} lapses`, detail: 'Answer the mail before this day, or the offer lapses.' });
+  }
+
+  /** The answer mail waiting longest for you, for the next step on Home. */
+  agentAnswerWaiting(this: AppComponent): { mailId: string; target: string; kind: TalkKind } | null {
+    const talk = this.agentTalks.pending.filter(item => (item.status === 'ready' || item.status === 'counter') && item.mailId).sort((a, b) => a.replyIso.localeCompare(b.replyIso))[0];
+    return talk?.mailId ? { mailId: talk.mailId, target: talk.target, kind: talk.kind } : null;
+  }
+
   agentTalksWaiting(this: AppComponent): PendingTalk[] {
     return [...this.agentTalks.pending].sort((a, b) => a.replyIso.localeCompare(b.replyIso));
   }
@@ -75,11 +90,12 @@ export class AgentTalksFeature {
   }
 
   agentTalkKindLabel(this: AppComponent, talk: PendingTalk): string {
-    return talk.kind === 'staff' ? 'Staff' : talk.kind === 'renewal' ? 'New contract' : 'Driver';
+    return talk.kind === 'staff' ? 'Staff' : talk.kind === 'renewal' ? 'New contract' : talk.kind === 'match' ? 'Match a rival offer' : 'Driver';
   }
 
   /** One line about the talk for the list of open talks. */
   agentTalkLine(this: AppComponent, talk: PendingTalk): string {
+    if (talk.kind === 'match') return `${talk.team} want him next season. Match their offer ${this.agentTalkWhen(talk) === 'today' ? 'today' : `by ${this.agentTalkDateLabel(talk.replyIso)}`}, or he goes.`;
     if (talk.status === 'ready') return 'Ready to sign. The answer is in your inbox.';
     if (talk.status === 'counter') return 'They came back with a counter-offer. It is in your inbox.';
     if (talk.status === 'waiting-week') return `Waiting a week for your answer, as you asked. You decide ${this.agentTalkWhen(talk)}.`;
@@ -201,6 +217,7 @@ export class AgentTalksFeature {
     };
     this.agentTalks.pending = [...this.agentTalks.pending, talk];
     this.revealDriverWish(target.name);
+    this.maybeLeakTalks(target, this.marketNegotiationSeat, this.talkAnswerBy);
     agent.lastContactYear = this.seasonYear;
     agent.lastContactRound = this.nextRound;
     this.talkAnswerBy = 'none';
@@ -290,13 +307,104 @@ export class AgentTalksFeature {
   /** Runs each calendar day: answers that are due arrive, open offers that were not taken lapse. */
   processAgentReplies(this: AppComponent): void {
     this.checkTeammatePromises();
+    this.checkRivalOffersForYourDrivers();
     const today = this.careerCalendarDateIso;
     for (const talk of [...this.agentTalks.pending]) {
       if (talk.replyIso > today) continue;
-      if (talk.status === 'waiting') this.agentAnswers(talk);
+      if (talk.kind === 'match') this.driverLeavesForRival(talk);
+      else if (talk.status === 'waiting') this.agentAnswers(talk);
       else if (talk.status === 'waiting-week') this.agentAfterWaitWeek(talk);
       else this.agentOfferLapses(talk);
     }
+  }
+
+  // ---- Leaks and rival offers for your own drivers ---------------------------------------------------------
+
+  /** Talks with a replacement can leak. The driver whose seat it is hears about it, and it hurts. */
+  maybeLeakTalks(this: AppComponent, target: CareerMarketDriver, seat: number, answerBy: AnswerBy): void {
+    const agent = this.driverAgentProfile(target.name);
+    const chance = talks.leakChance({ leakRisk: agent.publicLeakRisk, answerBy });
+    if (this.hash(`${this.careerSaveId}|${target.name}|${this.careerCalendarDateIso}|leak`) % 100 >= chance) return;
+    const seatDriver = this.fantasyDriverAssets[seat];
+    const name = seatDriver ? seatDriver.displayName || seatDriver.name : '';
+    const leaving = !!seatDriver && (this.departureAccepted(seatDriver) || this.driverReleased(seatDriver));
+    if (name && name !== target.name) {
+      const relation = this.driverRelation(name);
+      relation.loyalty = Math.max(0, relation.loyalty - (leaving ? 1 : 4));
+      this.driverMorale[name] = Math.max(0, this.driverMoraleValue(name) - (leaving ? 2 : 6));
+    }
+    const story = `Reports say ${this.selectedCareerConstructorName} are in talks with ${target.name}${name && name !== target.name ? ` about ${name}'s seat` : ''}.`;
+    this.driverAgentNews = [story, ...this.driverAgentNews].slice(0, 12);
+    this.careerCalendarNews.unshift({ date: this.careerCalendarDateIso, title: `Talks with ${target.name} leak`, detail: story, kind: 'market' });
+    this.addCareerMail('management', 'Paddock press office', `Talks with ${target.name} leak to the press`, `${story} ${name && name !== target.name ? (leaving ? `${name} is leaving anyway, but did not enjoy reading it.` : `${name} read it in the papers. His morale and trust in the team have taken a hit.`) : 'The paddock is talking about it.'}`);
+  }
+
+  /**
+   * A rival offers one of your drivers a contract for next season while his own runs out. His agent asks whether
+   * you will match it within a week. Checked once per race weekend, at most once per driver each season.
+   */
+  checkRivalOffersForYourDrivers(this: AppComponent): void {
+    if (!this.canManageTeamOrders || this.racesLeftThisSeason() < 2) return;
+    for (const asset of this.driversLeavingAfterSeason()) {
+      const name = asset.displayName || asset.name;
+      const eventKey = `rival-match-${this.seasonYear}-${name}`;
+      if (this.departureAccepted(asset) || this.driverReleased(asset) || this.pendingTalkFor(name) || this.agentTalks.matchedKeys.includes(eventKey)) continue;
+      const chance = talks.rivalMatchChance({ rating: asset.rating, loyalty: this.driverRelation(name).loyalty });
+      if (this.hash(`${this.careerSaveId}|${eventKey}|round-${this.nextRound}`) % 100 >= chance) continue;
+      const ours = this.rivalPaddockCards.find(team => team.name === this.selectedCareerConstructorName)?.rating ?? this.teamReputation;
+      const rivals = this.rivalPaddockCards.filter(team => team.name !== this.selectedCareerConstructorName && team.rating >= ours - 6).sort((a, b) => b.rating - a.rating);
+      if (!rivals.length) continue;
+      const rival = rivals[this.hash(`${eventKey}|team`) % Math.min(3, rivals.length)].name;
+      this.offerToMatch(asset, rival, eventKey);
+      return;
+    }
+  }
+
+  offerToMatch(this: AppComponent, asset: AppComponent['fantasyDriverAssets'][number], rival: string, eventKey: string): void {
+    const name = asset.displayName || asset.name;
+    const contract = this.contractState(asset);
+    const salary = Math.round(contract.annualSalary * (1.15 + (this.hash(`${eventKey}|salary`) % 21) / 100) / 100_000) * 100_000;
+    const years = 2 + (this.hash(`${eventKey}|years`) % 2);
+    // The renewal at the rival's terms, ready to sign if you match.
+    const snapshot = this.withSavedTalk({}, () => {
+      const bonus = contract.annualSalary ? Math.round((contract.annualPerformanceBonus ?? 0) / contract.annualSalary * 100) : 10;
+      this.marketNegotiationRole = contract.role ?? 'equal';
+      this.marketNegotiationBonusPct = [0, 5, 10, 20].reduce((best, value) => (Math.abs(value - bonus) < Math.abs(best - bonus) ? value : best), 10);
+      this.marketNegotiationTarget = contract.performanceTarget ?? 'podium';
+      this.marketNegotiationExitClause = 'none';
+      this.marketNegotiationDevelopmentPromise = 'none';
+      this.marketNegotiationRaceStartGuarantee = 'none';
+      this.marketNegotiationUpgradePriority = 'shared';
+      this.marketNegotiationNumberOnePath = 'none';
+      this.marketNegotiationYears = years;
+      this.negotiationFlow = { kind: 'driver-contract', phase: 'response', target: name };
+      this.contractTalk = { demand: salary, floor: 1, preferredYears: years, maxYears: 5, concession: 0, patience: 3, finalWarning: false, offerSalary: salary, offerYears: years, offers: 1, tone: 'accepted', agreed: { salary, years } };
+    });
+    const talk: PendingTalk = {
+      id: this.nextTalkId(), kind: 'match', target: name, team: rival, sentIso: this.careerCalendarDateIso,
+      replyIso: talks.addDays(this.careerCalendarDateIso, 7), status: 'ready', snapshot, answerBy: 'week',
+    };
+    this.agentTalks.pending = [...this.agentTalks.pending, talk];
+    this.agentTalks.matchedKeys = [...this.agentTalks.matchedKeys, eventKey].slice(-40);
+    const agent = this.driverAgentProfile(name);
+    if (!agent.competingTeams.includes(rival)) agent.competingTeams = [...agent.competingTeams, rival].slice(-5);
+    this.talkMail(talk, `${name}: ${rival} offer a contract`, `${rival} have offered ${name} ${this.formatContractSalary(salary)} a year for ${years} years from next season. His contract with you runs out this season. His agent asks whether you will match it by ${this.agentTalkDateLabel(talk.replyIso)}. If you do not, he signs with ${rival}.`);
+  }
+
+  /** You did not match: he signs for the rival and leaves at the end of the season. */
+  driverLeavesForRival(this: AppComponent, talk: PendingTalk): void {
+    this.dropTalk(talk);
+    const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === talk.target);
+    const team = talk.team ?? 'a rival team';
+    this.resolveTalkMail(talk, `You did not match. ${talk.target} signs with ${team}.`);
+    if (!asset) return;
+    this.contractState(asset).departureAcceptedYear = this.seasonYear;
+    this.agentTalks.rivalDeals = [...this.agentTalks.rivalDeals.filter(deal => deal.driver !== talk.target), { driver: talk.target, team, year: this.seasonYear + 1 }];
+    this.recordAgentOutcome(talk.target, `Signed with ${team} for next season after ${this.selectedCareerConstructorName} did not match.`, 'rival-interest');
+    const story = `${talk.target} will join ${team} next season. ${this.selectedCareerConstructorName} did not match their offer.`;
+    this.driverMarketNews = [story, ...this.driverMarketNews].slice(0, 12);
+    this.careerCalendarNews.unshift({ date: this.careerCalendarDateIso, title: `${talk.target} signs with ${team}`, detail: story, kind: 'market' });
+    this.talkMail(null, `${talk.target} signs with ${team}`, `${story} He races for you until the end of this season.`);
   }
 
   dropTalk(this: AppComponent, talk: PendingTalk): void {
@@ -545,6 +653,11 @@ export class AgentTalksFeature {
       }
     });
     if (outcome === 'blocked') { this.showTalkToast(this.toast || 'This deal cannot be completed right now: check the budget and the free seat.'); return; }
+    if (talk.kind === 'match') {
+      const relation = this.driverRelation(talk.target);
+      relation.loyalty = Math.min(100, relation.loyalty + 6);
+      this.driverMarketNews = [`${talk.target} stays with ${this.selectedCareerConstructorName}: the team matched ${talk.team}'s offer.`, ...this.driverMarketNews].slice(0, 12);
+    }
     this.dropTalk(talk);
     this.resolveTalkMail(talk, outcome === 'signed' ? `Signed: ${this.agentReplyTerms(talk)}.` : message);
     this.save();
@@ -553,6 +666,7 @@ export class AgentTalksFeature {
   declineAgentReply(this: AppComponent, mailId: string): void {
     const talk = this.talkForMail(mailId);
     if (!talk) return;
+    if (talk.kind === 'match') { this.driverLeavesForRival(talk); this.save(); return; }
     this.dropTalk(talk);
     this.resolveTalkMail(talk, 'You declined.');
     if (talk.kind !== 'staff') this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} declined the deal.`;

@@ -32,8 +32,12 @@
 
 <ng-container *ngIf="view === 'reply' && g.talkForMail(mailId) as talk">
   <div class="inbox-actions">
-    <small>{{ talk.status === 'counter' ? 'Their counter-offer' : 'The deal' }}: {{ g.agentReplyTerms(talk) }}. Open until {{ g.agentTalkDateLabel(talk.replyIso) }}.</small>
-    <div class="ui-actions" *ngIf="talk.status === 'ready'">
+    <small>{{ talk.kind === 'match' ? (talk.team + ' offer') : talk.status === 'counter' ? 'Their counter-offer' : 'The deal' }}: {{ g.agentReplyTerms(talk) }}. Open until {{ g.agentTalkDateLabel(talk.replyIso) }}.</small>
+    <div class="ui-actions" *ngIf="talk.kind === 'match'">
+      <button type="button" class="ui-btn ui-btn-main" (click)="g.acceptAgentReply(mailId)">Match the offer</button>
+      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)">Let him go</button>
+    </div>
+    <div class="ui-actions" *ngIf="talk.status === 'ready' && talk.kind !== 'match'">
       <button type="button" class="ui-btn ui-btn-main" (click)="g.acceptAgentReply(mailId)">Accept and sign</button>
       <button type="button" class="ui-btn" *ngIf="!talk.waitedWeek" (click)="g.askAgentToWait(mailId)" title="He loses some patience, and a rival can move in that week">Ask him to wait a week</button>
       <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)">Decline</button>

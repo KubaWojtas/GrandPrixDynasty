@@ -169,6 +169,8 @@ export class DockFeature {
     if (this.pendingDepartmentDispute) return { key: 'dispute', label: 'Settle dispute', hint: 'A department dispute blocks the calendar', icon: '⚑', urgent: true };
     const decision = this.activeCalendarDecisionEvent;
     if (decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
+    const answer = this.agentAnswerWaiting();
+    if (answer && this.canManageTeamOrders) return { key: 'agent-answer', label: answer.kind === 'match' ? 'Match an offer?' : 'Answer an offer', hint: answer.kind === 'match' ? `A rival wants ${answer.target}` : `${answer.target} is waiting for your answer`, icon: '✉', urgent: false };
     if (this.canManageTeamOrders) {
       const lastChance = contractDecisionStage(this.racesLeftThisSeason()) === 'must-decide';
       // Before the last race it waits for an answer. Earlier it is a reminder: it steps aside on the contracts page
@@ -216,6 +218,7 @@ export class DockFeature {
       case 'service':
       case 'engine': this.navigateDock('season', 'race'); setTimeout(() => document.querySelector('.power-unit-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
       case 'driver-contracts': this.navigateDock('team', 'contracts'); break;
+      case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }
       case 'dispute': this.navigateDock('team', 'staff'); setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
       case 'job-offers': this.navigateDock('season', 'careerLegacy'); setTimeout(() => document.querySelector('.manager-job-market')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
       case 'calendar-decision': this.navigateDock('season', 'calendar'); break;

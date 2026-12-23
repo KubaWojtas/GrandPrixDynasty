@@ -225,3 +225,61 @@ test('the screens send offers and show the answers', () => {
   const talksHtml = read('src/app/talks/agent-talks.component.html');
   for (const call of ['acceptAgentReply(mailId)', 'askAgentToWait(mailId)', 'declineAgentReply(mailId)', 'reviseAgentReply(mailId)', 'pushAgentTalk(talk.id)', 'withdrawAgentTalk(talk.id)', 'setTalkAnswerBy($event)']) assert.ok(talksHtml.includes(call), call);
 });
+
+test('a rival offers one of your drivers a contract: match it and he stays, or let him go', () => {
+  assert.ok(talks.rivalMatchChance({ rating: 90, loyalty: 40 }) > talks.rivalMatchChance({ rating: 70, loyalty: 80 }));
+  const game = newCareer('Williams', 14, 2027);
+  game.careerBudget = 500_000_000;
+  const [first, second] = game.fantasyDriverAssets;
+  const firstName = first.displayName || first.name, secondName = second.displayName || second.name;
+  game.offerToMatch(first, 'Ferrari', 'test-1');
+  const talk = game.pendingTalkFor(firstName);
+  assert.equal(talk.kind, 'match');
+  assert.equal(talks.daysBetween(talk.sentIso, talk.replyIso), 7);
+  assert.match(answerMail(game, talk).subject, /Ferrari offer a contract/);
+  const offered = talk.snapshot.contractTalk.agreed;
+  game.acceptAgentReply(talk.mailId);
+  assert.ok(!game.pendingTalkFor(firstName), game.toast);
+  assert.equal(game.contractState(first).annualSalary, offered.salary);
+  assert.equal(game.contractState(first).contractEndYear, game.seasonYear + offered.years - 1);
+
+  game.offerToMatch(second, 'Mercedes', 'test-2');
+  const other = game.pendingTalkFor(secondName);
+  game.simulateCalendarDaysTo(other.replyIso);
+  assert.ok(!game.pendingTalkFor(secondName));
+  assert.ok(game.departureAccepted(second), 'he leaves at the end of the season');
+  assert.deepEqual(game.agentTalks.rivalDeals.map(deal => [deal.driver, deal.team]), [[secondName, 'Mercedes']]);
+  assert.ok(game.careerMail.some(mail => mail.subject === `${secondName} signs with Mercedes`));
+});
+
+test('talks with a replacement can leak, and the driver whose seat it is takes it badly', () => {
+  assert.equal(talks.leakChance({ leakRisk: 200, answerBy: 'none' }), 60);
+  assert.ok(talks.leakChance({ leakRisk: 40, answerBy: '3days' }) < talks.leakChance({ leakRisk: 40, answerBy: 'none' }));
+  const game = newCareer('Williams', 15, 2027);
+  const seatDriver = game.fantasyDriverAssets[0], seatName = seatDriver.displayName || seatDriver.name;
+  const morale = game.driverMoraleValue(seatName);
+  let leaked = null;
+  for (const driver of game.careerDriverMarket.filter(item => item.currentTeam === 'Free Agent').slice(0, 20)) {
+    game.driverAgentProfile(driver.name).publicLeakRisk = 200;
+    game.maybeLeakTalks(driver, 0, 'none');
+    leaked = game.careerMail.find(mail => mail.subject === `Talks with ${driver.name} leak to the press`);
+    if (leaked) break;
+  }
+  assert.ok(leaked, 'one of twenty talks leaks');
+  assert.ok(game.driverMoraleValue(seatName) < morale);
+  assert.match(leaked.body, new RegExp(seatName));
+});
+
+test('answers show in the calendar and as the next step on Home', () => {
+  const game = newCareer('Williams', 16, 2027);
+  const driver = freeAgent(game);
+  sendGenerous(game, driver);
+  const talk = game.pendingTalkFor(driver.name);
+  assert.ok(game.agentTalkCalendarEvents().some(event => event.date === talk.replyIso && event.title === `Answer from ${driver.name}`));
+  assert.ok(game.importantCalendarEvents.some(event => event.title === `Answer from ${driver.name}`));
+  waitForAnswer(game, driver.name);
+  assert.equal(game.agentAnswerWaiting().target, driver.name);
+  game.acknowledgeAllRequiredBriefings();
+  const step = game.buildDockNextStep();
+  assert.equal(step.key, 'agent-answer', JSON.stringify(step));
+});

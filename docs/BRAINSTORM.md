@@ -21,6 +21,10 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 ## Ideas without a ticket yet
 
+- **Agents as people with several clients.** One agent represents a few drivers. Treat him well and all of them answer faster and give way more; push, decline or let offers lapse and it costs you with all of them. (Follow-up to GPD-23.)
+- **Form counts while you wait.** A podium during the waiting days raises what he asks, a crash lowers it. (Follow-up to GPD-23.)
+- **Free agents in mid-season through talks too.** Today they sign at once at their listed price; they would answer within a day or two, like everyone else. (Follow-up to GPD-23.)
+
 - **Driver traits.** A driver can have several traits and learn new ones over a few months. Drivers whose stats suit a trait learn it faster. (From Ideas.md.) Traits such as rain master, tyre whisperer, first-lap hero or cracks under pressure show on the profile and come back in team radio and race events, so you see them at work.
 - **Friday practice with a choice.** Before qualifying, pick a programme per car: setup work, tyre long runs or rain data. Setup work gives a small pace gain, long runs make the strategy estimates more accurate. One real decision per weekend that feeds the race plan.
 - **Rivalries that grow over a season.** Two drivers who keep meeting on track or collide build a rivalry. It changes morale, press questions and how hard they fight each other. Rivalries between teammates make team orders matter more. Builds on the relationships from GPD-33.
@@ -83,6 +87,9 @@ _How it was built:_
 - A real rival bid from a bigger team shows as a rumour, and without an answer-by date the driver waits five to nine days for that team. If its package beats yours, he signs there: a new contract with his own team, or a move for next season. A hard-bargain agent can make a rumour up; a scout tells you which it is.
 - Answer-by clause: no date, within a week or within 3 days. A date stops him waiting for other teams, but he asks 1 to 3% more.
 - Wishes: most young drivers have an idol on the grid, some drivers a dream team. It shows after your first offer or a scout report, and pulls him towards that team. When his idol drives for you, you can promise they race together for the whole contract: a stronger pull, and a broken promise if the idol leaves.
+- Rivals also go after your drivers: when a driver's contract runs out this season, a rival can offer him a contract for next season. His agent asks you to match it within a week; if you do not, he signs there and leaves at the end of the season.
+- Talks with a replacement can leak to the press. The driver whose seat it is loses morale and trust (less when he is leaving anyway). An answer-by date makes a leak less likely.
+- Answer dates and lapse dates show in the calendar, and an answer waiting in the inbox is the next step on Home.
 - Code: `domain/agent-talks.ts`, `features/agent-talks.feature.ts`, `talks/agent-talks.component.*`, tests in `tests/agent-talks.test.cjs`.
 
 _Build order:_

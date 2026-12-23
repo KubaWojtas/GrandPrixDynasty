@@ -5,7 +5,8 @@
  * features/agent-talks.feature.ts holds the state and the mail.
  */
 
-export type TalkKind = 'market' | 'renewal' | 'staff';
+/** `match`: a rival offered one of your drivers a contract for next season, and his agent asks whether you match it. */
+export type TalkKind = 'market' | 'renewal' | 'staff' | 'match';
 /** The answer-by clause: how long they have to accept or counter. */
 export type AnswerBy = 'none' | 'week' | '3days';
 export type TalkStatus = 'waiting' | 'ready' | 'counter' | 'waiting-week';
@@ -43,10 +44,12 @@ export type AgentTalksState = {
   rivalDeals: RivalDriverDeal[];
   revealedWishes: string[];
   promises: TeammatePromise[];
+  /** Rival offers to your drivers already made, one per driver each season. */
+  matchedKeys: string[];
   sequence: number;
 };
 
-export const emptyAgentTalks = (): AgentTalksState => ({ pending: [], rivalDeals: [], revealedWishes: [], promises: [], sequence: 0 });
+export const emptyAgentTalks = (): AgentTalksState => ({ pending: [], rivalDeals: [], revealedWishes: [], promises: [], matchedKeys: [], sequence: 0 });
 
 /** How much an idol teammate or a dream team weighs when a driver compares offers. */
 export const WISH_BONUS = 8;
@@ -105,6 +108,16 @@ export function replyWhenLabel(todayIso: string, replyIso: string): string {
   return days <= 7 ? 'within a week' : 'in a week or two';
 }
 
+/** The chance (0-100), each race weekend, that a rival offers one of your drivers a contract for next season. */
+export function rivalMatchChance(input: { rating: number; loyalty: number }): number {
+  return 20 + (input.rating >= 85 ? 20 : input.rating >= 80 ? 10 : 0) + (input.loyalty < 55 ? 15 : 0);
+}
+
+/** The chance (0-100) that talks leak to the press: the agent's habit, and less with an answer-by date. */
+export function leakChance(input: { leakRisk: number; answerBy: AnswerBy }): number {
+  return Math.max(5, Math.min(60, 10 + Math.round(input.leakRisk / 2) - (input.answerBy === 'none' ? 0 : 5)));
+}
+
 /** The chance (0-100) that a rival signs a driver who was asked to wait a week. */
 export function waitWeekRivalChance(input: { rivalBid: boolean; realRumour: boolean; star: boolean }): number {
   return 20 + (input.rivalBid ? 20 : 0) + (input.realRumour ? 20 : 0) + (input.star ? 10 : 0);
@@ -153,7 +166,7 @@ export function restoreAgentTalks(raw: unknown): AgentTalksState {
   const state = emptyAgentTalks();
   if (!raw || typeof raw !== 'object') return state;
   const data = raw as Record<string, unknown>;
-  const kinds: TalkKind[] = ['market', 'renewal', 'staff'];
+  const kinds: TalkKind[] = ['market', 'renewal', 'staff', 'match'];
   const statuses: TalkStatus[] = ['waiting', 'ready', 'counter', 'waiting-week'];
   const answers: AnswerBy[] = ['none', 'week', '3days'];
   if (Array.isArray(data['pending'])) {
@@ -195,6 +208,7 @@ export function restoreAgentTalks(raw: unknown): AgentTalksState {
       }
     }
   }
+  if (Array.isArray(data['matchedKeys'])) state.matchedKeys = data['matchedKeys'].filter(key => typeof key === 'string').map(key => text(key, 120)).slice(-40);
   state.sequence = Number.isInteger(data['sequence']) ? Math.max(0, data['sequence'] as number) : state.pending.length;
   return state;
 }

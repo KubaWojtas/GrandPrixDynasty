@@ -850,7 +850,7 @@ export class AppComponent {
     const start = new Date(Date.UTC(year, month, 1 - mondayOffset));
     const raceEvents = this.calendar.map((race, index) => ({ date: this.calendarDateIsoForRound(index + 1, year), label: `${race.name} GP`, kind: 'race' })).filter((e): e is {date:string;label:string;kind:string} => !!e.date);
     const milestones = this.importantCalendarEvents.map(e => ({ date: e.dateIso, label: e.title, kind: e.kind }));
-    const news = this.careerCalendarNews.map(e => ({ date: e.date, label: e.title, kind: e.kind }));
+    const news = [...this.careerCalendarNews.map(e => ({ date: e.date, label: e.title, kind: e.kind as string })), ...this.agentTalkCalendarEvents().map(e => ({ date: e.date, label: e.title, kind: 'contract' }))];
     return Array.from({ length: 42 }, (_, i) => {
       const date = new Date(start); date.setUTCDate(start.getUTCDate() + i);
       const iso = date.toISOString().slice(0, 10);
@@ -1106,6 +1106,7 @@ export class AppComponent {
     if(this.managerContractEndYear>=this.seasonYear){add(`${this.managerContractEndYear}-12-31`,'Your management contract ends',`Your current team principal agreement runs through ${this.managerContractEndYear}. Review your objectives and future terms before expiry.`,'contract');}
     for(const key of ['simulator','windTunnel','pitCrew'] as const){const project=this.facilityConstruction[key];if(project){const due=new Date(today);due.setUTCDate(due.getUTCDate()+project.daysRemaining);const facility=this.facilityCards.find(item=>item.key===key)!;add(due.toISOString().slice(0,10),`${facility.name} · construction complete`,`Level ${project.targetLevel} facility is expected to be ready in ${project.daysRemaining} days.`,'facility');}}for(const key of ['simulator','windTunnel','pitCrew'] as const){const proposal=this.facilityProposals[key];if(proposal?.status==='pending'){const due=new Date(today);due.setUTCDate(due.getUTCDate()+(proposal.decisionDaysRemaining??3));const facility=this.facilityCards.find(item=>item.key===key)!;add(due.toISOString().slice(0,10),`Owner decision · ${facility.name}`,`The owner is expected to decide on the level ${proposal.targetLevel} investment proposal.`,'facility');}}
     for(const report of this.developmentReports.slice(0,3)){const dateIso=this.calendarDateIsoForRound(report.round,report.year);if(dateIso&&dateIso<=this.careerCalendarDateIso)add(dateIso,`${report.packageName} · upgrade installed`,`Completed technical upgrade. ${report.statLabel} changed from ${(report.beforeStat??0).toFixed(1)} to ${(report.afterStat??0).toFixed(1)}.`,'development');}
+    for(const item of this.agentTalkCalendarEvents())add(item.date,item.title,item.detail,'contract');
     return events.sort((a,b)=>a.dateIso.localeCompare(b.dateIso)||a.title.localeCompare(b.title)).slice(0,10);
   }
   get settledDepartmentDisputes(): DepartmentDispute[] { return this.departmentDisputes.filter(item=>item.resolved).slice(0,3); }
