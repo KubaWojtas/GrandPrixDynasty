@@ -86,14 +86,17 @@ export function setupSeconds(score: number): number {
 }
 
 const LEARNING_RATE: Record<PracticeProgramme, number> = { setup: 1, qualifying: 0.6, longRuns: 0.45, wet: 0.5 };
+/** Share of the dry-setup learning a lap on a wet track gives. */
+export const WET_TRACK_LEARNING = 0.35;
 
 /**
  * How well the team knows this driver's window, from 0 (no idea) to 0.95, after the sessions run so far.
  * About half after a session of setup work, three quarters after two, and clear after three.
  */
-export function setupKnowledge(runs: readonly { laps: number; programme: PracticeProgramme }[], feedback: number): number {
+export function setupKnowledge(runs: readonly { laps: number; programme: PracticeProgramme; wet?: boolean }[], feedback: number): number {
   const skill = Math.max(0.6, 1 + (feedback - 84) * 0.02);
-  const work = runs.reduce((sum, run) => sum + run.laps * LEARNING_RATE[run.programme], 0) * skill;
+  // Laps on a wet track say little about the dry setup.
+  const work = runs.reduce((sum, run) => sum + run.laps * LEARNING_RATE[run.programme] * (run.wet ? WET_TRACK_LEARNING : 1), 0) * skill;
   return Math.min(0.95, 1 - Math.exp(-work / 32));
 }
 

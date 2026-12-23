@@ -113,7 +113,8 @@ export class RaceSimulationFeature {
     }
 
     const raceEvents: string[] = [];
-    const forecastUsed = this.weekendForecast.map(day => ({...day}));
+    // The real chance of rain on Sunday decides the race; the forecast shown before was only an estimate.
+    const forecastUsed = this.trueWeekendForecast.map(day => ({...day}));
     const sundayForecast = forecastUsed[2] ?? {day:'Sunday',icon:'☀️',condition:'Sunny',temperature:25,rainChance:0};
     // Sunday's forecast sets the chance of rain. Actual weather remains uncertain, but
     // the displayed forecast is now a real input into the seeded race simulation.

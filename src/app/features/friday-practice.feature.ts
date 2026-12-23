@@ -33,8 +33,16 @@ export class FridayPracticeFeature {
   practiceRainChance(this: AppComponent): number {
     return Math.max(0, ...this.weekendForecast.map(day => day.rainChance));
   }
+  /** Whether a practice session (0 to 2) is on a wet track. */
+  practiceSessionWet(this: AppComponent, session: number): boolean {
+    return this.sessionWet((['fp1', 'fp2', 'fp3'] as const)[Math.max(0, Math.min(2, session))]);
+  }
+  /** The weather of the next session, as the team sees it from the garage. */
+  practiceSessionWeather(this: AppComponent): string {
+    return this.practiceSessionWet(this.practiceSessionsRun()) ? 'Rain: a wet track, so little to learn about the dry setup' : 'Dry track';
+  }
   practiceProgrammeOptions(this: AppComponent): typeof practice.PRACTICE_PROGRAMMES {
-    const wet = this.practiceRainChance() >= practice.WET_RUNNING_RAIN_CHANCE;
+    const wet = this.practiceSessionWet(this.practiceSessionsRun()) || this.practiceRainChance() >= practice.WET_RUNNING_RAIN_CHANCE;
     return practice.PRACTICE_PROGRAMMES.filter(item => item.id !== 'wet' || wet);
   }
   /** The programme chosen for a seat in the next session, or the engineer's pick when none is chosen. */
@@ -46,7 +54,8 @@ export class FridayPracticeFeature {
     return !!this.fridayPracticeView()?.plan[seat];
   }
   engineerPracticeProgramme(this: AppComponent, seat: number): PracticeProgramme {
-    return practice.engineerProgramme(this.practiceRainChance(), seat, this.practiceSessionsRun());
+    const session = this.practiceSessionsRun();
+    return practice.engineerProgramme(this.practiceRainChance(), seat, session, this.practiceSessionWet(session));
   }
   setPracticeProgramme(this: AppComponent, seat: number, programme: PracticeProgramme): void {
     const state = this.fridayPracticeNow();
@@ -129,7 +138,8 @@ export class FridayPracticeFeature {
       .sort((a, b) => this.rivalRating(b.name, b.rating) - this.rivalRating(a.name, a.rating)).slice(0, 3);
     state.reads = watched.map(team => practice.rivalRead(team.name, this.rivalSessionProgramme(team.name, index), readRandom));
     state.times = this.practiceLapTimes(index, runs.map(run => run.car));
-    state.log = [...state.log, { session: index + 1, cars: runs.map(run => run.car), times: state.times, reads: state.reads }];
+    const wetTrack = this.practiceSessionWet(index);
+    state.log = [...state.log, { session: index + 1, cars: runs.map(run => run.car), times: state.times, reads: state.reads, ...(wetTrack ? { wet: true } : {}) }];
     // With the new laps the engineer moves the cars he sets up into the narrower zones.
     if (engineerSetups) for (const run of runs) if (!state.touched.includes(run.driver)) state.setups = { ...state.setups, [run.driver]: this.engineerSetupFor(run.driver) };
     this.save();
@@ -189,11 +199,11 @@ export class FridayPracticeFeature {
   /** What a rival team runs in one session, for the times and the reads. */
   rivalSessionProgramme(this: AppComponent, teamName: string, session: number): PracticeProgramme {
     if (session === 0) return this.rivalPracticeProgramme(teamName);
-    return practice.rivalProgramme(this.practiceRainChance(), this.hashRandom(`friday-practice-rival-${this.seasonYear}-${this.nextRound}-${teamName}-s${session}`));
+    return practice.rivalProgramme(this.practiceRainChance(), this.hashRandom(`friday-practice-rival-${this.seasonYear}-${this.nextRound}-${teamName}-s${session}`), this.practiceSessionWet(session));
   }
   /** What a rival team ran this Friday. Fixed per weekend, so it is the same whenever it is asked. */
   rivalPracticeProgramme(this: AppComponent, teamName: string): PracticeProgramme {
-    return practice.rivalProgramme(this.practiceRainChance(), this.hashRandom(`friday-practice-rival-${this.seasonYear}-${this.nextRound}-${teamName}`));
+    return practice.rivalProgramme(this.practiceRainChance(), this.hashRandom(`friday-practice-rival-${this.seasonYear}-${this.nextRound}-${teamName}`), this.practiceSessionWet(0));
   }
   /** Seconds a lap a rival team gained on Friday. Rivals run their programmes in a career only. */
   rivalPracticeGain(this: AppComponent, teamName: string, session: 'qualifying' | 'race'): number {
@@ -235,7 +245,7 @@ export class FridayPracticeFeature {
   /** How well the team knows the driver's window: nothing before FP1, more with every lap. */
   setupKnowledgeFor(this: AppComponent, driverName: string): number {
     if (!this.careerStarted) return 0;
-    const runs = (this.fridayPracticeView()?.log ?? []).flatMap(entry => entry.cars.filter(car => car.driver === driverName));
+    const runs = (this.fridayPracticeView()?.log ?? []).flatMap(entry => entry.cars.filter(car => car.driver === driverName).map(car => ({ ...car, wet: entry.wet })));
     if (!runs.length) return 0;
     const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === driverName);
     return setup.setupKnowledge(runs, this.driverAttributeValue(driverName, 'feedback', asset?.rating ?? 80));
@@ -336,15 +346,18 @@ export class FridayPracticeFeature {
    * the track, which gets quicker from FP1 to FP3 as rubber goes down.
    */
   practiceLapTimes(this: AppComponent, session: number, cars: readonly practice.SessionCar[]): practice.PracticeTime[] {
-    const base = this.circuitLapSeconds(this.nextRace.name) + (2 - session) * 0.35;
+    // A wet track is slower for everyone, less so for a car set up for rain, and spreads the times out.
+    const wet = this.practiceSessionWet(session);
+    const base = this.circuitLapSeconds(this.nextRace.name) + (2 - session) * 0.35 + (wet ? 3.2 : 0);
     const random = this.hashRandom(`friday-practice-times-${this.seasonYear}-${this.nextRound}-s${session}`);
+    const spread = wet ? 1.1 : 0.5;
     const rows: practice.PracticeTime[] = [];
     for (const team of this.constructors) {
       if (team.name === this.selectedCareerConstructorName) continue;
       const fuel = setup.PRACTICE_FUEL_SECONDS[this.rivalSessionProgramme(team.name, session)];
       for (const driver of team.drivers) {
         const pace = lapPace.paceRating(driver.rating, this.rivalRating(team.name, team.rating), this.rivalReliability(team.name, team.reliability));
-        rows.push({ name: driver.name, team: team.name, own: false, lap: base + (100 - pace) * 0.035 + this.trackFitFor(team.name, false) - this.rivalPracticeGain(team.name, 'qualifying') + fuel + (random() - 0.5) * 0.5 });
+        rows.push({ name: driver.name, team: team.name, own: false, lap: base + (100 - pace) * 0.035 + this.trackFitFor(team.name, false) - this.rivalPracticeGain(team.name, 'qualifying') + fuel + (wet ? 3.2 * (this.rivalPracticeWetSetup(team.name) - 1) : 0) + (random() - 0.5) * spread });
       }
     }
     const reliability = this.managedTeamReliability(this.selectedCareerConstructor?.reliability ?? 80);
@@ -353,7 +366,7 @@ export class FridayPracticeFeature {
       if (!asset) continue;
       const pace = lapPace.paceRating(asset.rating, this.effectiveConstructorRating, reliability);
       const lap = base + (100 - pace) * 0.035 - this.managedCarLapTimeGain + this.trackFitFor(this.playerEntryTeamName(car.driver), true)
-        - this.practiceGainFor(car.driver, 'qualifying') + setup.PRACTICE_FUEL_SECONDS[car.programme] + (car.incident ? 0.4 : 0) + (random() - 0.5) * 0.5;
+        - this.practiceGainFor(car.driver, 'qualifying') + setup.PRACTICE_FUEL_SECONDS[car.programme] + (car.incident ? 0.4 : 0) + (wet ? 3.2 * (this.practiceWetSetupFor(car.driver) - 1) : 0) + (random() - 0.5) * spread;
       rows.push({ name: car.driver, team: this.selectedCareerConstructorName, own: true, lap });
     }
     return rows.sort((a, b) => a.lap - b.lap).map(row => ({ ...row, lap: Math.round(row.lap * 1000) / 1000 }));

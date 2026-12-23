@@ -87,7 +87,8 @@ export function runProgramme(programme: PracticeProgramme, feedback: number, ran
  * What the engineer runs when the player leaves it to them: setup work and long runs split over the cars in FP1 and
  * FP2, swapped between the sessions, and qualifying runs for both in FP3. Wet running in FP2 when rain is likely.
  */
-export function engineerProgramme(rainChance: number, seat: number, session = 0): PracticeProgramme {
+export function engineerProgramme(rainChance: number, seat: number, session = 0, wetSession = false): PracticeProgramme {
+  if (wetSession) return 'wet';
   if (session >= 2) return 'qualifying';
   if (session === 1 && rainChance >= 55) return 'wet';
   return (seat + session) % 2 === 0 ? 'setup' : 'longRuns';
@@ -110,7 +111,8 @@ export function sessionShare(outcome: PracticeOutcome): PracticeOutcome {
 }
 
 /** The programme a rival team runs. Wet running only when rain is likely. */
-export function rivalProgramme(rainChance: number, random: Random): PracticeProgramme {
+export function rivalProgramme(rainChance: number, random: Random, wetSession = false): PracticeProgramme {
+  if (wetSession) return 'wet';
   if (rainChance >= 55 && random() < 0.6) return 'wet';
   const roll = random();
   return roll < 0.45 ? 'setup' : roll < 0.75 ? 'longRuns' : 'qualifying';
@@ -148,7 +150,7 @@ export type PracticeTime = { name: string; team: string; own: boolean; lap: numb
 /** The current weekend's Friday: the plan per seat, then what happened once it has run. */
 /** One car in one session: what it ran, with which setup, and what the driver said about each setting. */
 export type SessionCar = { driver: string; programme: PracticeProgramme; laps: number; setup: number[]; feedback: string[]; report: string; incident: PracticeIncident };
-export type PracticeSessionLog = { session: number; cars: SessionCar[]; times: PracticeTime[]; reads: string[] };
+export type PracticeSessionLog = { session: number; cars: SessionCar[]; times: PracticeTime[]; reads: string[]; wet?: boolean };
 
 export type FridayPracticeState = {
   year: number;
@@ -199,7 +201,7 @@ export function restoreFridayPractice(raw: unknown): FridayPracticeState {
       if (typeof raw?.name === 'string' && typeof raw.team === 'string' && Number.isFinite(raw.lap)) times.push({ name: raw.name.slice(0, 80), team: raw.team.slice(0, 80), own: raw.own === true, lap: Number(raw.lap) });
     }
     const reads = (Array.isArray(entry?.['reads']) ? entry['reads'] : []).filter((text: unknown): text is string => typeof text === 'string').slice(0, 6).map((text: string) => text.slice(0, 200));
-    state.log.push({ session: Math.max(1, Math.min(3, Math.round(num(entry?.['session'], 1)))), cars, times, reads });
+    state.log.push({ session: Math.max(1, Math.min(3, Math.round(num(entry?.['session'], 1)))), cars, times, reads, ...(entry?.['wet'] === true ? { wet: true } : {}) });
   }
   // A save from before practice had sessions counts a finished Friday as all three.
   if (state.ran && !state.session) state.session = 3;

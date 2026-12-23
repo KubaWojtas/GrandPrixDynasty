@@ -296,3 +296,30 @@ test('weekend mode: from race week until the results the game stays on the race 
   toRaceWeek(game);
   assert.equal(game.weekendMode(), false, 'casual careers simulate the weekend in one go');
 });
+
+test('each session is wet or dry from the real weather, and the forecast firms up through the weekend', () => {
+  const game = newCareer('Williams', 31, 2026);
+  toRaceWeek(game);
+  const truth = game.trueWeekendForecast.map(day => day.rainChance);
+  // On Friday, Saturday and Sunday are still estimates; the day itself is known.
+  assert.equal(game.weekendDayNow(), 0);
+  assert.equal(game.weekendForecast[0].rainChance, truth[0]);
+  for (const index of [1, 2]) assert.ok(Math.abs(game.weekendForecast[index].rainChance - truth[index]) <= index * 9 + 1);
+  // A session's weather never changes once rolled.
+  for (const session of ['fp1', 'fp2', 'fp3', 'q']) assert.equal(game.sessionWet(session), game.sessionWet(session));
+  // Wet running is always offered on a wet track, and the engineer runs it then.
+  game.sessionWet = session => session === 'fp1';
+  assert.ok(game.practiceProgrammeOptions().some(item => item.id === 'wet'));
+  assert.equal(game.engineerPracticeProgramme(0), 'wet');
+  assert.match(game.practiceSessionWeather(), /wet track/);
+  const dryBase = game.practiceLapTimes(1, [])[0].lap;
+  const wetBase = game.practiceLapTimes(0, [])[0].lap;
+  assert.ok(wetBase > dryBase + 2, 'a wet session is seconds slower');
+});
+
+test('laps on a wet track teach little about the dry setup', () => {
+  const setup = loadTs('src/app/domain/car-setup.ts');
+  const dry = setup.setupKnowledge([{ laps: 22, programme: 'setup' }], 84);
+  const wet = setup.setupKnowledge([{ laps: 22, programme: 'setup', wet: true }], 84);
+  assert.ok(wet < dry / 2);
+});

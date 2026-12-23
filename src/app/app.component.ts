@@ -1778,7 +1778,39 @@ export class AppComponent {
     const setup = circuitProfiles.WING_SETUPS[this.effectiveWingLevel];
     return `${setup.label}: ${setup.summary}`;
   }
+  /**
+   * The forecast as the team knows it today. The real chance of rain (trueWeekendForecast) decides each session;
+   * the forecast for a later day is off by up to 9 points for every day still to come, so it firms up through the
+   * weekend.
+   */
   get weekendForecast(): ForecastDay[] {
+    const now = this.weekendDayNow();
+    return this.trueWeekendForecast.map((day, index) => {
+      const ahead = index - now;
+      if (ahead <= 0) return day;
+      const random = this.hashRandom(`forecast-${this.seasonYear}-${this.nextRound}-${index}-${now}`);
+      const rainChance = Math.max(0, Math.min(95, Math.round(day.rainChance + (random() * 2 - 1) * ahead * 9)));
+      const condition = rainChance >= 55 ? 'Rain showers' : rainChance >= 32 ? 'Partly cloudy' : rainChance >= 17 ? 'Cloudy' : 'Sunny';
+      const icon = rainChance >= 55 ? '🌧️' : rainChance >= 32 ? '⛅' : rainChance >= 17 ? '☁️' : '☀️';
+      return { ...day, rainChance, condition, icon };
+    });
+  }
+  /** The day of the race weekend the team is on: -1 before race week, 0 Friday, 1 Saturday, 2 Sunday. */
+  weekendDayNow(): number {
+    if (this.liveRaceActive || this.pendingRace || (this.qualifyingRound === this.nextRound && this.qualifyingResults.length)) return 2;
+    if (this.qualifyingStage > 0) return 1;
+    if (this.calendarDaysUntilRaceWeekend > 0) return -1;
+    const practice = this.fridayPractice;
+    return practice.year === this.seasonYear && practice.round === this.nextRound && practice.session >= 2 ? 1 : 0;
+  }
+  /** Whether a session is wet: rolled once per session from the real chance of rain that day. */
+  sessionWet(session: 'fp1' | 'fp2' | 'fp3' | 'q'): boolean {
+    const day = session === 'fp1' || session === 'fp2' ? 0 : 1;
+    const chance = this.trueWeekendForecast[day]?.rainChance ?? 0;
+    return this.hashRandom(`session-weather-${this.seasonYear}-${this.nextRound}-${session}`)() < chance / 100;
+  }
+  /** The real weather of the weekend: the chance of rain each day. */
+  get trueWeekendForecast(): ForecastDay[] {
     // A repeatable in-game forecast for this round. The calendar has no exact race dates,
     // so this intentionally avoids presenting the values as a live real-world forecast.
     const base = this.raceTemperatures[Math.max(0, Math.min(this.nextRound - 1, this.raceTemperatures.length - 1))] ?? 24;
