@@ -35,6 +35,10 @@ test('each dry compound is quickest for its own stint length', () => {
   // Softs wear fastest and Hards slowest.
   assert.ok(lapPace.compoundWear(20, 'Soft') > lapPace.compoundWear(20, 'Medium'));
   assert.ok(lapPace.compoundWear(20, 'Medium') > lapPace.compoundWear(20, 'Hard'));
+  // Worn tyres also lose grip, in the planner as in the race, so high-wear circuits are two-stop races.
+  assert.ok(lapPace.tyreLapLoss('Medium', 30) > lapPace.compoundWear(30, 'Medium'));
+  assert.equal(lapPace.compareStopCounts(66, 22, 1.86).quicker, 2, 'Barcelona on a warm day');
+  assert.equal(lapPace.compareStopCounts(53, 24, 0.99).quicker, 1, 'Monza');
   // A long stint on Softs is no longer free speed.
   assert.ok(lapPace.stintCost('Soft', 30) > lapPace.stintCost('Medium', 30) + 5);
   assert.match(sim, /tyreDegradation\(\{tyreAge:entry\.tyreAge,tyreIsWet,trackTemperatureFactor,tyreWearFactor,tyre:entry\.tyre\}\)/);
@@ -43,8 +47,8 @@ test('each dry compound is quickest for its own stint length', () => {
 
 test('dry races use at least two compounds, and a chosen start tyre is kept', () => {
   assert.deepEqual(lapPace.planDryCompounds([28, 29]), ['Medium', 'Hard']);
-  assert.deepEqual(lapPace.planDryCompounds([18, 19, 20]), ['Soft', 'Soft', 'Medium']);
-  assert.deepEqual(lapPace.planDryCompounds([28, 29], 'Soft'), ['Soft', 'Medium']);
+  assert.deepEqual(lapPace.planDryCompounds([14, 15, 16]), ['Soft', 'Soft', 'Medium']);
+  assert.deepEqual(lapPace.planDryCompounds([28, 29], 'Soft'), ['Soft', 'Hard']);
   assert.deepEqual(lapPace.planDryCompounds([57]), ['Hard']);
   assert.match(sim, /: lapPace\.planDryCompounds\(stints, entry\.fantasy \? entry\.tyre as lapPace\.DryCompound : undefined, entryWear\(entry\)\);/);
   assert.match(sim, /this\.withTwoDryCompounds\(\[entry\.tyre as lapPace\.DryCompound, \.\.\.planTyres\.slice\(0, stints\.length - 1\)\], stints\[stints\.length - 1\]\)/);

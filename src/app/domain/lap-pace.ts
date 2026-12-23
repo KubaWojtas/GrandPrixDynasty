@@ -60,6 +60,38 @@ export function tyreDegradation(i: { tyreAge: number; tyreIsWet: boolean; trackT
   return compoundWear(i.tyreAge * i.trackTemperatureFactor * i.tyreWearFactor, compound);
 }
 
+type TyreLife = { perLap: number; cliffLap: number; cliffExtra: number };
+
+/** Condition lost per lap, and the extra loss per lap once the tyre is older than `cliffLap`. */
+const TYRE_LIFE: Record<string, TyreLife> = {
+  Soft: { perLap: 2.6, cliffLap: 8, cliffExtra: 2.0 },
+  Medium: { perLap: 1.5, cliffLap: 20, cliffExtra: 1.2 },
+  Hard: { perLap: 1.3, cliffLap: 28, cliffExtra: 1.0 },
+  // A wet track is kind to rubber: one set lasts about as long as a race on rain tyres is planned to last.
+  Intermediate: { perLap: 1.6, cliffLap: 26, cliffExtra: 1.0 },
+  Wet: { perLap: 1.6, cliffLap: 26, cliffExtra: 1.0 },
+};
+
+/** Tyre condition (5 to 100%) after `tyreAge` laps. `wear` combines driver skill, circuit and wing level; 1 is average. */
+export function tyreCondition(tyre: string, tyreAge: number, wear = 1): number {
+  const life = TYRE_LIFE[tyre] ?? TYRE_LIFE['Medium'];
+  const worn = Math.max(0, tyreAge - 1) * life.perLap + Math.max(0, tyreAge - life.cliffLap) * life.cliffExtra;
+  return Math.max(5, Math.min(100, 100 - worn * wear));
+}
+
+/** Seconds a lap lost to faded grip, on top of the compound's normal wear. */
+export function fadePenalty(condition: number): number {
+  return Math.max(0, 78 - condition) * 0.014;
+}
+
+/**
+ * Seconds a lap a tyre loses at this age: the compound's wear plus the grip that fades once the tyre is worn down.
+ * The live race counts both, so the planner does too.
+ */
+export function tyreLapLoss(tyre: string, tyreAge: number, wearFactor = 1): number {
+  return compoundWear(tyreAge * wearFactor, tyre) + fadePenalty(tyreCondition(tyre, tyreAge, wearFactor));
+}
+
 /** Soft is fastest, Medium is the reference, Hard is slower, and wet-weather tyres are slow on a dry track. */
 export function compoundPace(tyre: string): number {
   return tyre === 'Soft' ? -0.3 : tyre === 'Hard' ? 0.22 : tyre === 'Intermediate' ? 0.45 : tyre === 'Wet' ? 1.1 : 0;
@@ -79,7 +111,7 @@ export function stintCost(tyre: DryCompound, stintLaps: number, wearFactor = 1):
     if (stintTotals.size >= 300) stintTotals.clear();
     stintTotals.set(key, totals = [0]);
   }
-  for (let age = totals.length - 1; age < stintLaps; age++) totals.push(totals[age] + (compoundPace(tyre) + compoundWear(age * wearFactor, tyre)));
+  for (let age = totals.length - 1; age < stintLaps; age++) totals.push(totals[age] + compoundPace(tyre) + compoundWear(age * wearFactor, tyre) + fadePenalty(tyreCondition(tyre, age + 1, wearFactor)));
   return totals[Math.max(0, Math.ceil(stintLaps))];
 }
 

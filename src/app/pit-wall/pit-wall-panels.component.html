@@ -234,7 +234,18 @@
           <section class="ui-card pw-outlook" aria-label="Engineer outlook"><div class="ui-head"><h2>Engineer outlook</h2></div>
             <div class="pw-outlook-nums"><div [class.best]="g.strategyOneStopTotal <= g.strategyTwoStopTotal"><small>One stop</small><strong>{{ g.strategyOneStopTotal | number:'1.0-0' }} s</strong><span>lost · {{ g.strategyOneStopTitle }}</span></div><div [class.best]="g.strategyTwoStopTotal < g.strategyOneStopTotal"><small>Two stops</small><strong>{{ g.strategyTwoStopTotal | number:'1.0-0' }} s</strong><span>lost · {{ g.strategyTwoStopTitle }}</span></div></div>
             <p class="pw-radio"><span aria-hidden="true">📻</span>{{ g.strategyTwoStopTotal < g.strategyOneStopTotal ? 'Two stops look quicker' : 'One stop looks quicker' }} by {{ (g.strategyTwoStopTotal < g.strategyOneStopTotal ? g.strategyOneStopTotal - g.strategyTwoStopTotal : g.strategyTwoStopTotal - g.strategyOneStopTotal) | number:'1.1-1' }} s. Weather, traffic and crashes can change the best call.</p>
-            <button type="button" class="ui-btn ui-btn-main" (click)="g.lockPlanAndStart()">Lock plan and start race</button>
+          </section>
+          <section class="ui-card pw-ourplan" aria-label="Our plan"><div class="ui-head"><h2>Our plan</h2><small>Drivers on "Our plan" race it</small></div>
+            <div class="pw-ourplan-top"><div class="pw-choice" role="group" aria-label="Number of stops"><button type="button" [class.on]="g.strategyChartFocus === 'one'" [attr.aria-pressed]="g.strategyChartFocus === 'one'" (click)="g.strategyChartFocus = 'one'; g.save()">One stop</button><button type="button" [class.on]="g.strategyChartFocus === 'two'" [attr.aria-pressed]="g.strategyChartFocus === 'two'" (click)="g.strategyChartFocus = 'two'; g.save()">Two stops</button></div>
+              <span class="pw-ourplan-total"><b>{{ g.strategyTotalLoss(g.strategyChartFocus) | number:'1.1-1' }} s</b> lost to tyres and stops</span>
+              <button type="button" class="ui-btn" (click)="g.setQuickestStrategyLaps(g.strategyChartFocus)">Quickest laps</button></div>
+            <div class="pw-ourplan-stints">
+              <ng-container *ngFor="let stint of g.strategyPlanStints(g.strategyChartFocus); let i = index; let last = last">
+                <div class="pw-ourplan-stint" [style.flex-grow]="stint.laps"><small>Laps {{ stint.from }}–{{ stint.to }} · {{ stint.laps }}</small>
+                  <div class="pw-opt-tyres" role="group" [attr.aria-label]="'Tyre for stint ' + (i + 1)"><button type="button" *ngFor="let tyre of g.dryTyres" [class]="'pw-tyre tyre-' + (tyre | lowercase)" [class.on]="stint.tyre === tyre" [attr.aria-pressed]="stint.tyre === tyre" [attr.title]="tyre" (click)="g.setStrategyStintTyre(g.strategyChartFocus, i, tyre)">{{ tyre.charAt(0) }}</button></div></div>
+                <div class="pw-ourplan-stop" *ngIf="!last"><small>Stop {{ i + 1 }}</small><div class="strategy-stepper"><button type="button" (click)="g.moveStrategyPit(g.strategyChartFocus, i, -1)" [attr.aria-label]="'Pit stop ' + (i + 1) + ' one lap earlier'">−</button><b>Lap {{ stint.to }}</b><button type="button" (click)="g.moveStrategyPit(g.strategyChartFocus, i, 1)" [attr.aria-label]="'Pit stop ' + (i + 1) + ' one lap later'">+</button></div></div>
+              </ng-container>
+            </div>
           </section>
         </section>
         <section class="pw-panels pw-race-top pw-gridstage" [class.show-full]="g.pwFullGrid" *ngIf="g.raceStage() === 'grid'" aria-label="Before the start">

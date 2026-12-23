@@ -3,19 +3,10 @@
  * This is the physical state shown in the live race; the lap time lost to wear lives in lap-pace.ts.
  */
 
-import { compoundWear } from './lap-pace';
+import { compoundWear, fadePenalty, tyreCondition } from './lap-pace';
 
-type TyreLife = { perLap: number; cliffLap: number; cliffExtra: number };
-
-/** Condition lost per lap, and the extra loss per lap once the tyre is older than `cliffLap`. */
-const TYRE_LIFE: Record<string, TyreLife> = {
-  Soft: { perLap: 2.6, cliffLap: 8, cliffExtra: 2.0 },
-  Medium: { perLap: 1.8, cliffLap: 16, cliffExtra: 1.2 },
-  Hard: { perLap: 1.3, cliffLap: 28, cliffExtra: 1.0 },
-  // A wet track is kind to rubber: one set lasts about as long as a race on rain tyres is planned to last.
-  Intermediate: { perLap: 1.6, cliffLap: 26, cliffExtra: 1.0 },
-  Wet: { perLap: 1.6, cliffLap: 26, cliffExtra: 1.0 },
-};
+// Condition and faded grip live with the lap model, so planning a race and racing it count the same.
+export { fadePenalty, tyreCondition };
 
 /** The longest stint, in laps, a team plans on one set of rain tyres. */
 export const RAIN_TYRE_STINT_LAPS = 35;
@@ -24,21 +15,9 @@ export function isRainTyre(tyre: string): boolean {
   return tyre === 'Intermediate' || tyre === 'Wet';
 }
 
-/** Tyre condition (5 to 100%) after `tyreAge` laps. `wear` combines driver skill, circuit and wing level; 1 is average. */
-export function tyreCondition(tyre: string, tyreAge: number, wear = 1): number {
-  const life = TYRE_LIFE[tyre] ?? TYRE_LIFE['Medium'];
-  const worn = Math.max(0, tyreAge - 1) * life.perLap + Math.max(0, tyreAge - life.cliffLap) * life.cliffExtra;
-  return Math.max(5, Math.min(100, 100 - worn * wear));
-}
-
 /** Chance of a puncture on the next lap: none above 25% condition, building below that and severe at 15% or less. */
 export function punctureRisk(condition: number): number {
   return condition <= 15 ? Math.min(0.3, 0.08 + (15 - condition) * 0.012) : condition <= 25 ? 0.004 + (25 - condition) * 0.004 : 0;
-}
-
-/** Seconds a lap lost to faded grip, on top of the compound's normal wear. */
-export function fadePenalty(condition: number): number {
-  return Math.max(0, 78 - condition) * 0.014;
 }
 
 type TyreRun = { tyre: string; wear: number; punctureCost: number };

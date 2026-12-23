@@ -89,7 +89,7 @@ export class WeekendAndStatsFeature {
     const tyres = this.strategyPlanTyres(kind);
     const stintCost = (tyre: lapPace.DryCompound) => {
       const costs = [0];
-      for (let age = 1; age <= laps; age++) costs.push(costs[age - 1] + lapPace.compoundPace(tyre) - lapPace.compoundPace('Soft') + lapPace.compoundWear(age * this.strategyWearFactor, tyre));
+      for (let age = 1; age <= laps; age++) costs.push(costs[age - 1] + lapPace.compoundPace(tyre) - lapPace.compoundPace('Soft') + lapPace.tyreLapLoss(tyre, age, this.strategyWearFactor));
       return costs;
     };
     const cost = tyres.map(stintCost);
@@ -113,7 +113,7 @@ export class WeekendAndStatsFeature {
    */
   strategyLapLoss(this: AppComponent, kind: 'one'|'two', lap: number): number {
     const compound = this.strategyCompoundAt(kind, lap);
-    return lapPace.compoundPace(compound) - lapPace.compoundPace('Soft') + lapPace.compoundWear(this.strategyTyreAge(kind, lap) * this.strategyWearFactor, compound);
+    return lapPace.compoundPace(compound) - lapPace.compoundPace('Soft') + lapPace.tyreLapLoss(compound, this.strategyTyreAge(kind, lap), this.strategyWearFactor);
   }
   strategyTotalLoss(this: AppComponent, kind: 'one'|'two'): number {
     // Each stop costs this circuit's pit-lane time plus the average extra time of a stop in the race engine.

@@ -226,6 +226,7 @@ test('qualifying waits for practice, and runs one session at a time or all at on
   startNextRace(game, true);
   if (game.liveRaceActive) game.finishRace();
   toRaceWeek(game);
+  for (const asset of game.fantasyDriverAssets) if (game.powerUnitState(asset).engineBroken) game.replaceEngine(asset);
   game.runQualifyingSession();
   assert.equal(game.qualifyingStage, 0, 'practice comes first');
   game.runHeroAction('engineer');

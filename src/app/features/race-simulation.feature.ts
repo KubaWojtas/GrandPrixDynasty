@@ -298,7 +298,8 @@ export class RaceSimulationFeature {
         // Temperature, circuit and wing level together set how fast this car's tyres age.
         const trackTemperatureFactor = entryWear(entry);
         const tyreWearFactor=lapPace.tyreWearFactor(tyreManagementSkill);
-        const tyreDegradation = lapPace.tyreDegradation({tyreAge:entry.tyreAge,tyreIsWet,trackTemperatureFactor,tyreWearFactor,tyre:entry.tyre});
+        // Wear plus the grip that fades on a worn tyre, as in the live race.
+        const tyreDegradation = lapPace.tyreDegradation({tyreAge:entry.tyreAge,tyreIsWet,trackTemperatureFactor,tyreWearFactor,tyre:entry.tyre}) + lapPace.fadePenalty(lapPace.tyreCondition(entry.tyre, entry.tyreAge, trackTemperatureFactor * tyreWearFactor));
         const paceAdvantage = lapPace.paceAdvantage({paceRating:entry.paceRating,racePaceSkill,driverRating:entry.driverRating,managedCarLapTimeGain:(entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0)});
         const fuelEffect = lapPace.fuelEffect(lap, laps);
         const gridTraffic = lapPace.gridTraffic(lap, entry.gridPosition);
