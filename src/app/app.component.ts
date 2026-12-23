@@ -178,6 +178,8 @@ import * as carDamage from './domain/car-damage';
 import * as carDesign from './domain/car-design';
 import type { CarArea, CarDesign } from './domain/car-design';
 import { ContractTalksFeature } from './features/contract-talks.feature';
+import { AgentTalksFeature } from './features/agent-talks.feature';
+import { emptyAgentTalks, type AgentTalksState, type AnswerBy } from './domain/agent-talks';
 import { DockFeature } from './features/dock.feature';
 import { RaceCommentaryFeature } from './features/race-commentary.feature';
 import { WeekendGoalsFeature } from './features/weekend-goals.feature';
@@ -204,6 +206,7 @@ import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { StaffProfileComponent } from './profiles/staff-profile.component';
 import { TeamProfileComponent } from './profiles/team-profile.component';
+import { AgentTalksComponent } from './talks/agent-talks.component';
 import { TeamProfileFeature } from './features/team-profile.feature';
 import { SERIOUS_TENSION } from './domain/driver-relationships';
 import { DockGliderDirective } from './dock/dock-glider.directive';
@@ -212,7 +215,7 @@ import { DockGliderDirective } from './dock/dock-glider.directive';
 export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, DockGliderDirective],
+  selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, DriverNameLinksDirective, HqDockItemComponent, InboxDockItemComponent, TeamDockItemComponent, CarDockItemComponent, FinancesDockItemComponent, SeasonDockItemComponent, SearchDockItemComponent, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, AgentTalksComponent, DockGliderDirective],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -666,6 +669,13 @@ export class AppComponent {
   contractTalk: ContractTalk | null = null;
   /** People who walked away from talks, keyed by talk, with the season and round they did it. */
   contractTalkCooldowns: Record<string,string> = {};
+  /** Offers waiting for an agent's answer, rival deals, revealed wishes and teammate promises (GPD-23). */
+  agentTalks: AgentTalksState = emptyAgentTalks();
+  /** The answer-by clause and the teammate promise chosen for the offer on the screen. */
+  talkAnswerBy: AnswerBy = 'none';
+  talkTeammatePromise = false;
+  /** Set when an answer arrived today, so the calendar stops for it. */
+  agentReplyArrived = false;
   /** The season's named rival team and the year it was chosen for. */
   seasonRivalTeam = '';
   /** Engine and gearbox wear of every AI car, carried from race to race like the player's. */
@@ -2360,6 +2370,7 @@ export interface AppComponent extends
   CircuitSetupFeature,
   CarSeasonFeature,
   ContractTalksFeature,
+  AgentTalksFeature,
   DockFeature,
   RaceCommentaryFeature,
   WeekendGoalsFeature,
@@ -2410,6 +2421,7 @@ applyFeatures(AppComponent, [
   CircuitSetupFeature,
   CarSeasonFeature,
   ContractTalksFeature,
+  AgentTalksFeature,
   DockFeature,
   RaceCommentaryFeature,
   WeekendGoalsFeature,

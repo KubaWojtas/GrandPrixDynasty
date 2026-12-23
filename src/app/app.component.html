@@ -1251,6 +1251,7 @@
       <ng-container *ngIf="activeTab === 'market'">
         <gpd-pit-wall view="market-top" [g]="this"></gpd-pit-wall>
         <div class="market" aria-label="Academy and market">
+          <gpd-agent-talks view="list" [g]="this"></gpd-agent-talks>
           <section class="ui-card market-talks market-negotiation-panel" *ngIf="marketNegotiationStep && marketNegotiationDriver as target" aria-label="Contract talks">
             <div class="ui-head"><div><small>{{ target.currentTeam === 'Free Agent' ? 'Free agent' : target.currentTeam }} · {{ target.rating }}</small><h2>Talks with {{ target.name }}</h2></div><button type="button" class="ui-link" (click)="cancelMarketNegotiation()">Close</button></div>
             <p class="drivers-quote">{{ marketNegotiationMessage || 'The agent is ready to discuss salary, sporting ambition and the role you can offer.' }}</p>
@@ -1281,11 +1282,12 @@
               <p class="ui-soft" *ngIf="marketBestCompetingOffer() as bestBid">{{ bestBid.team }} is the offer to beat. Length, role and bonus count as well as salary.</p>
             </ng-container>
 
+            <gpd-agent-talks view="terms" [g]="this" [driver]="target.name"></gpd-agent-talks>
             <div class="market-deal" *ngIf="marketNegotiationStep === 'offer' || marketNegotiationStep === 'rejected'">
               <label class="market-salary"><small>Salary a year</small><span class="contract-salary-input"><button type="button" (click)="adjustMarketOffer(-1)" aria-label="Lower the salary">−</button><b>€</b><input type="number" min="0.05" step="0.05" [ngModel]="marketOfferMillions()" (ngModelChange)="setMarketOfferMillions($event)" aria-label="Salary per year, in millions of euros" /><b>m</b><button type="button" (click)="adjustMarketOffer(1)" aria-label="Raise the salary">+</button></span></label>
               <div><small>You offer</small><b>{{ formatContractSalary(marketNegotiationOfferAnnual) }} × {{ marketNegotiationYears }}</b><small>{{ shortMoney(marketNegotiationOfferAnnual * marketNegotiationYears) }} in total</small></div>
               <div><small>The agent asks</small><b>{{ formatContractSalary(marketAgentAsk(target)) }} × {{ marketNegotiationYears }}</b><small>Prefers {{ ensureMarketNegotiationTalk(target).preferredYears }} years</small></div>
-              <button type="button" class="ui-btn ui-btn-main" (click)="submitMarketNegotiationOffer()">Make the offer</button>
+              <button type="button" class="ui-btn ui-btn-main" (click)="sendMarketOffer()">Send the offer</button>
             </div>
             <div class="market-deal" *ngIf="marketNegotiationStep === 'counter'">
               <div><small>They come back with</small><b>{{ shortMoney(marketNegotiationCounterAnnual) }} a year · {{ marketNegotiationTalk?.counterYears || marketNegotiationYears }} years</b></div>
@@ -2010,6 +2012,7 @@
                   </ng-container>
                 </ng-container>
 
+                <gpd-agent-talks *ngIf="mail.action && mail.action.kind === 'agent-reply' && !mail.action.resolved" view="reply" [g]="this" [mailId]="mail.id"></gpd-agent-talks>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved"><small>Needed before the race. Mark it read once you have gone through it.</small>
                   <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="acknowledgeRequiredBriefing(mail.id)">Read, file it</button></div></div>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'rival-driver-approach' && !mail.action.resolved">
@@ -2146,7 +2149,7 @@
             <span>{{ flow.kind === 'sponsor' ? 'THEY OFFER' : 'THEY ASK' }}<b>{{ formatContractSalary(contractAskFor(talk.offerYears)) }}{{ flow.kind === 'sponsor' ? ' per race' : ' × ' + talk.offerYears + ' yr' }}</b><small>{{ flow.kind === 'sponsor' ? sponsorTalkRaces() + '-race deal' : 'Prefers ' + talk.preferredYears + ' year' + (talk.preferredYears === 1 ? '' : 's') }} · {{ contractPatienceLabel() }}</small></span>
           </div>
           <label class="contract-showcase-toggle" *ngIf="flow.kind === 'sponsor'"><input type="checkbox" [checked]="sponsorShowcaseOffered" (change)="toggleSponsorShowcase()" /><span>Promise a yearly sponsor showcase (€250K a season). The sponsor can pay more in return.</span></label>
-          <button class="primary-btn contract-offer-submit" type="button" (click)="submitContractOffer()">{{ flow.kind === 'sponsor' ? 'PROPOSE TERMS →' : 'MAKE OFFER →' }}</button>
+          <button class="primary-btn contract-offer-submit" type="button" (click)="flow.kind === 'sponsor' ? submitContractOffer() : sendContractOffer()">{{ flow.kind === 'sponsor' ? 'PROPOSE TERMS →' : 'SEND OFFER →' }}</button>
         </div>
         <div class="contract-other-terms" *ngIf="flow.kind === 'driver-contract' && flow.phase === 'opening'"><span>OTHER TERMS · role, bonus and promises change what the agent asks</span></div>
         <div class="market-contract-terms renewal-contract-terms" *ngIf="flow.kind === 'driver-contract' && flow.phase === 'opening'"><label><span>SPORTING ROLE</span><select [(ngModel)]="marketNegotiationRole"><option value="number-one">Number one driver</option><option value="equal">Equal status</option><option value="number-two">Support driver</option></select></label><label><span>SEASON BONUS</span><select [(ngModel)]="marketNegotiationBonusPct"><option [ngValue]="0">No bonus</option><option [ngValue]="5">5% of salary</option><option [ngValue]="10">10% of salary</option><option [ngValue]="20">20% of salary</option></select></label><label><span>PERFORMANCE TARGET</span><select [(ngModel)]="marketNegotiationTarget"><option value="points">Score championship points</option><option value="podium">Top 3 in team standings</option><option value="championship">Win constructors' title</option></select></label><label><span>EXIT CLAUSE</span><select [(ngModel)]="marketNegotiationExitClause"><option value="none">No performance exit clause</option><option value="missed-target">Exit if target missed</option><option value="no-title">Exit if title missed</option></select></label><label><span>CAR DEVELOPMENT PROMISE</span><select [(ngModel)]="marketNegotiationDevelopmentPromise"><option value="none">No specific promise</option><option value="aero">Prioritise aerodynamics</option><option value="chassis">Prioritise chassis &amp; grip</option><option value="reliability">Prioritise reliability</option></select></label><label><span>RACE-START GUARANTEE</span><select [(ngModel)]="marketNegotiationRaceStartGuarantee"><option value="none">No guaranteed starts</option><option value="minimum-75">At least 75% of race starts</option><option value="full-season">Full-season race seat</option></select></label><label><span>UPGRADE ACCESS</span><select [(ngModel)]="marketNegotiationUpgradePriority"><option value="shared">Shared upgrade evaluation</option><option value="first-call">First call on new upgrades</option></select></label><label><span>NUMBER-ONE PATHWAY</span><select [(ngModel)]="marketNegotiationNumberOnePath"><option value="none">No future status promise</option><option value="performance-review">Performance-based review next season</option></select></label></div>

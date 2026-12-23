@@ -8,7 +8,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
-| GPD-23 | Agents ask for a few days to review an offer | Next up. Drivers and staff, like real negotiations. See the current brainstorm below. |
+| GPD-23 | Agents ask for a few days to review an offer | Built on features/GPD-23, all three steps. Moves to Done when merged. |
 | GPD-31 | Compare a driver's profile with your own drivers | From the driver profile, side by side. |
 | GPD-38 | Friday practice with a choice | Agreed plan below. |
 | GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
@@ -74,6 +74,16 @@ _Claude's proposals, to agree:_
 - The answer-by date is a trade-off: 3 days, a week, or no date. A short date stops him shopping around, but a star driver asks a little more or says no sooner. When the date passes, the offer expires.
 - Idols are part of a wider "what he wants" for every driver: money, car strength, the number-one role, and a personal wish (an idol teammate or a dream team). The wish is hidden until a scout report or the first talk reveals it, and counts by itself when he compares offers.
 - As a clause, only a promise you control: "you race alongside Verstappen until 2029". It pulls harder, but breaks if Verstappen leaves, and the agent remembers broken promises (`brokenPromises`).
+
+_How it was built:_
+
+- Offers to drivers (market and renewals) and staff are sent; the answer arrives by inbox mail. Sponsors still answer at once.
+- Ready to sign: accept, decline, or ask him to wait a week (once). A counter-offer: accept it, make a new offer, or decline. An answered offer stays open for a week, then lapses.
+- While you wait: push for an answer (tomorrow, but the agent gives way less) or withdraw. Open talks show on the market page.
+- A real rival bid from a bigger team shows as a rumour, and without an answer-by date the driver waits five to nine days for that team. If its package beats yours, he signs there: a new contract with his own team, or a move for next season. A hard-bargain agent can make a rumour up; a scout tells you which it is.
+- Answer-by clause: no date, within a week or within 3 days. A date stops him waiting for other teams, but he asks 1 to 3% more.
+- Wishes: most young drivers have an idol on the grid, some drivers a dream team. It shows after your first offer or a scout report, and pulls him towards that team. When his idol drives for you, you can promise they race together for the whole contract: a stronger pull, and a broken promise if the idol leaves.
+- Code: `domain/agent-talks.ts`, `features/agent-talks.feature.ts`, `talks/agent-talks.component.*`, tests in `tests/agent-talks.test.cjs`.
 
 _Build order:_
 

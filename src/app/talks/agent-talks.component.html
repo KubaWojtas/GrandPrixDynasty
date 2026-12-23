@@ -1,0 +1,47 @@
+<section class="ui-card agent-talks" *ngIf="view === 'list' && g.agentTalks.pending.length" aria-label="Offers waiting for an answer">
+  <div class="ui-head"><h2>Waiting for an answer</h2><small>{{ g.agentTalks.pending.length }} open</small></div>
+  <div class="ui-row" *ngFor="let talk of g.agentTalksWaiting()">
+    <div><b>{{ talk.target }}</b><small>{{ g.agentTalkKindLabel(talk) }} · {{ g.agentTalkLine(talk) }}</small></div>
+    <div class="ui-actions" *ngIf="talk.status === 'waiting'">
+      <button type="button" class="ui-link" (click)="g.pushAgentTalk(talk.id)" [disabled]="talk.pushed" title="An answer tomorrow, but the agent gives way less and remembers it">{{ talk.pushed ? 'Pushed' : 'Push for an answer' }}</button>
+      <button type="button" class="ui-link" (click)="g.withdrawAgentTalk(talk.id)">Withdraw</button>
+    </div>
+    <div class="ui-actions" *ngIf="(talk.status === 'ready' || talk.status === 'counter') && talk.mailId">
+      <button type="button" class="ui-link" (click)="g.navigateDock('inbox', 'inbox'); g.openCareerMail(talk.mailId)">Read the answer</button>
+    </div>
+  </div>
+</section>
+
+<ng-container *ngIf="view === 'terms'">
+  <p class="ui-soft market-note" *ngIf="g.driverWishText(driver) as wish">{{ wish }}</p>
+  <div class="market-terms agent-talk-terms">
+    <label><small>Answer by</small>
+      <select [ngModel]="g.talkAnswerBy" (ngModelChange)="g.setTalkAnswerBy($event)">
+        <option value="none">No date</option>
+        <option value="week">Within a week</option>
+        <option value="3days">Within 3 days</option>
+      </select>
+    </label>
+    <label class="agent-talk-promise" *ngIf="g.canPromiseIdolTeammate(driver)"><small>Teammate promise</small>
+      <span><input type="checkbox" [(ngModel)]="g.talkTeammatePromise" /> Race alongside {{ g.idolName(driver) }} for the whole contract</span>
+    </label>
+  </div>
+  <p class="ui-soft market-note">{{ g.talkAnswerBy === 'none' ? 'No date: friendlier, but he can wait to see what other teams do.' : g.talkAnswerBy === 'week' ? 'He must answer within a week, so he cannot wait for other teams. A star asks a little more.' : 'He must answer within 3 days. He cannot shop around, but he asks a little more, a star even more.' }}</p>
+  <p class="ui-soft market-note" *ngIf="g.talkTeammatePromise && g.canPromiseIdolTeammate(driver)">A strong pull. If {{ g.idolName(driver) }} leaves before the contract ends, the promise is broken and he will not forget it.</p>
+</ng-container>
+
+<ng-container *ngIf="view === 'reply' && g.talkForMail(mailId) as talk">
+  <div class="inbox-actions">
+    <small>{{ talk.status === 'counter' ? 'Their counter-offer' : 'The deal' }}: {{ g.agentReplyTerms(talk) }}. Open until {{ g.agentTalkDateLabel(talk.replyIso) }}.</small>
+    <div class="ui-actions" *ngIf="talk.status === 'ready'">
+      <button type="button" class="ui-btn ui-btn-main" (click)="g.acceptAgentReply(mailId)">Accept and sign</button>
+      <button type="button" class="ui-btn" *ngIf="!talk.waitedWeek" (click)="g.askAgentToWait(mailId)" title="He loses some patience, and a rival can move in that week">Ask him to wait a week</button>
+      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)">Decline</button>
+    </div>
+    <div class="ui-actions" *ngIf="talk.status === 'counter'">
+      <button type="button" class="ui-btn ui-btn-main" (click)="g.acceptAgentReply(mailId)">Accept the counter-offer</button>
+      <button type="button" class="ui-btn" (click)="g.reviseAgentReply(mailId)">Make a new offer</button>
+      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)">Decline</button>
+    </div>
+  </div>
+</ng-container>

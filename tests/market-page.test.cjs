@@ -32,7 +32,7 @@ test('the page opens on the market, and talks sit above the tabs', () => {
 
 test('every action of the old market, academy and scouting panels is still here', () => {
   for (const call of ['openMarketTalks(driver)', 'signMarketDriver(driver, marketNegotiationSeat)', "scoutDriver(driver, 'full')", 'beginDriverContractNegotiation(driver)',
-    'submitMarketNegotiationOffer()', 'acceptMarketCounteroffer()', 'reviseMarketOffer()', 'walkAwayMarketNegotiation()', 'completeMarketNegotiation()',
+    'sendMarketOffer()', 'acceptMarketCounteroffer()', 'reviseMarketOffer()', 'walkAwayMarketNegotiation()', 'completeMarketNegotiation()',
     'scoutAcademyProspects()', 'recruitAcademyProspect(prospect)', 'runAcademyTraining(junior)', 'promoteAcademyToReserve(junior)', 'planAcademyPromotion(junior,selectedAcademySeat)',
     'mentorAcademyJunior(junior)', "setAcademyCareerPlan(junior,'fast-track')", "negotiateAcademyAgent(junior,'salary')", "loanAcademyDriver(junior,'F2')", 'recallAcademyLoan(junior)',
     "resolveRivalAcademyOffer(offer.id,'decline')", 'recruitRivalAcademyProspect(prospect)', 'hireScout(candidate)', 'setScoutFocus(scout,$event)', "scoutDriver(target,'quick')"])

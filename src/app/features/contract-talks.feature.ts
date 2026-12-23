@@ -25,6 +25,8 @@ export class ContractTalksFeature {
 
   /** Opens salary talks: the opening offer is 90% of their demand at the length the player starts with. */
   openContractTalk(this: AppComponent, flow: NegotiationFlow, terms: { demand: number; floor: number; preferredYears: number; patience: number; maxYears: number; openingYears: number }): void {
+    const blocked = flow.kind === 'sponsor' ? '' : this.agentTalkBlock(flow.target);
+    if (blocked) { this.showTalkToast(blocked); return; }
     if (this.contractTalkOnCooldown(flow)) {
       this.toast = `${flow.target} ended the last talks and will not discuss terms again until after the next race weekend.`;
       setTimeout(() => this.toast = '', 3500);
