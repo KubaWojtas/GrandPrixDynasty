@@ -104,7 +104,7 @@
         <section class="ui-card pw-engine-alert" *ngIf="g.failedEngineCars().length && (g.raceStage() === 'practice' || g.raceStage() === 'qualifying')" aria-label="Engine failed"><div class="ui-head"><h2>Engine failed</h2><small>The weekend waits for a new engine</small></div>
           <div class="pw-person" *ngFor="let asset of g.failedEngineCars()"><div><b>{{ asset.displayName || asset.name }}</b><small>{{ g.engineAllocationLabel(asset) }} · {{ g.enginePenaltyLabel(asset) }}</small></div><button type="button" class="ui-btn ui-btn-main" [disabled]="!g.canReplaceEngine(asset)" (click)="g.replaceEngine(asset)">Fit a new engine</button></div>
         </section>
-        <section class="pw-panels pw-race-top pw-practice" *ngIf="!g.failedEngineCars().length && g.fridayPracticeShown() && (g.raceStage() === 'practice' || (g.raceStage() === 'qualifying' && !g.qualifyingStage))" aria-label="Practice">
+        <section class="pw-panels pw-race-top pw-practice" *ngIf="!g.failedEngineCars().length && g.fridayPracticeShown() && (g.raceStage() === 'practice' || (g.raceStage() === 'qualifying' && !g.qualifyingStage && g.setupFinderExpanded))" aria-label="Practice">
           <section class="ui-card pw-programmes" *ngIf="g.fridayPracticeOpen() && !g.fridayPracticeView()?.ran" aria-label="Programmes"><div class="ui-head"><h2>Programmes</h2><small>{{ g.canRunFridayPractice() ? 'For ' + g.nextPracticeSession().short : 'Practice is on race weekend' }}</small></div>
             <div class="pw-prog-driver" *ngFor="let asset of g.fantasyDriverAssets; let seat = index">
               <b>{{ asset.displayName || asset.name }}</b>
@@ -163,12 +163,16 @@
               <p class="pw-radio" *ngIf="card.quote"><span aria-hidden="true">📻</span>{{ card.quote }}</p>
             </section>
           </div>
-          <section class="ui-card pw-conditions" aria-label="Conditions"><div class="ui-head"><h2>Conditions</h2><small>{{ g.nextCircuitProfile.shortName }}</small></div>
-            <div class="pw-days"><div *ngFor="let day of g.weekendForecast; let i = index" [class.now]="i === 1"><small>{{ day.day.slice(0, 3) }}</small><strong>{{ day.temperature }}°</strong><span>{{ day.condition }}</span><i class="pw-rain"><em [style.width.%]="day.rainChance"></em></i><em>{{ day.rainChance }}% rain</em></div></div>
-            <div class="pw-fact"><span>Wing level</span><b>{{ g.wingLevelSummary.split(':')[0] }}</b></div>
-            <div class="pw-fact"><span>Pit loss</span><b>{{ g.nextCircuitProfile.pitLoss | number:'1.1-1' }} s</b></div>
-            <div class="pw-tags"><span class="pw-pill tone-soft" *ngFor="let trait of g.nextCircuitTraits.slice(0, 3)">{{ trait }}</span></div>
-            <p class="ui-soft">{{ g.nextCircuitProfile.character }}</p>
+          <section class="ui-card pw-setup-mini" *ngIf="!g.qualifyingStage && g.careerStarted" aria-label="Setup"><div class="ui-head"><h2>Setup</h2><small>Last changes before Q1</small></div>
+            <div class="pw-setup-car" *ngFor="let asset of g.fantasyDriverAssets"><ng-container *ngIf="g.setupSummaryFor(asset.displayName || asset.name) as sum">
+              <div class="pw-setup-car-head"><b>{{ asset.displayName || asset.name }}</b><em>{{ sum.confidence === null ? 'Blind' : sum.confidence + ' confidence' }}</em></div>
+              <div class="pw-setup-pills"><span *ngFor="let item of sum.settings" [class]="'pw-pill tone-' + item.tone" [title]="item.label + ': ' + item.status">{{ item.label }}</span></div>
+            </ng-container></div>
+            <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.setupFinderExpanded = !g.setupFinderExpanded">{{ g.setupFinderExpanded ? 'Close the setup finder' : 'Fine-tune' }}</button></div>
+          </section>
+          <section class="ui-card pw-qresults" *ngIf="g.qualifyingStage > 1 && g.qualifyingRound !== g.nextRound" aria-label="Qualifying results"><div class="ui-head"><h2>Q{{ g.qualifyingStage - 1 }} results</h2><small>Q{{ g.qualifyingStage }} next</small></div>
+            <div class="pw-time-row" *ngFor="let row of g.qualifyingRowsShown()" [class.own]="row.own" [class.out]="row.out"><span>{{ row.position }}</span><i class="pw-dot" [style.background]="row.color"></i><b>{{ row.name }}</b><strong>{{ row.time }}</strong><em>{{ row.out ? 'Out' : row.gap }}</em></div>
+            <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.qualifyingShowAll = !g.qualifyingShowAll">{{ g.qualifyingShowAll ? 'Top ten' : 'Full results' }}</button></div>
           </section>
         </section>
         <ng-container *ngIf="g.raceStage() === 'live'">

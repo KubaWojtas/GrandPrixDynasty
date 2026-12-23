@@ -92,8 +92,8 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
-    if (stage === 'practice') return 'circuit-track';
-    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
+    if (stage === 'practice' || stage === 'qualifying') return 'circuit-track';
+    return stage === 'briefings' ? 'briefings' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
   }
 
   /** The seven steps of the weekend, with a short note under each. */

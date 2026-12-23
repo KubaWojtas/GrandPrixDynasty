@@ -318,6 +318,17 @@ export class FridayPracticeFeature {
     return setup.setupSeconds(setup.rivalSetupScore(this.teamFeedback(teamName), this.hashRandom(`setup-rival-${this.seasonYear}-${this.nextRound}-${teamName}`)));
   }
 
+  /** The setup in one line per car, for the screen before Q1. */
+  setupSummaryFor(this: AppComponent, driverName: string): { confidence: number | null; settings: { label: string; status: string; tone: string }[] } {
+    return { confidence: this.setupConfidenceFor(driverName), settings: this.setupRows(driverName).map(row => ({ label: row.label, status: row.status, tone: row.tone })) };
+  }
+  /** The latest qualifying session: the top ten and your cars, or the whole field. */
+  qualifyingRowsShown(this: AppComponent): { position: number; name: string; own: boolean; out: boolean; time: string; gap: string; color: string }[] {
+    const results = this.currentQualifyingSessionResults;
+    return results.filter(row => this.qualifyingShowAll || row.position <= 10 || row.fantasy)
+      .map(row => ({ position: row.position, name: row.name, own: row.fantasy, out: row.status.startsWith('Eliminated'), time: row.gap, gap: row.position === 1 ? '' : this.qualifyingDelta(row, results), color: this.teamColor(row.team) }));
+  }
+
   // ---- Practice times ----
 
   /**

@@ -41,7 +41,7 @@
         <gpd-pit-wall view="race-top" [g]="this"></gpd-pit-wall>
         <section class="ui-card race-hero" *ngIf="!weekendMode() && !seasonComplete && !liveRaceActive" aria-label="Race weekend" gpdRaceHero [g]="this"></section>
         <section class="ui-card race-live" *ngIf="liveRaceActive && pendingRace as liveRace" aria-label="Live race" gpdLiveRace [g]="this" [liveRace]="liveRace"></section>
-        <section class="ui-card race-session qualifying-session-panel" *ngIf="!liveRaceActive && qualifyingStage > 1 && qualifyingStage <= 3 && qualifyingRound !== nextRound" aria-label="Qualifying" gpdQualifyingSession [g]="this"></section>
+        <section class="ui-card race-session qualifying-session-panel" *ngIf="!weekendMode() && !liveRaceActive && qualifyingStage > 1 && qualifyingStage <= 3 && qualifyingRound !== nextRound" aria-label="Qualifying" gpdQualifyingSession [g]="this"></section>
         <section class="ui-card race-session final-grid-panel" *ngIf="!strategyScreenOpen && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Qualifying result" gpdFinalGrid [g]="this"></section>
         <section class="ui-card race-session strategy-screen" *ngIf="strategyScreenOpen && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race plan" gpdStrategyScreen [g]="this"></section>
         <section class="ui-card historical-race-detail race-archive" *ngIf="!weekendMode() && selectedHistoryRace" aria-label="Race archive" gpdRaceArchive [g]="this" [race]="selectedHistoryRace"></section>

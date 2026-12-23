@@ -232,7 +232,11 @@ test('qualifying waits for practice, and runs one session at a time or all at on
   assert.equal(game.dockNextStep().key, 'q-session');
   game.runQualifyingSession();
   assert.equal(game.qualifyingStage, 2, 'only Q1 ran');
-  assert.equal(game.heroSideKind(), 'sessions');
+  assert.equal(game.heroSideKind(), 'circuit-track', 'qualifying shows the track in the header too');
+  const shown = game.qualifyingRowsShown();
+  assert.ok(shown.length <= 10 + game.fantasyDriverAssets.length && shown.filter(row => row.own).length === game.fantasyDriverAssets.length, 'top ten and your cars');
+  game.qualifyingShowAll = true;
+  assert.equal(game.qualifyingRowsShown().length, game.currentQualifyingSessionResults.length);
   assert.equal(game.setupLocked(), true, 'parc fermé once qualifying has started');
   assert.notEqual(game.qualifyingRound, game.nextRound);
   game.runFullQualifying();

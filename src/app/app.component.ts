@@ -678,6 +678,10 @@ export class AppComponent {
   fridayPractice: FridayPracticeState = emptyFridayPractice();
   /** The driver the setup finder shows; not saved. */
   setupFinderDriverName = '';
+  /** Before Q1 the setup shows small; the player can open the full setup finder. */
+  setupFinderExpanded = false;
+  /** Qualifying results show the top ten and your cars, or the whole field. */
+  qualifyingShowAll = false;
   /** Clauses and the meeting place chosen for the offer on the screen. */
   talkOption: ContractOption = 'none';
   talkPerformanceClause = false;
