@@ -546,11 +546,12 @@ export class TransferRulesFeature {
   maybePlanRivalMove(this: AppComponent): void {
     const next = this.seasonYear + 1, key = `rival-move|${this.seasonYear}|${this.nextRound}`;
     const planned = this.agentTalks.rivalDeals.filter(deal => deal.year === next);
-    if (planned.length >= 5 || this.transferRoll(key) >= 30) return;
+    // At most two such deals a season, within the winter's usual number of changes.
+    if (planned.length >= Math.min(2, this.rivalMoveBudget(next)) || this.transferRoll(key) >= 10) return;
     const own = this.selectedCareerConstructorName, racesLeft = this.racesLeftThisSeason();
     const teams = this.constructors.filter(team => team.name !== own).sort((a, b) => b.rating - a.rating);
     const busy = new Set([...planned.map(deal => deal.driver), ...this.preContractAgreements.filter(item => item.status === 'pending').map(item => item.driverName), ...this.agentTalks.pending.map(talk => talk.target)]);
-    const movers = this.careerDriverMarket.filter(driver => teams.some(team => team.name === driver.currentTeam) && driver.racesRemaining > 0 && driver.racesRemaining <= racesLeft && !busy.has(driver.name) && !this.driverCareerProfile(driver.name).retired);
+    const movers = this.careerDriverMarket.filter(driver => teams.some(team => team.name === driver.currentTeam) && driver.racesRemaining > 0 && driver.racesRemaining <= racesLeft && !busy.has(driver.name) && !this.driverCareerProfile(driver.name).retired && !this.leadsRivalTeam(driver.name));
     if (!movers.length) return;
     const driver = movers[this.transferRoll(`${key}|who`) % movers.length];
     const ranked = [...this.careerDriverMarket].filter(item => item.currentTeam !== 'Retired').sort((a, b) => b.rating - a.rating);

@@ -28,9 +28,9 @@ test('an unrenewed managed driver leaves automatically at season transition and 
 
 test('AI teams renew for multi-year terms and evaluate driver-market movement each offseason', () => {
   assert.match(app, /processAiDriverMarket\(\): void/);
-  assert.match(app, /const renewedYears=1\+\(this\.hash\(.*%3\)/);
+  assert.match(app, /const renewedYears=this\.rivalContractYears\(team,driver\.name,`ai-renew-\$\{year\}`\)/);
   assert.match(app, /this\.seasonRaceCount\*renewedYears/);
-  assert.match(app, /proactiveMoves>=2/);
+  assert.match(app, /proactiveMoves>=1\|\|choiceLeft<=0/);
   assert.match(app, /this\.processAiDriverMarket\(\)/);
 });
 

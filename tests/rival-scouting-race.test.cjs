@@ -8,7 +8,7 @@ const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Runs rival scouting before the wider AI driver-market process', () => {
   assert.match(source, /Rival scouting departments compete for promising free agents before the user's team can act/);
-  assert.match(source, /rivalSignings>=2/);
+  assert.match(source, /rivalSignings>=1\|\|choiceLeft<=0/);
   assert.match(source, /this\.processAiDriverMarket\(\)/);
   assert.match(source, /rivalScoutingProcessedYears\.includes\(year\)/);
 });

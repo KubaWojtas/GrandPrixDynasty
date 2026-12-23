@@ -522,16 +522,23 @@ export class AgentTalksFeature {
       drivers[seat] = { name: incoming.name, rating: incoming.rating, team: team.name };
       team.drivers = drivers as typeof team.drivers;
       const outgoingMarket = this.careerDriverMarket.find(driver => driver.name === outgoing.name);
+      if (outgoingMarket) { outgoingMarket.currentTeam = 'Free Agent'; outgoingMarket.racesRemaining = 0; }
+      let swapped = false;
       if (oldTeam) {
-        // His old seat goes to the driver he replaced, so every team keeps two drivers.
-        const oldDrivers = oldTeam.drivers.map(driver => driver.name === incoming.name ? { name: outgoing.name, rating: outgoing.rating, team: oldTeam.name } : driver);
-        oldTeam.drivers = oldDrivers as typeof oldTeam.drivers;
-        if (outgoingMarket) { outgoingMarket.currentTeam = oldTeam.name; outgoingMarket.racesRemaining = this.seasonRaceCount; }
-      } else if (outgoingMarket) { outgoingMarket.currentTeam = 'Free Agent'; outgoingMarket.racesRemaining = 0; }
+        // His old team signs the best free driver: the driver he replaced does not get his seat as a free promotion.
+        this.fillVacatedSeat(oldTeam, incoming.name, year, outgoing.name);
+        if (oldTeam.drivers.some(driver => driver.name === incoming.name)) {
+          // Nobody free: then the two drivers swap, so every team keeps two drivers.
+          oldTeam.drivers = oldTeam.drivers.map(driver => driver.name === incoming.name ? { name: outgoing.name, rating: outgoing.rating, team: oldTeam.name } : driver) as typeof oldTeam.drivers;
+          if (outgoingMarket) { outgoingMarket.currentTeam = oldTeam.name; outgoingMarket.racesRemaining = this.seasonRaceCount; }
+          swapped = true;
+        }
+      }
+      const years = this.rivalContractYears(team, incoming.name, `deal-${year}`);
       incoming.currentTeam = team.name;
-      incoming.racesRemaining = this.seasonRaceCount * 2;
-      this.driverContracts[incoming.name] = { driverName: incoming.name, annualSalary: incoming.annualSalary, racesRemaining: this.seasonRaceCount * 2, originalTermRaces: this.seasonRaceCount * 2, renewals: 0, termYears: 2, contractEndYear: year + 1 };
-      this.driverMarketNews = [`${incoming.name} joins ${team.name} for ${year}, as agreed last season. ${outgoing.name} ${oldTeam ? `moves to ${oldTeam.name}` : 'leaves the team'}.`, ...this.driverMarketNews].slice(0, 12);
+      incoming.racesRemaining = this.seasonRaceCount * years;
+      this.driverContracts[incoming.name] = { driverName: incoming.name, annualSalary: incoming.annualSalary, racesRemaining: this.seasonRaceCount * years, originalTermRaces: this.seasonRaceCount * years, renewals: 0, termYears: years, contractEndYear: year + years - 1 };
+      this.driverMarketNews = [`${incoming.name} joins ${team.name} for ${year}, as agreed last season. ${outgoing.name} ${swapped && oldTeam ? `moves to ${oldTeam.name}` : 'leaves the team'}.`, ...this.driverMarketNews].slice(0, 12);
     }
   }
 

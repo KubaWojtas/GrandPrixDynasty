@@ -351,9 +351,11 @@ test('a rookie from the feeder series can be hired for Friday practice, once a w
 test('rival teams agree moves during the season; quiet ones feed the journalists and come out later', () => {
   const game = newCareer('Williams', 40, 2027);
   game.transferRoll = key => key.endsWith('|open') ? 99 : 0;
+  game.rivalMoveBudget = () => 3;
   game.maybePlanRivalMove();
   const deal = game.agentTalks.rivalDeals[0];
   assert.ok(deal, 'a move is agreed');
+  assert.ok(!game.leadsRivalTeam(deal.driver), 'a team leader is not moved in the season');
   assert.equal(deal.announced, false);
   assert.notEqual(deal.team, 'Williams');
   assert.ok(!game.nextSeasonGrid().some(row => row.seats.some(seat => seat.driver === deal.driver && seat.status === 'incoming')), 'not on the board yet');

@@ -54,6 +54,43 @@ export class DriverMarketFeature {
     }
   }
   marketSalary(this: AppComponent, rating: number): number { return pricing.salaryForRating(rating); }
+  // ---- How often rival drivers move ------------------------------------------------------------------------------
+  // In real F1 two or three drivers change team in a winter, some winters none (2024) and some many (2025),
+  // and the driver a top team is built around stays for years. These rules keep the rival grid that calm.
+
+  /** The stronger driver of a rival team: the one the team is built around. */
+  rivalTeamLeader(this: AppComponent, team: Constructor): string {
+    return [...team.drivers].sort((a, b) => b.rating - a.rating)[0]?.name ?? '';
+  }
+
+  /** The leader of one of the four strongest rival teams. Like Verstappen, Leclerc or Norris, he signs long deals and stays. */
+  isProtectedLeader(this: AppComponent, name: string): boolean {
+    const ranked = [...this.constructors].sort((a, b) => b.rating - a.rating);
+    const index = ranked.findIndex(team => team.name !== this.selectedCareerConstructorName && team.drivers.some(driver => driver.name === name));
+    return index >= 0 && index <= 3 && this.rivalTeamLeader(ranked[index]) === name;
+  }
+
+  /** Whether this rival driver leads his team. */
+  leadsRivalTeam(this: AppComponent, name: string): boolean {
+    const team = this.constructors.find(item => item.name !== this.selectedCareerConstructorName && item.drivers.some(driver => driver.name === name));
+    return !!team && this.rivalTeamLeader(team) === name;
+  }
+
+  /** Contract length in seasons for a rival driver: a leader signs for three to five seasons, a second driver for one or two. */
+  rivalContractYears(this: AppComponent, team: Constructor, name: string, key: string): number {
+    // Reads the profile without creating one: while the market is first set up, profiles are made later with the right potential.
+    const age = Number(this.driverCareerProfiles[name]?.age) || 27;
+    const seed = this.hash(`${this.careerSaveId}|${key}|${team.name}|${name}|contract-years`);
+    if (this.rivalTeamLeader(team) === name) return age >= 35 ? 2 : 3 + (seed % 3 === 0 ? 1 : 0) + (age <= 25 && (seed >> 3) % 2 ? 1 : 0);
+    return age >= 34 ? 1 : 1 + (seed % 2);
+  }
+
+  /** How many seats rival teams change by choice this winter: usually two or three, a calm winter now and then, a busy one sometimes. */
+  rivalMoveBudget(this: AppComponent, year: number): number {
+    const roll = this.hash(`${this.careerSaveId}|${year}|rival-move-budget`) % 100;
+    return roll < 12 ? 0 : roll < 30 ? 1 : roll < 62 ? 2 : roll < 88 ? 3 : 5;
+  }
+
   seedCareerDriverMarket(this: AppComponent): void {
     const currentNames = new Set(this.fantasyDriverAssets.map(driver => driver.displayName || driver.name));
     this.careerDriverMarket = [];
@@ -61,7 +98,7 @@ export class DriverMarketFeature {
       if (team.name === this.selectedCareerConstructorName || currentNames.has(driver.name)) continue;
       const seed = this.hash(`${this.careerSaveId}|driver-market|${driver.name}`);
       const salary = this.marketSalary(driver.rating);
-      this.careerDriverMarket.push({id:`market-${driver.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name:driver.name,rating:driver.rating,potential:Math.min(99,driver.rating + 2 + seed % 9),currentTeam:team.name,annualSalary:salary,signingBonus:Math.round(salary * 0.15),racesRemaining:12 + seed % 25});
+      this.careerDriverMarket.push({id:`market-${driver.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name:driver.name,rating:driver.rating,potential:Math.min(99,driver.rating + 2 + seed % 9),currentTeam:team.name,annualSalary:salary,signingBonus:Math.round(salary * 0.15),racesRemaining:this.seasonRaceCount*Math.max(1,this.rivalContractYears(team,driver.name,'start')-(seed%2))});
     }
     this.driverMarketSequence = 0;
     const firstNames = ['Alex','Mateo','Theo','Nico','Luca','Rafael','Jamie','Elias','Noah','Milan','Arthur','Enzo'];
@@ -77,10 +114,10 @@ export class DriverMarketFeature {
     this.driverMarketNews = [`${this.seasonYear} driver market opened. Rival contracts, free agents and academy prospects are available for review.`];
   }
   /** A rival that loses a driver to another team signs the best driver who is free. */
-  fillVacatedSeat(this: AppComponent, team:Constructor, leaver:string, year:number):void {
+  fillVacatedSeat(this: AppComponent, team:Constructor, leaver:string, year:number, exclude=''):void {
     const seat=team.drivers.findIndex(driver=>driver.name===leaver);
     const seats=this.raceSeats();
-    const replacement=this.careerDriverMarket.filter(item=>item.currentTeam==='Free Agent'&&!seats.has(item.name)&&!this.driverCareerProfile(item.name).retired).sort((a,b)=>this.aiDriverMarketScore(b)-this.aiDriverMarketScore(a)||a.name.localeCompare(b.name))[0];
+    const replacement=this.careerDriverMarket.filter(item=>item.currentTeam==='Free Agent'&&item.name!==exclude&&!seats.has(item.name)&&!this.driverCareerProfile(item.name).retired).sort((a,b)=>this.aiDriverMarketScore(b)-this.aiDriverMarketScore(a)||a.name.localeCompare(b.name))[0];
     if(seat<0||!replacement)return;
     team.drivers[seat]={name:replacement.name,rating:replacement.rating,team:team.name};
     replacement.currentTeam=team.name;replacement.racesRemaining=this.seasonRaceCount*2;
@@ -90,8 +127,10 @@ export class DriverMarketFeature {
     const targetYear=this.seasonYear+1;
     const marker=`Rival transfer window: ${targetYear}`;
     if(this.driverMarketNews.some(item=>item.includes(marker)))return;
-    // Deals rival teams made while you waited for an answer come first.
+    // Deals rival teams made during the season come first, and count towards this winter's changes.
+    const agreedEarlier=this.agentTalks.rivalDeals.filter(deal=>deal.year===targetYear).length;
     this.applyRivalDriverDeals(targetYear);
+    const budget=Math.max(0,this.rivalMoveBudget(targetYear)-agreedEarlier);
     // The winter break heals everyone, so stand-ins hand their seats back before teams change drivers.
     this.driverHealthStatuses={};
     for(const cover of this.rivalEmergencyCoverLog)if(cover.roundsRemaining>0)this.finishRivalEmergencyCover(cover);
@@ -101,7 +140,7 @@ export class DriverMarketFeature {
     const used=new Set<string>();
     const teamStrength=(team:any)=>Math.round(team.drivers.reduce((sum:number,d:any)=>sum+(Number(d.rating)||0),0)/Math.max(1,team.drivers.length));
     for(const team of [...rivals].sort((a,b)=>teamStrength(a)-teamStrength(b))){
-      if(moves.length>=4)break;
+      if(moves.length>=budget)break;
       if(!Array.isArray(team.drivers)||team.drivers.length<2)continue;
       const weakest=[...team.drivers].sort((a,b)=>a.rating-b.rating)[0];
       // A driver who has signed with you for next season stays put until he joins you.
@@ -117,6 +156,8 @@ export class DriverMarketFeature {
       const retentionChance=Math.max(18,Math.min(90,42+loyaltyRetention+(incumbentHasSecurity?22:0)+((incumbentContract?.termYears??0)>=3?8:0)+(weakest.rating>=rosterAverage-2?12:0)+(this.recurringInjury(weakest.name)?RECURRING_INJURY.renewalChance:0)));
       const candidatePool=this.careerDriverMarket.filter(item=>
         !used.has(item.name)&&!signedWithYou(item.name)&&item.currentTeam!==userTeam&&item.currentTeam!==team.name&&
+        // A top team's leader stays; another team's leader only moves to a clearly faster car.
+        !this.isProtectedLeader(item.name)&&!(this.leadsRivalTeam(item.name)&&this.carGapToBest(team.name)>this.carGapToBest(item.currentTeam)-0.3)&&
         (item.currentTeam==='Free Agent'||(item.racesRemaining>0&&item.racesRemaining<=this.seasonRaceCount))&&
         !this.driverAlreadyOnMyTeam(item)&&!this.driverCareerProfile(item.name).retired&&
         item.rating>=weakest.rating+2&&
@@ -149,7 +190,7 @@ export class DriverMarketFeature {
       const oldMarket=this.careerDriverMarket.find(item=>item.name===weakest.name);
       team.drivers[seat]={name:candidate.name,rating:candidate.rating,team:team.name};
       candidate.currentTeam=team.name;
-      candidate.racesRemaining=this.seasonRaceCount*2;
+      candidate.racesRemaining=this.seasonRaceCount*this.rivalContractYears(team,candidate.name,`move-${targetYear}`);
       candidate.annualSalary=Math.max(candidate.annualSalary,Math.round((candidate.rating*55_000)/25_000)*25_000);
       if(oldMarket){oldMarket.currentTeam='Free Agent';oldMarket.racesRemaining=0;}
       else this.careerDriverMarket.push({id:`rival-out-${targetYear}-${weakest.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name:weakest.name,rating:weakest.rating,potential:Math.min(99,weakest.rating+5),currentTeam:'Free Agent',annualSalary:this.marketSalary(weakest.rating),signingBonus:Math.round(this.marketSalary(weakest.rating)*0.12),racesRemaining:0});
@@ -176,7 +217,7 @@ export class DriverMarketFeature {
         const age=Number(profile.age)||27;
         const renewalChance=Math.max(22,Math.min(91,48+Math.round((relation.loyalty-50)*0.45)+(driver.rating>=teamStrength(team)-2?12:0)+(age<=24?8:age>=34?-10:0)-(profile.retired?100:0)));
         if(seed>=renewalChance||profile.retired)continue;
-        const years=age>=34?1:age<=25?3:2;
+        const years=this.rivalContractYears(team,driver.name,`renew-${targetYear}`);
         const salary=Math.round(Math.max(market?.annualSalary||0,this.marketSalary(driver.rating))*(driver.rating>=88?1.08:1.04)/100_000)*100_000;
         this.driverContracts[driver.name]={driverName:driver.name,annualSalary:salary,racesRemaining:this.seasonRaceCount*years,originalTermRaces:this.seasonRaceCount*years,renewals:(contract?.renewals||0)+1,termYears:years,contractEndYear:targetYear+years-1};
         if(market){market.annualSalary=salary;market.racesRemaining=this.seasonRaceCount*years;}
@@ -199,7 +240,7 @@ export class DriverMarketFeature {
       if(!prospect)continue;
       const successionRoll=this.hash(`${this.careerSaveId}|${targetYear}|${team.name}|${prospect.id}|succession`)%100;
       // A mature prospect can earn a real seat; the remaining cases stay as plans rather than instant promotions.
-      if(successionRoll<12){
+      if(successionRoll<8){
         const seat=team.drivers.findIndex(driver=>driver.name===weakest.name);
         if(seat<0)continue;
         team.drivers[seat]={name:prospect.name,rating:prospect.rating,team:team.name};
@@ -543,6 +584,9 @@ export class DriverMarketFeature {
     }
     const moves:string[]=[];
     const movedTeams=new Set<string>();
+    // Changes by choice share the winter's number with the signings already made in the winter window. Filling a retired driver's seat does not count.
+    const windowSignings=this.driverTransferHistory.filter(item=>item.year===year&&(item.reason==='free-agent signing'||item.reason==='sporting upgrade')).length;
+    let choiceLeft=Math.max(0,this.rivalMoveBudget(year)-windowSignings);
     const updateMarketSeat=(team:Constructor,seat:number,incoming:CareerMarketDriver,reason:string):void=>{
       const outgoing=team.drivers[seat];
       const outgoingRetired=this.driverCareerProfile(outgoing.name).retired;
@@ -576,7 +620,7 @@ export class DriverMarketFeature {
         .sort((a,b)=>(teamPosition.get(b.name)??10)-(teamPosition.get(a.name)??10));
       let rivalSignings=0;
       for(const team of scoutingTeams){
-        if(rivalSignings>=2)break;
+        if(rivalSignings>=1||choiceLeft<=0)break;
         const position=teamPosition.get(team.name)??10;
         const seatOptions=team.drivers.map((driver,index)=>({driver,index,age:this.driverCareerProfile(driver.name).age,market:this.careerDriverMarket.find(item=>item.name===driver.name&&item.currentTeam===team.name)}))
           .sort((a,b)=>a.driver.rating-b.driver.rating);
@@ -607,6 +651,7 @@ export class DriverMarketFeature {
         const story=`${team.name} moved first for ${best.candidate.name}: its scouts identified a promising free agent and recommended a signing before rival interest increased.`;
         rivalScoutingStories.push(story);
         rivalSignings++;
+        choiceLeft--;
       }
       this.rivalScoutingProcessedYears=[...this.rivalScoutingProcessedYears,year].slice(-30);
       if(rivalScoutingStories.length){
@@ -637,11 +682,12 @@ export class DriverMarketFeature {
         const candidateScore=candidate?this.aiDriverMarketScore(candidate):0;
         const incumbentScore=this.aiDriverMarketScore(market);
         const relationshipPressure=relation.loyalty<32||(relation.ambition==='championship'&&position>=8)||(relation.ambition==='leadership'&&this.driverContracts[driver.name]?.role==='number-two');
-        if(candidate&&candidateScore>=incumbentScore+(relationshipPressure?0:2)&&seed%100<movementChance){
+        if(candidate&&choiceLeft>0&&!this.isProtectedLeader(driver.name)&&candidateScore>=incumbentScore+(relationshipPressure?0:2)&&seed%100<movementChance){
           updateMarketSeat(team,seat,candidate,relation.loyalty<32?'The relationship had deteriorated and the driver chose a fresh start.':ambitionMismatch>0?'The driver wanted a more ambitious sporting project and the team could not offer the expected role.':morale<45?'The driver had lost confidence after a difficult season and the team chose a fresh direction.':position>=7?'The team is reshaping its line-up after a difficult campaign.':'The team is investing in a new driver pairing.');
+          choiceLeft--;
           break;
         }else{
-          const renewedYears=1+(this.hash(`${year}|${team.name}|${driver.name}|renewal`)%3);market.racesRemaining = this.seasonRaceCount*renewedYears;
+          const renewedYears=this.rivalContractYears(team,driver.name,`ai-renew-${year}`);market.racesRemaining = this.seasonRaceCount*renewedYears;
           const activeContract=this.driverContracts[driver.name];if(activeContract){activeContract.racesRemaining=market.racesRemaining;activeContract.originalTermRaces=market.racesRemaining;activeContract.termYears=renewedYears;activeContract.contractEndYear=year+renewedYears-1;}
           if(seed%100<18)moves.push(`${driver.name} has agreed to stay with ${team.name} for ${year} after contract talks.`);
         }
@@ -652,7 +698,7 @@ export class DriverMarketFeature {
     let proactiveMoves=0;
     const teamsByNeed=this.constructors.filter(team=>team.name!==this.selectedCareerConstructorName).sort((a,b)=>(teamPosition.get(b.name)??10)-(teamPosition.get(a.name)??10));
     for(const team of teamsByNeed){
-      if(proactiveMoves>=2)break;
+      if(proactiveMoves>=1||choiceLeft<=0)break;
       if(movedTeams.has(team.name))continue;
       const position=teamPosition.get(team.name)??10;
       const seatCandidates=team.drivers.map((driver,index)=>({driver,index,age:this.driverCareerProfile(driver.name).age,market:this.careerDriverMarket.find(item=>item.name===driver.name&&item.currentTeam===team.name)}))
@@ -669,6 +715,7 @@ export class DriverMarketFeature {
       if(!candidate.length)continue;
       updateMarketSeat(team,target.index,candidate[0].item,morale<45?'Low driver confidence accelerated a change in the garage.':target.age>=35?'The team is planning for the next generation after a veteran season.':'Pressure after the previous season prompted a driver-line-up review.');
       proactiveMoves++;
+      choiceLeft--;
     }
     if(moves.length){
       this.driverMarketNews=[...moves.map(move=>`${year} silly season: ${move}`),...this.driverMarketNews].slice(0,12);

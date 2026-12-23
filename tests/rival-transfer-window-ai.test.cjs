@@ -24,7 +24,7 @@ test('Transfer resolution updates both line-ups and the market', () => {
 });
 test('Transfer resolution is capped and idempotent per season', () => {
   assert.match(source, /if\(this\.driverMarketNews\.some\(item=>item\.includes\(marker\)\)\)return/);
-  assert.match(source, /if\(moves\.length>=4\)break/);
+  assert.match(source, /if\(moves\.length>=budget\)break/);
 });
 test('Keeps transfer-window reporting compact in existing Career HQ', () => {
   assert.match(source, /Rival transfer window/);

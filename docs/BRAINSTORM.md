@@ -119,6 +119,14 @@ _After playing five seasons with Williams, Mercedes and Haas:_
 - **The driver who loses his seat speaks.** When a signing is announced or leaks, the driver losing his seat reacts in the press: gracious (loyal drivers), bitter, or defiant. Bitterness lowers his morale, defiance raises it, and morale moves his pace.
 - **A calmer inbox.** An unresolved teammate dispute updates one unread mail instead of sending one every race, and a rival team mocks your form at three races in a row and then every fifth.
 
+_A calmer rival grid, as in real F1 (two or three drivers change team in a winter; none before 2024, about ten before 2025):_
+
+- **Leaders stay.** The stronger driver of a rival team signs for three to five seasons, the second driver for one or two. The leader of a top-four team does not move; another team's leader only moves to a clearly faster car.
+- **A number of changes per winter.** Each winter has a number of seat changes by choice: usually two or three, sometimes none, sometimes five. Deals made during the season count towards it. Filling the seat of a driver who retires does not.
+- **During the season.** At most two rival deals, never one involving a team leader.
+- **No free promotion.** When a driver leaves for another team, his old team signs the best free driver instead of handing the seat to the driver he replaced.
+- Measured over five seasons (four careers): on average 1 to 3 drivers change team per winter, before 3 to 9; 0 to 2 of the 10 first team leaders changed team, before 8 or 9.
+
 _Build order:_
 
 - **Step A:** waiting time, several talks at once, the ready-to-sign mail with accept, decline or wait a week, and rivals signing while you wait.

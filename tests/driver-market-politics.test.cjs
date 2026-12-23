@@ -22,7 +22,7 @@ test('AI transfers preserve team line-ups, update contracts and release the outg
 
 test('AI silly season limits churn and records major moves in news, inbox and paddock chronicle', () => {
   assert.match(app, /const movedTeams=new Set<string>\(\)/);
-  assert.match(app, /if\(proactiveMoves>=2\)break/);
+  assert.match(app, /if\(proactiveMoves>=1\|\|choiceLeft<=0\)break/);
   assert.match(app, /this\.addCareerMail\('management','Paddock desk',`\$\{year\} driver-market shake-up`/);
   assert.match(app, /this\.addCareerChronicle\(year,'market','Silly season: driver movement'/);
 });
