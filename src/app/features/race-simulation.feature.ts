@@ -30,6 +30,8 @@ export class RaceSimulationFeature {
     if (this.liveRaceActive || this.pendingRace || this.seasonComplete || !this.draftComplete || this.qualifyingRound !== this.nextRound) return;
     if (this.fantasyDriverAssets.some(asset => this.powerUnitState(asset).engineBroken)) { this.toast = 'A failed engine must be replaced before the next race weekend.'; setTimeout(() => this.toast = '', 3500); return; }
     this.teamOrderDecisionMade = false;
+    // The plan's modes drive the laps worked out below, so they are set before the first lap, not after.
+    this.racePaceMode = this.plannedPaceMode; this.raceBattleMode = this.plannedBattleMode; this.racePaceByDriver = {}; this.raceBattleByDriver = {};
     const round = this.nextRound;
     const race = this.nextRace;
     // Stable seed: same race, roster and grid produce the same race weekend outcome.
@@ -412,7 +414,7 @@ export class RaceSimulationFeature {
     completed.overtakes = 0;
     completed.raceEvents = (completed.raceEvents ?? []).filter(event => !preCalculatedPass.test(event));
     for (const snap of completed.liveSnapshots ?? []) snap.events = snap.events.filter(event => !preCalculatedPass.test(event));
-    this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.racePaceMode = this.plannedPaceMode; this.raceBattleMode = this.plannedBattleMode; this.racePaceByDriver = {}; this.raceBattleByDriver = {}; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
+    this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.pwPitPaused = false; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
     if (fastForward) {
       // A simulated race is the same race, played in one go with your engineer making the calls.
       this.playRestOfRace();

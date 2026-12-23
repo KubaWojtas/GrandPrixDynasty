@@ -57,6 +57,7 @@ export const TRACK_OUTLINES: TrackOutline[] = [
 
 /** The outline for a race's circuit name, matched by a lower-case key word; undefined when none fits. */
 export function trackOutlineFor(circuit: string | undefined): TrackOutline | undefined {
-  const name = (circuit || '').toLowerCase();
+  // The game's calendar calls the Madrid circuit "Madring".
+  const name = (circuit || '').toLowerCase().replace('madring', 'madrid');
   return TRACK_OUTLINES.find(track => name.includes(track.key));
 }

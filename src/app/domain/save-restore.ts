@@ -295,6 +295,8 @@ export const restoreSaved = {
   powerUnitStates(parsed: any) { return parsed.powerUnitStates ?? {}; },
   appliedGridPenaltyEvents(parsed: any) { return parsed.appliedGridPenaltyEvents ?? []; },
   racePaceMode(parsed: any) { return ['push','balanced','conserve'].includes(parsed.racePaceMode) ? parsed.racePaceMode : 'balanced'; },
+  plannedPaceMode(parsed: any) { return ['push','balanced','conserve'].includes(parsed?.plannedPaceMode) ? parsed.plannedPaceMode : 'balanced'; },
+  plannedBattleMode(parsed: any) { return ['attack','balanced','defend'].includes(parsed?.plannedBattleMode) ? parsed.plannedBattleMode : 'balanced'; },
   teamRadioMessages(parsed: any) { return parsed.teamRadioMessages ?? []; },
   strategyPlannerOpen(parsed: any) { return !!parsed.strategyPlannerOpen; },
   selectedStrategyDriver(parsed: any) { return parsed.selectedStrategyDriver ?? ''; },

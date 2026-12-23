@@ -277,6 +277,11 @@ export function careerStartYear(archive: readonly ArchivedSeason[], currentYear:
   return Math.min(currentYear, ...archive.map(season => season.year));
 }
 
+/** The driver who won a race: your own winners are saved as "Name (Your Team)". */
+export function raceWinnerName(winner: string | undefined): string {
+  return (winner ?? '').replace(/\s*\(Your Team\)$/, '').trim();
+}
+
 /** Real seasons up to the start of the career, then the seasons played in the game. Oldest first. */
 export function driverHistory(name: string, archive: readonly ArchivedSeason[], currentYear: number): DriverHistorySeason[] {
   const played = archive.flatMap(season => {
@@ -286,7 +291,7 @@ export function driverHistory(name: string, archive: readonly ArchivedSeason[], 
     const races = season.raceResults ?? [];
     // The standings list everyone with a seat, also a driver who never started a race.
     if (races.length && !races.some(race => race.driverResults.some(result => result.name === name))) return [];
-    return [{ year: season.year, team: row.team, position: index + 1, points: row.points, wins: races.filter(race => race.winner === name).length }];
+    return [{ year: season.year, team: row.team, position: index + 1, points: row.points, wins: races.filter(race => raceWinnerName(race.winner) === name).length }];
   });
   return [...realDriverSeasons(name, careerStartYear(archive, currentYear)), ...played].sort((a, b) => a.year - b.year);
 }

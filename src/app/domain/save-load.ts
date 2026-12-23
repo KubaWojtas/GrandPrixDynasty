@@ -122,7 +122,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'qualifyingPool', 'qualifyingSessionResults', 'q1Results', 'q2Results', 'q3Results', 'draftStep',
   'currentDriverOffer', 'driverOfferRerollsLeft', 'principalDraftOptions', 'engineDraftOptions',
   'historicalDriverVersions', 'historicalConstructorSeasons', 'historicalPrincipalVersions',
-  'historicalEngineVersions', 'historicalCatalogLoaded',
+  'historicalEngineVersions', 'historicalCatalogLoaded', 'plannedPaceMode', 'plannedBattleMode',
 ];
 
 const SAVED_FIELD_SOURCES: Readonly<Record<string, string>> = { rivalStaffOfferYears: 'rivalStaffContractYears' };

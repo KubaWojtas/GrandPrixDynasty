@@ -1,4 +1,4 @@
-import { historyKey, type ArchivedSeason, type DriverHistorySeason } from './driver-history';
+import { historyKey, raceWinnerName, type ArchivedSeason, type DriverHistorySeason } from './driver-history';
 
 export type DriverMoment = { year: number; text: string };
 
@@ -205,7 +205,7 @@ export function careerMoments(
   else {
     const played = [...archive].sort((a, b) => a.year - b.year)
       .flatMap(season => (season.raceResults ?? []).map(race => ({ year: season.year, name: race.name, winner: race.winner })));
-    const first = [...played, ...races.map(race => ({ year: currentYear, name: race.name, winner: race.winner }))].find(race => race.winner === name);
+    const first = [...played, ...races.map(race => ({ year: currentYear, name: race.name, winner: race.winner }))].find(race => raceWinnerName(race.winner) === name);
     if (first) moments.push({ year: first.year, text: `First win: ${raceLabel(first.name)}` });
   }
   for (const season of history) if (season.position === 1 && !season.running) moments.push({ year: season.year, text: `World champion with ${season.team}` });

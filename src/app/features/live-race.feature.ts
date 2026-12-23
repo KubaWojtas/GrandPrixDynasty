@@ -121,7 +121,8 @@ export class LiveRaceFeature {
     const action: NonNullable<TeamRadioMessage['action']> = option.key === 'weather-pit' ? 'weather-pit' : option.key;
     const radio: TeamRadioMessage = { id:`planner-${this.liveRaceLap}-${car.name}-${action}`, lap:this.liveRaceLap, category:'strategy', driver:car.name, message:`Strategy planner selected: ${option.title}. Estimated net time effect ${option.netSeconds > 0 ? '+' : ''}${option.netSeconds.toFixed(1)} seconds.`, action };
     this.handleRadioAction(radio);
-    this.strategyPlannerOpen = false;
+    // Close it the way the close button does, so a race paused by the pop-up plays on.
+    if (this.strategyPlannerOpen) this.toggleStrategyPlanner();
   }
   gapSeconds(this: AppComponent, referenceGap: string, targetGap: string): number {
     const parse = (value: string): number => { const match = value.match(/([0-9]+(?:\.[0-9]+)?)/); return match ? Number(match[1]) : 0; };

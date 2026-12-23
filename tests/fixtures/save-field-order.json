@@ -414,5 +414,7 @@
   "historicalConstructorSeasons",
   "historicalPrincipalVersions",
   "historicalEngineVersions",
-  "historicalCatalogLoaded"
+  "historicalCatalogLoaded",
+  "plannedPaceMode",
+  "plannedBattleMode"
 ]
