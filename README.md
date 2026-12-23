@@ -74,6 +74,10 @@ On Windows, if `npm test` reports that it cannot find `tests/*.test.cjs`, run `n
 - `scripts/`: simulation labs and audits.
 - `backend/`: Spring Boot API for accounts and cloud saves.
 
+## Ideas and next features
+
+Ideas, open tickets and the current brainstorm are in [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
+
 ## Known limitations
 
 - Career data lives in the browser's local storage, so clearing browser storage removes the local career. Use export or cloud saves as a backup.
