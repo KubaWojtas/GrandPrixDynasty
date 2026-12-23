@@ -1,5 +1,6 @@
 import type { DriverAttributeKey } from '../app.models';
 import { classifyCareerMail } from './career-inbox';
+import { DEFAULT_START_SEASON, LEGACY_START_SEASON, isStartSeasonYear, type StartSeasonYear } from './start-seasons';
 
 /**
  * Turns the raw value of one saved field into a safe value for the game.
@@ -33,6 +34,8 @@ function restoreWeekendGoalLog(value: any): { year: number; round: number; kind:
 }
 
 export const restoreSaved = {
+  /** The season the career started in. A started career that does not say started in 2026; the start screen offers the default. */
+  startSeason(parsed: any): StartSeasonYear { return isStartSeasonYear(parsed?.startSeason) ? parsed.startSeason : parsed && !Array.isArray(parsed) && parsed.careerStarted === false ? DEFAULT_START_SEASON : LEGACY_START_SEASON; },
   driverMarketNews(parsed: any) { return Array.isArray(parsed?.driverMarketNews) ? parsed.driverMarketNews.filter((item:any) => typeof item === 'string').slice(0,10) : []; },
   driverTransferHistory(parsed: any) { return Array.isArray(parsed?.driverTransferHistory)?parsed.driverTransferHistory.filter((item:any)=>item&&Number.isInteger(item.year)&&typeof item.driver==='string'&&typeof item.from==='string'&&typeof item.to==='string'&&Number.isFinite(item.rating)&&typeof item.reason==='string').slice(0,100):[]; },
   rivalScoutingNews(parsed: any) { return Array.isArray(parsed?.rivalScoutingNews)?parsed.rivalScoutingNews.filter((item:any)=>typeof item==='string').slice(0,10):[]; },

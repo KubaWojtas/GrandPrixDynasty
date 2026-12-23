@@ -416,5 +416,6 @@
   "historicalEngineVersions",
   "historicalCatalogLoaded",
   "plannedPaceMode",
-  "plannedBattleMode"
+  "plannedBattleMode",
+  "startSeason"
 ]

@@ -106,6 +106,7 @@ export class PersistenceFeature {
       if (recovered.status === 'Save needs recovery') throw new Error('The current save is invalid and no valid backup was found.');
       if (value) {
         const parsed = JSON.parse(value);
+        this.startSeason = restoreSaved.startSeason(parsed); this.applyStartSeason(this.startSeason);
         this.restoreConstructorLineups(parsed?.constructorLineups);
         this.restoreDriverMarketAndScouting(parsed);
         this.restoreAcademyAndReserves(parsed);
@@ -169,9 +170,9 @@ export class PersistenceFeature {
             return {id:typeof item.id==='string'?item.id:`technical-regulation-${Math.floor(item.year)}`,year:Math.max(2026,Math.floor(item.year)),title:item.title.slice(0,100),description:typeof item.description==='string'?item.description.slice(0,300):'Technical regulation update.',category:item.category,efficiency:Math.max(0.7,Math.min(1,Number(item.efficiency)||1)),adaptationCost:Math.max(0,Number(item.adaptationCost)||0),adapted:!!item.adapted,...(item.major?{major:true}:{})};
           };
           this.departmentDisputes = restoreSaved.departmentDisputes(parsed);this.departmentDisputeDates = restoreSaved.departmentDisputeDates(parsed);
-          this.currentRegulation=sanitizeRegulation(parsed?.currentRegulation) ?? (this.seasonYear > 2026 ? this.generateRegulation(this.seasonYear) : this.baselineRegulation());
+          this.currentRegulation=sanitizeRegulation(parsed?.currentRegulation) ?? (this.seasonYear > this.startSeason ? this.generateRegulation(this.seasonYear) : this.baselineRegulation());
           this.upcomingRegulation=sanitizeRegulation(parsed?.upcomingRegulation) ?? this.generateRegulation(this.seasonYear+1);
-          if (this.currentRegulation.year !== this.seasonYear) this.currentRegulation=this.seasonYear > 2026 ? this.generateRegulation(this.seasonYear) : this.baselineRegulation();
+          if (this.currentRegulation.year !== this.seasonYear) this.currentRegulation=this.seasonYear > this.startSeason ? this.generateRegulation(this.seasonYear) : this.baselineRegulation();
           if (this.upcomingRegulation.year !== this.seasonYear+1) this.upcomingRegulation=this.generateRegulation(this.seasonYear+1); this.ensureRivalProfiles(this.seasonYear);
           this.restoreCarDesigns(parsed);
         }

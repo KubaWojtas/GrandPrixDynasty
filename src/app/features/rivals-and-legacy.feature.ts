@@ -51,7 +51,7 @@ export class RivalsAndLegacyFeature {
   defaultRivalProfile(this: AppComponent, teamName:string, year:number): RivalTeamProfile {
     const seed=this.hash(`${this.careerSaveId}|${teamName}|${year}|paddock-profile`);
     const focus:UpgradeKey=(['engine','aero','chassis','reliability'] as UpgradeKey[])[seed%4];
-    return {focus,...carDesign.noLevels(),budget:8_000_000+(seed%18)*500_000,adaptedYear:2026,lastDecision:'Engineering group reviewing its next upgrade.',plan:[],planSize:0};
+    return {focus,...carDesign.noLevels(),budget:8_000_000+(seed%18)*500_000,adaptedYear:this.startSeason,lastDecision:'Engineering group reviewing its next upgrade.',plan:[],planSize:0};
   }
   ensureRivalProfiles(this: AppComponent, year:number): void {
     for (const team of this.constructors) {
@@ -64,7 +64,7 @@ export class RivalsAndLegacyFeature {
     const profile=this.rivalTeamProfiles[teamName] ?? this.defaultRivalProfile(teamName,this.seasonYear);
     // A small rule change costs a rival the same efficiency as the player until it has adapted.
     const rule=this.currentRegulation;
-    const affected=rule.year===this.seasonYear&&rule.year>2026&&!rule.major?rule.category:null;
+    const affected=rule.year===this.seasonYear&&rule.year>this.startSeason&&!rule.major?rule.category:null;
     const efficiency=profile.adaptedYear===rule.year?0.97:rule.efficiency;
     return carDesign.carRating(this.carDesignOf(teamName,baseRating),profile,this.rivalCarDevelopment[teamName]??0,area=>area===affected?efficiency:1);
   }

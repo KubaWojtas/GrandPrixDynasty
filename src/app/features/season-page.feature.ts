@@ -15,7 +15,7 @@ export class SeasonPageFeature {
   /** Adapt the car to this year's rules. */
   regulationButtonLabel(this: AppComponent): string {
     const rule = this.currentRegulation;
-    if (rule.year === 2026) return 'Nothing to adapt';
+    if (rule.year === this.startSeason) return 'Nothing to adapt';
     if (rule.adapted) return rule.major ? 'Rebuild done' : 'Adapted';
     return (rule.major ? 'Rebuild, ' : 'Adapt, ') + this.shortMoney(this.regulationAdaptationCost);
   }

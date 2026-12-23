@@ -101,7 +101,7 @@ export class SeasonRolloverFeature {
   sanitizeAcademyProspect(this: AppComponent, item:any): AcademyProspect { const potential = Math.max(45,Math.min(99,Math.round(Number(item.potential)||60))); const rating = Math.max(35,Math.min(potential,Math.round(Number(item.rating)||45))); return {id:String(item.id),name:String(item.name).slice(0,40),age:Math.max(15,Math.min(22,Math.floor(Number(item.age)||18))),rating,potential,pace:Math.max(30,Math.min(potential,Math.round(Number(item.pace)||rating))),consistency:Math.max(30,Math.min(potential,Math.round(Number(item.consistency)||rating))),racecraft:Math.max(30,Math.min(potential,Math.round(Number(item.racecraft)||rating))),wetWeather:Math.max(30,Math.min(potential,Math.round(Number(item.wetWeather)||rating))),scoutingCost:250000}; }
   hash(this: AppComponent, text: string): number { let h = 2166136261; for (let i=0;i<text.length;i++) h = Math.imul(h ^ text.charCodeAt(i),16777619); return h >>> 0; }
   validQuality(this: AppComponent, value: any): number { return Number.isFinite(value) ? Math.max(0.9, Math.min(1.1, Number(value))) : 1; }
-  baselineRegulation(this: AppComponent): TechnicalRegulation { return {id:'baseline-2026',year:2026,title:'Stable technical baseline',description:'The opening season starts under the baseline technical framework. A future technical change has been announced for next year.',category:'aero',efficiency:1,adaptationCost:0,adapted:true}; }
+  baselineRegulation(this: AppComponent): TechnicalRegulation { return {id:`baseline-${this.startSeason}`,year:this.startSeason,title:'Stable technical baseline',description:'The opening season starts under the baseline technical framework. A future technical change has been announced for next year.',category:'aero',efficiency:1,adaptationCost:0,adapted:true}; }
   generateRegulation(this: AppComponent, year:number, previousTitle?:string): TechnicalRegulation {
     const profiles: Omit<TechnicalRegulation,'id'|'year'|'adapted'>[] = [
       {title:'Floor and aero efficiency review',description:'Tighter floor-edge and aerodynamic efficiency limits reduce the effectiveness of existing aero upgrades until the design is adapted.',category:'aero',efficiency:0.82,adaptationCost:2_400_000},
@@ -122,7 +122,7 @@ export class SeasonRolloverFeature {
     return this.careerRebuildPlanHistory.filter(plan=>plan.philosophy===philosophy&&plan.year>=this.seasonYear-2&&plan.year<=this.seasonYear).length;
   }
   regulationEfficiency(this: AppComponent, category:UpgradeKey): number {
-    if (this.currentRegulation.year !== this.seasonYear || this.currentRegulation.category !== category || this.currentRegulation.year <= 2026 || this.currentRegulation.major) return 1;
+    if (this.currentRegulation.year !== this.seasonYear || this.currentRegulation.category !== category || this.currentRegulation.year <= this.startSeason || this.currentRegulation.major) return 1;
     if(this.currentRegulation.adapted)return Math.min(0.995,0.97+this.recentTechnicalPlanCount('facilities')*0.005);
     const performanceExpertise=(category==='aero'||category==='chassis')?this.recentTechnicalPlanCount('performance'):category==='reliability'?this.recentTechnicalPlanCount('reliability'):0;
     return Math.min(0.94,this.currentRegulation.efficiency+performanceExpertise*0.025);

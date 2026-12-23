@@ -196,6 +196,8 @@ import type { AiPowerUnit } from './domain/power-unit-allocation';
 import * as teamCosts from './domain/team-costs';
 import type { WingLevelChoice } from './features/circuit-setup.feature';
 import * as circuitProfiles from './domain/circuit-profiles';
+import * as startSeasons from './domain/start-seasons';
+import type { StartSeasonYear } from './domain/start-seasons';
 import type { CarCharacter, CircuitProfile, WingLevel } from './domain/circuit-profiles';
 import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
@@ -846,33 +848,8 @@ export class AppComponent {
   calendarEventDecisions: Record<string,CalendarDecisionRecord> = {};
   selectedAgendaAction: FiveDayAgendaItem | null = null;
   agendaActionNotice = '';
-  readonly realWorldCalendar: RealWorldCalendarEvent[] = [
-    {round:1,date:'6–8 Mar',country:'Australia',name:'Australian Grand Prix',circuit:'Melbourne · Albert Park',status:'Scheduled',dateIso:'2026-03-08'},
-    {round:2,date:'13–15 Mar',country:'China',name:'Chinese Grand Prix',circuit:'Shanghai International Circuit',status:'Scheduled',dateIso:'2026-03-15'},
-    {round:3,date:'27–29 Mar',country:'Japan',name:'Japanese Grand Prix',circuit:'Suzuka International Racing Course',status:'Scheduled',dateIso:'2026-03-29'},
-    {round:null,date:'10–12 Apr',country:'Bahrain',name:'Bahrain Grand Prix',circuit:'Sakhir · removed from revised calendar',status:'Cancelled',dateIso:null},
-    {round:null,date:'17–19 Apr',country:'Saudi Arabia',name:'Saudi Arabian Grand Prix',circuit:'Jeddah · removed from revised calendar',status:'Cancelled',dateIso:null},
-    {round:4,date:'1–3 May',country:'United States',name:'Miami Grand Prix',circuit:'Miami International Autodrome',status:'Scheduled',dateIso:'2026-05-03'},
-    {round:5,date:'22–24 May',country:'Canada',name:'Canadian Grand Prix',circuit:'Circuit Gilles-Villeneuve',status:'Scheduled',dateIso:'2026-05-24'},
-    {round:6,date:'5–7 Jun',country:'Monaco',name:'Monaco Grand Prix',circuit:'Circuit de Monaco',status:'Scheduled',dateIso:'2026-06-07'},
-    {round:7,date:'12–14 Jun',country:'Spain',name:'Barcelona-Catalunya Grand Prix',circuit:'Circuit de Barcelona-Catalunya',status:'Scheduled',dateIso:'2026-06-14'},
-    {round:8,date:'26–28 Jun',country:'Austria',name:'Austrian Grand Prix',circuit:'Red Bull Ring',status:'Scheduled',dateIso:'2026-06-28'},
-    {round:9,date:'3–5 Jul',country:'United Kingdom',name:'British Grand Prix',circuit:'Silverstone Circuit',status:'Scheduled',dateIso:'2026-07-05'},
-    {round:10,date:'17–19 Jul',country:'Belgium',name:'Belgian Grand Prix',circuit:'Circuit de Spa-Francorchamps',status:'Scheduled',dateIso:'2026-07-19'},
-    {round:11,date:'24–26 Jul',country:'Hungary',name:'Hungarian Grand Prix',circuit:'Hungaroring',status:'Scheduled',dateIso:'2026-07-26'},
-    {round:12,date:'21–23 Aug',country:'Netherlands',name:'Dutch Grand Prix',circuit:'Circuit Zandvoort',status:'Scheduled',dateIso:'2026-08-23'},
-    {round:13,date:'4–6 Sep',country:'Italy',name:'Italian Grand Prix',circuit:'Autodromo Nazionale Monza',status:'Scheduled',dateIso:'2026-09-06'},
-    {round:14,date:'11–13 Sep',country:'Spain',name:'Madrid Grand Prix',circuit:'Madrid IFEMA',status:'Scheduled',dateIso:'2026-09-13'},
-    {round:15,date:'25–27 Sep',country:'Azerbaijan',name:'Azerbaijan Grand Prix',circuit:'Baku City Circuit',status:'Scheduled',dateIso:'2026-09-26'},
-    {round:16,date:'2–4 Oct',country:'Malaysia',name:'Malaysian Grand Prix',circuit:'Sepang International Circuit',status:'Scheduled',dateIso:'2026-10-04'},
-    {round:17,date:'9–11 Oct',country:'Singapore',name:'Singapore Grand Prix',circuit:'Marina Bay Street Circuit',status:'Scheduled',dateIso:'2026-10-11'},
-    {round:18,date:'23–25 Oct',country:'United States',name:'United States Grand Prix',circuit:'Circuit of The Americas',status:'Scheduled',dateIso:'2026-10-25'},
-    {round:19,date:'30 Oct–1 Nov',country:'Mexico',name:'Mexico City Grand Prix',circuit:'Autódromo Hermanos Rodríguez',status:'Scheduled',dateIso:'2026-11-01'},
-    {round:20,date:'6–8 Nov',country:'Brazil',name:'São Paulo Grand Prix',circuit:'Interlagos',status:'Scheduled',dateIso:'2026-11-08'},
-    {round:21,date:'20–22 Nov',country:'United States',name:'Las Vegas Grand Prix',circuit:'Las Vegas Strip Circuit',status:'Scheduled',dateIso:'2026-11-22'},
-    {round:22,date:'27–29 Nov',country:'Qatar',name:'Qatar Grand Prix',circuit:'Lusail International Circuit',status:'Scheduled',dateIso:'2026-11-29'},
-    {round:23,date:'4–6 Dec',country:'United Arab Emirates',name:'Abu Dhabi Grand Prix',circuit:'Yas Marina Circuit',status:'Scheduled',dateIso:'2026-12-06'}
-  ];
+  /** The real-world calendar of the start season, with races dropped from it. Filled by `applyStartSeason`. */
+  readonly realWorldCalendar: RealWorldCalendarEvent[] = startSeasons.realWorldCalendar(startSeasons.startSeason(startSeasons.LEGACY_START_SEASON));
   selectedReserveSubstitutionSeat = 0;
   selectedReserveSubstitutionId = '';
   driverUnavailableConfirmed = false;
@@ -1045,7 +1022,10 @@ export class AppComponent {
   get actionableMailCount(): number { return this.careerMail.filter(mail=>!!mail.action&&!mail.action.resolved).length; }
   get inboxSenders(): string[] { return [...new Set(this.careerMail.map(mail=>mail.sender).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
   get filteredCareerMail(): CareerMail[] { const query=this.mailSearchQuery.trim().toLocaleLowerCase(); return this.careerMail.filter(mail=>{ const openDecision=!!mail.action&&!mail.action.resolved; if(this.mailSeasonFilter===0?(mail.seasonYear!==this.seasonYear&&!openDecision):mail.seasonYear!==this.mailSeasonFilter)return false; const quick=this.mailFilter==='all'||(this.mailFilter==='unread'?!mail.read:this.mailFilter==='medical'?mail.category==='medical':this.mailFilter==='race'?mail.category==='race':this.mailFilter==='completed'?(!!mail.action&&!!mail.action.resolved):this.mailFilter==='awaiting'?(!!mail.action&&!mail.action.resolved&&mail.action.driverResponse==='waiting'):!!mail.action&&!mail.action.resolved); if(!quick)return false; if(this.mailSenderFilter!=='all'&&mail.sender!==this.mailSenderFilter)return false; if(this.mailCategoryFilter!=='all'&&mail.category!==this.mailCategoryFilter)return false; if(!query)return true; const haystack=[mail.sender,mail.subject,mail.body,mail.category,mail.action?.label,mail.action?.result,mail.reportText,...(mail.digestItems??[]).map(item=>`${item.sender} ${item.subject} ${item.body}`)].filter(Boolean).join(' ').toLocaleLowerCase(); return haystack.includes(query); }); }
-  readonly raceWeekendDates = ['2026-03-08','2026-03-15','2026-03-29','2026-05-03','2026-05-24','2026-06-07','2026-06-14','2026-06-28','2026-07-05','2026-07-19','2026-07-26','2026-08-23','2026-09-06','2026-09-13','2026-09-26','2026-10-04','2026-10-11','2026-10-25','2026-11-01','2026-11-08','2026-11-22','2026-11-29','2026-12-06'];
+  /** The Sunday of each race weekend in the start season. Later seasons move each date to the nearest Sunday. */
+  readonly raceWeekendDates: string[] = startSeasons.startSeason(startSeasons.LEGACY_START_SEASON).races.map(race => race.dateIso);
+  /** A typical air temperature for each round of the start season, in °C. */
+  readonly raceTemperatures: number[] = startSeasons.startSeason(startSeasons.LEGACY_START_SEASON).races.map(race => race.temperature);
   get calendarPlanGapsValid(): boolean { const dates=this.calendar.map((_,index)=>this.calendarDateIsoForRound(index+1,this.seasonYear+1)).filter((value):value is string=>!!value); return dates.length===this.calendar.length&&dates.every((date,index)=>index===0||new Date(date+'T12:00:00Z').getTime()-new Date(dates[index-1]+'T12:00:00Z').getTime()>=7*86400000); }
   get contractCalendarEntries(): ContractCalendarEntry[] {
     const entries: ContractCalendarEntry[]=[];
@@ -1174,7 +1154,7 @@ export class AppComponent {
     return this.constructors.filter(team => team.name !== this.selectedCareerConstructorName).map(team => {
       const profile = this.rivalTeamProfiles[team.name] ?? this.defaultRivalProfile(team.name, this.seasonYear);
       const focusLevel = profile[profile.focus];
-      const regulationStatus = this.currentRegulation.year <= 2026 || profile.adaptedYear === this.currentRegulation.year ? 'Adapted' : 'Studying new rules';
+      const regulationStatus = this.currentRegulation.year <= this.startSeason || profile.adaptedYear === this.currentRegulation.year ? 'Adapted' : 'Studying new rules';
       return {name:team.name,color:team.color,rating:this.rivalRating(team.name,team.rating),development:this.rivalRating(team.name,team.rating)-carDesign.carRating(this.carDesignOf(team.name),carDesign.noLevels()),focus:profile.focus,focusLevel,regulationStatus,budget:profile.budget,lastDecision:profile.lastDecision};
     }).sort((a,b)=>b.rating-a.rating || a.name.localeCompare(b.name));
   }
@@ -1664,33 +1644,13 @@ export class AppComponent {
   newConstructorName = 'Mercedes'; newConstructorSeason = 2012; newConstructorRating = 82; newConstructorReliability = 84; newConstructorColor = '#00a19b'; newEngineSupplier = 'Mercedes'; newTeamPrincipal = 'Ross Brawn';
   readonly principals = [{name:'Andrea Stella',rating:92,team:'McLaren'},{name:'Fred Vasseur',rating:88,team:'Ferrari'},{name:'Laurent Mekies',rating:86,team:'Red Bull Racing'},{name:'Toto Wolff',rating:94,team:'Mercedes'},{name:'James Vowles',rating:87,team:'Williams'},{name:'Ayao Komatsu',rating:82,team:'Haas'},{name:'Mike Krack',rating:82,team:'Aston Martin'},{name:'Alan Permane',rating:80,team:'Racing Bulls'},{name:'Flavio Briatore',rating:84,team:'Alpine'},{name:'Jonathan Wheatley',rating:85,team:'Audi'},{name:'Graeme Lowdon',rating:80,team:'Cadillac'}];
   readonly engines = [{name:'Mercedes Power Unit',rating:92,team:'Mercedes'},{name:'Ferrari Power Unit',rating:90,team:'Ferrari'},{name:'Red Bull Ford Powertrains',rating:88,team:'Red Bull Racing'},{name:'McLaren Customer Unit',rating:91,team:'McLaren'},{name:'Audi Power Unit',rating:82,team:'Audi'}];
-  readonly calendar = [
-    {name:'Australian',country:'Australia',circuit:'Albert Park Circuit'}, {name:'Chinese',country:'China',circuit:'Shanghai International Circuit'},
-    {name:'Japanese',country:'Japan',circuit:'Suzuka International Racing Course'}, {name:'Miami',country:'United States',circuit:'Miami International Autodrome'},
-    {name:'Canadian',country:'Canada',circuit:'Circuit Gilles-Villeneuve'}, {name:'Monaco',country:'Monaco',circuit:'Circuit de Monaco'},
-    {name:'Barcelona-Catalunya',country:'Spain',circuit:'Circuit de Barcelona-Catalunya'}, {name:'Austrian',country:'Austria',circuit:'Red Bull Ring'},
-    {name:'British',country:'United Kingdom',circuit:'Silverstone Circuit'}, {name:'Belgian',country:'Belgium',circuit:'Circuit de Spa-Francorchamps'},
-    {name:'Hungarian',country:'Hungary',circuit:'Hungaroring'}, {name:'Dutch',country:'Netherlands',circuit:'Circuit Zandvoort'},
-    {name:'Italian',country:'Italy',circuit:'Autodromo Nazionale Monza'}, {name:'Madrid',country:'Spain',circuit:'Madring street circuit'},
-    {name:'Azerbaijan',country:'Azerbaijan',circuit:'Baku City Circuit'}, {name:'Malaysia',country:'Malaysia',circuit:'Sepang International Circuit'},
-    {name:'Singapore',country:'Singapore',circuit:'Marina Bay Street Circuit'}, {name:'United States',country:'United States',circuit:'Circuit of The Americas'},
-    {name:'Mexico City',country:'Mexico',circuit:'Autódromo Hermanos Rodríguez'}, {name:'São Paulo',country:'Brazil',circuit:'Interlagos'},
-    {name:'Las Vegas',country:'United States',circuit:'Las Vegas Strip Circuit'}, {name:'Qatar',country:'Qatar',circuit:'Lusail International Circuit'},
-    {name:'Abu Dhabi',country:'United Arab Emirates',circuit:'Yas Marina Circuit'}
-  ];
-  readonly constructors: Constructor[] = [
-    this.team('McLaren','#ff8700',94,92,{name:'Lando Norris',rating:94},{name:'Oscar Piastri',rating:92}),
-    this.team('Ferrari','#e8002d',93,89,{name:'Charles Leclerc',rating:93},{name:'Lewis Hamilton',rating:90}),
-    this.team('Red Bull Racing','#3671c6',92,88,{name:'Max Verstappen',rating:98},{name:'Isack Hadjar',rating:82}),
-    this.team('Mercedes','#27f4d2',90,91,{name:'George Russell',rating:91},{name:'Kimi Antonelli',rating:86}),
-    this.team('Aston Martin','#229971',84,84,{name:'Fernando Alonso',rating:88},{name:'Lance Stroll',rating:80}),
-    this.team('Williams','#64c4ff',83,82,{name:'Alex Albon',rating:85},{name:'Carlos Sainz',rating:87}),
-    this.team('Haas','#b6babd',80,81,{name:'Esteban Ocon',rating:82},{name:'Oliver Bearman',rating:81}),
-    this.team('Racing Bulls','#6692ff',81,80,{name:'Liam Lawson',rating:80},{name:'Arvid Lindblad',rating:78}),
-    this.team('Alpine','#ff87bc',79,79,{name:'Pierre Gasly',rating:83},{name:'Franco Colapinto',rating:78}),
-    this.team('Audi','#f50537',80,82,{name:'Nico Hülkenberg',rating:82},{name:'Gabriel Bortoleto',rating:79}),
-    this.team('Cadillac','#eeeeee',77,80,{name:'Sergio Pérez',rating:84},{name:'Valtteri Bottas',rating:82})
-  ];
+  /** The rounds of a season, the same every year. Filled by `applyStartSeason`. */
+  readonly calendar: {name:string;country:string;circuit:string}[] = startSeasons.startSeason(startSeasons.LEGACY_START_SEASON).races.map(race => ({name:race.name,country:race.country,circuit:race.circuit}));
+  /** The grid. `applyStartSeason` sets each team's ratings and drivers for the start season. */
+  readonly constructors: Constructor[] = startSeasons.startSeason(startSeasons.LEGACY_START_SEASON).teams.map(team => this.team(team.name,team.color,team.rating,team.reliability,team.drivers[0],team.drivers[1]));
+  /** The real season the career started in. Saves from before this was saved started in 2026. */
+  startSeason: StartSeasonYear = startSeasons.DEFAULT_START_SEASON;
+  readonly startSeasonYears = startSeasons.START_SEASON_YEARS;
   originalConstructorLineups: Record<string,[Driver,Driver]> = {};
   readonly http = inject(HttpClient);
   readonly historicalApi = 'http://localhost:8080/api/historical';
@@ -1707,7 +1667,7 @@ export class AppComponent {
   cloudBusy = false;
   cloudMessage = '';
   cloudRevision = 0;
-  constructor() { this.restoreCloudSession(); this.captureOriginalConstructorLineups(); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions(); }
+  constructor() { this.restoreCloudSession(); this.applyStartSeason(this.startSeason); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions(); }
   get historicalConstructorsForSelectedSeason(): HistoricalConstructorSeason[] {
     return this.historicalConstructorSeasons.filter(team => team.season === this.selectedHistoricalSeason).sort((a,b) => a.name.localeCompare(b.name));
   }
@@ -1775,8 +1735,7 @@ export class AppComponent {
   get weekendForecast(): ForecastDay[] {
     // A repeatable in-game forecast for this round. The calendar has no exact race dates,
     // so this intentionally avoids presenting the values as a live real-world forecast.
-    const baseTemperatures = [24,18,19,31,30,29,20,23,27,21,19,18,28,18,27,29,25,30,29,22,25,18,30,29];
-    const base = baseTemperatures[Math.max(0, Math.min(this.nextRound - 1, 23))];
+    const base = this.raceTemperatures[Math.max(0, Math.min(this.nextRound - 1, this.raceTemperatures.length - 1))] ?? 24;
     const random = this.hashRandom(`weather-${this.nextRound}-${this.nextRace.name}-f1draft${this.raceSeasonSeedSuffix}`);
     const dayNames = ['Friday', 'Saturday', 'Sunday'];
     return dayNames.map((day, index) => {
@@ -2317,7 +2276,7 @@ export class AppComponent {
     if(discipline)parts.push(`${this.currentRegulation.category==='reliability'?'Reliability':'Performance'} expertise from ${discipline} recent season(s)`);
     return `${parts.join(' and ')} reduces this adaptation bill to ${this.regulationAdaptationCost.toLocaleString('en-GB')} EUR.`;
   }
-  get canAdaptCurrentRegulation(): boolean { return this.careerStarted && this.currentRegulation.year > 2026 && !this.currentRegulation.adapted && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace && this.qualifyingRound !== this.nextRound && !this.qualifyingStage && this.careerBudget >= this.regulationAdaptationCost && this.costCapLeft >= this.regulationAdaptationCost; }
+  get canAdaptCurrentRegulation(): boolean { return this.careerStarted && this.currentRegulation.year > this.startSeason && !this.currentRegulation.adapted && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace && this.qualifyingRound !== this.nextRound && !this.qualifyingStage && this.careerBudget >= this.regulationAdaptationCost && this.costCapLeft >= this.regulationAdaptationCost; }
   get managerJobSecurityScore(): number { return Math.max(0,Math.min(100,Math.round(this.boardConfidence*0.65+this.managerReputationScore*0.25+Math.max(0,10-this.boardPoorSeasons*5)))); }
   get managerJobSecurityLabel(): string { return this.careerDismissed?'Contract terminated':this.managerJobSecurityScore>=75?'Secure · board support strong':this.managerJobSecurityScore>=55?'Stable · results matter':this.managerJobSecurityScore>=35?'Under scrutiny · improve soon':'Critical · board intervention likely'; }
   get canResolveBoardGovernance(): boolean { return this.boardGovernanceStatus==='pending'&&!this.careerDismissed&&this.boardGovernanceYear===this.seasonYear; }

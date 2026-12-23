@@ -39,10 +39,12 @@
     <div class="mode-brand"><span>GP</span><b>GRAND PRIX DYNASTY</b></div>
     <div class="mode-kicker">YOUR FORMULA 1 CAREER</div>
     <h1>Take the pit wall.</h1>
-    <p class="mode-intro">Choose an existing 2026 constructor to manage. Build your budget, invest in car performance and reliability, and turn race results into a championship campaign.</p>
+    <p class="mode-intro">Choose an existing {{ startSeason }} constructor to manage. Build your budget, invest in car performance and reliability, and turn race results into a championship campaign.</p>
+    <div class="career-start-season"><div class="pw-choice" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of startSeasonYears" [class.on]="startSeason === year" [attr.aria-pressed]="startSeason === year" (click)="chooseStartSeason(year)">{{ year }} season</button></div>
+      <small>{{ startSeason === 2027 ? 'The real 2027 grid and its 24 races. Cars and drivers are rated on the real 2026 results.' : 'The 2026 grid and calendar as the season began.' }}</small></div>
     <div class="career-constructor-grid">
       <article class="career-constructor-card" *ngFor="let team of constructors" [style.--team-accent]="team.color">
-        <div class="career-constructor-top"><span class="team-dot" [style.background]="team.color"></span><span class="eyebrow">2026 CONSTRUCTOR</span><b>{{ team.rating }}/100</b></div>
+        <div class="career-constructor-top"><span class="team-dot" [style.background]="team.color"></span><span class="eyebrow">{{ startSeason }} CONSTRUCTOR</span><b>{{ team.rating }}/100</b></div>
         <h2>{{ team.name }}</h2>
         <div class="career-driver-pair"><span><small>DRIVER 1</small><b>{{ team.drivers[0].name }}</b><em>{{ team.drivers[0].rating }} OVR</em></span><span><small>DRIVER 2</small><b>{{ team.drivers[1].name }}</b><em>{{ team.drivers[1].rating }} OVR</em></span></div>
         <div class="career-team-meta"><span>Reliability <b>{{ team.reliability }}</b></span><span>Team rating <b>{{ team.rating }}</b></span></div>
@@ -874,7 +876,7 @@
                 <section class="ui-card" aria-label="This year's rules"><div class="ui-head"><h2>{{ currentRegulation.year }} rules: {{ currentRegulation.title }}</h2><small>{{ currentRegulation.year === 2026 ? 'Starting rules' : currentRegulation.adapted ? 'Car adapted' : 'Car not adapted' }}</small></div>
                   <p>{{ currentRegulation.description }}</p>
                   <div class="drivers-facts money-facts market-gap"><div><small>Area</small><b>{{ sentence(packageCategoryLabel(currentRegulation.category) | lowercase) }}</b></div><div *ngIf="!currentRegulation.major"><small>Working at</small><b>{{ (regulationEfficiency(currentRegulation.category) * 100) | number:'1.0-0' }}%</b></div><div *ngIf="currentRegulation.major"><small>Change</small><b>Major</b></div><div><small>{{ currentRegulation.major ? 'Rebuild cost' : 'Adapt cost' }}</small><b>{{ shortMoney(regulationAdaptationCost) }}</b></div></div>
-                  <p class="ui-soft market-gap">{{ currentRegulation.year === 2026 ? 'The first season uses the starting rules. Next year\'s change is already announced.' : currentRegulation.major ? (currentRegulation.adapted ? 'Your rebuild for the new rules is finished.' : 'Part of this area no longer works on your car. A rebuild wins back 10% to 95% of the loss; a better technical director and wind tunnel improve the odds. It counts towards the cost cap.') : currentRegulation.adapted ? 'Adapted. Experience with rule changes can bring this area back to 99.5% of what it was.' : 'Until you adapt, this area of the car works less well.' }}</p>
+                  <p class="ui-soft market-gap">{{ currentRegulation.year === startSeason ? 'The first season uses the starting rules. Next year\'s change is already announced.' : currentRegulation.major ? (currentRegulation.adapted ? 'Your rebuild for the new rules is finished.' : 'Part of this area no longer works on your car. A rebuild wins back 10% to 95% of the loss; a better technical director and wind tunnel improve the odds. It counts towards the cost cap.') : currentRegulation.adapted ? 'Adapted. Experience with rule changes can bring this area back to 99.5% of what it was.' : 'Until you adapt, this area of the car works less well.' }}</p>
                   <div class="ui-actions market-gap"><button type="button" class="ui-btn" [class.ui-btn-main]="canAdaptCurrentRegulation" (click)="adaptToCurrentRegulation()" [disabled]="!canAdaptCurrentRegulation">{{ regulationButtonLabel() }}</button></div>
                 </section>
                 <section class="ui-card" aria-label="Next year"><div class="ui-head"><h2>{{ upcomingRegulation.year }}: {{ upcomingRegulation.title }}</h2><small>{{ upcomingRegulation.major ? 'Major change' : 'Announced' }}</small></div>
@@ -1944,10 +1946,10 @@
                 </ng-container>
               </section>
 
-              <section class="ui-card calendar-list-panel" aria-label="Real 2026 calendar"><div class="ui-head"><h2>The real 2026 calendar</h2><button type="button" class="ui-link" (click)="openSections['calendarReference'] = !openSections['calendarReference']" [attr.aria-expanded]="!!openSections['calendarReference']">{{ openSections['calendarReference'] ? 'Hide' : 'Show' }}</button></div>
+              <section class="ui-card calendar-list-panel" [attr.aria-label]="'Real ' + startSeason + ' calendar'"><div class="ui-head"><h2>The real {{ startSeason }} calendar</h2><button type="button" class="ui-link" (click)="openSections['calendarReference'] = !openSections['calendarReference']" [attr.aria-expanded]="!!openSections['calendarReference']">{{ openSections['calendarReference'] ? 'Hide' : 'Show' }}</button></div>
                 <ng-container *ngIf="openSections['calendarReference']">
                   <div class="ui-row" *ngFor="let event of realWorldCalendar"><span class="season-round">{{ event.round || '—' }}</span><div><b>{{ event.name }}</b><small>{{ event.date }} · {{ event.circuit }}{{ event.status === 'Cancelled' ? ' · cancelled' : '' }}</small></div></div>
-                  <p class="ui-soft market-gap">Bahrain and Saudi Arabia were dropped; Sepang takes Bahrain's slot here. The game season has 23 rounds.</p>
+                  <p class="ui-soft market-gap"><ng-container *ngIf="startSeason === 2026">Bahrain and Saudi Arabia were dropped; Sepang takes Bahrain's slot here. </ng-container>The game season has {{ calendar.length }} rounds.</p>
                 </ng-container>
               </section>
             </div>

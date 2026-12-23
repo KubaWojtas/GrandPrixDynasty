@@ -22,7 +22,7 @@ test('rival teams maintain technical focus, discipline levels, virtual budget an
 test('rival development and regulation adaptation run at season transition and affect qualifying/race rating', () => {
   assert.match(app, /developRivalsForNewSeason\(year: number\)/);
   assert.match(app, /this\.developRivalsForNewSeason\(this\.seasonYear\)/);
-  assert.match(app, /const affected=rule\.year===this\.seasonYear&&rule\.year>2026/);
+  assert.match(app, /const affected=rule\.year===this\.seasonYear&&rule\.year>this\.startSeason/);
   assert.match(app, /this\.rivalRating\(team\.name,team\.rating\)/);
   assert.match(app, /rivalPaddockNews=\(rule\?\.major&&latest/);
 });

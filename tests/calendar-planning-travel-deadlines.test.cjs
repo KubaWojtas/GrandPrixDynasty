@@ -6,10 +6,11 @@ const root = path.resolve(__dirname, '..');
 const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8'));
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
-test('the active race schedule has 23 rounds and all season progression uses the shared count', () => {
-  const match = app.match(/readonly calendar = \[([\s\S]*?)\n  \];/);
-  assert.ok(match);
-  assert.equal((match[1].match(/\{name:/g) || []).length, 23);
+test('the 2026 season has 23 rounds, 2027 has 24, and all season progression uses the shared count', () => {
+  const seasons = require('./helpers/load-ts.cjs').loadTs('src/app/domain/start-seasons.ts');
+  assert.equal(seasons.startSeason(2026).races.length, 23);
+  assert.equal(seasons.startSeason(2027).races.length, 24);
+  assert.match(app, /readonly calendar: \{name:string;country:string;circuit:string\}\[\] = startSeasons\.startSeason/);
   assert.match(app, /get seasonRaceCount\(\): number \{ return this\.calendar\.length; \}/);
   assert.match(app, /get seasonComplete\(\): boolean \{ return this\.completedRaces\.length >= this\.seasonRaceCount; \}/);
   assert.match(app, /const racesToSimulate = this\.seasonRaceCount - this\.completedRaces\.length/);

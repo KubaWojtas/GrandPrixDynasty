@@ -14,10 +14,11 @@ test('calendar and inbox have their own dock destinations and persist as valid t
 
 test('calendar includes revised 2026 race dates and explicitly identifies cancelled rounds', () => {
   assert.match(app, /readonly realWorldCalendar: RealWorldCalendarEvent\[\]/);
-  assert.match(app, /date:'21–23 Aug',country:'Netherlands'/);
-  assert.match(app, /status:'Cancelled'/);
-  assert.match(app, /The game season has 23 rounds/);
-  assert.match(app, /readonly calendar = \[([\s\S]*?)\n  \];/);
+  const seasons = require('./helpers/load-ts.cjs').loadTs('src/app/domain/start-seasons.ts');
+  const real2026 = seasons.realWorldCalendar(seasons.startSeason(2026));
+  assert.ok(real2026.some(race => race.date === '21–23 Aug' && race.country === 'Netherlands'));
+  assert.deepEqual(real2026.filter(race => race.status === 'Cancelled').map(race => race.country), ['Bahrain', 'Saudi Arabia']);
+  assert.match(app, /The game season has \{\{ calendar\.length \}\} rounds/);
   assert.match(app, /get seasonRaceCount\(\): number \{ return this\.calendar\.length; \}/);
 });
 

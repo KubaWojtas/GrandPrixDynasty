@@ -2482,3 +2482,5 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .page-hero-chips>span.chip-timing .pw-ring::before{background:#11151d}
 .page-hero-chips>span.chip-timing>.pw-ring{display:grid;place-items:center;width:26px;height:26px;min-width:0;margin:0;padding:0;border:0;border-radius:50%;background:conic-gradient(var(--c) calc(var(--h) * 1%),#2a303c 0);box-shadow:none}
 .page-hero-chips>span.chip-timing>.pw-ring>b{position:relative;margin:0;padding:0;color:var(--c);font-size:11px;font-weight:800;line-height:1}
+.career-start-season{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:18px 0 4px}
+.career-start-season small{color:#9ca3b0;font-size:13px}

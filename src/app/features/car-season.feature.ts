@@ -213,7 +213,7 @@ export class CarSeasonFeature {
 
   /** Whether a year brings a major rule change, and to which area. Two changes in a row never hit the same area. */
   majorRuleChange(this: AppComponent, year: number): CarArea | null {
-    let change = 2026, area: CarArea | null = null;
+    let change: number = this.startSeason, area: CarArea | null = null;
     while (change < year) {
       const random = this.hashRandom(`${this.careerSaveId}|major-rules|${change}`);
       change += carDesign.yearsToNextMajorChange(random());

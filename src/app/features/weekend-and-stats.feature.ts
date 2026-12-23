@@ -198,7 +198,8 @@ export class WeekendAndStatsFeature {
       'Italy': ['#009246', '#ffffff', '#ce2b37'], 'Azerbaijan': ['#00b5e2', '#ef3340', '#3f9c35'],
       'Singapore': ['#ef3340', '#ffffff', '#ef3340'], 'Mexico': ['#006847', '#ffffff', '#ce1126'],
       'Brazil': ['#009739', '#ffdf00', '#002776'], 'Qatar': ['#8a1538', '#ffffff', '#8a1538'],
-      'United Arab Emirates': ['#00732f', '#ffffff', '#ff0000']
+      'United Arab Emirates': ['#00732f', '#ffffff', '#ff0000'], 'Portugal': ['#006600', '#ffcc00', '#ff0000'],
+      'Turkey': ['#e30a17', '#ffffff', '#e30a17']
     };
     const [a, b, c] = palette[country] ?? ['#f52c36', '#ffffff', '#f52c36'];
     return `linear-gradient(112deg, transparent 0 17%, ${a} 17% 30%, transparent 30% 36%, ${b} 36% 49%, transparent 49% 55%, ${c} 55% 68%, transparent 68% 100%)`;

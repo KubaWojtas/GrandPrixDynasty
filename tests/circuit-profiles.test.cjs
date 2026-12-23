@@ -11,15 +11,18 @@ const lapPace = loadTs('src/app/domain/lap-pace.ts');
 const ts = require('./helpers/component-source.cjs').readComponentSource(path.join(__dirname, '../src/app/app.component.ts'));
 const html = fs.readFileSync(path.join(__dirname, '../src/app/app.component.html'), 'utf8');
 const component = fs.readFileSync(path.join(__dirname, '../src/app/app.component.ts'), 'utf8');
-const calendar = [...component.matchAll(/\{round:\d+,[^}]*name:'([^']+)',circuit:'([^']+)'/g)].map(match => ({ name: match[1], circuit: match[2] }));
+const seasons = loadTs('src/app/domain/start-seasons.ts');
+const calendars = seasons.START_SEASON_YEARS.map(year => seasons.startSeason(year).races.map(race => ({ name: `${race.title}`, circuit: race.venue })));
 
 test('every calendar race has its own circuit profile', () => {
-  assert.ok(calendar.length >= 20, 'calendar found');
-  for (const race of calendar) {
-    const profile = profiles.circuitProfile(race.name, race.circuit);
-    assert.notEqual(profile.key, 'default', `${race.name} uses the default profile`);
+  for (const calendar of calendars) {
+    assert.ok(calendar.length >= 20, 'calendar found');
+    for (const race of calendar) {
+      const profile = profiles.circuitProfile(race.name, race.circuit);
+      assert.notEqual(profile.key, 'default', `${race.name} uses the default profile`);
+    }
+    assert.equal(new Set(calendar.map(race => profiles.circuitProfile(race.name, race.circuit).key)).size, calendar.length, 'no two races share a profile');
   }
-  assert.equal(new Set(calendar.map(race => profiles.circuitProfile(race.name, race.circuit).key)).size, calendar.length, 'no two races share a profile');
 });
 
 test('adjective race names find their circuits, and "Spanish" is not Spa', () => {

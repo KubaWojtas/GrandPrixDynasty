@@ -92,6 +92,10 @@ const PROFILES: ProfileRow[] = [
     'A 2 km flat-out run along the seafront: low downforce, slipstream battles and chaos.'),
   row('las-vegas', /las vegas/, 'Las Vegas', 50, 94.0, 95, 15, 0.75, 1.3, 1.3, 21.0,
     'Cold night and the 1.9 km Strip straight: pure top speed, very low downforce.'),
+  row('portimao', /portug|portim|algarve/, 'Portimão', 66, 82.0, 55, 65, 1.2, 0.95, 0.9, 22.0,
+    'Blind crests and big elevation changes: a flowing rollercoaster that rewards a balanced car.'),
+  row('istanbul', /turk|istanbul/, 'Istanbul Park', 58, 88.0, 60, 70, 1.3, 1.1, 1.0, 22.5,
+    'The long four-apex Turn 8 loads the tyres, and a long back straight gives chances to pass.'),
   row('monza', /italian|italy|monza/, 'Monza', 53, 81.0, 100, 5, 0.85, 1.35, 1.0, 24.0,
     'The Temple of Speed: the lowest downforce of the year and the slipstream decides.'),
 ];

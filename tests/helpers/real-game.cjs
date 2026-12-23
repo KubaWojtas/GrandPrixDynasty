@@ -51,8 +51,11 @@ function load(file) {
   return module.exports;
 }
 
-/** A new career with the given team. `seed` fixes its luck, so a test always plays the same career. */
-function newCareer(teamName, seed) {
+/**
+ * A new career with the given team. `seed` fixes its luck, so a test always plays the same career.
+ * Careers start in 2026 unless `startSeason` says otherwise, so tests keep the numbers they were written for.
+ */
+function newCareer(teamName, seed, startSeason = 2026) {
   store.clear();
   timers.clear();
   const { AppComponent } = load(path.join(root, 'src', 'app', 'app.component.ts'));
@@ -60,10 +63,19 @@ function newCareer(teamName, seed) {
   const realRandom = Math.random;
   let state = seed;
   Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  game.chooseStartSeason(startSeason);
   try { game.startCareer(game.constructors.find(team => team.name === teamName)); }
   finally { Math.random = realRandom; }
   game.save = () => {};
   return game;
+}
+
+/** The game as a first-time player opens it: no save yet, on the start screen. */
+function freshGame() {
+  store.clear();
+  timers.clear();
+  const { AppComponent } = load(path.join(root, 'src', 'app', 'app.component.ts'));
+  return new AppComponent();
 }
 
 /** Gets the next race ready and starts it: briefings, parts, calendar and qualifying. */
@@ -111,4 +123,4 @@ function saveForReal(game) {
 /** Opens the game again from what `saveForReal` stored, as reloading the page does. */
 const reopen = game => new game.constructor();
 
-module.exports = { saveForReal, reopen, newCareer, startNextRace, playLiveRace, tick, timerDelays };
+module.exports = { saveForReal, reopen, newCareer, freshGame, startNextRace, playLiveRace, tick, timerDelays };
