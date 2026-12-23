@@ -100,7 +100,7 @@
             <button type="button" class="ui-btn ui-btn-main" *ngIf="g.raceBriefings().length > 1" (click)="g.acknowledgeAllRequiredBriefings()">File all {{ g.unresolvedPreRaceBriefings.length }} briefings</button>
           </section>
         </section>
-        <section class="pw-panels pw-race-top pw-practice" *ngIf="g.fridayPracticeShown() && (g.raceStage() === 'practice' || g.raceStage() === 'qualifying')" aria-label="Friday practice">
+        <section class="pw-panels pw-race-top pw-practice" *ngIf="g.fridayPracticeShown() && (g.raceStage() === 'practice' || (g.raceStage() === 'qualifying' && !g.qualifyingStage))" aria-label="Practice">
           <section class="ui-card pw-programmes" *ngIf="g.fridayPracticeOpen() && !g.fridayPracticeView()?.ran" aria-label="Programmes"><div class="ui-head"><h2>Programmes</h2><small>{{ g.canRunFridayPractice() ? 'For ' + g.nextPracticeSession().short : 'Practice is on race weekend' }}</small></div>
             <div class="pw-prog-driver" *ngFor="let asset of g.fantasyDriverAssets; let seat = index">
               <b>{{ asset.displayName || asset.name }}</b>

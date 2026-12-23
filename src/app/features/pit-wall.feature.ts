@@ -111,7 +111,7 @@ export class PitWallFeature {
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
-      if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: this.practiceSessionsRun() ? 'The drivers told you how the car feels · change the setup, choose the programmes and run the next session' : 'Set the cars up blind from what the track needs · choose a programme for each driver', green: false }; }
+      if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: '', green: false }; }
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
@@ -145,16 +145,8 @@ export class PitWallFeature {
     }
     if (tab === 'race') {
       const stage = this.raceStage();
-      if (stage === 'practice') {
-        const chosen = drivers.filter((_, seat) => this.practicePlanChosen(seat)).length;
-        const rain = this.practiceRainChance();
-        return [
-          { label: 'Session', value: `${this.nextPracticeSession().short} of 3` },
-          { label: 'Plan', value: chosen ? `${chosen} of ${drivers.length} chosen` : "Engineer's pick" },
-          { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
-          { label: 'Rain', value: `${rain}%`, tone: (rain >= 50 ? 'warn' : '') as PwTone },
-        ];
-      }
+      // Practice shows the track in the header instead of chips.
+      if (stage === 'practice') return [];
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return [{ label: 'To read', value: String(n), tone: 'warn' }, { label: 'Unlocks', value: 'Qualifying' }]; }
       if (stage === 'qualifying') return [
         ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
@@ -377,6 +369,10 @@ export class PitWallFeature {
   }
 
   /** Home header, right side: the circuit of the next race. */
+  /** The track in the header: in practice the header shows the circuit instead of chips. */
+  heroTrack(this: AppComponent): { name: string; facts: string; character: string; traits: string[] } | null {
+    return this.activeTab === 'race' && this.raceStage() === 'practice' ? this.homeCircuit() : null;
+  }
   homeCircuit(this: AppComponent): { name: string; facts: string; character: string; traits: string[] } {
     const p = this.nextCircuitProfile;
     return stable(this, 'pw-circuit', { name: this.nextRace.circuit || p.shortName, facts: `${p.laps} laps · pit loss ${p.pitLoss.toFixed(1)} s`, character: p.character, traits: this.nextCircuitTraits.slice(0, 3) });

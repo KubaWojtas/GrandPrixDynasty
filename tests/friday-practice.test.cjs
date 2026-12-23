@@ -118,6 +118,8 @@ test('practice is its own step of the weekend, before qualifying', () => {
   assert.equal(game.raceStage(), 'practice');
   assert.deepEqual(game.weekendFlow().map(step => step.label), ['Briefings', 'Practice', 'Qualifying', 'Grid', 'Race plan', 'Race', 'Results']);
   assert.equal(game.raceHeroTitle().title, 'Practice 1');
+  assert.deepEqual(game.heroChips(), [], 'the header shows the track, not chips');
+  assert.equal(game.heroTrack().name, game.homeCircuit().name);
   assert.equal(game.dockNextStep().key, 'practice');
   assert.ok(game.heroActions().some(action => action.key === 'engineer'));
   game.runHeroAction('engineer');
@@ -230,6 +232,8 @@ test('qualifying waits for practice, and runs one session at a time or all at on
   assert.equal(game.dockNextStep().key, 'q-session');
   game.runQualifyingSession();
   assert.equal(game.qualifyingStage, 2, 'only Q1 ran');
+  assert.equal(game.heroTrack(), null);
+  assert.equal(game.setupLocked(), true, 'parc fermé once qualifying has started');
   assert.notEqual(game.qualifyingRound, game.nextRound);
   game.runFullQualifying();
   assert.equal(game.qualifyingRound, game.nextRound, 'the rest at once');
