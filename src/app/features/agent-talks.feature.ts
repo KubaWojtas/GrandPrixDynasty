@@ -637,10 +637,12 @@ export class AgentTalksFeature {
     if (!talk || (talk.status !== 'ready' && talk.status !== 'counter')) return;
     let outcome: 'signed' | 'rejected' | 'blocked' = 'blocked', message = '';
     const counter = talk.status === 'counter';
+    let signed = { annual: 0, years: 0 };
     this.withSavedTalk(talk.snapshot, () => {
       if (talk.kind === 'market') {
         if (counter) this.acceptMarketCounteroffer();
         const years = this.marketNegotiationYears;
+        signed = { annual: this.marketNegotiationOfferAnnual, years };
         const target = this.marketNegotiationDriver;
         const preContract = !!target && this.isPreContractTarget(target);
         this.completeMarketNegotiation();
@@ -657,7 +659,7 @@ export class AgentTalksFeature {
       }
     });
     if (outcome === 'blocked') { this.showTalkToast(this.toast || 'This deal cannot be completed right now: check the budget and the free seat.'); return; }
-    if (talk.kind === 'market' && outcome === 'signed') this.afterMarketSigning(talk);
+    if (talk.kind === 'market' && outcome === 'signed') this.afterMarketSigning(talk, signed);
     if (talk.kind === 'match') {
       const relation = this.driverRelation(talk.target);
       relation.loyalty = Math.min(100, relation.loyalty + 6);

@@ -184,8 +184,8 @@ export class TransferRulesFeature {
   meetingLeakShift(this: AppComponent, place: MeetingPlace): number { return rules.meetingLeakShift(place); }
 
   /** The clauses as saved with an offer. */
-  clausesFromSnapshot(this: AppComponent, snapshot: Record<string, unknown>): SignedClauses {
-    const annual = Number(snapshot['marketNegotiationOfferAnnual']) || 0, years = Number(snapshot['marketNegotiationYears']) || 1;
+  clausesFromSnapshot(this: AppComponent, snapshot: Record<string, unknown>, signed?: { annual: number; years: number }): SignedClauses {
+    const annual = signed?.annual || Number(snapshot['marketNegotiationOfferAnnual']) || 0, years = signed?.years || Number(snapshot['marketNegotiationYears']) || 1;
     const option = (snapshot['talkOption'] as ContractOption) ?? 'none';
     return { option, performanceClause: snapshot['talkPerformanceClause'] === true, buyoutPrice: snapshot['talkBuyout'] === true ? rules.buyoutPrice(annual, years) : 0 };
   }
@@ -205,14 +205,15 @@ export class TransferRulesFeature {
     this.talkMeeting = 'hotel';
   }
 
-  /** After a market signing from an agent's answer: clauses, the agent's commission, a personal sponsor, and a denial caught out. */
-  afterMarketSigning(this: AppComponent, talk: PendingTalk): void {
+  /** After a market signing from an agent's answer: clauses, the agent's commission, a personal sponsor, and a denial caught out.
+   *  `signed` holds the salary and length actually agreed, which differ from the offer when a counter-offer was accepted. */
+  afterMarketSigning(this: AppComponent, talk: PendingTalk, signed?: { annual: number; years: number }): void {
     const name = talk.target;
-    const clauses = this.clausesFromSnapshot(talk.snapshot);
+    const clauses = this.clausesFromSnapshot(talk.snapshot, signed);
     const joinsNow = this.fantasyDriverAssets.some(asset => (asset.displayName || asset.name) === name);
     if (joinsNow) this.applyClauses(name, clauses);
     else this.transferRules.pendingClauses[name] = clauses;
-    const salary = Number(talk.snapshot['marketNegotiationOfferAnnual']) || 0;
+    const salary = signed?.annual || Number(talk.snapshot['marketNegotiationOfferAnnual']) || 0;
     const commission = Math.round(salary * this.agentCommissionPct(name) / 100);
     if (commission > 0) this.recordFinance(`Agent's commission · ${name}`, commission, 'expense');
     const sponsor = this.driverPersonalSponsor(name);

@@ -195,6 +195,18 @@ test('clauses chosen in the offer go into the contract, and change how the drive
   assert.equal(game.talkOption, 'none');
 });
 
+test('after a counter-offer, the commission and buyout price follow the salary signed, not the first offer', () => {
+  const game = newCareer('Williams', 31, 2027);
+  const asset = game.fantasyDriverAssets[0];
+  const name = nameOf(asset);
+  const budget = game.careerBudget;
+  game.afterMarketSigning({ target: name, snapshot: { marketNegotiationOfferAnnual: 5_000_000, marketNegotiationYears: 2, talkBuyout: true } }, { annual: 9_000_000, years: 3 });
+  assert.equal(game.contractState(asset).buyoutPrice, rules.buyoutPrice(9_000_000, 3));
+  const commission = Math.round(9_000_000 * game.agentCommissionPct(name) / 100);
+  const sponsor = game.driverPersonalSponsor(name);
+  assert.equal(game.careerBudget, budget - commission + sponsor);
+});
+
 test('the rookie rule: Friday practice counted per car, a fine for what is missing', () => {
   const game = newCareer('Williams', 30, 2027);
   game.transferRulesSeasonEnd();
