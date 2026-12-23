@@ -105,6 +105,7 @@ export class AcademyAndReservesFeature {
     const raceDriver = this.fantasyDriverAssets[seat];
     if (!reserve || !raceDriver) return;
     reserve.practiceSessions = Math.max(0, reserve.practiceSessions ?? 0) + 1;
+    this.recordRookieOuting(seat);
     reserve.experience = Math.max(0, reserve.experience ?? 0) + 2;
     reserve.practiceProgress = Math.max(0, reserve.practiceProgress ?? 0) + 1;
     let developmentNote = 'logged valuable mileage and gained 2 experience';

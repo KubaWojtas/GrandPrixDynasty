@@ -2012,7 +2012,7 @@
                   </ng-container>
                 </ng-container>
 
-                <gpd-agent-talks *ngIf="mail.action && mail.action.kind === 'agent-reply' && !mail.action.resolved" view="reply" [g]="this" [mailId]="mail.id"></gpd-agent-talks>
+                <gpd-agent-talks *ngIf="mail.action && !mail.action.resolved" view="reply" [g]="this" [mailId]="mail.id"></gpd-agent-talks>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved"><small>Needed before the race. Mark it read once you have gone through it.</small>
                   <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="acknowledgeRequiredBriefing(mail.id)">Read, file it</button></div></div>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'rival-driver-approach' && !mail.action.resolved">

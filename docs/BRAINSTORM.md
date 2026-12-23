@@ -92,6 +92,21 @@ _How it was built:_
 - Answer dates and lapse dates show in the calendar, and an answer waiting in the inbox is the next step on Home.
 - Code: `domain/agent-talks.ts`, `features/agent-talks.feature.ts`, `talks/agent-talks.component.*`, tests in `tests/agent-talks.test.cjs`.
 
+_The real rules, and the paddock around them (asked for: "very fleshed out"):_
+
+- **Gardening leave.** Staff signed from a rival sit out first: a race engineer about two to four months, a sporting director four to seven, a technical director six months to a year, longer for the best. The signing bonus is paid on signing, the old person in the role stays until the new one starts. You can pay the old team to end the leave early. In real F1 the length is set in each contract, not by one rule.
+- **Options, performance clauses and buyouts.** In the offer panel: a team option (he likes it less), a driver option (he likes it), or an automatic extension when he meets his target. Three races from the end the options are decided: a team option comes as a mail, a driver option he decides himself (morale, loyalty, car), the automatic one follows the target. A performance clause lets you end the deal at the season's end when he has less than half his teammate's points at mid-season. A buyout price makes him like the deal more, but a bigger team can pay it and take him next season; the money is yours.
+- **Super licence.** A driver who never raced in Formula 1 needs one for a race seat: age 18 and 40 points. Checked for talks and for the quick signing of free agents.
+- **Contract Recognition Board.** Only race and reserve contracts are registered. Once a season a rival can claim a high-potential academy junior: sign him to a reserve contract now, go to a hearing (better odds the longer he has been with you), or take €200k and let him go.
+- **Rookie Friday practice.** Each car gives its seat to a rookie in two Friday practice sessions a season; a reserve in practice counts. A reminder near the end, and a €250k fine for each session not given. Saves from before this rule are not fined for the season they are in.
+- **Agents and personal sponsors.** The agent takes 5 to 10% of the first year's salary on signing, depending on his style. Some drivers below the top bring a personal sponsor that pays each season he races for you.
+- **When to announce.** A pre-contract for next season asks: now, at the summer break, or after the last race. Waiting risks a leak each race weekend, which hurts the driver who loses his seat more than an announcement would.
+- **Where you meet.** Your motorhome (free, leaks easily), his hotel (€50k), or a private meeting away from the track (€150k, rarely leaks, he feels taken seriously).
+- **Journalists.** Three fictional reporters: one usually right, one in between, one who prints anything. True stories come from real talks and deals, the rest is gossip. At the end of the season each story is marked right or wrong, and each reporter gets a record.
+- **Press conference.** Sometimes a journalist asks whether you are talking to a driver you are linked with: deny it (if you then sign him this season you are caught out), confirm it (your drivers are not pleased, his camp is), or dodge it.
+- **Next season's grid.** A board on the market page with every seat for next season: confirmed, option, new, leaving or open, and the latest rumour per team.
+- Code: `domain/transfer-rules.ts`, `features/transfer-rules.feature.ts`, `talks/transfer-board.component.*`, tests in `tests/transfer-rules.test.cjs`.
+
 _Build order:_
 
 - **Step A:** waiting time, several talks at once, the ready-to-sign mail with accept, decline or wait a week, and rivals signing while you wait.

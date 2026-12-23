@@ -5,7 +5,7 @@ import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver, MarketCompetingOffer } from '../app.models';
 
 /** Fields that make up an open talk: the market panel, the contract modal and the clauses chosen for it. */
-const TALK_FIELDS = ['negotiationFlow', 'contractTalk', 'talkAnswerBy', 'talkTeammatePromise'];
+const TALK_FIELDS = ['negotiationFlow', 'contractTalk', 'talkAnswerBy', 'talkTeammatePromise', 'talkOption', 'talkPerformanceClause', 'talkBuyout', 'talkMeeting'];
 const clone = <T>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)));
 
 /**
@@ -196,8 +196,11 @@ export class AgentTalksFeature {
   sendMarketOffer(this: AppComponent): void {
     const target = this.marketNegotiationDriver;
     if (!target || !this.marketNegotiationStep || !['offer', 'rejected'].includes(this.marketNegotiationStep)) return;
-    const blocked = this.agentTalkBlock(target.name);
+    const blocked = this.agentTalkBlock(target.name) || this.marketLicenceBlock(target);
     if (blocked) { this.showTalkToast(blocked); return; }
+    const meetingCost = this.meetingCost(this.talkMeeting);
+    if (this.careerBudget < meetingCost) { this.showTalkToast(`${this.meetingLabel(this.talkMeeting)} costs ${this.shortMoney(meetingCost)}; the budget is too low.`); return; }
+    if (meetingCost) this.recordFinance(`Meeting with ${target.name}`, meetingCost, 'expense');
     this.prepareMarketCompetition(target);
     this.ensureMarketNegotiationTalk(target);
     const agent = this.driverAgentProfile(target.name);
@@ -217,11 +220,12 @@ export class AgentTalksFeature {
     };
     this.agentTalks.pending = [...this.agentTalks.pending, talk];
     this.revealDriverWish(target.name);
-    this.maybeLeakTalks(target, this.marketNegotiationSeat, this.talkAnswerBy);
+    this.maybeLeakTalks(target, this.marketNegotiationSeat, this.talkAnswerBy, this.meetingLeakShift(this.talkMeeting));
     agent.lastContactYear = this.seasonYear;
     agent.lastContactRound = this.nextRound;
     this.talkAnswerBy = 'none';
     this.talkTeammatePromise = false;
+    this.resetTalkTerms();
     this.cancelMarketNegotiation();
     this.showTalkToast(`Offer sent. ${target.name}'s agent will come back to you ${this.agentTalkWhen(talk)}.${rumour ? ` ${this.agentRumourLine(talk)}` : ''}`);
     this.save();
@@ -321,9 +325,9 @@ export class AgentTalksFeature {
   // ---- Leaks and rival offers for your own drivers ---------------------------------------------------------
 
   /** Talks with a replacement can leak. The driver whose seat it is hears about it, and it hurts. */
-  maybeLeakTalks(this: AppComponent, target: CareerMarketDriver, seat: number, answerBy: AnswerBy): void {
+  maybeLeakTalks(this: AppComponent, target: CareerMarketDriver, seat: number, answerBy: AnswerBy, placeShift = 0): void {
     const agent = this.driverAgentProfile(target.name);
-    const chance = talks.leakChance({ leakRisk: agent.publicLeakRisk, answerBy });
+    const chance = Math.max(2, Math.min(75, talks.leakChance({ leakRisk: agent.publicLeakRisk, answerBy }) + placeShift));
     if (this.hash(`${this.careerSaveId}|${target.name}|${this.careerCalendarDateIso}|leak`) % 100 >= chance) return;
     const seatDriver = this.fantasyDriverAssets[seat];
     const name = seatDriver ? seatDriver.displayName || seatDriver.name : '';
@@ -653,6 +657,7 @@ export class AgentTalksFeature {
       }
     });
     if (outcome === 'blocked') { this.showTalkToast(this.toast || 'This deal cannot be completed right now: check the budget and the free seat.'); return; }
+    if (talk.kind === 'market' && outcome === 'signed') this.afterMarketSigning(talk);
     if (talk.kind === 'match') {
       const relation = this.driverRelation(talk.target);
       relation.loyalty = Math.min(100, relation.loyalty + 6);

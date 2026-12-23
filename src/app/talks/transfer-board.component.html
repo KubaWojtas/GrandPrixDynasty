@@ -1,0 +1,56 @@
+<ng-container *ngIf="view === 'board'">
+  <section class="ui-card transfer-board" aria-label="Next season's grid">
+    <div class="ui-head"><h2>{{ g.seasonYear + 1 }} grid</h2><small>Who drives where next season</small></div>
+    <div class="transfer-grid">
+      <div class="transfer-grid-team" *ngFor="let row of g.nextSeasonGrid()" [class.own]="row.own">
+        <b>{{ row.team }}</b>
+        <div class="transfer-grid-seat" *ngFor="let seat of row.seats">
+          <span>{{ seat.driver }}<small>{{ seat.note }}</small></span>
+          <span class="transfer-pill" [ngClass]="seat.status">{{ g.gridSeatLabel(seat.status) }}</span>
+        </div>
+        <small class="transfer-grid-rumour" *ngIf="g.gridRumourFor(row.team) as rumour">Rumour: {{ rumour.text }} ({{ g.journalist(rumour.journalist).outlet }})</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="ui-card transfer-rows" aria-label="Paddock rumours" *ngIf="g.transferRules.rumours.length">
+    <div class="ui-head"><h2>Paddock rumours</h2><small>Not every story is true</small></div>
+    <div class="ui-row" *ngFor="let rumour of g.transferRules.rumours.slice(0, 6)">
+      <div><b>{{ rumour.text }}</b><small>{{ g.journalist(rumour.journalist).name }}, {{ g.journalist(rumour.journalist).outlet }} · {{ g.agentTalkDateLabel(rumour.date) }}</small></div>
+      <span class="transfer-pill" [ngClass]="rumour.outcome || 'open'">{{ rumour.outcome === 'right' ? 'Came true' : rumour.outcome === 'wrong' ? 'Wrong' : 'Open' }}</span>
+    </div>
+    <p class="ui-soft">
+      <ng-container *ngFor="let person of g.journalists(); let i = index">{{ person.name }} ({{ person.outlet }}): {{ g.journalistRecord(i) }}.<br></ng-container>
+    </p>
+  </section>
+
+  <section class="ui-card transfer-rows" aria-label="Signings to announce" *ngIf="g.unannouncedSignings().length">
+    <div class="ui-head"><h2>Signings to announce</h2></div>
+    <div class="ui-row" *ngFor="let item of g.unannouncedSignings()">
+      <div><b>{{ item.driver }} · {{ item.year }}</b><small>{{ item.leaked ? 'It has leaked to the press.' : item.when === 'summer' ? 'Planned for the summer break.' : 'Planned for after the last race. It may leak before then.' }}</small></div>
+      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.announceSigning(item.driver); g.save()">Announce now</button></div>
+    </div>
+  </section>
+
+  <section class="ui-card transfer-rows" aria-label="Staff on gardening leave" *ngIf="g.transferRules.staffArrivals.length">
+    <div class="ui-head"><h2>On gardening leave</h2><small>Signed, not started yet</small></div>
+    <div class="ui-row" *ngFor="let arrival of g.transferRules.staffArrivals">
+      <div><b>{{ arrival.name }} · {{ g.staffRoleLabel(arrival.role) }}</b><small>From {{ arrival.fromTeam }}. Starts {{ g.leaveDateLabel(arrival.startIso) }} ({{ g.staffArrivalDaysLeft(arrival) }} days).</small></div>
+      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.buyOutGardeningLeave(arrival.id)" [title]="arrival.fromTeam + ' end the gardening leave today for this fee'">Start now · {{ g.shortMoney(g.staffEarlyReleaseFee(arrival)) }}</button></div>
+    </div>
+  </section>
+
+  <section class="ui-card" aria-label="Rookie Friday practice">
+    <div class="ui-head"><h2>Rookie practice</h2><small>{{ g.rookieOutingsLine().replace('Rookie Friday practice: ', '') }}</small></div>
+    <p class="ui-soft">Each car must give its seat to a rookie in two Friday practice sessions a season. Run a reserve in practice before qualifying; each missing session costs a fine at the end of the season.</p>
+  </section>
+</ng-container>
+
+<ng-container *ngIf="view === 'choice' && g.choiceForMail(mailId) as choice">
+  <div class="inbox-actions">
+    <small *ngIf="choice.dueIso">Decide by {{ g.agentTalkDateLabel(choice.dueIso) }}.</small>
+    <div class="ui-actions">
+      <button type="button" *ngFor="let option of choice.options; let first = first" class="ui-btn" [class.ui-btn-main]="first" (click)="g.answerTransferChoice(choice.id, option.key)">{{ option.label }}</button>
+    </div>
+  </div>
+</ng-container>

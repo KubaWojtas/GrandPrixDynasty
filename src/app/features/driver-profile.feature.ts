@@ -75,6 +75,9 @@ export class DriverProfileFeature {
         { label: 'Role', value: state.role === 'number-one' ? 'Number one driver' : state.role === 'number-two' ? 'Support driver' : 'Equal status' },
       );
       if (this.departureAccepted(own)) contract.push({ label: 'Future', value: 'Leaves after the season' });
+      if (state.contractOption && state.contractOption !== 'none') contract.push({ label: 'Option', value: this.optionLabel(state.contractOption) });
+      if (state.performanceClause) contract.push({ label: 'Performance clause', value: 'The team may end it if he falls far behind his teammate' });
+      if (state.buyoutPrice) contract.push({ label: 'Buyout price', value: this.shortMoney(state.buyoutPrice) });
     } else if (market?.currentTeam === 'Free Agent') {
       // A free agent earns nothing: the market salary is what the driver asks for.
       contract.push(
@@ -88,6 +91,11 @@ export class DriverProfileFeature {
         { label: 'Runs until', value: runsUntil(Math.ceil(Math.max(0, market.racesRemaining) / Math.max(1, this.seasonRaceCount))) },
         { label: 'Salary', value: `About ${this.shortMoney(market.annualSalary)} a year` },
       );
+    }
+    if (own || (market && market.currentTeam !== 'Retired')) {
+      contract.push({ label: 'Agent', value: `${({ relationship: 'Values loyalty', 'hard-bargain': 'Hard bargainer', pragmatic: 'Pragmatic', 'ambition-first': 'Ambition first' } as Record<string, string>)[this.driverAgentProfile(name).style] ?? 'Agent'} · takes ${this.agentCommissionPct(name)}% on signing` });
+      const sponsor = this.driverPersonalSponsor(name);
+      if (sponsor) contract.push({ label: 'Personal sponsor', value: `Brings ${this.shortMoney(sponsor)} a season` });
     }
     const season = driverSeasonStats(name, this.completedRaces);
     const history = driverHistory(name, this.careerSeasonHistory, this.seasonYear);

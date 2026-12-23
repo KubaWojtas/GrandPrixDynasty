@@ -1673,6 +1673,15 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .driver-bond.tense,.driver-bond.difficult{color:var(--ui-warn,#f2b84b)}
 .driver-bond.hostile{color:var(--ui-bad,#ff7b72)}
 .ui-row small.driver-bond-talks{margin-top:3px;color:var(--ui-text)}
+.transfer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.transfer-grid-team{display:grid;gap:6px;align-content:start;padding:12px;border-radius:10px;background:var(--ui-raised)}
+.transfer-grid-team.own{outline:1px solid var(--ui-accent)}
+.transfer-grid-seat{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.transfer-grid-seat>span:first-child{display:grid}.transfer-grid-seat small,.transfer-grid-rumour{color:var(--ui-soft);font-size:var(--ui-small)}
+.transfer-pill{flex:none;padding:3px 9px;border-radius:99px;background:var(--ui-surface);font-size:12px;white-space:nowrap}
+.transfer-pill.signed,.transfer-pill.right{color:var(--ui-good)}.transfer-pill.option,.transfer-pill.open{color:var(--ui-warn)}
+.transfer-rows .ui-row>.ui-actions,.transfer-rows .ui-row>.transfer-pill{flex:none}
+.transfer-pill.incoming{color:#7cc4ff}.transfer-pill.leaving,.transfer-pill.wrong{color:var(--ui-accent)}
 .driver-profile-scroll th{position:sticky;top:0;z-index:1;background:var(--ui-surface)}
 .driver-profile-scroll::-webkit-scrollbar{width:6px;height:6px}
 .driver-profile-scroll::-webkit-scrollbar-track{border-radius:99px;background:var(--ui-raised)}

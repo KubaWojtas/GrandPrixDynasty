@@ -11,9 +11,12 @@
     </div>
   </div>
 </section>
+<!-- The paddock around transfers sits under the open talks on the market page. -->
+<gpd-transfer-board *ngIf="view === 'list'" view="board" [g]="g"></gpd-transfer-board>
 
 <ng-container *ngIf="view === 'terms'">
   <p class="ui-soft market-note" *ngIf="g.driverWishText(driver) as wish">{{ wish }}</p>
+  <p class="ui-soft market-note" *ngIf="g.marketLicenceLine(driver) as licence">{{ licence }}</p>
   <div class="market-terms agent-talk-terms">
     <label><small>Answer by</small>
       <select [ngModel]="g.talkAnswerBy" (ngModelChange)="g.setTalkAnswerBy($event)">
@@ -25,11 +28,36 @@
     <label class="agent-talk-promise" *ngIf="g.canPromiseIdolTeammate(driver)"><small>Teammate promise</small>
       <span><input type="checkbox" [(ngModel)]="g.talkTeammatePromise" /> Race alongside {{ g.idolName(driver) }} for the whole contract</span>
     </label>
+    <label><small>Option</small>
+      <select [(ngModel)]="g.talkOption">
+        <option value="none">No option</option>
+        <option value="team">Team option, one more year</option>
+        <option value="driver">Driver option, one more year</option>
+        <option value="auto">Extends when he meets his target</option>
+      </select>
+    </label>
+    <label><small>Where you meet</small>
+      <select [(ngModel)]="g.talkMeeting">
+        <option value="motorhome">Your motorhome (free)</option>
+        <option value="hotel">His hotel (€50k)</option>
+        <option value="private">Private, away from the track (€150k)</option>
+      </select>
+    </label>
+    <label class="agent-talk-promise"><small>Performance clause</small>
+      <span><input type="checkbox" [(ngModel)]="g.talkPerformanceClause" /> You may end the deal if he falls far behind his teammate</span>
+    </label>
+    <label class="agent-talk-promise"><small>Buyout price</small>
+      <span><input type="checkbox" [(ngModel)]="g.talkBuyout" /> A rival can buy him out for {{ g.shortMoney(g.talkBuyoutPrice()) }}</span>
+    </label>
   </div>
+  <p class="ui-soft market-note">{{ g.talkOption === 'team' ? 'A team option lets you keep him a year longer if you want. He likes it less.' : g.talkOption === 'driver' ? 'A driver option lets him stay a year longer if he wants. He likes that.' : g.talkOption === 'auto' ? 'The contract extends by a year if he meets his target.' : '' }} {{ g.talkMeeting === 'motorhome' ? 'The motorhome is in full view of the paddock: talks leak more easily.' : g.talkMeeting === 'private' ? 'A private meeting rarely leaks, and he feels taken seriously.' : '' }} {{ g.talkPerformanceClause ? 'He likes a performance clause less.' : '' }} {{ g.talkBuyout ? 'He likes the freedom of a buyout price; you get the money if a rival pays it.' : '' }}</p>
+  <p class="ui-soft market-note">His agent takes {{ g.agentCommissionPct(driver) }}% of the first year's salary when he signs.<ng-container *ngIf="g.driverPersonalSponsor(driver) as sponsor"> He brings a personal sponsor worth {{ g.shortMoney(sponsor) }} a season.</ng-container></p>
   <p class="ui-soft market-note">{{ g.talkAnswerBy === 'none' ? 'No date: friendlier, but he can wait to see what other teams do.' : g.talkAnswerBy === 'week' ? 'He must answer within a week, so he cannot wait for other teams. A star asks a little more.' : 'He must answer within 3 days. He cannot shop around, but he asks a little more, a star even more.' }}</p>
   <p class="ui-soft market-note" *ngIf="g.talkTeammatePromise && g.canPromiseIdolTeammate(driver)">A strong pull. If {{ g.idolName(driver) }} leaves before the contract ends, the promise is broken and he will not forget it.</p>
 </ng-container>
 
+<!-- The inbox shows this view for every open mail action; only answers and transfer choices draw anything. -->
+<gpd-transfer-board *ngIf="view === 'reply'" view="choice" [g]="g" [mailId]="mailId"></gpd-transfer-board>
 <ng-container *ngIf="view === 'reply' && g.talkForMail(mailId) as talk">
   <div class="inbox-actions">
     <small>{{ talk.kind === 'match' ? (talk.team + ' offer') : talk.status === 'counter' ? 'Their counter-offer' : 'The deal' }}: {{ g.agentReplyTerms(talk) }}. Open until {{ g.agentTalkDateLabel(talk.replyIso) }}.</small>

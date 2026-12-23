@@ -46,13 +46,14 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
       driverAttributeDefinitions: [], seasonYear: 2026, seasonRaceCount: 23,
       driverComparisonInfo: () => null, driverCareerProfile: () => ({ age: 22, seasons: 0, experience: 0 }), driverAttributeProfile: () => ({ attributes: {}, potential: 85 }),
       shortMoney: value => `${value / 1_000_000}M`, driverMarketSigningBonus: driver => driver.signingBonus, driverHealthStatus: () => null, rivalAbsence: () => undefined, isRecovering: () => false, driverInjuries: [], recurringInjury: () => null,
+      driverAgentProfile: () => ({ style: 'pragmatic' }), agentCommissionPct: () => 6, driverPersonalSponsor: () => 0,
       driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverCareerMilestones: () => [], driverType: () => 'complete', driverBiography: DriverProfileFeature.prototype.driverBiography,
     };
     return Object.fromEntries(DriverProfileFeature.prototype.driverProfileView.call(game).contract.map(term => [term.label, term.value]));
   };
   const driver = { id: 'a', name: 'Ana', rating: 75, potential: 85, annualSalary: 2_500_000, signingBonus: 300_000 };
-  assert.deepEqual(view({ ...driver, currentTeam: 'Free Agent', racesRemaining: 0 }), { Team: 'None, free agent', 'Asking salary': 'About 2.5M a year', 'Signing bonus': 'About 0.3M' });
-  assert.deepEqual(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 30 }), { Team: 'Ferrari', 'Runs until': 'End of 2027 (2 seasons)', Salary: 'About 2.5M a year' });
+  assert.deepEqual(view({ ...driver, currentTeam: 'Free Agent', racesRemaining: 0 }), { Team: 'None, free agent', 'Asking salary': 'About 2.5M a year', 'Signing bonus': 'About 0.3M', Agent: 'Pragmatic · takes 6% on signing' });
+  assert.deepEqual(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 30 }), { Team: 'Ferrari', 'Runs until': 'End of 2027 (2 seasons)', Salary: 'About 2.5M a year', Agent: 'Pragmatic · takes 6% on signing' });
   assert.equal(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 10 })['Runs until'], 'End of 2026 (this season)');
 });
 

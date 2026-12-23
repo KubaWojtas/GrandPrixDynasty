@@ -61,6 +61,7 @@ export class SeasonRolloverFeature {
     if (this.careerDismissed && !this.pendingManagerTakeover) { this.save(); return; }
     if (this.pendingManagerTakeover) this.careerDismissed = false;
     for(const junior of this.academyRoster){if((junior.ageLastUpdatedYear||junior.recruitedYear)<this.seasonYear){junior.age=Math.min(25,junior.age+1);junior.ageLastUpdatedYear=this.seasonYear;this.refreshAcademyPathway(junior);}}
+    this.transferRulesSeasonEnd();
     this.processRivalAcademyEcosystem();
     this.processConstructorEvolution();
     this.processAlumniStaffAnnualProgression();
@@ -87,6 +88,7 @@ export class SeasonRolloverFeature {
     const seasonRookies=this.generateSeasonRookies(this.seasonYear);
     for(const rookie of seasonRookies){if(!this.careerDriverMarket.some(driver=>driver.name===rookie.name))this.careerDriverMarket.push(rookie);}
     this.processAiDriverMarket();
+    this.transferRulesNewSeason();
     this.createOffseasonChronicle(seasonRecord,this.seasonYear,seasonRookies);
     this.completedRaces = []; this.pendingRace = null; this.pendingRaceDecision = null; this.liveRaceActive = false; this.liveRaceLap = 0;
     this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0; this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results = []; this.q2Results = []; this.q3Results = [];

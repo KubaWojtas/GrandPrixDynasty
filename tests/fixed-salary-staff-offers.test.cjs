@@ -19,7 +19,8 @@ test('signing bonus is independently editable and actual upfront cost is shown',
   assert.match(ts, /rivalStaffSigningBonuses: Record<string,number>/);
   assert.match(ts, /setRivalStaffSigningBonus\(id:string,value:number\|string\)/);
   assert.match(ts, /rivalStaffOfferTotalCost\(target:RivalStaffTarget(?:,bonus=this\.rivalStaffOfferBonus\(target\))?\)/);
-  assert.match(ts, /hireStaff\(candidate,bonus\)/);
+  // Staff from a rival start after gardening leave; the signing bonus is paid when they sign.
+  assert.match(ts, /startGardeningLeave\(target,salary,bonus,years\)/);
   assert.match(html, /Signing bonus/);
   assert.match(html, /Paid now/);
 });

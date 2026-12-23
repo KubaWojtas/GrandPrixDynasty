@@ -49,7 +49,7 @@ export function isDigestMail(category: InboxCategory, hasAction: boolean, sender
 export function decisionExpires(actionKind: string, driverResponse?: string): boolean {
   if (actionKind === 'required-briefing') return false;
   // An agent's answer runs on its own clock of days (features/agent-talks.feature.ts).
-  if (actionKind === 'agent-reply') return false;
+  if (actionKind === 'agent-reply' || actionKind === 'transfer-choice') return false;
   if (actionKind === 'rival-driver-offer' && driverResponse) return false;
   return true;
 }

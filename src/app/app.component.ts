@@ -179,6 +179,8 @@ import * as carDesign from './domain/car-design';
 import type { CarArea, CarDesign } from './domain/car-design';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
+import { TransferRulesFeature } from './features/transfer-rules.feature';
+import { emptyTransferRules, type ContractOption, type MeetingPlace, type TransferRulesState } from './domain/transfer-rules';
 import { emptyAgentTalks, type AgentTalksState, type AnswerBy } from './domain/agent-talks';
 import { DockFeature } from './features/dock.feature';
 import { RaceCommentaryFeature } from './features/race-commentary.feature';
@@ -676,6 +678,13 @@ export class AppComponent {
   talkTeammatePromise = false;
   /** Set when an answer arrived today, so the calendar stops for it. */
   agentReplyArrived = false;
+  /** Gardening leave, announcements, rumours, choices by mail and the rookie rule (GPD-23). */
+  transferRules: TransferRulesState = emptyTransferRules();
+  /** Clauses and the meeting place chosen for the offer on the screen. */
+  talkOption: ContractOption = 'none';
+  talkPerformanceClause = false;
+  talkBuyout = false;
+  talkMeeting: MeetingPlace = 'hotel';
   /** The season's named rival team and the year it was chosen for. */
   seasonRivalTeam = '';
   /** Engine and gearbox wear of every AI car, carried from race to race like the player's. */
@@ -2372,6 +2381,7 @@ export interface AppComponent extends
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  TransferRulesFeature,
   DockFeature,
   RaceCommentaryFeature,
   WeekendGoalsFeature,
@@ -2423,6 +2433,7 @@ applyFeatures(AppComponent, [
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  TransferRulesFeature,
   DockFeature,
   RaceCommentaryFeature,
   WeekendGoalsFeature,

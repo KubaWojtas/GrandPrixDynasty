@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AppComponent } from '../app.component';
+import { TransferBoardComponent } from './transfer-board.component';
 
 /**
  * Offers that wait for an agent's answer (GPD-23), in three places: the list of open talks on the market page,
@@ -11,7 +12,7 @@ import type { AppComponent } from '../app.component';
 @Component({
   selector: 'gpd-agent-talks',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TransferBoardComponent],
   styles: [':host { display: contents; }'],
   templateUrl: './agent-talks.component.html'
 })

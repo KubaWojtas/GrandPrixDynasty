@@ -365,6 +365,7 @@
   "marketNegotiationTalk",
   "contractTalkCooldowns",
   "agentTalks",
+  "transferRules",
   "seasonRivalTeam",
   "seasonRivalYear",
   "weekendGoalLog",
