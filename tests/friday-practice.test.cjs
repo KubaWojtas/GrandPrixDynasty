@@ -107,3 +107,18 @@ test('the Friday plan and report are saved and come back', () => {
   const again = reopen(game);
   assert.deepEqual(again.fridayPracticeView(), game.fridayPracticeView());
 });
+
+test('practice is its own step of the weekend, before qualifying', () => {
+  const game = newCareer('Williams', 26, 2026);
+  toRaceWeek(game);
+  game.activeTab = 'race';
+  assert.equal(game.raceStage(), 'practice');
+  assert.deepEqual(game.weekendFlow().map(step => step.label), ['Briefings', 'Practice', 'Qualifying', 'Grid', 'Race plan', 'Race', 'Results']);
+  assert.equal(game.raceHeroTitle().title, 'Practice');
+  assert.equal(game.dockNextStep().key, 'practice');
+  assert.ok(game.heroActions().some(action => action.key === 'engineer'));
+  game.runHeroAction('engineer');
+  assert.equal(game.fridayPracticeView().engineerChose, true);
+  assert.equal(game.raceStage(), 'qualifying');
+  assert.equal(game.weekendFlow()[1].state, 'done');
+});

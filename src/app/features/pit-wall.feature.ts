@@ -13,7 +13,7 @@ export type PwDeskItem = { id: string; subject: string; sender: string; initials
 export type PwChip = { label: string; value: string; tone?: PwTone; gap?: string; tyre?: string; health?: number; ring?: string };
 export type PwAction = { key: string; label: string };
 export type PwFact = { label: string; value: string; tone?: PwTone };
-export type RaceStage = 'briefings' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
+export type RaceStage = 'briefings' | 'practice' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
 export type FlowStep = { label: string; note: string; state: 'done' | 'now' | 'next' };
 export type StripRound = { label: string; result: string; bar: number; state: 'done' | 'dnf' | 'next' | 'later'; tone: PwTone };
 export type PwDriverCard = { seat: string; name: string; rating: number; morale: number; moraleTone: PwTone; form: string; formDot: { x: number; y: number } | null; formNote: string; tags: { label: string; tone: PwTone }[] };
@@ -56,6 +56,8 @@ export class PitWallFeature {
     if (this.liveRaceActive) return 'live';
     if (this.qualifyingRound === this.nextRound && this.qualifyingResults.length) return this.strategyScreenOpen ? 'plan' : 'grid';
     if (this.hasUnresolvedPreRaceBriefings) return 'briefings';
+    // Friday comes before qualifying once the team is at the track (GPD-38).
+    if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return 'practice';
     return 'qualifying';
   }
 
@@ -66,28 +68,32 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
-    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
+    return stage === 'briefings' ? 'briefings' : stage === 'qualifying' || stage === 'practice' ? 'sessions' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
   }
 
-  /** The six steps of the weekend, with a short note under each. */
+  /** The seven steps of the weekend, with a short note under each. */
   weekendFlow(this: AppComponent): FlowStep[] {
     const stage = this.raceStage();
-    const order: RaceStage[] = ['briefings', 'qualifying', 'grid', 'plan', 'live', 'results'];
+    const order: RaceStage[] = ['briefings', 'practice', 'qualifying', 'grid', 'plan', 'live', 'results'];
+    const friday = this.fridayPracticeView();
     const at = Math.max(0, order.indexOf(stage));
     const grid = this.ownGridPositions();
     const gridNote = grid.length ? grid.map(p => `P${p}`).join(' · ') : '';
     const notes: [string, string, string][] = [
       ['Briefings', 'Read', `${this.unresolvedPreRaceBriefings.length} to read`],
+      ['Practice', friday?.ran ? (friday.engineerChose ? "Engineer's choice" : 'Done') : 'Not run', 'Friday'],
       ['Qualifying', gridNote || 'Done', this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1 to Q3'],
       ['Grid', gridNote || 'Set', 'After Q3'],
       ['Race plan', 'Set', 'Tyres & stops'],
       ['Race', 'Finished', `${this.nextCircuitProfile.laps} laps`],
       ['Results', 'Done', 'Points & money'],
     ];
+    // Practice only counts as done once Friday has run: before race week the flow waits on it.
+    const practiceWaiting = !friday?.ran && at === order.indexOf('qualifying') && !this.qualifyingStage;
     return stable(this, 'pw-flow', notes.map(([label, done, next], i) => ({
       label,
-      state: i < at ? 'done' : i === at ? 'now' : 'next',
-      note: i < at ? done : i === at ? (stage === 'live' && i === 4 ? `Now · lap ${this.liveRaceLap}` : stage === 'briefings' ? `Now · ${this.unresolvedPreRaceBriefings.length} to read` : 'Now') : next,
+      state: i === 1 && practiceWaiting ? 'next' : i < at ? 'done' : i === at ? 'now' : 'next',
+      note: i === 1 && practiceWaiting ? next : i < at ? done : i === at ? (stage === 'live' && i === 5 ? `Now · lap ${this.liveRaceLap}` : stage === 'briefings' ? `Now · ${this.unresolvedPreRaceBriefings.length} to read` : 'Now') : next,
     } as FlowStep)));
   }
 
@@ -105,6 +111,7 @@ export class PitWallFeature {
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
+      if (stage === 'practice') return { kicker: kicker('Friday'), title: 'Practice', sub: 'Choose a programme for each driver · every lap teaches you about the car and the tyres', green: false };
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: `${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
@@ -138,6 +145,15 @@ export class PitWallFeature {
     }
     if (tab === 'race') {
       const stage = this.raceStage();
+      if (stage === 'practice') {
+        const chosen = drivers.filter((_, seat) => this.practicePlanChosen(seat)).length;
+        const rain = this.practiceRainChance();
+        return [
+          { label: 'Plan', value: chosen ? `${chosen} of ${drivers.length} chosen` : "Engineer's pick" },
+          { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
+          { label: 'Rain', value: `${rain}%`, tone: (rain >= 50 ? 'warn' : '') as PwTone },
+        ];
+      }
       if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return [{ label: 'To read', value: String(n), tone: 'warn' }, { label: 'Unlocks', value: 'Qualifying' }]; }
       if (stage === 'qualifying') return [
         ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
@@ -216,6 +232,7 @@ export class PitWallFeature {
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'briefings') list.push({ key: 'briefings', label: 'Open the inbox' });
+      if (stage === 'practice') list.push({ key: 'engineer', label: 'Let the engineer decide' });
     }
     if (tab === 'inbox' && this.unreadMailCount) list.push({ key: 'readall', label: 'Mark all read' });
     if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
@@ -242,6 +259,7 @@ export class PitWallFeature {
     else if (key === 'hire') { this.navigateDock('team', 'staff'); this.staffTab = 'hire'; }
     else if (key === 'board') this.navigateDock('season', 'careerLegacy');
     else if (key === 'readall') this.markInboxRead();
+    else if (key === 'engineer') this.runFridayPractice(true);
   }
 
   /** The numbers top right. Null keeps budget, standing and board. */
@@ -263,6 +281,8 @@ export class PitWallFeature {
       if (stage === 'done') return null;
       const sunday = this.weekendForecast[this.weekendForecast.length - 1];
       const saturday = this.weekendForecast[1];
+      const friday = this.weekendForecast[0];
+      if (stage === 'practice' && friday) return [{ label: 'Air Fri', value: `${friday.temperature}°C` }, { label: 'Rain Fri', value: `${friday.rainChance}%`, tone: (friday.rainChance >= 50 ? 'warn' : '') as PwTone }, ...(saturday ? [{ label: 'Rain Sat', value: `${saturday.rainChance}%`, tone: (saturday.rainChance >= 50 ? 'warn' : '') as PwTone }] : []), { label: 'Laps', value: String(profile.laps) }];
       if (stage === 'plan') return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, { label: 'Safety car', value: profile.safetyCar >= 1.25 ? 'High' : profile.safetyCar <= 0.8 ? 'Low' : 'Medium', tone: (profile.safetyCar >= 1.25 ? 'warn' : '') as PwTone }];
       if (stage === 'qualifying' && saturday) return [{ label: 'Air Sat', value: `${saturday.temperature}°C` }, { label: 'Rain Sat', value: `${saturday.rainChance}%`, tone: (saturday.rainChance >= 50 ? 'warn' : '') as PwTone }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : []), { label: 'Laps', value: String(profile.laps) }];
       return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : [])];

@@ -1544,7 +1544,6 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-wings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
 .race-wings button{display:grid;gap:2px;padding:10px 12px;border:1px solid #394254;border-radius:8px;background:none;color:var(--ui-text);text-align:left;cursor:pointer}
 .race-wings button b{font:600 14px/1.3 Inter,Arial,sans-serif}.race-wings button small{color:var(--ui-soft);font:400 13px/1.35 Inter,Arial,sans-serif}
-.friday-practice-car{display:grid;gap:6px;margin-top:10px}.friday-practice-car .drivers-sub{margin:0}
 .race-wings button[aria-pressed=true]{border-color:var(--ui-accent);background:rgba(245,59,69,.1)}.race-wings button:disabled{cursor:default;opacity:.6}
 .race-unit{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--ui-line)}.race-unit .ui-actions{margin-top:6px}
 .race-week .ui-card>small,.race-week .market-more>small,.race-unit>small{display:block}
@@ -2025,7 +2024,7 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .pw-flow-head{display:flex;gap:20px;align-items:baseline;margin-bottom:18px}
 .pw-flow-head b{font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
 .pw-flow-head small{color:var(--ui-soft);font-size:13px}
-.pw-flow ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0;padding:0;list-style:none}
+.pw-flow ol{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
 .pw-flow-step{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 .pw-flow-step::before{content:'';position:absolute;top:14px;left:-50%;width:100%;height:2px;background:#2a303c}
 .pw-flow-step:first-child::before{display:none}
@@ -2036,7 +2035,7 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .pw-now .pw-flow-dot{border:2px solid var(--ui-accent);box-shadow:0 0 16px rgba(245,59,69,.45)}.pw-now .pw-flow-dot::after{background:var(--ui-accent);width:12px;height:12px}
 .pw-flow-step b{font-size:15px;font-weight:700}.pw-next b{color:var(--ui-soft)}
 .pw-flow-step small{color:var(--ui-soft);font-size:12px}.pw-now small{color:#ff6b73}
-@media(max-width:900px){.pw-flow ol{grid-template-columns:repeat(3,1fr);row-gap:18px}.pw-flow-step::before{display:none}}
+@media(max-width:900px){.pw-flow ol{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);row-gap:18px}.pw-flow-step::before{display:none}}
 
 /* Home */
 .app-shell .home{display:block}
@@ -2306,6 +2305,20 @@ button.pw-person{cursor:pointer}button.pw-person:hover b{text-decoration:underli
 
 /* Qualifying and grid from the Penpot race weekend concept. */
 .pw-quali{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.pw-practice{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.pw-prog-driver{display:grid;gap:10px;padding:14px 0;border-top:1px solid #1f2530}.pw-prog-driver:first-of-type{border-top:0;padding-top:4px}
+.pw-prog-driver>b{display:flex;align-items:center;gap:10px;font-size:16px}.pw-prog-driver>b::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ui-accent)}
+.pw-prog-driver .pw-sub{margin:0}
+.pw-prog-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.pw-prog-tiles button{display:grid;gap:4px;padding:12px 14px;border:1px solid transparent;border-radius:10px;background:#1a202b;color:var(--ui-text);text-align:left;cursor:pointer}
+.pw-prog-tiles button b{font-size:15px;font-weight:700}.pw-prog-tiles button small{color:var(--ui-soft);font-size:13px}
+.pw-prog-tiles button:hover{background:#202734}
+.pw-prog-tiles button[aria-pressed=true]{border-color:#7d333d;background:#2a1a20}
+.pw-learn-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #1f2530}.pw-learn-row:first-of-type{border-top:0;padding-top:4px}
+.pw-learn-row>div{flex:1;min-width:0}.pw-learn-row b{display:block;font-size:15px}.pw-learn-row small{display:block;margin-top:2px;color:var(--ui-soft);font-size:13px;line-height:1.45}
+.pw-learn-mark{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#232a36;color:var(--ui-soft);font-size:13px;font-weight:800}
+.pw-learn-mark.good{background:rgba(76,195,138,.16);color:var(--ui-good)}.pw-learn-mark.warn{background:rgba(229,176,83,.15);color:var(--ui-warn)}
+
 .pw-gridstage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.9fr)}
 .pw-sub{margin:-4px 0 12px;color:var(--ui-soft);font-size:14px}
 .pw-sub-gap{margin-top:22px}

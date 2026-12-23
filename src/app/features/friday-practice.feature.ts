@@ -46,6 +46,9 @@ export class FridayPracticeFeature {
     state.plan = plan;
     this.save();
   }
+  practiceProgrammeNote(this: AppComponent, programme: PracticeProgramme): string {
+    return practice.PRACTICE_PROGRAMMES.find(item => item.id === programme)?.note ?? '';
+  }
   practiceProgrammeLabel(this: AppComponent, programme: PracticeProgramme): string {
     return practice.PRACTICE_PROGRAMMES.find(item => item.id === programme)?.label ?? programme;
   }
@@ -85,7 +88,7 @@ export class FridayPracticeFeature {
     state.ran = true;
     this.save();
     if (quiet) return;
-    this.toast = `Friday practice done at ${this.nextRace.name}. The engineer's report is in race week.`;
+    this.toast = `Friday practice done at ${this.nextRace.name}. The engineer's report is in.`;
     setTimeout(() => this.toast = '', 3500);
   }
   /** Before qualifying: a Friday nobody ran is run with the plan, or the engineer's choice. */

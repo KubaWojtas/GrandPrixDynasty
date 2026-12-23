@@ -7,11 +7,11 @@ import type { Random } from './race-environment';
 
 export type PracticeProgramme = 'setup' | 'longRuns' | 'qualifying' | 'wet';
 
-export const PRACTICE_PROGRAMMES: readonly { id: PracticeProgramme; label: string; note: string }[] = [
-  { id: 'setup', label: 'Setup work', note: 'A little quicker on Saturday and Sunday. Works best with a driver who gives good feedback.' },
-  { id: 'longRuns', label: 'Long runs', note: 'Learn how the tyres really wear here, so the pit windows on the race plan are right.' },
-  { id: 'qualifying', label: 'Qualifying runs', note: 'Low fuel and new tyres: quicker on Saturday only.' },
-  { id: 'wet', label: 'Wet running', note: 'Rain is forecast. A better car in the wet, on Saturday and Sunday.' },
+export const PRACTICE_PROGRAMMES: readonly { id: PracticeProgramme; label: string; short: string; note: string }[] = [
+  { id: 'setup', label: 'Setup work', short: 'Saturday and Sunday', note: 'A little quicker on Saturday and Sunday. Works best with a driver who gives good feedback.' },
+  { id: 'longRuns', label: 'Long runs', short: 'Learns the tyres', note: 'Learn how the tyres really wear here, so the pit windows on the race plan are right.' },
+  { id: 'qualifying', label: 'Qualifying runs', short: 'Saturday only', note: 'Low fuel and new tyres: quicker on Saturday only.' },
+  { id: 'wet', label: 'Wet running', short: 'Ready for rain', note: 'Rain is forecast. A better car in the wet, on Saturday and Sunday.' },
 ];
 
 /** Rain chance (in %) from which wet running is offered. */

@@ -44,34 +44,6 @@
               <small class="market-gap" *ngFor="let item of g.driverHealthNews.slice(0,4)">{{ item }}</small>
             </section>
 
-            <section class="ui-card friday-practice" *ngIf="g.fridayPracticeShown()" aria-label="Friday practice"><div class="ui-head"><h2>Friday practice</h2><small>{{ g.fridayPracticeView()?.ran ? 'Done' : 'One programme per car' }}</small></div>
-              <ng-container *ngIf="g.fridayPracticeOpen() && !g.fridayPracticeView()?.ran">
-                <p class="ui-soft">How each car spends Friday. Anything you leave open, the engineer decides.</p>
-                <div class="friday-practice-car" *ngFor="let asset of g.fantasyDriverAssets; let seat=index">
-                  <h3 class="drivers-sub">{{ asset.displayName || asset.name }}</h3>
-                  <div class="race-wings" role="group" [attr.aria-label]="'Programme for ' + (asset.displayName || asset.name)">
-                    <button type="button" *ngFor="let option of g.practiceProgrammeOptions()" [attr.aria-pressed]="g.practicePlanFor(seat) === option.id" (click)="g.setPracticeProgramme(seat, option.id)"><b>{{ option.label }}</b><small>{{ option.note }}</small></button>
-                  </div>
-                  <small *ngIf="!g.practicePlanChosen(seat)">The engineer's pick: {{ g.practiceProgrammeLabel(g.engineerPracticeProgramme(seat)) }}.</small>
-                </div>
-                <p class="ui-soft market-gap">More laps wear the engine a little, and a spin or a failure can cut the day short.</p>
-                <div class="ui-actions market-gap">
-                  <button type="button" class="ui-btn ui-btn-main" (click)="g.runFridayPractice()" [disabled]="!g.canRunFridayPractice()">Run practice</button>
-                  <button type="button" class="ui-btn" (click)="g.runFridayPractice(true)" [disabled]="!g.canRunFridayPractice()">Let the engineer decide</button>
-                </div>
-                <small *ngIf="!g.canRunFridayPractice()">Friday comes on race weekend. Your choices are kept until then.</small>
-              </ng-container>
-              <ng-container *ngIf="g.fridayPracticeView() as friday">
-                <ng-container *ngIf="friday.ran">
-                  <h3 class="drivers-sub">The engineer's report</h3>
-                  <div class="ui-row" *ngFor="let car of friday.cars"><div><small>{{ g.practiceProgrammeLabel(car.outcome.programme) }}</small><b>{{ car.driver }}</b><small>{{ car.report }}</small></div></div>
-                  <small *ngIf="!g.practiceTyreRead()">No long runs this weekend: the pit windows on the race plan are our best guess.</small>
-                  <h3 class="drivers-sub" *ngIf="friday.reads.length">What the others seemed to do</h3>
-                  <small class="market-gap" *ngFor="let read of friday.reads">{{ read }}</small>
-                </ng-container>
-              </ng-container>
-            </section>
-
             <section class="ui-card reserve-practice-panel" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound && g.reserveDrivers.length" aria-label="Friday practice"><div class="ui-head"><h2>Friday practice for a reserve</h2><small>{{ g.currentReservePractice ? 'Done' : 'One session' }}</small></div>
               <p class="ui-soft">A reserve gets real mileage and learns; one race driver loses setup time.</p>
               <ng-container *ngIf="!g.currentReservePractice">
