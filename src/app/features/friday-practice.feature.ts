@@ -54,6 +54,10 @@ export class FridayPracticeFeature {
     return this.careerStarted && this.draftComplete && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace
       && this.qualifyingRound !== this.nextRound && !this.qualifyingStage && this.fantasyDriverAssets.length > 0;
   }
+  /** The card: the plan until qualifying, then the engineer's report until the race is over. */
+  fridayPracticeShown(this: AppComponent): boolean {
+    return this.careerStarted && this.draftComplete && !this.seasonComplete && (this.fridayPracticeOpen() || !!this.fridayPracticeView()?.ran);
+  }
   /** Friday comes in race week: before then the plan can be set but not run. */
   canRunFridayPractice(this: AppComponent): boolean {
     return this.fridayPracticeOpen() && this.calendarDaysUntilRaceWeekend <= 0 && !this.fridayPracticeView()?.ran;

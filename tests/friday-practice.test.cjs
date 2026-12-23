@@ -81,6 +81,8 @@ test('qualifying runs a Friday nobody ran, with the engineer choosing', () => {
   assert.equal(friday.ran, true);
   assert.equal(friday.engineerChose, true);
   assert.equal(friday.cars.length, game.fantasyDriverAssets.length);
+  assert.equal(game.fridayPracticeShown(), true, 'the report stays after qualifying');
+  assert.equal(game.fridayPracticeOpen(), false, 'the plan is closed');
 });
 
 test('rivals run programmes that work for them the same way, the same all weekend', () => {

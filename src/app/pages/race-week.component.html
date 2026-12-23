@@ -44,8 +44,8 @@
               <small class="market-gap" *ngFor="let item of g.driverHealthNews.slice(0,4)">{{ item }}</small>
             </section>
 
-            <section class="ui-card friday-practice" *ngIf="g.fridayPracticeOpen()" aria-label="Friday practice"><div class="ui-head"><h2>Friday practice</h2><small>{{ g.fridayPracticeView()?.ran ? 'Done' : 'One programme per car' }}</small></div>
-              <ng-container *ngIf="!g.fridayPracticeView()?.ran">
+            <section class="ui-card friday-practice" *ngIf="g.fridayPracticeShown()" aria-label="Friday practice"><div class="ui-head"><h2>Friday practice</h2><small>{{ g.fridayPracticeView()?.ran ? 'Done' : 'One programme per car' }}</small></div>
+              <ng-container *ngIf="g.fridayPracticeOpen() && !g.fridayPracticeView()?.ran">
                 <p class="ui-soft">How each car spends Friday. Anything you leave open, the engineer decides.</p>
                 <div class="friday-practice-car" *ngFor="let asset of g.fantasyDriverAssets; let seat=index">
                   <h3 class="drivers-sub">{{ asset.displayName || asset.name }}</h3>
