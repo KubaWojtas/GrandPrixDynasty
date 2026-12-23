@@ -57,11 +57,29 @@ _First draft:_
 
 _Smallest version worth playing:_ the waiting time and the reply by mail for drivers and staff. Rival offers while you wait come in a second step.
 
-_Open questions:_
+_Decided (Kuba):_
 
-- Do sponsors also take time to answer, or only drivers and staff?
-- Can a driver sign with a rival while you wait, or is waiting only a delay in the first version?
-- Can you have talks open with more than one driver at the same time?
+- Only drivers and staff take time to answer. Sponsors stay as they are.
+- Rival teams can sign a driver or staff member while you wait.
+- You can have talks open with several drivers at the same time.
+- When a driver is ready to sign, you get a mail. You can accept, decline, or ask him to wait a week.
+- A driver or staff member thinks about an offer. If there are rumours that a bigger team wants him (you are Williams, Ferrari is interested), he can wait to see what Ferrari does.
+- Later: a contract clause that says he must accept or counter before a date, so he cannot keep you waiting while he talks to another team.
+- A young driver can have a preference or an idol, like Verstappen. The chance to drive alongside his idol can win him over from a better team. This could be a clause in the contract talks.
+
+_Claude's proposals, to agree:_
+
+- Asking him to wait a week costs something: his patience drops, and a rival can strike in that week. Otherwise waiting is always the safe choice.
+- The rumour is visible in the talk ("Ferrari are said to be interested"), so you can raise the offer or move fast. A hard-bargain agent can make a rumour up to push the price; scouts or press contacts can tell whether it is real.
+- The answer-by date is a trade-off: 3 days, a week, or no date. A short date stops him shopping around, but a star driver asks a little more or says no sooner. When the date passes, the offer expires.
+- Idols are part of a wider "what he wants" for every driver: money, car strength, the number-one role, and a personal wish (an idol teammate or a dream team). The wish is hidden until a scout report or the first talk reveals it, and counts by itself when he compares offers.
+- As a clause, only a promise you control: "you race alongside Verstappen until 2029". It pulls harder, but breaks if Verstappen leaves, and the agent remembers broken promises (`brokenPromises`).
+
+_Build order:_
+
+- **Step A:** waiting time, several talks at once, the ready-to-sign mail with accept, decline or wait a week, and rivals signing while you wait.
+- **Step B:** rumours of rival interest, waiting for a bigger team, and the answer-by date clause.
+- **Step C:** what each driver wants, idols, and the teammate promise as a clause.
 
 ## Agreed plan: Friday practice with a choice (GPD-38)
 
