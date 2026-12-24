@@ -413,7 +413,7 @@ export class TransferRulesFeature {
   /** A rival approaches a junior without a registered contract: only race and reserve contracts are protected. */
   maybeJuniorDispute(this: AppComponent): void {
     if (this.transferRules.handled.includes(`crb-done-${this.seasonYear}`)) return;
-    const junior = this.academyRoster.filter(item => item.role !== 'reserve' && !item.loan && item.potential >= 80).sort((a, b) => b.potential - a.potential)[0];
+    const junior = this.academyRoster.filter(item => item.role !== 'reserve' && !item.loan && item.potential >= 80 && !this.juniorInStory(item.name)).sort((a, b) => b.potential - a.potential)[0];
     if (!junior || this.transferRoll(`crb|${this.seasonYear}|${this.nextRound}`) >= 12) return;
     const rivals = this.rivalPaddockCards.filter(team => team.name !== this.selectedCareerConstructorName);
     const rival = rivals[this.transferRoll(`crb-team|${this.seasonYear}`) % Math.max(1, rivals.length)];

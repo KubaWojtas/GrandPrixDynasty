@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CAR_STORIES, STORY_COSTS } from '../domain/car-stories';
 import { OWNER_STORIES } from '../domain/owner-stories';
-import { ACADEMY_STORIES } from '../domain/academy-stories';
+import { ACADEMY_STORIES, JUNIOR_PROMISES } from '../domain/academy-stories';
 import { SPONSOR_STORIES } from '../domain/sponsor-stories';
 import { STAFF_PROMISES, STAFF_STORIES } from '../domain/staff-stories';
 import { DRIVER_STORIES } from '../domain/driver-stories';
@@ -124,10 +124,10 @@ export class StorylinesFeature {
     this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person) || promise.type === 'sponsor-driver' || promise.type === 'sponsor-race');
   }
 
-  /** A new employer: the conversations stop, the memory stays. */
+  /** A new employer: the conversations stop, the memory stays, and so do the promises to juniors, who come with you. */
   endAllStories(this: AppComponent): void {
     for (const story of [...this.storylines.running]) this.closeStory(story, 'cut-short');
-    this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open');
+    this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || promise.type in JUNIOR_PROMISES);
     this.storylines.effects = [];
     this.storylines.agreements = [];
   }
@@ -340,6 +340,7 @@ export class StorylinesFeature {
   storyPromiseState(this: AppComponent, promise: StoryPromise): string {
     if (promise.status !== 'open') return promise.status === 'kept' ? `Kept · made in ${promise.year}` : `Broken · made in ${promise.year}`;
     if (['pay', 'number-one'].includes(promise.type)) return 'Goes into his new contract';
+    if (promise.type === 'junior-seat') return 'Open';
     const left = Math.max(0, promise.dueRace - this.storylines.races);
     if (promise.type === 'lead' && !left) return 'He is still ahead: give him the status before the next race';
     return `${left} race${left === 1 ? '' : 's'} left`;

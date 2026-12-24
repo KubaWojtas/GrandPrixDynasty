@@ -49,6 +49,12 @@ export function brokenJuniorPromise(type: JuniorPromiseType): LetterPart[] {
   };
   return [{ key: `${type}-broken`, versions: versions[type].map(([subject, text]) => ({ subject, body: text })) }];
 }
+/** You kept it before the reply to your promise was written. */
+export const promiseAlreadyKept = (): LetterPart[] => [{ key: 'junior-promise-done', versions: [
+  { subject: 'That was quick', body: 'You kept your word before I could even answer you. Thank you.' },
+  { subject: 'You do what you say', body: 'I was still writing to you about your promise, and it is already done. That does not happen often.' },
+  { subject: 'Already done', body: 'I wanted to say that I count on your promise. I can delete that mail now.' },
+] }];
 /** One line about an earlier promise, only when there was one. */
 export function juniorMemory(f: Pick<AcademyFacts, 'brokenYear' | 'keptYear'>): LetterPart[] {
   if (f.brokenYear) return [{ key: 'junior-memory-broken', versions: body(

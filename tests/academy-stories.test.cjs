@@ -59,7 +59,7 @@ function career(first = {}, second = {}) {
   Object.assign(game, { careerBudget: 60_000_000, boardConfidence: 80, rivalAcademyOffers: [] });
   for (const mail of game.careerMail) if (mail.action) mail.action.resolved = true;
   const quiet = { age: 19, rating: 45, potential: 85, academySeasons: 0, recruitedYear: game.seasonYear, motivation: 60, confidence: 60, role: 'academy' };
-  game.academyRoster.forEach((junior, index) => { Object.assign(junior, quiet, index ? { rating: 30 } : {}, index ? second : first); Object.assign(junior.agent, { mood: 80, contractYearsRemaining: 3 }); });
+  game.academyRoster.forEach((junior, index) => { Object.assign(junior, quiet, index ? { rating: 30 } : {}, index ? second : first); Object.assign(junior.agent, { mood: 80, contractYearsRemaining: 3, lastNegotiationYear: 0 }); });
   return game;
 }
 const one = game => game.academyRoster[0];
@@ -71,6 +71,8 @@ const ended = game => game.storylines.past.at(-1)?.ending;
 function finish(game, kind, answers, roll = 0) { assert.ok(game.startStory('', kind), `${kind} starts`); game.storyRoll = () => roll; for (const key of answers) answer(game, key); return ended(game); }
 /** Counts races without driving them. */
 const races = (game, count) => { for (let i = 0; i < count; i++) { game.hash = () => 1; game.updateStoriesAfterRace(); delete game.hash; } };
+/** Two equal juniors, and one of the two reserve places is taken. */
+function rivals() { const game = career({ rating: 65 }, { rating: 64 }); game.academyRoster.push({ ...structuredClone(one(game)), id: 'taken', name: 'Taken Place', role: 'reserve', rating: 30 }); return game; }
 const promised = game => game.storylines.promises[0];
 
 test('a junior writes only when he has a reason', () => {
@@ -114,18 +116,18 @@ test('agent: every answer does what it says', () => {
 });
 
 test('rivals: the winner gets the reserve place, and the loser feels it', () => {
-  const start = () => { const game = career({ rating: 65 }, { rating: 64 }); game.startStory('', 'academy-rivals'); return game; };
+  const start = () => { const game = rivals(); game.startStory('', 'academy-rivals'); return game; };
   const game = start(), [, second] = game.academyRoster, budget = game.careerBudget; assert.equal(game.storylines.running[0].cause, 'reserve'); assert.equal(mailOf(game).sender, 'Academy director'); answer(game, 'second');
   assert.equal(ended(game), 'chosen'); assert.equal(second.role, 'reserve'); assert.equal(one(game).role, 'academy'); assert.equal(one(game).motivation, 48); assert.equal(game.careerBudget, budget - 250_000);
-  const trial = start(), money = trial.careerBudget; answer(trial, 'test'); assert.equal(trial.academyRoster.filter(item => item.role === 'reserve').length, 1); assert.equal(trial.careerBudget, money - 450_000);
-  const winner = trial.academyRoster.find(item => item.role === 'reserve').name; assert.ok(trial.careerMail.find(mail => mail.id === trial.agentReplyMailId).body.includes(winner));
+  const trial = start(), money = trial.careerBudget; answer(trial, 'test'); assert.equal(trial.academyRoster.filter(item => item.role === 'reserve').length, 2); assert.equal(trial.careerBudget, money - 450_000);
+  const winner = trial.academyRoster.find(item => item.role === 'reserve' && item.id !== 'taken').name; assert.ok(trial.careerMail.find(mail => mail.id === trial.agentReplyMailId).body.includes(winner));
   const drift = start(); answer(drift, 'alone'); assert.ok(['peace', 'feud'].includes(ended(drift)));
   const away = start(); away.academyRoster = away.academyRoster.slice(0, 1); wait(away, 1); assert.equal(ended(away), 'cut-short');
 });
 
 test('what a mail said does not change before the next one', () => {
-  const trial = career({ rating: 65 }, { rating: 64 }); trial.startStory('', 'academy-rivals'); trial.answerStory(mailOf(trial).id, 'test');
-  const winner = trial.academyRoster.find(item => item.role === 'reserve'), loser = trial.academyRoster.find(item => item !== winner); loser.rating = 99; winner.rating = 40; wait(trial);
+  const trial = rivals(); trial.startStory('', 'academy-rivals'); trial.answerStory(mailOf(trial).id, 'test');
+  const [first, second] = trial.academyRoster, winner = first.role === 'reserve' ? first : second, loser = winner === first ? second : first; loser.rating = 99; winner.rating = 40; wait(trial);
   assert.ok(winner.motivation > loser.motivation, 'the winner of the test day stays the winner');
   const sale = career({ rating: 60 }); one(sale).agent.contractYearsRemaining = 1; sale.startStory('', 'academy-agent'); const before = sale.academyStoryFacts(sale.storylines.running[0]).fee; one(sale).rating = 84; assert.equal(sale.academyStoryFacts(sale.storylines.running[0]).fee, before); assert.ok(before > 500_000);
 });
@@ -153,4 +155,52 @@ test('the market page shows the promise, and the driver page remembers his time 
 
 test('the mail says what silence does', () => {
   const game = career({ rating: 82 }); game.startStory('', 'academy-seat'); assert.match(game.careerMailIgnoreOutcome(mailOf(game)), /leave/);
+});
+
+test('a promise counts from the moment you make it, also when you keep it before he replies', () => {
+  const game = career({ rating: 82, role: 'reserve' }); game.startStory('', 'academy-seat'); game.answerStory(mailOf(game).id, 'practice'); assert.equal(promised(game).status, 'open');
+  game.checkJuniorPromises(one(game).name); wait(game); assert.equal(ended(game), 'practice'); assert.equal(game.storylines.promises.length, 1); assert.equal(promised(game).status, 'kept');
+  assert.match(game.careerMail.find(mail => mail.id === game.agentReplyMailId).body, /word|promise/); races(game, 9); assert.equal(promised(game).status, 'kept');
+  const last = career({ rating: 82 }); last.startStory('', 'academy-seat'); last.answerStory(mailOf(last).id, 'plan'); last.seasonComplete = true; last.closeStaleStories(); assert.equal(promised(last).type, 'junior-seat', 'the end of the season does not wipe it out');
+});
+
+test('a dispute about a junior and a story about him do not run together', () => {
+  const game = career({ rating: 82 }); game.transferRules.choices.push({ id: 'x', kind: 'crb', driver: one(game).id, team: 'Mercedes', options: [] }); assert.ok(!game.startStory('', 'academy-seat'));
+  const busy = career({ rating: 82 }, { potential: 40 }); busy.transferRoll = () => 0; busy.transferRules.choices = []; busy.transferRules.handled = []; busy.startStory('', 'academy-seat'); busy.maybeJuniorDispute(); assert.equal(busy.transferRules.choices.length, 0);
+  const calm = career({ rating: 82 }); calm.transferRoll = () => 0; calm.transferRules.choices = []; calm.transferRules.handled = []; calm.maybeJuniorDispute(); assert.equal(calm.transferRules.choices.length, 1);
+});
+
+test('the story about the last reserve place needs exactly one free place that nobody was promised', () => {
+  const cause = game => game.academyStoryStarts('academy-rivals')[0]?.cause; assert.equal(cause(rivals()), 'reserve'); assert.equal(cause(career({ rating: 65 }, { rating: 64 })), 'attention', 'two free places');
+  const game = rivals(); game.academyRoster.push({ ...structuredClone(one(game)), id: 'waits', name: 'Waiting Junior', rating: 30 }); game.addStoryPromise('Waiting Junior', 'junior-reserve', 'A place as reserve driver', 0); assert.equal(cause(game), 'attention');
+  assert.ok(!game.juniorCanBeReserve(one(game)), 'the place is promised to somebody else');
+});
+
+test('his agent does not write about an expired contract, or after new terms this season', () => {
+  const game = career({ rating: 60 }), { agent } = one(game); agent.contractYearsRemaining = 0; agent.mood = 10; assert.ok(!game.startStory('', 'academy-agent'));
+  agent.contractYearsRemaining = 1; agent.lastNegotiationYear = game.seasonYear; assert.ok(!game.startStory('', 'academy-agent')); agent.lastNegotiationYear--; assert.ok(game.startStory('', 'academy-agent'));
+});
+
+test('a junior is in one story at a time', () => {
+  const game = career({ rating: 82 }, { rating: 80 }); game.startStory('', 'academy-seat'); game.storylines.races += 3; one(game).rating = 79; assert.ok(!game.startStory('', 'academy-rivals'));
+});
+
+test('promises to juniors move with you to another team', () => {
+  const game = career({ rating: 82 }); finish(game, 'academy-seat', ['plan']); game.addStoryPromise('Kim Racer', 'upgrade', 'A better engine', 0); game.endAllStories(); assert.deepEqual(game.storylines.promises.map(item => item.type), ['junior-seat']);
+});
+
+test('he does not leave when his promotion is planned, and a reserve driver is not appointed twice', () => {
+  const game = career({ rating: 82 }); game.startStory('', 'academy-seat'); answer(game, 'patience'); game.storyRoll = () => 0; game.answerStory(mailOf(game).id, 'no'); one(game).promotionPlan = { seat: 0, year: game.seasonYear + 1 }; wait(game); assert.equal(ended(game), 'cut-short'); assert.equal(game.academyRoster.length, 2);
+  const twice = career({ rating: 82 }); twice.startStory('', 'academy-seat'); one(twice).role = 'reserve'; twice.answerStory(mailOf(twice).id, 'reserve'); assert.match(twice.toast, /already/);
+  const full = career({ rating: 82 }); full.startStory('', 'academy-seat'); for (const id of ['a', 'b']) full.academyRoster.push({ ...structuredClone(one(full)), id, name: id, role: 'reserve' }); full.answerStory(mailOf(full).id, 'reserve'); assert.match(full.toast, /taken/);
+});
+
+test('what an agent agreed and how a junior feels survive saving', () => {
+  const game = career({ rating: 60 }); game.juniorMood(one(game), -100, -100); assert.ok(one(game).motivation > 0 && one(game).agent.mood > 0); one(game).agent.contractYearsRemaining = 5; const { motivation, agent } = one(game), mood = agent.mood;
+  delete game.save; saveForReal(game); const again = one(reopen(game)); assert.equal(again.motivation, motivation); assert.equal(again.agent.mood, mood); assert.equal(again.agent.contractYearsRemaining, 5);
+});
+
+test('the driver page counts no races for a seat promise, and no mail names an offer that you did not see', () => {
+  const game = career({ rating: 82 }); finish(game, 'academy-seat', ['plan']); assert.doesNotMatch(game.storyPromiseState(promised(game)), /race/);
+  for (const { subject, body } of ACADEMY_STORIES['academy-agent'].letter('contract', 'stays', facts)[0].versions) assert.doesNotMatch(subject + body, /Ferrari/);
 });

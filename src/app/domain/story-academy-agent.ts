@@ -68,7 +68,7 @@ export const juniorAgentStory: AcademyStory = {
     stays: { key: 'academy-agent-stays', versions: [
       { subject: 'You win this time', body: `${f.name} stays where he is. But I do not forget how you treated us.` },
       { subject: 'A contract is a contract', body: 'Our lawyer says that you are right. He also says that contracts end.' },
-      { subject: 'For now', body: `${f.rival} has found somebody else, so ${f.name} stays. We will talk again.` },
+      { subject: 'For now', body: `I did not find a better place for ${f.name}, so he stays. We will talk again.` },
     ] },
     gone: { key: 'academy-agent-gone', versions: [
       { subject: `${f.name} has left`, body: `We found a way out of the contract. ${f.name} drives for ${f.rival} from now on.` },
