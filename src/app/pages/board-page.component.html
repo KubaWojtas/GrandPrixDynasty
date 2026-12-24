@@ -66,6 +66,10 @@
             </div>
 
             <div class="market-side">
+              <section class="ui-card" *ngIf="g.ownerAgreementLines().length" aria-label="Agreements with the owner"><div class="ui-head"><h2>Agreements with the owner</h2></div>
+                <div class="market-line" *ngFor="let item of g.ownerAgreementLines()"><small>{{ item.text }}</small><b>{{ item.state }}</b></div>
+              </section>
+
               <section class="ui-card investor-governance-panel" aria-label="Owners"><div class="ui-head"><h2>Owners &amp; investors</h2><small [class.money-warn]="g.investorPressure >= 65">Pressure {{ g.investorPressure }}</small></div>
                 <p class="ui-soft">{{ g.investorOwnershipModel === 'founder-led' ? 'Run by its founder.' : g.investorOwnershipModel === 'strategic-investor' ? 'A strategic investor sits on the board.' : 'Owned by a private-equity firm.' }} {{ g.investorGovernanceOutcome }}</p>
                 <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.holdInvestorBriefing()" [disabled]="!g.canHoldInvestorBriefing">{{ g.investorBriefingYear === g.seasonYear ? 'Briefed this season' : 'Brief the investors' }}</button></div>

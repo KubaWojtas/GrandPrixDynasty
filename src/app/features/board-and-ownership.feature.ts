@@ -45,9 +45,9 @@ export class BoardAndOwnershipFeature {
       this.investorGovernanceOutcome+=` ${this.investorName} has submitted a majority-investment proposal worth €${this.investorOfferCapital.toLocaleString('en-GB')}.`;
       this.addCareerMail('management',this.investorName,'Majority investment proposal',this.investorGovernanceOutcome);
     }
-    if(this.ownershipSuccessionRisk>=75&&this.ownershipSaleStatus!=='pending'&&this.ownershipSaleStatus!=='completed'&&this.investorOfferStatus!=='pending'&&this.investorOwnershipModel!=='private-equity'){
+    if(this.ownershipSuccessionRisk>=75&&this.ownershipSaleStatus!=='pending'&&this.ownershipSaleStatus!=='completed'&&this.investorOfferStatus!=='pending'&&this.investorOwnershipModel!=='private-equity'&&!this.ownerStays()){
       this.ownershipBuyerName='Meridian Global Motorsport';this.ownershipSaleOffer=Math.max(15000000,Math.round((Math.max(0,this.careerBudget)+Math.max(0,this.careerTotalIncome)*0.15+25000000)*(0.9+this.ownershipSuccessionRisk/250)));this.ownershipSaleStatus='pending';this.ownershipSaleYear=this.seasonYear;
-      this.ownershipSuccessionSummary=`Ownership succession has become urgent. ${this.ownershipBuyerName} has made an unsolicited acquisition offer worth €${this.ownershipSaleOffer.toLocaleString('en-GB')}. You may accept the sale or reject it and attempt to stabilise the current ownership group.`;
+      this.ownershipSuccessionSummary=`Ownership succession has become urgent. ${this.ownershipBuyerName} has made an unsolicited acquisition offer worth €${this.ownershipSaleOffer.toLocaleString('en-GB')}. The owner will decide in the coming weeks.`;
       this.addCareerMail('management',this.ownershipBuyerName,'Unsolicited team acquisition offer',this.ownershipSuccessionSummary);
     }
     this.investorHistory.unshift(`${this.seasonYear}: Investor briefing — ${this.investorGovernanceOutcome}`);this.investorHistory=this.investorHistory.slice(0,12);
@@ -65,7 +65,7 @@ export class BoardAndOwnershipFeature {
       this.investorGovernanceOutcome=`You rejected ${this.investorName}'s takeover proposal. The team retains independent ownership, but the board must manage a more strained investor relationship.`;
     }
     this.investorHistory.unshift(`${this.seasonYear}: ${this.investorGovernanceOutcome}`);this.investorHistory=this.investorHistory.slice(0,12);
-    this.addCareerMail('management',this.investorName,decision==='accept'?'Ownership change completed':'Takeover proposal rejected',this.investorGovernanceOutcome);this.addCareerChronicle(this.seasonYear,'politics','Ownership decision',this.investorGovernanceOutcome);this.save();
+    this.addCareerMail('management',this.investorName,decision==='accept'?'Ownership change completed':'Takeover proposal rejected',this.investorGovernanceOutcome);if(decision==='accept')this.dropOwnerAgreements();this.addCareerChronicle(this.seasonYear,'politics','Ownership decision',this.investorGovernanceOutcome);this.save();
   }
   updateOwnershipSuccessionRisk(this: AppComponent): void {
     this.ownershipTenureYears=Math.max(0,this.seasonYear-(this.ownershipStartYear||this.seasonYear));
@@ -77,12 +77,17 @@ export class BoardAndOwnershipFeature {
   openOwnershipSaleNegotiations(this: AppComponent): void {
     if(!this.canOpenOwnershipSaleNegotiations)return;
     this.updateOwnershipSuccessionRisk();
-    this.ownershipBuyerName=this.ownershipSuccessionRisk>=65?'Apex Motorsport Capital':'Northstar Racing Partners';
+    this.receiveOwnershipOffer(this.ownershipSuccessionRisk>=65?'Apex Motorsport Capital':'Northstar Racing Partners');
+    this.save();
+  }
+  /** An offer for the team. Only the owner decides about it (see decideOwnershipSale). */
+  receiveOwnershipOffer(this: AppComponent, buyer: string): void {
+    this.ownershipBuyerName=buyer;
     this.ownershipSaleOffer=Math.max(12000000,Math.round((Math.max(0,this.careerBudget)+Math.max(0,this.careerTotalIncome)*0.15+25000000)*(0.85+this.ownershipSuccessionRisk/250)));
     this.ownershipSaleStatus='pending';this.ownershipSaleYear=this.seasonYear;
     this.ownershipSuccessionSummary=`${this.ownershipBuyerName} has submitted an indicative team acquisition offer. The offer includes continuity for the existing team operation, but the new owner will reassess commercial priorities and the board relationship.`;
     this.investorHistory.unshift(`${this.seasonYear}: Team sale negotiations opened with ${this.ownershipBuyerName}; indicative value €${this.ownershipSaleOffer.toLocaleString('en-GB')}.`);this.investorHistory=this.investorHistory.slice(0,12);
-    this.addCareerMail('management',this.ownershipBuyerName,'Team sale proposal received',this.ownershipSuccessionSummary);this.addCareerChronicle(this.seasonYear,'politics','Team sale negotiations opened',this.ownershipSuccessionSummary);this.save();
+    this.addCareerMail('management',this.ownershipBuyerName,'Team sale proposal received',this.ownershipSuccessionSummary);this.addCareerChronicle(this.seasonYear,'politics','Team sale negotiations opened',this.ownershipSuccessionSummary);
   }
   resolveOwnershipSale(this: AppComponent, decision:'accept'|'reject'): void {
     if(this.ownershipSaleStatus!=='pending'||this.ownershipSaleYear!==this.seasonYear||this.careerDismissed||this.investorOfferStatus==='pending')return;
@@ -91,8 +96,8 @@ export class BoardAndOwnershipFeature {
       this.investorOwnershipModel=buyer==='Apex Motorsport Capital'?'private-equity':'strategic-investor';this.investorName=buyer;this.investorPressure=Math.max(15,Math.min(80,this.investorPressure-8));this.recordFinance(`Team sale transition reserve · ${buyer}`,this.ownershipSaleOffer*0.08,'income');this.boardConfidence=Math.min(100,this.boardConfidence+4);this.ownershipSaleStatus='completed';this.ownershipTenureYears=0;this.ownershipStartYear=this.seasonYear;this.ownershipSuccessionRisk=20;
       this.ownershipSuccessionSummary=`The team sale to ${buyer} is complete. The new owner inherits the existing team, contracts, sporting history and results, while introducing a fresh ownership strategy. A transition reserve equal to 8% of the agreed value was added to the team budget.`;
       this.investorMandate='rebuild';this.investorMandateStatus='active';this.investorMandateSetYear=this.seasonYear;this.investorMandateDeadlineYear=this.seasonYear+2;this.investorMandateLastEvaluationYear=this.seasonYear;this.investorMandateSummary='The new ownership group has commissioned a two-season rebuild mandate. Choose a new agenda next season after the transition period.';this.managerBoardPersonality='patient';
-    }else{this.ownershipSaleStatus='rejected';this.ownershipSuccessionRisk=Math.min(100,this.ownershipSuccessionRisk+8);this.investorPressure=Math.min(100,this.investorPressure+5);this.boardConfidence=Math.max(0,this.boardConfidence-2);this.ownershipSuccessionSummary=`You rejected ${this.ownershipBuyerName}'s offer. Current ownership remains in place, but the buyer may return later and investor pressure has increased slightly.`;}
-    this.investorHistory.unshift(`${this.seasonYear}: ${this.ownershipSuccessionSummary}`);this.investorHistory=this.investorHistory.slice(0,12);this.addCareerMail('management',this.investorName,decision==='accept'?'Team sale completed':'Team sale offer rejected',this.ownershipSuccessionSummary);this.addCareerChronicle(this.seasonYear,'politics',decision==='accept'?'Ownership succession completed':'Team sale offer rejected',this.ownershipSuccessionSummary);this.save();
+    }else{this.ownershipSaleStatus='rejected';this.ownershipSuccessionRisk=Math.min(100,this.ownershipSuccessionRisk+8);this.investorPressure=Math.min(100,this.investorPressure+5);this.boardConfidence=Math.max(0,this.boardConfidence-2);this.ownershipSuccessionSummary=`The owner turned down the offer from ${this.ownershipBuyerName}. Current ownership remains in place, but the buyer may return later and investor pressure has increased slightly.`;}
+    this.investorHistory.unshift(`${this.seasonYear}: ${this.ownershipSuccessionSummary}`);this.investorHistory=this.investorHistory.slice(0,12);this.addCareerMail('management',this.investorName,decision==='accept'?'Team sale completed':'Team sale offer rejected',this.ownershipSuccessionSummary);this.addCareerChronicle(this.seasonYear,'politics',decision==='accept'?'Ownership succession completed':'Team sale offer rejected',this.ownershipSuccessionSummary);if(decision==='accept')this.dropOwnerAgreements();this.save();
   }
   managerObjectiveLabel(this: AppComponent, goal: ManagerJobOffer['objective']): string { return ({top10:'Top 10',top6:'Top 6',top3:'Top 3',title:'Win the constructors’ championship'} as const)[goal]; }
   setManagerBoardPersonality(this: AppComponent, style: ManagerBoardPersonality): void { if(this.completedRaces.length>0||this.seasonComplete||this.careerDismissed)return;if(!['patient','demanding','commercial'].includes(style))return;this.managerBoardPersonality=style;this.managerContractNotice=`Board relationship set to ${this.managerBoardPersonalityLabel.toLowerCase()}. ${this.managerBoardPersonalityDescription}`;this.save(); }

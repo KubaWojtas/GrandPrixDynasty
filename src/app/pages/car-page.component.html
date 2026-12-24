@@ -81,8 +81,9 @@
 
               <div class="market-side">
                 <section class="ui-card" aria-label="Cost cap"><div class="ui-head"><h2>Cost cap {{ g.seasonYear }}</h2><small>{{ g.costCapPercent | number:'1.0-0' }}% used</small></div>
-                  <div class="market-line"><small>{{ g.shortMoney(g.costCapSpent) }} of {{ g.shortMoney(g.costCap) }}</small><b>{{ g.shortMoney(g.costCapLeft) }} left</b></div>
+                  <div class="market-line"><small>{{ g.shortMoney(g.costCapSpent) }} of {{ g.shortMoney(g.costCap - g.carLimitCut()) }}</small><b>{{ g.shortMoney(g.costCapLeft) }} left</b></div>
                   <span class="ui-bar"><span [style.width.%]="g.costCapPercent" [class.low]="g.costCapPercent >= 90"></span></span>
+                  <p class="ui-soft market-gap" *ngIf="g.carLimitNote()">{{ g.carLimitNote() }}</p>
                   <p class="ui-soft market-gap">Upgrades, packages and rebuilds count. Wages, facilities and drivers don't. Every team has the same cap.</p>
                 </section>
 

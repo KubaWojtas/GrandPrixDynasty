@@ -172,6 +172,7 @@ import type { CarArea, CarDesign } from './domain/car-design';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
 import { CarStoriesFeature } from './features/car-stories.feature';
+import { OwnerStoriesFeature } from './features/owner-stories.feature';
 import { DriverStoriesFeature } from './features/driver-stories.feature';
 import { StorylinesFeature } from './features/storylines.feature';
 import { emptyStorylines, type StorylineState } from './domain/storylines';
@@ -1206,8 +1207,8 @@ export class AppComponent {
   /** The car-rating points of this season's upgrades and packages. */
   get seasonCarGain(): number { return this.effectiveConstructorRating - carDesign.carRating(this.carDesignOf(this.selectedCareerConstructorName), carDesign.noLevels()); }
   get developmentPackagePoints(): number { const points = this.installedPackagePoints(); return points.engine + points.aero + points.chassis; }
-  get costCapLeft(): number { return Math.max(0, this.costCap - this.costCapSpent); }
-  get costCapPercent(): number { return Math.min(100, this.costCapSpent / this.costCap * 100); }
+  get costCapLeft(): number { return Math.max(0, this.costCap - this.carLimitCut() - this.costCapSpent); }
+  get costCapPercent(): number { return Math.min(100, this.costCapSpent / (this.costCap - this.carLimitCut()) * 100); }
   get developmentPackageWearMultiplier(): number { return (Object.keys(this.careerPackages) as UpgradeKey[]).reduce((multiplier,key) => multiplier * (this.selectedDevelopmentPackage(key)?.tyreWearMultiplier ?? 1), 1); }
   get developmentPackageReliabilityBonus(): number { return (Object.keys(this.careerPackages) as UpgradeKey[]).reduce((sum,key) => sum + (this.selectedDevelopmentPackage(key)?.reliabilityBonus ?? 0) * (this.careerPackageQuality[key] ?? 1) * this.regulationEfficiency(key), 0); }
   get queuedDevelopmentCommitment(): number { return this.developmentQueue.reduce((sum, queued) => sum + (this.developmentPackages.find(item => item.id === queued.packageId)?.cost ?? 0), 0); }
@@ -2452,6 +2453,7 @@ export interface AppComponent extends
   ContractTalksFeature,
   AgentTalksFeature,
   CarStoriesFeature,
+  OwnerStoriesFeature,
   DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,
@@ -2509,6 +2511,7 @@ applyFeatures(AppComponent, [
   ContractTalksFeature,
   AgentTalksFeature,
   CarStoriesFeature,
+  OwnerStoriesFeature,
   DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,

@@ -72,6 +72,11 @@ export function respondByRound(round: number, seasonRaceCount: number): number {
 export function ignoredDecisionOutcome(actionKind: string): { text: string; loyalty: number; motivation: number } {
   switch (actionKind) {
     case 'driver-demand': return { text: 'The driver felt ignored. Loyalty and motivation dropped, and the request was withdrawn.', loyalty: -5, motivation: -4 };
+    case 'owner-money': return { text: 'You do not get the money, and the season objective stays the same.', loyalty: 0, motivation: 0 };
+    case 'owner-sale': return { text: 'The owner decides about a sale without your opinion.', loyalty: 0, motivation: 0 };
+    case 'owner-driver': return { text: 'The owner feels ignored and trusts you a little less.', loyalty: 0, motivation: 0 };
+    case 'owner-cut': return { text: 'The owner takes the money out of the budget.', loyalty: 0, motivation: 0 };
+    case 'owner-plan': return { text: 'There is no plan, and the owner pays for nothing.', loyalty: 0, motivation: 0 };
     case 'story': return { text: 'He takes your silence as an answer, and it counts against you.', loyalty: 0, motivation: 0 };
     case 'car-new-part': return { text: 'Neither car gets the new part before the race. After it both cars do.', loyalty: 0, motivation: 0 };
     case 'car-directions': return { text: 'Neither area gets extra preparation.', loyalty: 0, motivation: 0 };

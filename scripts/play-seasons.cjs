@@ -1,13 +1,18 @@
 /**
  * Plays seasons of a career by itself and checks the storylines: node scripts/play-seasons.cjs <team> <seed> [seasons]
  * It answers mail like a player who does not always choose the same, and keeps the job whatever the results.
- * Add `without` to play the same career without the car stories, to compare the points.
+ * Add `without` to play the same career without the car stories, to compare the points, or `without-owner` without the
+ * owner stories. Add `real` too (`real`, `real,without-owner`) to play with the team's own money and a board that can dismiss you.
  */
 const { newCareer, startNextRace } = require('../tests/helpers/real-game.cjs');
 const [team = 'Williams', seed = '11', seasons = '10', mode = ''] = process.argv.slice(2);
 const started = Date.now();
 const game = newCareer(team, Number(seed), 2027);
-if (mode === 'without') game.startCarStory = () => false;
+const modes = mode.split(','), real = modes.includes('real');
+if (modes.includes('without')) game.startCarStory = () => false;
+if (modes.includes('without-owner')) game.startOwnerStory = () => false;
+const OWNER_KINDS = ['owner-money', 'owner-sale', 'owner-driver', 'owner-cut', 'owner-plan'];
+let dismissed = 0;
 const CAR_KINDS = ['new-part', 'directions', 'flaw', 'shortcut', 'copycat', 'fia'], points = {}, leads = [];
 const lastYear = game.seasonYear + Number(seasons) - 1;
 const nameOf = asset => asset.displayName || asset.name;
@@ -25,7 +30,8 @@ function readMail() {
 }
 /** A story may not contradict the garage at the moment it starts. */
 function checkFacts(story) {
-  if (CAR_KINDS.includes(story.kind)) return;
+  if (OWNER_KINDS.includes(story.kind) && [game.investorOfferStatus, game.ownershipSaleStatus].includes('pending')) problems.push(`${story.kind} while an offer for the team is open`);
+  if ([...CAR_KINDS, ...OWNER_KINDS].includes(story.kind)) return;
   const here = game.storyDrivers().map(nameOf);
   if (story.kind === 'comeback' ? here.includes(story.person) : !here.includes(story.person)) problems.push(`${story.kind} from ${story.person}, who is ${here.includes(story.person) ? '' : 'not '}in the team`);
   if (story.kind === 'number-one' && !game.storyIsAhead(story.person)) problems.push(`${story.person} is not ahead of ${story.other}`);
@@ -49,7 +55,7 @@ function checkRules() {
   for (const story of running) if (!known.has(story.id)) {
     known.add(story.id);
     if (starts.length && races - starts.at(-1) < 3) problems.push(`started ${races - starts.at(-1)} races after the last one`);
-    if (past.some(item => item.kind === story.kind && ((item.person === story.person && !CAR_KINDS.includes(item.kind)) || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
+    if (past.some(item => item.kind === story.kind && ((item.person === story.person && ![...CAR_KINDS, ...OWNER_KINDS].includes(item.kind)) || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
     starts.push(races); checkFacts(story);
   }
 }
@@ -75,7 +81,8 @@ function signContracts() {
 }
 
 while (game.seasonYear <= lastYear) {
-  game.careerBudget = Math.max(game.careerBudget, 200_000_000); game.boardConfidence = 80; game.boardPoorSeasons = 0;
+  if (!real) { game.careerBudget = Math.max(game.careerBudget, 200_000_000); game.boardConfidence = 80; game.boardPoorSeasons = 0; }
+  if (game.careerDismissed && real) { dismissed = game.seasonYear; break; }
   if (game.careerDismissed) { problems.push(`dismissed in ${game.seasonYear}`); break; }
   if (game.pendingDepartmentDispute) game.resolveDepartmentDispute('balanced');
   if (game.seasonComplete) {
@@ -115,5 +122,6 @@ console.log(`  stories per season: ${(game.storylines.past.length / Object.keys(
 console.log(`  points per season: ${(Object.values(points).reduce((sum, value) => sum + value, 0) / Object.keys(points).length).toFixed(1)} · car rating against the average rival: ${(leads.reduce((sum, value) => sum + value, 0) / leads.length).toFixed(2)} · reliability at the end ${game.effectiveReliability.toFixed(0)}`);
 console.log(`  promises: ${game.storylines.promises.map(item => `${item.person} ${item.type} ${item.status}`).join(', ') || 'none'}`);
 console.log(`  texts used twice: ${Object.entries(texts).filter(([, used]) => Math.max(...used) > 1).map(([part, used]) => `${part} (${used})`).join(', ') || 'none'}`);
+console.log(`  budget at the end: ${(game.careerBudget / 1e6).toFixed(1)}m · board confidence ${Math.round(game.boardConfidence)} · dismissed: ${dismissed || 'no'} · open agreements ${game.storylines.agreements.length}`);
 console.log(problems.length ? `  PROBLEMS: ${[...new Set(problems)].join('; ')}` : '  no rule broken');
 process.exitCode = problems.length ? 1 : 0;

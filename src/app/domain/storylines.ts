@@ -32,14 +32,24 @@ export interface StoryPromise {
 }
 /** What a car story changes for a while. It ends after `untilRace` (counted over the career), and all but a head start also end with `year`. */
 export interface StoryEffect {
-  type: 'reliability' | 'head-start' | 'ban';
-  /** Points of reliability, or the percentage by which the chance of a failed test drops. */
+  type: 'reliability' | 'head-start' | 'ban' | 'car-limit';
+  /** Points of reliability, or the percentage by which the chance of a failed test drops, or millions off the spending limit. */
   amount: number;
   untilRace: number; year: number;
   /** The area whose next part has the head start, or the package that the FIA does not allow. */
   area?: string;
   /** Why, for the car page. */
   text?: string;
+}
+/** Something you agreed with the owner. It ends with `untilYear`, or when the team or the owner changes. */
+export interface OwnerAgreement {
+  /** A place this season for money, top three places over some seasons, or a driver to sign or to talk to. */
+  type: 'target' | 'plan' | 'sign' | 'talk';
+  year: number; untilYear: number;
+  position: number; amount: number;
+  /** Seasons that counted for a plan, or 1 when you had the talk. */
+  met: number;
+  person: string;
 }
 export interface StorylineState {
   running: RunningStory[]; past: PastStory[]; promises: StoryPromise[];
@@ -48,6 +58,7 @@ export interface StorylineState {
   /** Races finished in this career, and that number when the last story started. */
   races: number; lastStart: number | null;
   effects: StoryEffect[];
+  agreements: OwnerAgreement[];
 }
 
 export const MAX_RUNNING_STORIES = 2;
@@ -102,7 +113,7 @@ export function memory(f: { brokenYear: number; keptYear: number }): LetterPart[
   return [];
 }
 
-export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null, effects: [] });
+export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null, effects: [], agreements: [] });
 
 export function canStart(state: StorylineState, wish: { kind: string; person: string; year: number; /** The same person may tell it again after the rest. */ repeats?: boolean }): boolean {
   if (state.running.length >= MAX_RUNNING_STORIES || state.running.some(story => story.person === wish.person)) return false;
@@ -142,7 +153,9 @@ export function restoreStorylines(raw: any): StorylineState {
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,
-    effects: list(raw.effects).filter(item => ['reliability', 'head-start', 'ban'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
+    effects: list(raw.effects).filter(item => ['reliability', 'head-start', 'ban', 'car-limit'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
       .map(item => ({ type: item.type, amount: item.amount, untilRace: count(item.untilRace), year: item.year, ...(isText(item.area) ? { area: item.area } : {}), ...(isText(item.text) ? { text: item.text } : {}) })),
+    agreements: list(raw.agreements).filter(item => ['target', 'plan', 'sign', 'talk'].includes(item.type) && Number.isFinite(item.year) && Number.isFinite(item.untilYear))
+      .map(item => ({ type: item.type, year: item.year, untilYear: item.untilYear, position: count(item.position), amount: count(item.amount), met: count(item.met), person: isText(item.person) ? item.person : '' })),
   };
 }
