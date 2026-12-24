@@ -19,7 +19,7 @@ test('the next race never points past the end of the calendar once the season is
 test('the calendar cannot advance past race day until that Grand Prix has been run', () => {
   assert.match(ts, /get calendarRaceDayReached\(\): boolean \{ if\(this\.seasonComplete\)return false; const raceDay=this\.calendarDateIsoForRound\(this\.nextRound\); return !!raceDay && this\.careerCalendarDateIso>=raceDay; \}/);
   assert.match(ts, /get calendarCanAdvance\(\): boolean \{[^\n]*return !this\.calendarRaceDayReached && /);
-  const advance = body('advanceCareerDays(days:number=1): void {');
+  const advance = body('advanceCareerDays(days:number=1, stopForDecisions=false): void {');
   assert.match(advance, /if\(this\.calendarRaceDayReached\)\{this\.calendarAdvanceNotice=`Race day: [^`]*Run the Grand Prix before advancing the calendar\.`;return;\}/);
   // Stops are "on or after", so a multi-day jump can never step over the race weekend.
   assert.match(advance, /if\(completedDate&&this\.careerCalendarDateIso>=completedDate\)\{this\.calendarAdvanceNotice=`Race day: [^`]*`;break;\}/);

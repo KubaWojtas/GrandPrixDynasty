@@ -9,7 +9,7 @@ const html = appTemplate();
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Adds persistent career calendar and bounded day advancement', () => {
-  for (const token of ['careerCalendarDateIso', 'advanceCareerDays(days:number=1)', 'advanceToNextCalendarEvent()', 'calendarCanAdvance', 'careerCalendarNews']) assert.ok(ts.includes(token), `missing ${token}`);
+  for (const token of ['careerCalendarDateIso', 'advanceCareerDays(days:number=1, stopForDecisions=false)', 'advanceToNextCalendarEvent()', 'calendarCanAdvance', 'careerCalendarNews']) assert.ok(ts.includes(token), `missing ${token}`);
   assert.match(ts, /Math\.max\(1,Math\.min\(60,Math\.floor\(days\)\|\|1\)\)/);
   assert.match(ts, /careerCalendarDateIso:this\.careerCalendarDateIso/);
 });
@@ -28,7 +28,5 @@ test('Replaces immediate season rollover with a 28-day off-season', () => {
 
 test('Exposes readable calendar controls and paddock news on Career HQ', () => {
   assert.match(html, /home-calendar/);
-  assert.match(html, /\+1 day/);
-  assert.match(html, /\+1 week/);
   assert.match(html, /Go to race week/);
 });

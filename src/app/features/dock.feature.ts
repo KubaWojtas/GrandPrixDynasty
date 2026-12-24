@@ -161,7 +161,7 @@ export class DockFeature {
     if (this.liveRaceActive && this.activeTab === 'race') return null;
     if (this.liveRaceActive) return { key: 'live-race', label: 'Back to the race', hint: `${this.nextRace.name} GP is live`, icon: '🏁', urgent: true };
     if (this.seasonComplete) {
-      if (this.offseasonActive) return { key: 'offseason', label: 'Continue off-season', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
+      if (this.offseasonActive) return { key: 'offseason', label: 'Continue', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
       return { key: 'awards', label: 'Season awards', hint: 'Review the season and start the next year', icon: '🏆', urgent: true };
     }
     // In the race weekend the briefings are read on the weekend screen, and everything else waits until after the race.
@@ -204,11 +204,27 @@ export class DockFeature {
       if (worn) { const state = this.powerUnitState(worn); const part = freeEngine(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
     }
     if (this.qualifyingStage) return { key: 'q-session', label: `Start Q${this.qualifyingStage}`, hint: `${this.nextRace.name} GP · one session at a time`, icon: '⏱', urgent: false };
-    if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Go to race week', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
+    if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Continue', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
     if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return { key: 'practice', label: `Run ${this.nextPracticeSession().short}`, hint: `${this.nextRace.name} GP · ${this.nextPracticeSession().day}`, icon: '⏱', urgent: false };
     if (this.gameMode === 'casual') return { key: 'casual-race', label: 'Race weekend', hint: `Simulate the ${this.nextRace.name} GP`, icon: '🏁', urgent: false };
     if (this.gameMode === 'realistic') return { key: 'q-session', label: 'Start Q1', hint: `${this.nextRace.name} GP · Q1, Q2 and Q3`, icon: '⏱', urgent: false };
     return { key: 'qualifying', label: 'Run qualifying', hint: `${this.nextRace.name} GP · Q1 to Q3`, icon: '⏱', urgent: false };
+  }
+
+  openDepartmentDispute(this: AppComponent): void {
+    this.navigateDock('team', 'staff');
+    setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  }
+
+  /** Moves time to the next thing that needs the player, and opens it. */
+  continueCareer(this: AppComponent): void {
+    this.advanceCareerDays(this.seasonComplete ? this.offseasonDaysRemaining : this.calendarDaysUntilRaceWeekend, true);
+    const stop = this.calendarStop;
+    // An open dispute also holds time still, so it opens again on the next press.
+    if (this.pendingDepartmentDispute) { this.openDepartmentDispute(); return; }
+    if (stop?.kind === 'mail') { this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); this.openCareerMail(stop.mailId); }
+    else this.navigateDock('season', 'calendar');
+    if (typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
 
   runDockNextStep(this: AppComponent): void {
@@ -218,7 +234,6 @@ export class DockFeature {
     switch (step.key) {
       case 'live-race': this.navigateDock('season', 'race'); break;
       case 'race-results': this.finishRace(); break;
-      case 'offseason': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;
       case 'awards': this.navigateDock('hq', 'career'); this.openSeasonAwardsBeforeRollover(); break;
       case 'briefings': this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (this.unresolvedPreRaceBriefings[0]) this.openCareerMail(this.unresolvedPreRaceBriefings[0].id); break;
       case 'file-briefings': this.acknowledgeAllRequiredBriefings(); break;
@@ -228,13 +243,14 @@ export class DockFeature {
       case 'driver-contracts': this.navigateDock('team', 'contracts'); break;
       case 'transfer-choice': { const choice = this.transferChoiceWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (choice?.mailId) this.openCareerMail(choice.mailId); break; }
       case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }
-      case 'dispute': this.navigateDock('team', 'staff'); setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
+      case 'dispute': this.openDepartmentDispute(); return;
       case 'job-offers': this.navigateDock('season', 'careerLegacy'); setTimeout(() => document.querySelector('.manager-job-market')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
       case 'calendar-decision': this.navigateDock('season', 'calendar'); break;
       case 'to-grid': this.navigateDock('season', 'race'); this.showGridAfterQualifying(); break;
       case 'strategy': this.navigateDock('season', 'race'); this.openStrategyScreen(); break;
       case 'start-race': this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); break;
-      case 'travel': this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); break;
+      case 'offseason':
+      case 'travel': this.continueCareer(); return;
       case 'casual-race': this.navigateDock('season', 'race'); this.playCasualRace(); break;
       case 'practice': this.navigateDock('season', 'race'); this.runPracticeSession(); break;
       case 'q-session': this.navigateDock('season', 'race'); this.runQualifyingSession(); break;

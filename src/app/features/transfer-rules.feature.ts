@@ -619,6 +619,7 @@ export class TransferRulesFeature {
     const mail = this.careerMail[0];
     if (mail?.subject === choice.subject) { mail.action = { kind: 'transfer-choice', targetId: full.id, label: 'Decide' }; full.mailId = mail.id; }
     this.transferRules.choices = [...this.transferRules.choices, full];
+    this.agentReplyMailId = mail?.id ?? '';
     this.agentReplyArrived = true;
   }
 

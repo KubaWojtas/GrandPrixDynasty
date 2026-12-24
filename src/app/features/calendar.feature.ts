@@ -22,24 +22,36 @@ export class CalendarFeature {
   setFutureCalendarDate(this: AppComponent, round:number,value:string): void { if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number.isNaN(Date.parse(value+'T12:00:00Z')))return; if(new Date(value+'T12:00:00Z').getUTCDay()!==0){this.calendarPlanNotice='Race dates must be Sundays. The date was not changed.';return;} const year=this.seasonYear+1; const dates=this.calendar.map((_,index)=>this.calendarDateIsoForRound(index+1,year) || ''); const candidate=new Date(value+'T12:00:00Z').getTime(); const previous=round>1?new Date(dates[round-2]+'T12:00:00Z').getTime():null; const next=round<this.calendar.length?new Date(dates[round]+'T12:00:00Z').getTime():null; const day=86400000; if((previous!==null&&candidate-previous<7*day)||(next!==null&&next-candidate<7*day)){this.calendarPlanNotice='Each Grand Prix must be at least 7 days apart. The date was not changed.';return;} dates[round-1]=value; this.calendarDatesByYear[String(year)]=dates; this.calendarPlanNotice=`Round ${round} date saved for ${year}.`; this.save(); }
   resetFutureCalendarPlan(this: AppComponent): void { delete this.calendarDatesByYear[String(this.seasonYear+1)]; this.calendarPlanNotice=`${this.seasonYear+1} dates reset to the generated calendar.`; this.save(); }
   raceRegion(this: AppComponent, country:string): string { if(['Australia','Japan','China','Singapore','Malaysia'].includes(country))return 'asia-pacific'; if(['United States','Canada','Mexico','Brazil'].includes(country))return 'americas'; if(['Azerbaijan','Bahrain','Saudi Arabia','Qatar','United Arab Emirates'].includes(country))return 'middle-east'; return 'europe'; }
-  advanceCareerDays(this: AppComponent, days:number=1): void {
+  /** Moves the calendar day by day. With `stopForDecisions` (the Continue button) it also stops when a new decision reaches the inbox. */
+  advanceCareerDays(this: AppComponent, days:number=1, stopForDecisions=false): void {
+    this.calendarStop=null;
     if(this.calendarRaceDayReached){this.calendarAdvanceNotice=`Race day: ${this.nextRace.name}. Run the Grand Prix before advancing the calendar.`;return;}
     if(!this.calendarCanAdvance){this.calendarAdvanceNotice='Time cannot advance during an active race weekend or while a decision is unresolved.';return;}
     this.calendarAdvanceNotice='';
     const count=Math.max(1,Math.min(60,Math.floor(days)||1));
+    const openDecisions=()=>this.inboxMail.filter(mail=>mail.action&&!mail.action.resolved);
+    // An answer that came with the last race is already waiting on the next-step button.
+    if(stopForDecisions)this.agentReplyArrived=false;
     for(let i=0;i<count;i++){
+      const known=new Set(stopForDecisions?openDecisions().map(mail=>mail.id):[]);
       const date=new Date(`${this.careerCalendarDateIso}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+1);this.careerCalendarDateIso=date.toISOString().slice(0,10);
       this.processCareerCalendarDay(date);
-      if(this.pendingDepartmentDispute){this.calendarAdvanceNotice='Your senior team needs a decision. Resolve the department disagreement before advancing time.';break;}
-      if(this.agentReplyArrived){this.agentReplyArrived=false;this.calendarAdvanceNotice='An answer to one of your offers has arrived. It is in your inbox.';break;}
+      const decision=stopForDecisions?openDecisions().find(mail=>!known.has(mail.id)):undefined;
+      if(this.pendingDepartmentDispute){this.calendarAdvanceNotice='Your senior team needs a decision. Resolve the department disagreement before advancing time.';this.calendarStop={kind:'dispute'};}
+      else if(decision){this.calendarAdvanceNotice=`A decision is waiting in your inbox: ${decision.subject}.`;this.calendarStop={kind:'mail',mailId:decision.id};}
+      else if(this.agentReplyArrived){this.calendarAdvanceNotice='An answer to one of your offers has arrived. It is in your inbox.';this.calendarStop={kind:'mail',mailId:this.agentReplyMailId};}
+      if(this.calendarStop)this.agentReplyArrived=false;
       if(this.seasonComplete&&this.offseasonActive){
         this.offseasonDaysRemaining=Math.max(0,this.offseasonDaysRemaining-1);
-        if(this.offseasonDaysRemaining===0){this.offseasonActive=false;this.addCareerMail('management','Sporting director',`${this.seasonYear+1} season preparations complete`,`The off-season programme is complete. The new championship calendar is ready and the team can begin its next campaign.`);this.startNewYear();this.calendarAdvanceNotice=`The off-season is complete. Welcome to ${this.seasonYear}.`;break;}
+        if(this.offseasonDaysRemaining===0){this.offseasonActive=false;this.addCareerMail('management','Sporting director',`${this.seasonYear+1} season preparations complete`,`The off-season programme is complete. The new championship calendar is ready and the team can begin its next campaign.`);this.startNewYear();this.calendarAdvanceNotice=`The off-season is complete. Welcome to ${this.seasonYear}.`;this.calendarStop??={kind:'arrived'};break;}
         if(this.offseasonDaysRemaining===14)this.addCareerMail('management','Technical director','Regulation reset · design office reopened','The technical department has reviewed the new regulations and reopened the design programme for the upcoming season.');
         if(this.offseasonDaysRemaining===7)this.addCareerMail('management','Sporting director','Pre-season preparations','Driver contracts, staff plans and race operations are being finalised ahead of the new season.');
-      }else if(!this.seasonComplete){
+      }
+      if(this.calendarStop)break;
+      if(!this.seasonComplete){
         const completedDate=this.calendarDateIsoForRound(this.nextRound);
         const raceStart=this.nextCalendarRaceStartIso;
+        if(this.careerCalendarDateIso>=raceStart)this.calendarStop={kind:'arrived'};
         // Compare with >= rather than ===, so no jump can carry the calendar past the race weekend.
         if(completedDate&&this.careerCalendarDateIso>=completedDate){this.calendarAdvanceNotice=`Race day: ${this.nextRace.name}. Open the race weekend to begin the Grand Prix.`;break;}
         if(this.careerCalendarDateIso>=raceStart){this.calendarAdvanceNotice=`Race week has arrived: ${this.nextRace.name}. Practice is now available.`;break;}

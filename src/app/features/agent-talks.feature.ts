@@ -426,6 +426,7 @@ export class AgentTalksFeature {
       mail.action = { kind: 'agent-reply', targetId: talk.id, label: 'Answer' };
       talk.mailId = mail.id;
     }
+    this.agentReplyMailId = mail?.id ?? '';
     this.agentReplyArrived = true;
   }
 

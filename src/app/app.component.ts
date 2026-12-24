@@ -673,6 +673,10 @@ export class AppComponent {
   talkTeammatePromise = false;
   /** Set when an answer arrived today, so the calendar stops for it. */
   agentReplyArrived = false;
+  /** The mail with the last answer from an agent. */
+  agentReplyMailId = '';
+  /** Why the calendar last stopped: what the Continue button opens. */
+  calendarStop: { kind: 'dispute' } | { kind: 'mail'; mailId: string } | { kind: 'arrived' } | null = null;
   /** Gardening leave, announcements, rumours, choices by mail and the rookie rule (GPD-23). */
   transferRules: TransferRulesState = emptyTransferRules();
   /** This weekend's Friday practice: the plan per car and the engineer's report (GPD-38). */
