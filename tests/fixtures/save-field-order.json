@@ -216,6 +216,7 @@
   "calendarEventDecisions",
   "careerMail",
   "mailSequence",
+  "newsSeenKey",
   "contractSignatures",
   "notificationSnoozes",
   "notificationSnoozedHistory",

@@ -40,9 +40,15 @@ export function classifyCareerMail(category: string, sender: string, subject = '
   return category === 'training' ? 'drivers' : 'staff';
 }
 
-/** Senders whose news-only messages are bundled into a single paddock digest per race weekend. */
-export function isDigestMail(category: InboxCategory, hasAction: boolean, sender = ''): boolean {
-  return category === 'paddock' && !hasAction && !/team principal/i.test(sender);
+const NEWS_SENDERS = /^(the paddock insider|paddock (digest|intelligence|desk|historian)|rival scouting network)$/i;
+
+/**
+ * Stories about the paddock and other teams belong on the News page. A message with a decision stays in the inbox,
+ * and so does the press office: it writes about your own team.
+ */
+export function isNewsMail(mail: { category: string; sender: string; action?: unknown }): boolean {
+  if (mail.action) return false;
+  return NEWS_SENDERS.test(mail.sender) || mail.category === 'paddock' && !/press office/i.test(mail.sender);
 }
 
 /** Decisions that never expire on their own: they lock the weekend or run their own negotiation clock. */

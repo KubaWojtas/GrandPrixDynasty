@@ -1,0 +1,4 @@
+<article class="ui-row news-story" *ngFor="let story of g.paddockNews(); trackBy: g.trackNews">
+  <div><h2>{{ story.title }}</h2><p>{{ story.detail }}</p><small>{{ story.source }}, {{ story.when }}</small></div>
+</article>
+<p class="ui-soft" *ngIf="!g.paddockNews().length">No paddock news yet. Stories arrive as the season goes on.</p>

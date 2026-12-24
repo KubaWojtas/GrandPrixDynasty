@@ -15,7 +15,7 @@ import type { AppComponent } from '../app.component';
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class CalendarFeature {
-  clearInboxFilters(this: AppComponent): void { this.mailFilter='all'; this.mailSearchQuery=''; this.mailSenderFilter='all'; this.mailCategoryFilter='all'; this.mailSeasonFilter=0; }
+  clearInboxFilters(this: AppComponent): void { this.inboxView='inbox'; this.mailFilter='all'; this.mailSearchQuery=''; this.mailSenderFilter='all'; this.mailCategoryFilter='all'; this.mailSeasonFilter=0; }
   defaultCalendarDateIso(this: AppComponent, round:number,year:number): string|null { const raw=this.raceWeekendDates[round-1]; if(!raw||round<1||round>this.calendar.length)return null; if(year===this.startSeason)return raw; const [,month,day]=raw.split('-').map(Number); const target=new Date(Date.UTC(year,month-1,day,12)); const weekday=target.getUTCDay(); const offset=weekday===0?0:weekday<=3?-weekday:7-weekday; target.setUTCDate(target.getUTCDate()+offset); return `${target.getUTCFullYear()}-${String(target.getUTCMonth()+1).padStart(2,'0')}-${String(target.getUTCDate()).padStart(2,'0')}`; }
   calendarDateIsoForRound(this: AppComponent, round:number,year=this.seasonYear): string|null { if(round<1||round>this.calendar.length)return null; const custom=this.calendarDatesByYear[String(year)]; return custom?.[round-1] || this.defaultCalendarDateIso(round,year); }
   futureCalendarDateIso(this: AppComponent, round:number): string { return this.calendarDateIsoForRound(round,this.seasonYear+1) || ''; }

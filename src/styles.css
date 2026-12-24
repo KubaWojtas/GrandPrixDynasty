@@ -2556,3 +2556,10 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .page-hero-chips>span.chip-timing>.pw-ring>b{position:relative;margin:0;padding:0;color:var(--c);font-size:11px;font-weight:800;line-height:1}
 .career-start-season{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:18px 0 4px}
 .career-start-season small{color:#9ca3b0;font-size:13px}
+
+/* The News view of the inbox */
+.inbox .inbox-views{margin-bottom:-4px}
+.news-dot{display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:var(--ui-accent);vertical-align:2px}
+.news-story h2{margin:0;color:var(--ui-text);font:600 17px/1.35 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;text-wrap:balance}
+.news-story p{max-width:72ch;margin:4px 0 8px;color:var(--ui-text);font-size:var(--ui-body);line-height:1.5}
+.app-shell>.main .news-story:first-child{border-top:0;padding-top:0}

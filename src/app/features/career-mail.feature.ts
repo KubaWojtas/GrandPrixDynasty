@@ -8,7 +8,7 @@ import type {
   TeamStaff,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
-import { careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, isDigestMail, respondByRound, trimCareerMail } from '../domain/career-inbox';
+import { careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, respondByRound, trimCareerMail } from '../domain/career-inbox';
 
 /**
  * Career inbox, briefings, driver demands and management inbox events.
@@ -17,10 +17,8 @@ import { careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisio
 export class CareerMailFeature {
   addCareerMail(this: AppComponent, category:CareerMail['category'],sender:string,subject:string,body:string,round=this.nextRound): void {
     const filed=classifyCareerMail(category,sender,subject);
-    if(isDigestMail(filed,false,sender)&&this.appendToPaddockDigest(sender,subject,body,round))return;
     this.mailSequence++;
     const mail:CareerMail={id:`${this.seasonYear}-${this.mailSequence}`,seasonYear:this.seasonYear,round,dateLabel:this.careerMailDateLabelNow(),category:filed,sender,subject,body,read:false};
-    if(isDigestMail(filed,false,sender)){mail.eventKey=`paddock-digest-${this.seasonYear}-${round}`;mail.digestItems=[{sender,subject,body}];}
     this.careerMail=trimCareerMail([mail,...this.careerMail],this.seasonYear);
   }
   /** For news that repeats: brings the unread mail with this subject up to date instead of sending another. Returns how many times it has now been sent. */
@@ -38,16 +36,6 @@ export class CareerMailFeature {
   acknowledgeAllRequiredBriefings(this: AppComponent): void { for(const mail of [...this.unresolvedPreRaceBriefings])this.acknowledgeRequiredBriefing(mail.id); }
   /** In-game date for new mail. */
   careerMailDateLabelNow(this: AppComponent): string { return careerMailDateLabel(this.careerCalendarDateIso); }
-  /** Adds a news item to this race weekend's paddock digest instead of sending a separate mail. */
-  appendToPaddockDigest(this: AppComponent, sender:string,subject:string,body:string,round:number): boolean {
-    const digest=this.careerMail.find(mail=>mail.eventKey===`paddock-digest-${this.seasonYear}-${round}`);
-    if(!digest)return false;
-    const items=[...(digest.digestItems??[{sender:digest.sender,subject:digest.subject,body:digest.body}]),{sender,subject,body}];
-    const race=this.calendar[round-1]?.name;
-    Object.assign(digest,{digestItems:items,sender:'Paddock digest',subject:`Paddock digest · ${items.length} updates${race?` before the ${race} GP`:''}`,body:items.map(item=>item.subject).join(' · '),read:false,dateLabel:this.careerMailDateLabelNow()});
-    this.careerMail=[digest,...this.careerMail.filter(mail=>mail!==digest)];
-    return true;
-  }
   /** Decisions left unanswered past their deadline lapse, with the consequence written into the mail. */
   expireOverdueCareerDecisions(this: AppComponent, completedRound:number, seasonOver=false): number {
     let expired=0;

@@ -78,7 +78,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'rivalEmergencyCoverLog', 'driverHealthStatuses', 'driverHealthNews', 'driverInjuries', 'fitnessProgramLevel', 'driverConditioning',
   'driverTrainingUsed', 'driverAttributeTrainingUsed', 'driverAttributeTrainingFocus', 'calendarDatesByYear',
   'careerCalendarDateIso', 'careerCalendarNews', 'offseasonActive', 'offseasonDaysRemaining',
-  'calendarWindowActivities', 'calendarAgendaActions', 'calendarEventDecisions', 'careerMail', 'mailSequence',
+  'calendarWindowActivities', 'calendarAgendaActions', 'calendarEventDecisions', 'careerMail', 'mailSequence', 'newsSeenKey',
   'contractSignatures', 'notificationSnoozes', 'notificationSnoozedHistory', 'selectedReserveSubstitutionSeat',
   'selectedReserveSubstitutionId', 'driverUnavailableConfirmed', 'staffRoster', 'staffOffers', 'staffSequence',
   'staffNews', 'staffCareerRecords', 'rivalStaffTargets', 'rivalStaffOfferSalaries', 'rivalStaffSigningBonuses',

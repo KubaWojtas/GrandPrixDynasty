@@ -58,5 +58,4 @@ test('goals are settled once per race with a reward, and the rival is saved and 
   assert.match(html, /home-weekend[^]*home-rival/);
   assert.match(html, /currentWeekendGoal\(\) as goal/);
   assert.match(html, /\[class\.rival-row\]="entry\.team === seasonRivalTeam/);
-  assert.match(read('src/app/domain/career-inbox.ts'), /!\/team principal\/i\.test\(sender\)/, 'rival quotes are not hidden in the paddock digest');
 });

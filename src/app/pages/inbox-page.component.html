@@ -4,6 +4,12 @@
             <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.acknowledgeAllRequiredBriefings()">Mark all {{ g.unresolvedPreRaceBriefings.length }} as read</button></div>
           </section>
 
+          <div class="ui-tabs inbox-views" role="tablist" aria-label="Inbox and news">
+            <button type="button" role="tab" [attr.aria-selected]="g.inboxView === 'inbox'" (click)="g.inboxView='inbox'">Inbox <small *ngIf="g.unreadMailCount">{{ g.unreadMailCount }}</small></button>
+            <button type="button" role="tab" [attr.aria-selected]="g.inboxView === 'news'" (click)="g.openNews()">News <i class="news-dot" *ngIf="g.hasFreshNews" role="img" aria-label="New stories"></i></button>
+          </div>
+          <section class="ui-card news-page" *ngIf="g.inboxView === 'news'" aria-label="News" gpdNewsPage [g]="g"></section>
+          <ng-container *ngIf="g.inboxView === 'inbox'">
           <div class="inbox-filter-bar"><b class="inbox-filter-title">Inbox</b>
           <div class="ui-tabs" role="tablist" aria-label="Show">
             <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'all'" (click)="g.mailFilter='all'">All</button>
@@ -36,8 +42,7 @@
                 <div class="ui-head inbox-sender"><span [class]="'pw-mail-avatar big tone-' + g.mailTone(mail)" aria-hidden="true">{{ g.mailInitials(mail) }}</span><span class="inbox-sender-copy"><b>{{ mail.sender }}</b><small>{{ g.inboxCategoryLabel(mail.category) }} · {{ mail.dateLabel }}</small></span><button type="button" class="ui-btn" (click)="g.toggleCareerMailRead(mail.id)">{{ mail.read ? 'Mark unread' : 'Mark read' }}</button></div>
                 <h2>{{ mail.subject }}</h2>
                 <div class="pw-tags inbox-tags"><span class="pw-pill tone-accent" *ngIf="mail.action && !mail.action.resolved">Needs a decision</span><span class="pw-pill tone-soft">{{ mail.round ? 'Round ' + mail.round : 'Team office' }}</span><span *ngFor="let tag of g.mailTags(mail)" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.value }}</span></div>
-                <p class="inbox-body" *ngIf="!mail.digestItems || mail.digestItems.length < 2">{{ mail.body }}</p>
-                <div class="ui-row" *ngFor="let item of (mail.digestItems && mail.digestItems.length > 1 ? mail.digestItems : [])"><div><b>{{ item.subject }}</b><small>{{ item.body }}</small><small>{{ item.sender }}</small></div></div>
+                <p class="inbox-body">{{ mail.body }}</p>
                 <div class="money-note warn" *ngIf="g.careerMailDeadlineLabel(mail) as deadline"><b>{{ deadline }}</b><small *ngIf="g.careerMailIgnoreOutcome(mail) as ignore">If you ignore it: {{ ignore }}</small></div>
 
                 <ng-container *ngIf="mail.reportText">
@@ -82,4 +87,4 @@
             </section>
           </div>
           <ng-template #inboxNoMessages><section class="ui-card inbox-empty"><p class="ui-soft">Nothing here. Race reports, medical news and decisions arrive as the season goes on.</p><div class="ui-actions market-gap" *ngIf="g.inboxFilterSummary"><button type="button" class="ui-btn" (click)="g.clearInboxFilters()">Show all messages</button></div></section></ng-template>
-        
+          </ng-container>

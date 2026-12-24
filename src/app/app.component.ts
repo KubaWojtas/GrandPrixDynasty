@@ -1,5 +1,5 @@
 import { careerSeedSuffix } from './domain/career-seed';
-import { INBOX_CATEGORIES } from './domain/career-inbox';
+import { INBOX_CATEGORIES, isNewsMail } from './domain/career-inbox';
 import { CommonModule } from '@angular/common';
 import { Component, HostListener } from '@angular/core';
 import { seasonScores } from './domain/season-scores';
@@ -180,6 +180,7 @@ import { DockFeature } from './features/dock.feature';
 import { RaceCommentaryFeature } from './features/race-commentary.feature';
 import { WeekendGoalsFeature } from './features/weekend-goals.feature';
 import { HomeFeature } from './features/home.feature';
+import { NewsFeature } from './features/news.feature';
 import { DriversPageFeature, type DriversTab } from './features/drivers-page.feature';
 import { MarketPageFeature, type MarketTab } from './features/market-page.feature';
 import { CarPageFeature } from './features/car-page.feature';
@@ -331,7 +332,7 @@ export class AppComponent {
   }
   get notificationCenterItems(): {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;driverName?:string}[] {
     const items:{id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;driverName?:string}[]=[];
-    for (const mail of this.careerMail) if (!mail.read || (mail.action && !mail.action.resolved)) { if(mail.action?.resolved)continue; if(!mail.action && mail.category!=='medical' && mail.category!=='race')continue; items.push({id:`mail-${mail.id}`,title:mail.subject,detail:`${mail.sender} · ${mail.seasonYear}${mail.round ? ` · Round ${mail.round}` : ''}${mail.action && !mail.action.resolved ? ' · Decision required' : ''}`,category:mail.action && !mail.action.resolved ? 'Decision' : mail.category==='medical' ? 'Medical' : mail.category==='race' ? 'Race report' : 'Message',icon:mail.category==='medical'?'✚':mail.category==='race'?'🏁':mail.action&&!mail.action.resolved?'⚑':'✉',priority:mail.action&&!mail.action.resolved ? 'urgent' : mail.category==='medical' ? 'warning' : 'info',tab:'inbox',mailId:mail.id}); }
+    for (const mail of this.inboxMail) if (!mail.read || (mail.action && !mail.action.resolved)) { if(mail.action?.resolved)continue; if(!mail.action && mail.category!=='medical' && mail.category!=='race')continue; items.push({id:`mail-${mail.id}`,title:mail.subject,detail:`${mail.sender} · ${mail.seasonYear}${mail.round ? ` · Round ${mail.round}` : ''}${mail.action && !mail.action.resolved ? ' · Decision required' : ''}`,category:mail.action && !mail.action.resolved ? 'Decision' : mail.category==='medical' ? 'Medical' : mail.category==='race' ? 'Race report' : 'Message',icon:mail.category==='medical'?'✚':mail.category==='race'?'🏁':mail.action&&!mail.action.resolved?'⚑':'✉',priority:mail.action&&!mail.action.resolved ? 'urgent' : mail.category==='medical' ? 'warning' : 'info',tab:'inbox',mailId:mail.id}); }
     for (const driver of this.fantasyDriverAssets) { const name=driver.displayName||driver.name; const contract=this.contractState(driver); if (contract.racesRemaining>0 && contract.racesRemaining<=this.seasonRaceCount && !this.departureAccepted(driver)) items.push({id:`contract-${name}`,title:`Contract decision: ${name}`,detail:`${this.contractYearsRemaining(driver)} contracted season(s) remaining. Review renewal terms before the season ends.`,category:'Driver contract',icon:'↻',priority:contract.racesRemaining<=Math.max(2,Math.ceil(this.seasonRaceCount/4))?'urgent':'warning',tab:'team',driverName:name}); const state=this.powerUnitState(driver); if(state.engineBroken||state.engineWearPercent>=80)items.push({id:`power-${name}`,title:`Power unit: ${name}`,detail:state.engineBroken?'Engine failure recorded. A replacement may be required before the next race.':`Engine health is down to ${100 - Math.round(state.engineWearPercent)}%; review replacement risk before qualifying.`,category:'Technical warning',icon:'⚙',priority:state.engineBroken?'urgent':'warning',tab:'team',driverName:name}); }
     for (const move of this.staffCareerMoves) items.push({id:`staff-move-${move.id}`,title:`Outside offer: ${move.staffName}`,detail:`A rival is interested in your ${move.role==='technicalDirector'?'Technical Director':move.role==='raceEngineer'?'Race Engineer':'Sporting Director'}. Respond before round ${move.expiresRound}.`,category:'Staff retention',icon:'★',priority:move.expiresRound<=this.nextRound+1?'urgent':'warning',tab:'staff'});
     for (const deal of this.sponsorContracts) { if (deal.visibilityRequirement==='showcase' && deal.visibilityReviewYear!==this.seasonYear) items.push({id:`sponsor-${deal.id}`,title:`Sponsor commitment: ${deal.name}`,detail:'Annual visibility showcase is due before the commercial review.',category:'Sponsor deadline',icon:'◇',priority:'warning',tab:'team'}); else if ((deal.satisfaction??75)<=35) items.push({id:`sponsor-satisfaction-${deal.id}`,title:`Sponsor relationship at risk: ${deal.name}`,detail:`Partner satisfaction is ${deal.satisfaction}/100. Review commercial commitments.`,category:'Sponsor deadline',icon:'◇',priority:'urgent',tab:'team'}); }
@@ -340,7 +341,7 @@ export class AppComponent {
   }
   get filteredNotificationCenterItems(): any[] { return this.notificationCenterItems.filter(item=>(this.notificationPriorityFilter==='all'||item.priority===this.notificationPriorityFilter)&&(this.notificationCategoryFilter==='all'||this.notificationCategoryGroup(item.category)===this.notificationCategoryFilter)); }
   get notificationHistoryItems(): {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'resolved'|'snoozed'}[] {
-    const resolved=this.careerMail.filter(mail=>!!mail.action?.resolved).map(mail=>({id:`resolved-${mail.id}`,title:mail.subject,detail:mail.action?.result||`${mail.sender} · decision completed`,category:'Decision',icon:'✓',priority:'info' as const,tab:'inbox',mailId:mail.id,dateLabel:`${mail.seasonYear} · Round ${mail.round}`,historyType:'resolved' as const}));
+    const resolved=this.inboxMail.filter(mail=>!!mail.action?.resolved).map(mail=>({id:`resolved-${mail.id}`,title:mail.subject,detail:mail.action?.result||`${mail.sender} · decision completed`,category:'Decision',icon:'✓',priority:'info' as const,tab:'inbox',mailId:mail.id,dateLabel:`${mail.seasonYear} · Round ${mail.round}`,historyType:'resolved' as const}));
     const all=[...resolved,...this.notificationSnoozedHistory]; return all.filter(item=>(this.notificationPriorityFilter==='all'||item.priority===this.notificationPriorityFilter)&&(this.notificationCategoryFilter==='all'||this.notificationCategoryGroup(item.category)===this.notificationCategoryFilter)).slice(0,80);
   }
   get filteredNotificationHistoryItems(): any[] { return this.notificationHistoryItems; }
@@ -825,6 +826,9 @@ export class AppComponent {
   driverAttributeTrainingFocus: Record<string,DriverAttributeKey> = {};
   careerMail: CareerMail[] = [];
   mailSequence = 0;
+  inboxView: 'inbox'|'news' = 'inbox';
+  /** The newest story when the player last opened the News page. */
+  newsSeenKey = '';
   mailFilter: 'all'|'unread'|'medical'|'opportunities'|'race'|'completed'|'awaiting' = 'all';
   selectedAgreementDetail: {kind:'driver'|'staff'|'sponsor';id:string}|null = null;
   contractSignatures: Record<string,string> = {};
@@ -1042,13 +1046,17 @@ export class AppComponent {
   get regularRaceSeatAssets(): FantasyAsset[] { const assets=[...this.fantasyDriverAssets]; const cover=this.raceDaySubstitution; if(cover && cover.seat>=0 && cover.seat<2) assets[cover.seat]=cover.originalAsset; return assets.slice(0,2); }
   get activeDriverHealthStatuses(): DriverHealthStatus[] { return this.regularRaceSeatAssets.map(asset=>this.driverHealthStatus(asset.displayName||asset.name)).filter((status):status is DriverHealthStatus=>!!status); }
   get canUpgradeFitnessProgram(): boolean { const cost=this.fitnessProgramLevel===0?1_250_000:2_000_000; return this.careerStarted && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace && this.qualifyingRound!==this.nextRound && !this.qualifyingStage && this.fitnessProgramLevel<2 && this.careerBudget>=cost; }
+  /** What the player sees in the inbox. Stories about the paddock are on the News page. */
+  get inboxMail(): CareerMail[] { return this.careerMail.filter(mail=>!isNewsMail(mail)); }
+  /** True when a story came in since the player last opened the News page. */
+  get hasFreshNews(): boolean { const newest=this.paddockNews()[0]; return !!newest&&newest.key!==this.newsSeenKey; }
   get selectedCareerMail(): CareerMail | null { return this.filteredCareerMail.find(mail => mail.id === this.expandedCareerMailId) || this.filteredCareerMail[0] || null; }
   /** Open decisions in the current inbox view, pinned above the other mail. */
   get inboxDecisionMail(): CareerMail[] { return this.filteredCareerMail.filter(mail=>!!mail.action&&!mail.action.resolved); }
   /** Everything else in the current inbox view. */
   get inboxUpdateMail(): CareerMail[] { return this.filteredCareerMail.filter(mail=>!mail.action||!!mail.action.resolved); }
   /** Seasons with filed correspondence, newest first. */
-  get inboxSeasons(): number[] { return [...new Set(this.careerMail.map(mail=>mail.seasonYear))].filter(year=>year!==this.seasonYear).sort((a,b)=>b-a); }
+  get inboxSeasons(): number[] { return [...new Set(this.inboxMail.map(mail=>mail.seasonYear))].filter(year=>year!==this.seasonYear).sort((a,b)=>b-a); }
   /** Plain description of any active inbox filter, empty when everything is shown. */
   get inboxFilterSummary(): string {
     const parts:string[]=[];
@@ -1063,10 +1071,10 @@ export class AppComponent {
   inboxCategoryLabel(key:string): string { return INBOX_CATEGORIES.find(item=>item.key===key)?.label ?? 'Team office'; }
   inboxCategoryIcon(mail:CareerMail): string { if(mail.action&&mail.action.kind==='required-briefing'&&!mail.action.resolved)return '⚠'; if(mail.digestItems&&mail.digestItems.length>1)return '☰'; return INBOX_CATEGORIES.find(item=>item.key===mail.category)?.icon ?? '✉'; }
   readonly inboxCategories = INBOX_CATEGORIES;
-  get unreadMailCount(): number { return this.careerMail.filter(mail=>!mail.read).length; }
-  get actionableMailCount(): number { return this.careerMail.filter(mail=>!!mail.action&&!mail.action.resolved).length; }
-  get inboxSenders(): string[] { return [...new Set(this.careerMail.map(mail=>mail.sender).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
-  get filteredCareerMail(): CareerMail[] { const query=this.mailSearchQuery.trim().toLocaleLowerCase(); return this.careerMail.filter(mail=>{ const openDecision=!!mail.action&&!mail.action.resolved; if(this.mailSeasonFilter===0?(mail.seasonYear!==this.seasonYear&&!openDecision):mail.seasonYear!==this.mailSeasonFilter)return false; const quick=this.mailFilter==='all'||(this.mailFilter==='unread'?!mail.read:this.mailFilter==='medical'?mail.category==='medical':this.mailFilter==='race'?mail.category==='race':this.mailFilter==='completed'?(!!mail.action&&!!mail.action.resolved):this.mailFilter==='awaiting'?(!!mail.action&&!mail.action.resolved&&mail.action.driverResponse==='waiting'):!!mail.action&&!mail.action.resolved); if(!quick)return false; if(this.mailSenderFilter!=='all'&&mail.sender!==this.mailSenderFilter)return false; if(this.mailCategoryFilter!=='all'&&mail.category!==this.mailCategoryFilter)return false; if(!query)return true; const haystack=[mail.sender,mail.subject,mail.body,mail.category,mail.action?.label,mail.action?.result,mail.reportText,...(mail.digestItems??[]).map(item=>`${item.sender} ${item.subject} ${item.body}`)].filter(Boolean).join(' ').toLocaleLowerCase(); return haystack.includes(query); }); }
+  get unreadMailCount(): number { return this.inboxMail.filter(mail=>!mail.read).length; }
+  get actionableMailCount(): number { return this.inboxMail.filter(mail=>!!mail.action&&!mail.action.resolved).length; }
+  get inboxSenders(): string[] { return [...new Set(this.inboxMail.map(mail=>mail.sender).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
+  get filteredCareerMail(): CareerMail[] { const query=this.mailSearchQuery.trim().toLocaleLowerCase(); return this.inboxMail.filter(mail=>{ const openDecision=!!mail.action&&!mail.action.resolved; if(this.mailSeasonFilter===0?(mail.seasonYear!==this.seasonYear&&!openDecision):mail.seasonYear!==this.mailSeasonFilter)return false; const quick=this.mailFilter==='all'||(this.mailFilter==='unread'?!mail.read:this.mailFilter==='medical'?mail.category==='medical':this.mailFilter==='race'?mail.category==='race':this.mailFilter==='completed'?(!!mail.action&&!!mail.action.resolved):this.mailFilter==='awaiting'?(!!mail.action&&!mail.action.resolved&&mail.action.driverResponse==='waiting'):!!mail.action&&!mail.action.resolved); if(!quick)return false; if(this.mailSenderFilter!=='all'&&mail.sender!==this.mailSenderFilter)return false; if(this.mailCategoryFilter!=='all'&&mail.category!==this.mailCategoryFilter)return false; if(!query)return true; const haystack=[mail.sender,mail.subject,mail.body,mail.category,mail.action?.label,mail.action?.result,mail.reportText,...(mail.digestItems??[]).map(item=>`${item.sender} ${item.subject} ${item.body}`)].filter(Boolean).join(' ').toLocaleLowerCase(); return haystack.includes(query); }); }
   /** The Sunday of each race weekend in the start season. Later seasons move each date to the nearest Sunday. */
   readonly raceWeekendDates: string[] = startSeasons.startSeason(startSeasons.LEGACY_START_SEASON).races.map(race => race.dateIso);
   /** A typical air temperature for each round of the start season, in °C. */
@@ -1144,7 +1152,7 @@ export class AppComponent {
   }
   get paddockWatchItems(): {title:string;detail:string;kind:string}[] {
     const items:{title:string;detail:string;kind:string}[]=[];
-    for(const mail of this.careerMail.filter(m=>m.action&&!m.action.resolved).slice(0,4))items.push({title:mail.subject,detail:mail.body,kind:mail.action?.kind==='rival-driver-approach'||mail.action?.kind==='rival-driver-offer'?'TRANSFER BATTLE':'DECISION'});
+    for(const mail of this.inboxMail.filter(m=>m.action&&!m.action.resolved).slice(0,4))items.push({title:mail.subject,detail:mail.body,kind:mail.action?.kind==='rival-driver-approach'||mail.action?.kind==='rival-driver-offer'?'TRANSFER BATTLE':'DECISION'});
     if(this.driverRivalry>=45)items.push({title:'Teammate rivalry',detail:`Garage rivalry is ${this.driverRivalry}/100. ${this.driverRivalry>=70?'High tension: consider a team-order policy or a driver conversation.':'Keep an eye on qualifying gaps and team-order expectations.'}`,kind:'GARAGE TENSION'});
     for(const entry of this.contractCalendarEntries.filter(e=>e.status==='deadline').slice(0,2))items.push({title:entry.title,detail:entry.detail,kind:'CONTRACT DEADLINE'});
     for(const agreement of this.preContractAgreements.filter(a=>a.status==='pending').slice(0,2))items.push({title:`Pre-contract: ${agreement.driverName}`,detail:`Joining in ${agreement.effectiveYear} · ${agreement.years}-year term · ${agreement.annualSalary.toLocaleString('en-GB')} EUR/year`,kind:'SIGNED FOR NEXT SEASON'});
@@ -2426,6 +2434,7 @@ export interface AppComponent extends
   RaceCommentaryFeature,
   WeekendGoalsFeature,
   HomeFeature,
+  NewsFeature,
   PageHeroFeature,
   PitWallFeature,
   DriversPageFeature,
@@ -2479,6 +2488,7 @@ applyFeatures(AppComponent, [
   RaceCommentaryFeature,
   WeekendGoalsFeature,
   HomeFeature,
+  NewsFeature,
   PageHeroFeature,
   PitWallFeature,
   DriversPageFeature,

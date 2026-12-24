@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AppComponent } from '../app.component';
+import { NewsPageComponent } from './news-page.component';
 import { AgentTalksComponent } from '../talks/agent-talks.component';
 
 /**
@@ -11,7 +12,7 @@ import { AgentTalksComponent } from '../talks/agent-talks.component';
 @Component({
   selector: '[gpdInboxPage]',
   standalone: true,
-  imports: [CommonModule, FormsModule, AgentTalksComponent],
+  imports: [CommonModule, FormsModule, AgentTalksComponent, NewsPageComponent],
   templateUrl: './inbox-page.component.html'
 })
 export class InboxPageComponent {

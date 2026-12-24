@@ -859,7 +859,7 @@ export class PitWallFeature {
 
   /** Inbox header: open decisions with the time left to answer, most urgent first. */
   inboxDesk(this: AppComponent): PwDeskItem[] {
-    const open = this.careerMail.filter(mail => !!mail.action && !mail.action.resolved);
+    const open = this.inboxMail.filter(mail => !!mail.action && !mail.action.resolved);
     const rank = (mail: CareerMail) => mail.action?.kind === 'required-briefing' ? 0 : (mail.respondByRound ?? 999);
     return stable(this, 'pw-inbox-desk', open.sort((a, b) => rank(a) - rank(b)).slice(0, 3).map(mail => ({
       id: mail.id, subject: mail.subject, sender: mail.sender, initials: this.mailInitials(mail), tone: this.mailTone(mail),

@@ -14,7 +14,7 @@ test('Removes the redundant notification-centre UI in favour of Inbox correspond
 });
 
 test('the retained mail model still tracks unread messages and unresolved decisions', () => {
-  assert.match(app, /for \(const mail of this\.careerMail\) if \(!mail\.read \|\| \(mail\.action && !mail\.action\.resolved\)\)/);
+  assert.match(app, /for \(const mail of this\.inboxMail\) if \(!mail\.read \|\| \(mail\.action && !mail\.action\.resolved\)\)/);
   assert.match(app, /Decision required/);
   assert.match(app, /get filteredCareerMail/);
 });

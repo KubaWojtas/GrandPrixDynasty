@@ -74,9 +74,8 @@ test('the inbox pins decisions above updates and shows the deadline and the cost
   assert.match(html, /\[count\]="actionableMailCount"/);
 });
 
-test('paddock news is bundled into one digest per race weekend', () => {
-  assert.match(mailFeature, /appendToPaddockDigest\(sender,subject,body,round\)/);
-  assert.match(html, /let item of \(mail\.digestItems && mail\.digestItems\.length > 1 \? mail\.digestItems : \[\]\)/);
+test('paddock news is no longer bundled into a digest', () => {
+  assert.doesNotMatch(mailFeature, /PaddockDigest/);
 });
 
 test('the inbox has a season archive, a filter notice and a per-mail read toggle', () => {

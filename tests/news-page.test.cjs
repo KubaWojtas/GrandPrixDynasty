@@ -1,0 +1,70 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadTs } = require('./helpers/load-ts.cjs');
+const { appTemplate } = require('./helpers/app-template.cjs');
+const { newCareer, saveForReal, reopen } = require('./helpers/real-game.cjs');
+const inbox = loadTs('src/app/domain/career-inbox.ts');
+
+test('paddock stories are news; own business and decisions are not', () => {
+  const news = (sender, category = 'paddock', action) => inbox.isNewsMail({ sender, category, action });
+  for (const sender of ['Paddock digest', 'Paddock intelligence', 'Paddock desk', 'Paddock historian', 'Rival scouting network', 'Haas team principal']) assert.equal(news(sender), true, sender);
+  assert.equal(news('The Paddock Insider', 'drivers'), true);
+  for (const sender of ['Paddock press office', 'Press office']) assert.equal(news(sender), false, sender);
+  assert.equal(news('Team principal office', 'board'), false);
+  assert.equal(news('Paddock intelligence', 'paddock', { kind: 'rival-review' }), false);
+});
+
+test('news is on its own page and never counts as unread mail', () => {
+  const game = newCareer('Williams', 11);
+  const unread = game.unreadMailCount;
+  game.addCareerMail('management', 'Paddock intelligence', 'Test story', 'Body');
+  assert.equal(game.unreadMailCount, unread);
+  assert.ok(!game.filteredCareerMail.some(mail => mail.subject === 'Test story'));
+  assert.equal(game.paddockNews().filter(item => item.title === 'Test story').length, 1);
+  assert.equal(game.hasFreshNews, true);
+  game.openNews();
+  assert.equal(game.inboxView, 'news');
+  assert.equal(game.hasFreshNews, false);
+  game.clearInboxFilters();
+  assert.equal(game.inboxView, 'inbox');
+});
+
+test('press office mail about the own team stays in the inbox', () => {
+  const game = newCareer('Williams', 11);
+  game.addCareerMail('management', 'Paddock press office', 'Talks leak', 'Body');
+  assert.ok(game.filteredCareerMail.some(mail => mail.subject === 'Talks leak'));
+  assert.ok(!game.paddockNews().some(item => item.title === 'Talks leak'));
+});
+
+test('an old digest shows its stories as news', () => {
+  const game = newCareer('Williams', 11);
+  game.careerMail.unshift({ id: 'old', seasonYear: game.seasonYear, round: 1, dateLabel: '8 Mar 2026', category: 'paddock', sender: 'Paddock digest', subject: 'Paddock digest · 2 updates', body: '', read: false, digestItems: [{ sender: 'A', subject: 'One', body: 'x' }, { sender: 'B', subject: 'Two', body: 'y' }] });
+  const items = game.paddockNews();
+  assert.ok(items.some(item => item.title === 'One' && item.source === 'A' && item.dateIso === '2026-03-08'));
+  assert.ok(items.some(item => item.title === 'Two'));
+});
+
+test('news joins mail and the weekly calendar stories, newest first and without repeats', () => {
+  const game = newCareer('Williams', 11);
+  game.careerMail = []; game.careerCalendarNews = [];
+  const mail = (id, dateLabel, subject) => ({ id, seasonYear: 2026, round: 1, dateLabel, category: 'paddock', sender: 'Paddock desk', subject, body: '', read: false });
+  game.careerMail = [mail('a', 'Round 3', 'No date'), mail('b', '8 Mar 2026', 'Same')];
+  const story = (date, title, kind) => ({ date, title, detail: 'd', kind });
+  game.careerCalendarNews = [story('2026-03-10', 'Market story', 'market'), story('2026-03-08', 'Same', 'news'), story('2026-03-09', 'Paddock briefing', 'news'), story('2026-03-09', 'Factory work', 'development'), story('2026-03-09', 'Own event', 'event')];
+  assert.deepEqual(game.paddockNews().map(item => item.title), ['Market story', 'Same', 'No date']);
+});
+
+test('news you have seen stays seen after a reload', () => {
+  const game = newCareer('Williams', 11);
+  game.addCareerMail('management', 'Paddock desk', 'Seen story', 'Body');
+  game.openNews();
+  saveForReal(game);
+  assert.equal(reopen(game).hasFreshNews, false);
+});
+
+test('the inbox page has an Inbox and a News view, with a dot and no number on News', () => {
+  const html = appTemplate();
+  assert.match(html, /\[attr\.aria-selected\]="inboxView === 'inbox'"/);
+  assert.match(html, /\(click\)="openNews\(\)">News <i class="news-dot" \*ngIf="hasFreshNews"[^>]*aria-label="New stories"/);
+  assert.match(html, /No paddock news yet\. Stories arrive as the season goes on\./);
+});
