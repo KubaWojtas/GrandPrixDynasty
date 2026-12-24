@@ -13,7 +13,7 @@ export interface RunningStory {
   /** Whose turn it is: yours to answer the mail, or theirs to reply on `replyIso`. */
   waitingFor: 'you' | 'them';
   answers: string[]; thread: StoryMessage[]; mailId: string; replyIso: string;
-  /** The sum both sides talk about, fixed when the story starts. */
+  /** The sum both sides talk about, fixed when the story starts. In 'car-say': 1 when the part came before his reply. */
   amount: number;
   /** The teammate it is about, when the story is about both. */
   other?: string;

@@ -70,3 +70,9 @@ test('simulator work is only offered when the team can pay for it', () => {
   assert.ok(keys({ budget: 5_000_000 }).includes('simulator'));
   assert.ok(!keys({ budget: 100_000 }).includes('simulator'));
 });
+
+test('silence or a rebuff never leads to a mail that thanks you', () => {
+  const good = { confidence: 'back', fallout: 'peace', veteran: 'stays', 'car-say': 'heard', 'number-one': 'accepts', comeback: 'open' };
+  for (const [kind, ending] of Object.entries(good)) assert.ok(!endings(kind, ['silence'], { loyalty: 100, motivation: 100 }).has(ending), kind);
+  assert.ok(!endings('car-say', ['drive'], { loyalty: 100 }).has('heard'));
+});

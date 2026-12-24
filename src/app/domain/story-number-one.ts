@@ -5,9 +5,9 @@ export const numberOneStory: StoryScript = {
   causes: { points: 'He asked for number one status', support: 'He no longer wanted to be the second driver' },
   endings: { status: 'You made him the number one driver', promise: 'You promised him number one status if he stayed ahead', accepts: 'He accepted that he is not the number one', angry: 'He was angry about his place in the team' },
   opening: (cause, f) => [cause === 'support' ? { key: 'number-one-support', versions: [
-    { subject: `${surname(f.name)} is tired of helping`, body: `My contract says I support ${f.teammate}. The results say I am the faster driver this season. I think it is time to change that.` },
-    { subject: `${surname(f.name)}: "Who supports whom?"`, body: `I accepted the second role because you asked me to. Now I finish in front of ${f.teammate} more often than behind him. I want to be the number one driver.` },
-    { subject: `${surname(f.name)} wants a new role`, body: `I did what my role asks of me. But this season I am the one who gets the results, not ${f.teammate}. I want my role to match that.` },
+    { subject: `${surname(f.name)} is tired of helping`, body: `My contract says I support ${f.teammate}. This season I have shown that I can do more than that. I think it is time to change that.` },
+    { subject: `${surname(f.name)}: "Who supports whom?"`, body: `I accepted the second role because you asked me to. I have done that, and I have shown that I am more than a second driver. I want to be the number one driver.` },
+    { subject: `${surname(f.name)} wants a new role`, body: `I did what my role asks of me. But look at this season, and look at ${f.teammate}'s. I want my role to match that.` },
   ] } : { key: 'number-one-points', versions: [
     { subject: `${surname(f.name)} wants to be number one`, body: `I want to talk about my place in the team. I am doing better than ${f.teammate}, and I want to be the number one driver.` },
     { subject: `${surname(f.name)}: "Look at the results"`, body: `The season speaks for itself. When it matters, I want the team behind me, and not behind both of us.` },
@@ -23,13 +23,14 @@ export const numberOneStory: StoryScript = {
     { key: 'now', label: 'Make him the number one driver now' },
     { key: 'promise', label: 'Promise it if he is still ahead after six races' },
     { key: 'equal', label: `Say that he and ${f.teammate} stay equal` },
-    { key: 'no', label: f.teammate ? `Tell him that ${f.teammate} stays first` : 'Say no' },
+    { key: 'no', label: 'Say no: he does not get the status' },
   ],
   ending: (_cause, answers, f, roll) => {
     if (answers[0] === 'now') return 'status';
     if (answers[0] === 'promise') return 'promise';
+    if (answers[0] === 'silence') return 'angry';
     const character = f.personality === 'The Team Player' ? 20 : f.personality === 'The Veteran' ? 10 : PROUD.includes(f.personality) ? -15 : 0;
-    return roll < chance(50 + (f.loyalty - 50) * 0.5 + character - (answers[0] === 'no' ? 25 : answers[0] === 'silence' ? 35 : 0)) ? 'accepts' : 'angry';
+    return roll < chance(50 + (f.loyalty - 50) * 0.5 + character - (answers[0] === 'no' ? 25 : 0)) ? 'accepts' : 'angry';
   },
   letter: (_cause, ending, f) => [{
     status: { key: 'number-one-status', versions: [

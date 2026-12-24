@@ -1,8 +1,8 @@
-import { chance, memory, PROUD, surname, type StoryScript } from './storylines';
+import { chance, memory, surname, type StoryScript } from './storylines';
 
 const AREAS: Record<string, { part: string; feel: string }> = {
-  engine: { part: 'the engine', feel: 'On every straight I see the others drive away from me' },
-  aero: { part: 'the aerodynamics', feel: 'In the fast corners I have to lift where others stay flat' },
+  engine: { part: 'the engine', feel: 'On the straights we lose more than anywhere else' },
+  aero: { part: 'the aerodynamics', feel: 'In the fast corners I have to lift more than I would like' },
   chassis: { part: 'the chassis', feel: 'In the slow corners the car does not do what I ask' },
 };
 /** What you promise him, as shown on the driver page. */
@@ -28,9 +28,10 @@ export const carSayStory: StoryScript = {
   ],
   ending: (_cause, answers, f, roll) => {
     if (answers[0] === 'promise') return 'promise';
-    const base = { work: 65, plan: 50, drive: 20 }[answers[0]] ?? 10;
+    if (!['work', 'plan'].includes(answers[0])) return 'let-down';
+    const base = answers[0] === 'work' ? 65 : 50;
     const character = answers[0] === 'work' ? (f.personality === 'The Perfectionist' ? 20 : f.personality === 'The Hothead' ? -20 : 0)
-      : answers[0] === 'plan' ? (f.personality === 'The Team Player' ? 20 : f.personality === 'The Perfectionist' ? -15 : 0) : PROUD.includes(f.personality) ? -10 : 0;
+      : f.personality === 'The Team Player' ? 20 : f.personality === 'The Perfectionist' ? -15 : 0;
     return roll < chance(base + character + (f.loyalty - 60) * 0.4) ? 'heard' : 'let-down';
   },
   letter: (cause, ending, f) => [{

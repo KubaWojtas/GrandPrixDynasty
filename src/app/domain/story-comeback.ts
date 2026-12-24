@@ -11,13 +11,13 @@ export const comebackStory: StoryScript = {
   causes: { seat: 'He had no seat and wanted to come back', home: 'He wanted to come back to your team' },
   endings: { open: 'He was open to an offer', elsewhere: 'He chose another direction', understands: 'You said no, and he understood' },
   opening: (cause, f) => [cause === 'seat' ? { key: 'comeback-seat', versions: [
-    { subject: `${surname(f.name)} would like to come back`, body: `It has been a while since ${f.lastYear}. I have no seat at the moment, and I heard that you may have one next year. I would like to come back to ${f.team}.` },
+    { subject: `${surname(f.name)} would like to come back`, body: `My last season with you was ${f.lastYear}. I have no seat at the moment, and I heard that you may have one next year. I would like to come back to ${f.team}.` },
     { subject: `A message from ${f.name}`, body: `You know what I can do, because I did it for you until ${f.lastYear}. I am free, and I want to race again. Is there a place for me?` },
     { subject: `${surname(f.name)} is looking for a seat`, body: `I watch the races from home and I do not like it. My time at ${f.team} was a good one. Would you take me back?` },
   ] } : { key: 'comeback-home', versions: [
     { subject: `${surname(f.name)} wants to return`, body: `My contract ends this season, and I think back to my time at ${f.team} more often than I expected. Could there be a place for me next year?` },
-    { subject: `${surname(f.name)} looks back at ${f.team}`, body: `I left after ${f.lastYear}, and I have learned a lot since. I am free after this season. I would like to come home.` },
-    { subject: `${surname(f.name)}: "I miss the old team"`, body: `Not every move is a good one. If you need a driver for next year, I would be happy to talk.` },
+    { subject: `${surname(f.name)} looks back at ${f.team}`, body: `My last season with you was ${f.lastYear}, and I have learned a lot since. I am free after this season. I would like to come home.` },
+    { subject: `${surname(f.name)}: "I miss the old team"`, body: `I often think about the work we did together. If you need a driver for next year, I would be happy to talk.` },
   ] }, ...(f.keptYear > f.brokenYear ? memory({ keptYear: f.keptYear, brokenYear: 0 }) : [])],
   options: () => [ANSWERS[0], { key: 'ask', label: 'Ask why he wants to return' }, ANSWERS[1], ANSWERS[2]],
   reply: (cause, answers, f) => answers.length === 1 && answers[0] === 'ask' ? { options: ANSWERS, letter: [{ key: `comeback-why-${cause}`, versions: cause === 'seat' ? [
@@ -27,7 +27,7 @@ export const comebackStory: StoryScript = {
   ] : [
     { subject: `${surname(f.name)} explains his plan`, body: 'I never felt as much at home as I did with you. That turned out to be worth more than I thought.' },
     { subject: `${surname(f.name)} is open about it`, body: 'Where I am now, I am one of many. With you I had a part in where the team was going.' },
-    { subject: `${surname(f.name)}: "I will be honest"`, body: 'I left because I thought I would do better somewhere else. I now know what I had.' },
+    { subject: `${surname(f.name)}: "I will be honest"`, body: `I have seen how another team works. Now I know what I had at ${f.team}.` },
   ] }] } : null,
   ending: (_cause, answers, f, roll) => {
     const last = answers[answers.length - 1];

@@ -356,7 +356,7 @@ export class AgentTalksFeature {
     for (const asset of this.driversLeavingAfterSeason()) {
       const name = asset.displayName || asset.name;
       const eventKey = `rival-match-${this.seasonYear}-${name}`;
-      if (this.departureAccepted(asset) || this.driverReleased(asset) || this.pendingTalkFor(name) || this.agentTalks.matchedKeys.includes(eventKey)) continue;
+      if (this.departureAccepted(asset) || this.driverReleased(asset) || this.pendingTalkFor(name) || this.storyTalkBlock(name) || this.agentTalks.matchedKeys.includes(eventKey)) continue;
       const chance = talks.rivalMatchChance({ rating: asset.rating, loyalty: this.driverRelation(name).loyalty });
       if (this.hash(`${this.careerSaveId}|${eventKey}|round-${this.nextRound}`) % 100 >= chance) continue;
       const ours = this.rivalPaddockCards.find(team => team.name === this.selectedCareerConstructorName)?.rating ?? this.teamReputation;

@@ -249,3 +249,105 @@ test('the driver page names every finished story and has a button for number one
   assert.equal(story.reason, 'He asked for number one status.');
   assert.match(fs.readFileSync('src/app/pages/drivers-page.component.html', 'utf8'), /\*ngIf="promise\.type === 'lead' && promise\.status === 'open'" \(click\)="g\.giveNumberOne\(name\)"/);
 });
+
+const lastSeason = item => { senior(item.game, item.name); assert.equal(finish(item.game, item.name, 'veteran', ['decide'], 99), 'last'); return item.game.fantasyDriverAssets.find(asset => nameOf(asset) === item.name); };
+
+test('a junior you planned for the seat of a retiring veteran really gets it', () => {
+  const item = career(), { game, name } = item, driver = lastSeason(item), seat = game.fantasyDriverAssets.indexOf(driver);
+  const junior = { ...game.academyProspects[0], id: 'junior', name: 'Junior Example', age: 19, rating: 75, potential: 85, academySeasons: 2, recruitedYear: game.seasonYear, promotionPlan: { seat, effectiveYear: game.seasonYear + 1 } };
+  game.academyRoster = [junior]; game.academyPathwayReadiness = () => 90;
+  while (game.completedRaces.length < game.seasonRaceCount) game.completedRaces.push({ ...game.completedRaces[0], round: game.completedRaces.length + 1 });
+  game.careerBudget = 200_000_000; game.boardConfidence = 80; game.pendingDepartmentDispute = null;
+  const year = game.seasonYear;
+  if (!game.offseasonActive) game.beginCareerOffseason();
+  game.startNewYear();
+  assert.equal(game.seasonYear, year + 1, game.toast);
+  const seats = game.fantasyDriverAssets.map(nameOf);
+  assert.ok(seats.includes('Junior Example'), seats.join());
+  assert.ok(!seats.includes(name));
+  assert.ok(!game.careerDriverMarket.some(entry => entry.name === name), 'he is not on the market');
+});
+
+test('a veteran does not think about stopping while his contract is on the table', () => {
+  const open = [
+    game => game.agentTalks.pending.push({ id: 'x', kind: 'contract', target: 'NAME', status: 'waiting', replyIso: '2027-12-01' }),
+    game => game.addCareerActionMail('star', 'Sporting director', 'x', 'y', { kind: 'star-retention-choice', targetId: 'NAME', label: 'z' }),
+    game => game.transferRules.choices.push({ id: 'c', kind: 'team-option', driver: 'NAME', subject: 'x', dueIso: '2027-12-01', options: [] }),
+  ];
+  for (const add of open) {
+    const { game, name } = career(); senior(game, name);
+    add(game); for (const talk of game.agentTalks.pending) talk.target = name; for (const choice of game.transferRules.choices) choice.driver = name; for (const mail of game.careerMail) if (mail.action?.targetId === 'NAME') mail.action.targetId = name;
+    assert.ok(!game.startStory(name, 'veteran'));
+  }
+});
+
+test('his last season closes everything about his contract and stops rival offers', () => {
+  const item = career(), { game, name } = item;
+  senior(game, name); game.startStory(name, 'veteran');
+  game.addCareerActionMail('star', 'Sporting director', 'x', 'y', { kind: 'star-retention-choice', targetId: name, label: 'z' });
+  const mail = game.careerMail[0]; game.addStoryPromise(name, 'pay', 'A contract of at least €9m a year', 9_000_000);
+  game.driverContracts[name].contractOption = 'team';
+  game.storyRoll = () => 99; game.answerStory(mailOf(game, name).id, 'decide'); wait(game);
+  assert.equal(game.veteranDecision(name), 'last');
+  assert.ok(mail.action.resolved); assert.equal(game.driverContracts[name].contractOption, 'none');
+  assert.equal(game.storyPromisesFor(name).filter(promise => promise.status === 'open').length, 0);
+  let offers = 0; game.offerToMatch = () => offers++; game.driversLeavingAfterSeason = () => game.fantasyDriverAssets.filter(asset => nameOf(asset) === name); game.departureAccepted = () => false; game.hash = () => 0;
+  game.checkRivalOffersForYourDrivers();
+  assert.equal(offers, 0);
+});
+
+test('number one status that you take back counts as a broken promise', () => {
+  for (const how of ['now', 'promise']) {
+    const { game, name } = career();
+    ahead(game, name); finish(game, name, 'number-one', [how]); if (how === 'promise') game.giveNumberOne(name);
+    const trust = game.driverRelation(name).loyalty;
+    assert.equal(game.driverContractPolitics.favouredDriver, name);
+    game.resolveDriverContractPolitics('equalise');
+    assert.equal(game.driverContracts[name].role, 'equal');
+    assert.equal(game.storyPromisesFor(name)[0].status, 'broken', how);
+    assert.ok(game.driverRelation(name).loyalty <= trust - 10);
+    assert.equal(game.careerMail.filter(mail => mail.sender === name && /promise|word|agreement/i.test(mail.body)).length > 0, true);
+  }
+});
+
+test('a politics conflict about his teammate does not outlive the new number one', () => {
+  const { game, name, mate } = career();
+  game.driverContracts[mate].role = 'number-one'; game.triggerDriverContractPolitics(mate);
+  assert.equal(game.driverContractPolitics.favouredDriver, mate);
+  game.giveNumberOne(name);
+  assert.equal(game.driverContractPolitics.favouredDriver, name);
+});
+
+test('the lead counts the whole championship, also points a new teammate scored elsewhere', () => {
+  const { game, name, mate } = career();
+  ahead(game, name, 20);
+  const points = game.ownDriverPoints; game.ownDriverPoints = person => person === mate ? 135 : points.call(game, person);
+  assert.ok(!game.startStory(name, 'number-one')); assert.ok(!game.storyIsAhead(name));
+});
+
+test('an injured driver does not write about his confidence', () => {
+  const { game, name } = career();
+  game.driverMorale[name] = 40; crash(game, name, -1);
+  game.driverHealthStatuses[name] = { severity: 'major', roundsRemaining: 4 };
+  assert.ok(!game.startStory(name, 'confidence'));
+});
+
+test('comeback ends or stays away when he has other business', () => {
+  const start = () => { const { game, name } = career(), person = former(game, name); return { game, name, person }; };
+  const deal = start(); assert.ok(deal.game.startStory(deal.person.name, 'comeback'));
+  deal.game.agentTalks.rivalDeals.push({ driver: deal.person.name, team: 'Ferrari', year: deal.game.seasonYear + 1 });
+  deal.game.closeStaleStories(); assert.equal(deal.game.storylines.running.length, 0, 'he signed with a rival');
+  const signed = start(); signed.game.startStory(signed.person.name, 'comeback');
+  signed.game.preContractAgreements.push({ status: 'pending', driverName: signed.person.name, seat: 1, effectiveYear: signed.game.seasonYear + 1 });
+  signed.game.closeStaleStories(); assert.equal(signed.game.storylines.running.length, 0, 'he signed with you');
+  const talking = start(); talking.game.marketNegotiationDriverId = talking.person.id; assert.ok(!talking.game.startStory(talking.person.name, 'comeback'), 'you are already talking');
+  const recent = start(); recent.game.completedRaces[0].fantasyResults.push({ name: recent.person.name, position: 9, points: 0, status: 'Finished' }); assert.ok(!recent.game.startStory(recent.person.name, 'comeback'), 'he raced for you this season');
+  const cold = start(); cold.game.driverRelation(cold.person.name).loyalty = 34; assert.ok(!cold.game.startStory(cold.person.name, 'comeback'), 'he does not trust you');
+});
+
+test('a part fitted while he reads your promise counts', () => {
+  const { game, name } = career();
+  loyal(game, name); game.startStory(name, 'car-say'); game.answerStory(mailOf(game, name).id, 'promise');
+  game.storyPartFitted('aero'); wait(game);
+  assert.equal(game.storyPromisesFor(name)[0].status, 'kept');
+});

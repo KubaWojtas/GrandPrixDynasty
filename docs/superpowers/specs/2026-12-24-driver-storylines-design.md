@@ -71,3 +71,11 @@ The game checks these itself, as in GPD-45: number one status if he is still ahe
 ## Left to the builder
 
 Exact limits where the numbers above turn out too strict or too loose in the ten-season check, the wording (three versions of each text), and how the six stories are split into commits. Changed limits are named in the final report.
+
+## Changed while building
+
+- **Number one** also starts when he finished ahead of his teammate in at least 70% of the races, because a small team rarely scores 20 points. With equal points the finishing order decides whether he is still ahead.
+- **Lost confidence** starts after one crash or contact in the last four races with morale under 50. Two in four races almost never happened. An injured driver does not write it.
+- **A former driver** who stops waiting does not talk to you for the rest of the season; the game does not move him to another team. He does not write if he drove for you this season or his trust is under 35.
+- Silence never leads to a good ending.
+- Taking back number one status counts as a broken promise.

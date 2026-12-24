@@ -60,6 +60,16 @@ export class StorylinesFeature {
     }
   }
 
+  openContractMails(this: AppComponent, name: string): CareerMail[] {
+    return this.careerMail.filter(mail => mail.action && !mail.action.resolved && mail.action.targetId === name && CONTRACT_MAILS.includes(mail.action.kind));
+  }
+
+  /** Talks, a mail or a choice about his contract is waiting: a story about his future would contradict it. */
+  contractBusinessOpen(this: AppComponent, name: string): boolean {
+    return !!this.agentTalkBlock(name) || this.negotiationFlow?.target === name || this.openContractMails(name).length > 0
+      || this.transferRules.choices.some(choice => choice.driver === name && ['team-option', 'performance-clause'].includes(choice.kind));
+  }
+
   /** The two regular race drivers: a stand-in for an injured driver has no contract of his own. */
   storyDrivers(this: AppComponent): FantasyAsset[] { return this.regularRaceSeatAssets.filter(asset => asset.type.startsWith('DRIVER')); }
 
@@ -167,8 +177,7 @@ export class StorylinesFeature {
     const wish = { kind: 'no-renewal', person: name, year: this.seasonYear };
     const racesLeft = this.racesLeftThisSeason();
     if (!driver || this.seasonComplete || racesLeft < 8 || this.completedRaces.length < Math.ceil(this.seasonRaceCount / 3) || !rules.canStart(this.storylines, wish)) return false;
-    if (!this.storySeatOpen(name) || this.agentTalkBlock(name) || this.negotiationFlow?.target === name) return false;
-    if (this.careerMail.some(mail => mail.action && !mail.action.resolved && mail.action.targetId === name && CONTRACT_MAILS.includes(mail.action.kind))) return false;
+    if (!this.storySeatOpen(name) || this.contractBusinessOpen(name)) return false;
     const amount = Math.ceil(Math.max(salaryForRating(driver.rating), this.contractState(driver).annualSalary * 1.1) / 100_000) * 100_000;
     const facts = this.noRenewalFacts(name, amount), cause = noRenewal.causes(facts)[0];
     if (!cause) return false;
@@ -268,6 +277,8 @@ export class StorylinesFeature {
 
   /** A new part for this area is on the car. */
   storyPartFitted(this: AppComponent, area: string): void {
+    // You promised it, but his reply is still on its way: remember it in `amount` until the promise is made.
+    for (const story of this.storylines.running) if (story.kind === 'car-say' && story.cause === area && story.answers[0] === 'promise') story.amount = 1;
     for (const promise of this.storylines.promises) if (promise.status === 'open' && promise.type === 'upgrade' && (!promise.area || promise.area === area)) this.settleStoryPromise(promise, true);
   }
 

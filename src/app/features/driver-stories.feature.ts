@@ -38,7 +38,7 @@ export class DriverStoriesFeature {
       return lead < LEAD_POINTS && !(lead >= 0 && duels >= 6 && wins / duels >= LEAD_SHARE) ? '' : contract.role === 'number-two' ? 'support' : 'points';
     }
     if (kind === 'confidence') {
-      if (this.driverMoraleValue(name) >= LOW_MORALE) return '';
+      if (this.driverMoraleValue(name) >= LOW_MORALE || this.driverHealthStatus(name)) return '';
       const accidents = this.completedRaces.slice(-4).filter(race => race.fantasyResults?.some(result => result.name === name && result.status === 'DNF'))
         .map(race => retirementOf(name, race.raceEvents ?? [])?.cause).filter((cause): cause is string => !!cause && !cause.endsWith('failure'));
       return !accidents.length ? '' : accidents.includes('Crash') ? 'crash' : 'contact';
@@ -52,7 +52,7 @@ export class DriverStoriesFeature {
     }
     if (kind === 'veteran') {
       const age = this.driverCareerProfile(name).age, tired = relation.motivation < 50;
-      if (leaving || done < this.seasonRaceCount / 2 || age < 33 || (age < 36 && !tired)) return '';
+      if (leaving || done < this.seasonRaceCount / 2 || age < 33 || (age < 36 && !tired) || this.contractBusinessOpen(name)) return '';
       return tired ? 'tired' : 'age';
     }
     if (kind === 'car-say') {
@@ -66,16 +66,16 @@ export class DriverStoriesFeature {
 
   comebackCause(this: AppComponent, name: string): string {
     const target = this.careerDriverMarket.find(driver => driver.name === name), seat = this.storyFreeSeat();
-    if (!target || seat < 0 || !this.formerDrivers().includes(name) || this.driverCareerProfile(name).retired || this.agentTalkBlock(name) || this.marketDriverRefusal(target, seat)) return '';
+    if (!target || seat < 0 || !this.formerDrivers().includes(name) || this.driverCareerProfile(name).retired || this.agentTalkBlock(name) || this.marketNegotiationDriver?.name === name || this.marketDriverRefusal(target, seat)) return '';
     const facts = this.driverStoryFacts(name);
-    if (facts.broken > facts.kept || this.storylines.past.some(item => item.person === name && item.ending === 'angry')) return '';
+    if (facts.loyalty < 35 || facts.broken > facts.kept || this.storylines.past.some(item => item.person === name && item.ending === 'angry')) return '';
     if (target.currentTeam === 'Free Agent') return 'seat';
     return endsWithSeason(this.driverContracts[name]?.racesRemaining ?? target.racesRemaining, this.racesLeftThisSeason()) ? 'home' : '';
   }
 
   /** The reason for the story still stands. */
   driverStoryFits(this: AppComponent, story: RunningStory): boolean {
-    if (story.kind === 'comeback') return this.storyFreeSeat() >= 0 && this.formerDrivers().includes(story.person) && this.careerDriverMarket.some(driver => driver.name === story.person);
+    if (story.kind === 'comeback') return this.storyFreeSeat() >= 0 && !this.agentTalkBlock(story.person) && this.formerDrivers().includes(story.person) && this.careerDriverMarket.some(driver => driver.name === story.person);
     const driver = this.storyDriver(story.person);
     if (!driver) return false;
     if (story.kind === 'number-one') return this.contractState(driver).role !== 'number-one' && !this.departureAccepted(driver) && this.storyTeammate(story.person) === story.other;
@@ -97,7 +97,7 @@ export class DriverStoriesFeature {
     const mate = this.storyTeammate(name);
     const place = (race: Race, who: string) => race.fantasyResults?.find(result => result.name === who && result.status !== 'DNF')?.position;
     const both = this.completedRaces.map(race => [place(race, name), place(race, mate)]).filter((pair): pair is [number, number] => !!pair[0] && !!pair[1]);
-    return { lead: this.fantasyDriverPoints(name) - this.fantasyDriverPoints(mate), wins: both.filter(([his, other]) => his < other).length, duels: both.length };
+    return { lead: this.ownDriverPoints(name) - this.ownDriverPoints(mate), wins: both.filter(([his, other]) => his < other).length, duels: both.length };
   }
 
   /** On points, and with equal points on races finished in front. */
@@ -108,11 +108,11 @@ export class DriverStoriesFeature {
 
   garagePair(this: AppComponent, a: string, b: string): TeammateRelationship | undefined { return this.teammateRelationships[this.teammateRelationshipKey(a, b)]; }
 
-  /** People who raced for you at this team in an earlier season and are gone now. */
+  /** People who raced for you at this team in an earlier season and not in this one. */
   formerDrivers(this: AppComponent): string[] {
     const names = this.careerSeasonHistory.filter(season => season.year >= this.managerEmployerStartYear).flatMap(season => season.driverLineup ?? []);
     const here = new Set([...this.storyDrivers(), ...this.fantasyDriverAssets].map(asset => this.driverName(asset)));
-    return [...new Set(names)].filter(name => !here.has(name));
+    return [...new Set(names)].filter(name => !here.has(name) && !this.completedRaces.some(race => race.fantasyResults?.some(result => result.name === name)));
   }
 
   /** A seat that comes free after this season and has no successor yet, or -1. */
@@ -153,7 +153,7 @@ export class DriverStoriesFeature {
       relation.motivation = clamp(relation.motivation + motivation);
     };
     switch (`${story.kind} ${ending}`) {
-      case 'number-one status': change(8, 6); this.giveNumberOne(name); break;
+      case 'number-one status': change(8, 0); this.addStoryPromise(name, 'lead', 'Number one status in the team', 0); this.giveNumberOne(name); break;
       case 'number-one promise': change(3, 0); this.addStoryPromise(name, 'lead', 'Number one status, if the results still say so after six races', 0); break;
       case 'number-one accepts': change(-2, 0); break;
       case 'number-one angry': {
@@ -168,11 +168,15 @@ export class DriverStoriesFeature {
       case 'fallout peace': case 'fallout truce': case 'fallout worse': this.settleFallout(story, ending, answer); break;
       case 'veteran stays': change(3, 3, 8); relation.retirementConcern = clamp(relation.retirementConcern - 20); break;
       case 'veteran last': {
-        const contract = this.contractState(this.storyDriver(name)!);
-        Object.assign(contract, { racesRemaining: this.racesLeftThisSeason(), contractEndYear: this.seasonYear, departureAcceptedYear: this.seasonYear });
+        const driver = this.storyDriver(name)!;
+        this.leavesAtSeasonEnd(driver);
+        this.contractState(driver).contractOption = 'none';
+        for (const mail of this.openContractMails(name)) { mail.action!.resolved = true; mail.action!.result = 'No longer needed: he ends his career after this season.'; }
+        this.transferRules.choices = this.transferRules.choices.filter(choice => choice.driver !== name);
+        this.storylines.promises = this.storylines.promises.filter(promise => promise.person !== name || promise.status !== 'open' || promise.type === 'upgrade');
         break;
       }
-      case 'car-say promise': change(2, 0, 4); this.addStoryPromise(name, 'upgrade', areaPromise(story.cause), 0, story.cause); break;
+      case 'car-say promise': change(2, 0, 4); this.addStoryPromise(name, 'upgrade', areaPromise(story.cause), 0, story.cause); if (story.amount) this.storyPartFitted(story.cause); break;
       case 'car-say heard': change(2, 3, 8); break;
       case 'car-say let-down': change(-3, -3, -8); break;
       case 'comeback open': {
@@ -213,10 +217,19 @@ export class DriverStoriesFeature {
     if (other && this.contractState(other).role === 'number-one') this.contractState(other).role = 'equal';
     this.contractState(driver).role = 'number-one';
     const before = this.driverMoraleValue(mate);
-    this.triggerDriverContractPolitics(name);
+    // The old conflict was about the old order.
+    if (this.driverContractPolitics?.favouredDriver !== name) this.driverContractPolitics = null;
+    // A stand-in has no place in the team to lose.
+    if (this.fantasyDriverAssets.some(asset => this.driverName(asset) === mate)) this.triggerDriverContractPolitics(name);
     if (mate && this.driverMoraleValue(mate) === before) this.driverMorale[mate] = clamp(before - 7);
     this.checkLeadPromises();
     this.save();
+  }
+
+  /** You made him number one after his mail, and now you undo it. */
+  numberOneTakenBack(this: AppComponent, name: string): void {
+    const promise = this.storyPromisesFor(name).filter(item => item.type === 'lead' && item.status === 'kept').pop();
+    if (promise) this.settleStoryPromise(promise, false);
   }
 
   /** `raceDone` is true once after every race: then the points and the deadline count too. */

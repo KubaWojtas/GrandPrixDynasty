@@ -29,7 +29,8 @@ export const confidenceStory: StoryScript = {
     ...(f.budget >= SIMULATOR_COST ? [{ key: 'simulator', label: 'Give him extra simulator work (€250,000)' }] : []),
   ],
   ending: (_cause, answers, f, roll) => {
-    const good = chance(answers[0] === 'silence' ? 8 : (answers[0] === 'push' ? 38 : 48) + (FIT[answers[0]]?.[f.personality] ?? 0) + (f.loyalty - 50) * 0.3);
+    const good = chance((answers[0] === 'push' ? 38 : 48) + (FIT[answers[0]]?.[f.personality] ?? 0) + (f.loyalty - 50) * 0.3);
+    if (answers[0] === 'silence') return roll < 35 ? 'slow' : 'worse';
     return roll < good ? 'back' : roll < Math.min(95, good + 30) ? 'slow' : 'worse';
   },
   letter: (_cause, ending, f) => [{
@@ -44,7 +45,7 @@ export const confidenceStory: StoryScript = {
       { subject: `${surname(f.name)} is working on it`, body: 'Do not expect wonders in the next race. But I am less worried than I was.' },
     ] },
     worse: { key: 'confidence-worse', versions: [
-      { subject: `${surname(f.name)} feels alone with it`, body: PROUD.includes(f.personality) ? 'That was not the answer I needed. I feel that you do not know me at all.' : 'That did not help me. I feel more pressure now than before I wrote to you.' },
+      { subject: `${surname(f.name)} feels alone with it`, body: PROUD.includes(f.personality) ? 'I expected more from you. I feel that you do not know me at all.' : 'It does not get any better. I feel more pressure now than before I wrote to you.' },
       { subject: `${surname(f.name)} is still struggling`, body: 'I tried, but it is getting worse. I almost wish I had not told you.' },
       { subject: `${surname(f.name)} gets no further`, body: 'I had hoped to feel better by now. I do not, and I have the feeling that I have to solve this without the team.' },
     ] },

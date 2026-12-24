@@ -21,9 +21,10 @@ export const veteranStory: StoryScript = {
   ],
   ending: (_cause, answers, f, roll) => {
     const answer = answers[0];
-    const base = { stay: 42, lighter: 45, heart: 28, decide: 38 }[answer] ?? 12;
+    const base = { stay: 42, lighter: 45, heart: 28, decide: 38 }[answer] ?? 0;
     const fit = answer === 'lighter' ? (f.ambition === 'life-outside-racing' ? 20 : f.ambition === 'championship' ? -15 : 0) : answer === 'stay' && f.ambition === 'championship' ? 10 : 0;
     const stays = chance(base + fit + (f.loyalty - 50) * 0.3 + (f.motivation - 50) * 0.5 - Math.max(0, f.age - 37) * 3);
+    if (answer === 'silence') return roll < 50 ? 'later' : 'last';
     if (roll < stays) return 'stays';
     // Whoever asks for a decision gets one.
     return answer !== 'decide' && roll < Math.min(95, stays + 30) ? 'later' : 'last';
