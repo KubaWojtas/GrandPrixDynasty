@@ -124,3 +124,19 @@ export function raceDebriefSubject(raceName: string, drivers: { name: string; po
   const finishes = drivers.map(driver => `${lastName(driver.name)} ${/dnf|retired|dsq|crash/i.test(driver.status) ? 'DNF' : 'P' + driver.position}`).join(', ');
   return `${raceName}: ${finishes || 'race classified'} · ${points > 0 ? '+' + points : 'no'} pts`;
 }
+
+/** Mail that reaches the inbox in one day after a race, unless the next race is too close. */
+export const MAILS_PER_DAY = 2;
+
+/**
+ * The day each of `count` mails arrives, counted from the race (1 is the day after). With too few days for
+ * `perDay` a day, the mails are shared evenly over the days there are.
+ */
+export function spreadArrivalDays(count: number, days: number, perDay = MAILS_PER_DAY): number[] {
+  return Array.from({ length: count }, (_, index) => days <= 0 ? 0 : 1 + Math.floor(count <= perDay * days ? index / perDay : index * days / count));
+}
+
+/** Race reports and medical news come on race day, and answers with a deadline in days would lose time by waiting. */
+export function arrivesAtOnce(mail: { category: string; sender: string; action?: { kind: string } }): boolean {
+  return isNewsMail(mail) || mail.category === 'race' || mail.category === 'medical' || ['agent-reply', 'transfer-choice', 'required-briefing'].includes(mail.action?.kind ?? '');
+}

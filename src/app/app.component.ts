@@ -1046,8 +1046,8 @@ export class AppComponent {
   get regularRaceSeatAssets(): FantasyAsset[] { const assets=[...this.fantasyDriverAssets]; const cover=this.raceDaySubstitution; if(cover && cover.seat>=0 && cover.seat<2) assets[cover.seat]=cover.originalAsset; return assets.slice(0,2); }
   get activeDriverHealthStatuses(): DriverHealthStatus[] { return this.regularRaceSeatAssets.map(asset=>this.driverHealthStatus(asset.displayName||asset.name)).filter((status):status is DriverHealthStatus=>!!status); }
   get canUpgradeFitnessProgram(): boolean { const cost=this.fitnessProgramLevel===0?1_250_000:2_000_000; return this.careerStarted && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace && this.qualifyingRound!==this.nextRound && !this.qualifyingStage && this.fitnessProgramLevel<2 && this.careerBudget>=cost; }
-  /** What the player sees in the inbox. Stories about the paddock are on the News page. */
-  get inboxMail(): CareerMail[] { return this.careerMail.filter(mail=>!isNewsMail(mail)); }
+  /** What the player sees in the inbox: no mail that is still on its way, and no paddock stories (those are on the News page). */
+  get inboxMail(): CareerMail[] { return this.careerMail.filter(mail=>!mail.arrivesIso&&!isNewsMail(mail)); }
   /** True when a story came in since the player last opened the News page. */
   get hasFreshNews(): boolean { const newest=this.paddockNews()[0]; return !!newest&&newest.key!==this.newsSeenKey; }
   get selectedCareerMail(): CareerMail | null { return this.filteredCareerMail.find(mail => mail.id === this.expandedCareerMailId) || this.filteredCareerMail[0] || null; }

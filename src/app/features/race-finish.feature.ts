@@ -411,6 +411,7 @@ export class RaceFinishFeature {
     if (this.completedRaces.some(race => race.round === completed.round)) return;
     if (this.careerSettledRaceKeys.includes(settlementKey)) return;
     this.careerSettledRaceKeys = [...this.careerSettledRaceKeys, settlementKey].slice(-240);
+    const earlierMail = new Set(this.careerMail.map(mail => mail.id));
     // Persist component wear across Grand Prix weekends before dropping the live telemetry archive.
     const finalSnapshot = completed.liveSnapshots?.[completed.liveSnapshots.length - 1];
     for (const entry of finalSnapshot?.entries ?? []) {
@@ -459,6 +460,7 @@ export class RaceFinishFeature {
     if (this.completedRaces.length >= this.seasonRaceCount) { this.settleSeasonFinances(); this.showSeasonSummary = true; }
     this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0;
     this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results=[]; this.q2Results=[]; this.q3Results=[];
+    this.spreadRaceMail(earlierMail, completed.round);
     this.save();
   }
 }

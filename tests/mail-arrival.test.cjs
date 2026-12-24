@@ -1,0 +1,90 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadTs } = require('./helpers/load-ts.cjs');
+const { newCareer, startNextRace, saveForReal, reopen } = require('./helpers/real-game.cjs');
+const inbox = loadTs('src/app/domain/career-inbox.ts');
+
+const nextDay = iso => { const date = new Date(`${iso}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + 1); return date.toISOString().slice(0, 10); };
+const playRace = game => { startNextRace(game, true); if (game.liveRaceActive) game.finishRace(); };
+const waiting = game => game.careerMail.filter(mail => mail.arrivesIso);
+const hold = (game, id, arrivesIso, extra = {}) => { const mail = { id, seasonYear: game.seasonYear, round: 1, dateLabel: 'x', category: 'staff', sender: 'Sporting director', subject: `Subject ${id}`, body: '', read: false, arrivesIso, ...extra }; game.careerMail = [mail, ...game.careerMail]; return mail; };
+
+test('two a day, or shared evenly when the gap is short', () => {
+  assert.deepEqual(inbox.spreadArrivalDays(5, 10), [1, 1, 2, 2, 3]);
+  assert.deepEqual(inbox.spreadArrivalDays(6, 2), [1, 1, 1, 2, 2, 2]);
+  assert.deepEqual(inbox.spreadArrivalDays(3, 0), [0, 0, 0]);
+  assert.deepEqual(inbox.spreadArrivalDays(0, 5), []);
+});
+
+test('a whole season: race mail is spread, arrives before race week and never comes twice', () => {
+  const game = newCareer('Williams', 11, 2027);
+  let spread = 0;
+  for (let guard = 0; !game.seasonComplete && guard < 40; guard++) {
+    const round = game.nextRound;
+    playRace(game);
+    assert.ok(game.inboxMail.some(mail => mail.reportText && mail.round === round), `race report ${round} is there at once`);
+    const held = waiting(game);
+    spread += held.length;
+    for (const mail of held) {
+      assert.ok(!['race', 'medical'].includes(mail.category), mail.subject);
+      assert.ok(!['agent-reply', 'transfer-choice', 'required-briefing'].includes(mail.action?.kind), mail.subject);
+    }
+    if (game.seasonComplete) break;
+    const days = Math.round((Date.parse(game.nextCalendarRaceStartIso) - Date.parse(game.calendarDateIsoForRound(round))) / 86400000) - 1;
+    const perDay = Object.values(held.reduce((all, mail) => ({ ...all, [mail.arrivesIso]: (all[mail.arrivesIso] ?? 0) + 1 }), {}));
+    assert.ok(Math.max(0, ...perDay) <= Math.max(2, Math.ceil(held.length / days)), `round ${round}: ${perDay}`);
+    const open = held.map(mail => !!mail.action && !mail.action.resolved);
+    const order = held.map((mail, index) => ({ iso: mail.arrivesIso, open: open[index] })).sort((a, b) => a.iso.localeCompare(b.iso));
+    const lastOpen = order.filter(item => item.open).at(-1), firstPlain = order.find(item => !item.open);
+    if (lastOpen && firstPlain) assert.ok(lastOpen.iso <= firstPlain.iso, 'decisions come first');
+    for (let day = 0; game.calendarDaysUntilRaceWeekend > 1 && day < 60; day++) game.simulateCalendarDaysTo(nextDay(game.careerCalendarDateIso));
+    assert.equal(waiting(game).length, 0, `everything from round ${round} arrived before race week`);
+  }
+  assert.ok(spread > 10, `${spread} mails were spread`);
+  assert.equal(new Set(game.careerMail.map(mail => mail.id)).size, game.careerMail.length);
+  // The same races as before mail was spread: showing mail later changes nothing on track.
+  const [A, V, N, R] = ['Kimi Antonelli', 'Max Verstappen', 'Lando Norris', 'George Russell'];
+  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, V, N, A, R, A, V, A, V, V, A, A, V, V, V, A, V, V, A, V, A, V, A]);
+  // The last race: the rest arrives in the winter.
+  hold(game, 'winter', nextDay(nextDay(game.calendarDateIsoForRound(game.seasonRaceCount))));
+  game.beginCareerOffseason();
+  for (let day = 0; day < 27; day++) game.simulateCalendarDaysTo(nextDay(game.careerCalendarDateIso));
+  assert.equal(waiting(game).length, 0);
+});
+
+test('waiting mail is hidden everywhere and arrives unread, on top, with its own date', () => {
+  const game = newCareer('Williams', 11);
+  const before = { unread: game.unreadMailCount, open: game.actionableMailCount };
+  const tomorrow = nextDay(game.careerCalendarDateIso);
+  hold(game, 'held', tomorrow, { action: { kind: 'sponsor-sign', targetId: game.sponsorOffers[0].id, label: 'Sign', resolved: false } });
+  assert.deepEqual({ unread: game.unreadMailCount, open: game.actionableMailCount }, before);
+  for (const list of [game.inboxMail, game.filteredCareerMail, game.inboxDesk()]) assert.ok(!list.some(mail => mail.id === 'held'));
+  assert.ok(!game.notificationCenterItems.some(item => item.mailId === 'held'));
+  game.markInboxRead();
+  game.simulateCalendarDaysTo(tomorrow);
+  assert.equal(game.inboxMail[0].id, 'held');
+  assert.equal(game.inboxMail[0].read, false, 'mark all read does not touch mail on its way');
+  assert.equal(game.inboxMail[0].dateLabel, game.careerMailDateLabelNow());
+});
+
+test('waiting mail survives a reload and arrives once; a broken date counts as arrived', () => {
+  const game = newCareer('Williams', 11);
+  const tomorrow = nextDay(game.careerCalendarDateIso);
+  hold(game, 'held', tomorrow); hold(game, 'broken', 'soon');
+  saveForReal(game);
+  const again = reopen(game);
+  assert.ok(!again.inboxMail.some(mail => mail.id === 'held'));
+  assert.ok(again.inboxMail.some(mail => mail.id === 'broken'));
+  again.simulateCalendarDaysTo(tomorrow);
+  assert.equal(again.inboxMail.filter(mail => mail.id === 'held').length, 1);
+});
+
+test('answers that run on their own days are not held back', () => {
+  const game = newCareer('Williams', 11);
+  const old = new Set(game.careerMail.map(mail => mail.id));
+  for (const kind of ['agent-reply', 'transfer-choice', 'required-briefing', 'driver-demand']) { hold(game, kind, undefined, { action: { kind, label: 'x' } }); delete game.careerMail[0].arrivesIso; }
+  // A week before race week, so there are days to spread over.
+  game.careerCalendarDateIso = '2026-02-20';
+  game.spreadRaceMail(old, 0);
+  assert.deepEqual(waiting(game).map(mail => mail.id), ['driver-demand']);
+});

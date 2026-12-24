@@ -8,7 +8,8 @@ import type {
   TeamStaff,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
-import { careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, respondByRound, trimCareerMail } from '../domain/career-inbox';
+import { addDays, daysBetween } from '../domain/agent-talks';
+import { arrivesAtOnce, careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, respondByRound, spreadArrivalDays, trimCareerMail } from '../domain/career-inbox';
 
 /**
  * Career inbox, briefings, driver demands and management inbox events.
@@ -29,6 +30,23 @@ export class CareerMailFeature {
     Object.assign(open,{body:body(count),round,dateLabel:this.careerMailDateLabelNow(),repeatCount:count});
     this.careerMail=[open,...this.careerMail.filter(mail=>mail!==open)];
     return count;
+  }
+  /** Spreads the mail made by a race over the days until the next race week, decisions first. `earlierIds` is the mail from before the race. */
+  spreadRaceMail(this: AppComponent, earlierIds: Set<string>, round: number): void {
+    const open = (mail: CareerMail) => !!mail.action && !mail.action.resolved;
+    const fresh = this.careerMail.filter(mail => !earlierIds.has(mail.id) && !arrivesAtOnce(mail)).sort((a, b) => Number(open(b)) - Number(open(a)));
+    const raceDay = this.calendarDateIsoForRound(round) ?? '';
+    const from = raceDay > this.careerCalendarDateIso ? raceDay : this.careerCalendarDateIso;
+    // The last day before race week, or the 28 days of winter after the last race.
+    const days = this.completedRaces.length >= this.seasonRaceCount ? 27 : daysBetween(from, this.nextCalendarRaceStartIso) - 1;
+    spreadArrivalDays(fresh.length, days).forEach((day, index) => { if (day > 0) fresh[index].arrivesIso = addDays(from, day); });
+  }
+  /** Puts mail that arrives today, or should have by now, on top of the inbox. */
+  deliverDueMail(this: AppComponent): void {
+    const due = this.careerMail.filter(mail => mail.arrivesIso && mail.arrivesIso <= this.careerCalendarDateIso);
+    if (!due.length) return;
+    for (const mail of due) { mail.dateLabel = careerMailDateLabel(mail.arrivesIso!); delete mail.arrivesIso; }
+    this.careerMail = [...due, ...this.careerMail.filter(mail => !due.includes(mail))];
   }
   /** Lets the player flag a message as unread again, or read without opening it. */
   toggleCareerMailRead(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id); if(!mail)return; mail.read=!mail.read; this.save(); }
@@ -324,5 +342,5 @@ export class CareerMailFeature {
   openCareerMail(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id);if(mail){mail.read=true;this.expandedCareerMailId=id;}this.save(); }
   continueSeasonFromCareerHq(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted)return;this.activeTab='career';if(this.careerDismissed){this.navigateDock('season','careerLegacy');this.toast='Your previous appointment has ended. Choose one of the offers below.';this.save();return;}this.startNewYear(); }
   openRaceReportInInbox(this: AppComponent): void { this.showRaceSummary=false; this.raceSummaryView='results'; this.activeTab='inbox'; this.clearInboxFilters(); const report=this.careerMail.find(mail=>!!mail.reportText && mail.round===this.lastRaceSummary?.round && mail.seasonYear===this.seasonYear); if(report){report.read=true;this.expandedCareerMailId=report.id;} this.save(); }
-  markInboxRead(this: AppComponent): void { this.careerMail=this.careerMail.map(mail=>({...mail,read:true}));this.save(); }
+  markInboxRead(this: AppComponent): void { this.careerMail=this.careerMail.map(mail=>mail.arrivesIso?mail:({...mail,read:true}));this.save(); }
 }
