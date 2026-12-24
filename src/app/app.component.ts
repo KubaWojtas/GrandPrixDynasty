@@ -272,8 +272,13 @@ export class AppComponent {
     {key:'pitCrew',icon:'⚡',department:'RACE OPERATIONS',name:'Pit crew training centre',description:'Repeated drills improve wheel-gun work, release timing and the team’s pit-stop execution.'}
   ];
 
+  /** Some browsers press a focused button when Space is let go, so the dock button is guarded here too. */
+  @HostListener('window:keyup', ['$event'])
+  handleContinueKeyUp(event: KeyboardEvent): void { if (event.key === ' ' && this.onDockButton(event)) event.preventDefault(); }
+
   @HostListener('window:keydown', ['$event'])
   handleCommandPaletteShortcut(event: KeyboardEvent): void {
+    if (this.handleContinueKey(event)) return;
     const target = event.target as HTMLElement | null;
     const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

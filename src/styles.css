@@ -2563,3 +2563,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .news-story h2{margin:0;color:var(--ui-text);font:600 17px/1.35 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none;text-wrap:balance}
 .news-story p{max-width:72ch;margin:4px 0 8px;color:var(--ui-text);font-size:var(--ui-body);line-height:1.5}
 .app-shell>.main .news-story:first-child{border-top:0;padding-top:0}
+
+/* The key that presses Continue */
+.dock-next-key{margin-left:4px;padding:3px 8px;border:1px solid #4a5262;border-radius:6px;background:#0d1016;color:#d5d9e2;font:600 13px/1.3 Inter,Arial,sans-serif}
+@media(hover:none),(max-width:760px){.dock-next-key{display:none}}

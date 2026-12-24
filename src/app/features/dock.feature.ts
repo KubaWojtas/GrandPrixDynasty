@@ -227,6 +227,31 @@ export class DockFeature {
     if (typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
 
+  /** Continue is the only next step that moves time, and the only one Space may press. */
+  continuesTime(this: AppComponent, step: DockNextStep | null): boolean { return step?.key === 'travel' || step?.key === 'offseason'; }
+
+  dialogOpen(this: AppComponent): boolean { return typeof document !== 'undefined' && !!document.querySelector('[aria-modal="true"]'); }
+
+  canContinueWithSpace(this: AppComponent): boolean {
+    if (this.commandPaletteOpen || this.notificationCenterOpen || this.profilePanelOpen || this.settingsPanelOpen || this.dockFlyoutSection || this.showRaceSummary || this.dialogOpen()) return false;
+    return this.continuesTime(this.dockNextStep());
+  }
+
+  onDockButton(this: AppComponent, event: KeyboardEvent): boolean { return !!(event.target as HTMLElement | null)?.closest?.('.dock-next-step'); }
+
+  /** Space presses Continue. Returns true when the key was dealt with here. */
+  handleContinueKey(this: AppComponent, event: KeyboardEvent): boolean {
+    if (event.key !== ' ' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
+    const onDock = this.onDockButton(event);
+    if (!onDock && (event.target as HTMLElement | null)?.closest?.('input,textarea,select,a,button,summary,[contenteditable],[role="button"]')) return false;
+    const ready = this.canContinueWithSpace();
+    if (!onDock && !ready) return false;
+    // The dock button may have become "Start race" since the last click, so Space never presses it directly.
+    event.preventDefault();
+    if (ready && !event.repeat) this.continueCareer();
+    return true;
+  }
+
   runDockNextStep(this: AppComponent): void {
     const step = this.dockNextStep();
     this.closeDockFlyout();
