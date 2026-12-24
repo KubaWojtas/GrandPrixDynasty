@@ -44,11 +44,11 @@ const NEWS_SENDERS = /^(the paddock insider|paddock (digest|intelligence|desk|hi
 
 /**
  * Stories about the paddock and other teams belong on the News page. A message with a decision stays in the inbox,
- * and so do the press and paddock office: they write about your own team.
+ * and so do the press and paddock office, who write about your own team, and the contacts with job offers for you.
  */
 export function isNewsMail(mail: { category: string; sender: string; action?: unknown }): boolean {
   if (mail.action) return false;
-  return NEWS_SENDERS.test(mail.sender) || mail.category === 'paddock' && !/(press|paddock) office/i.test(mail.sender);
+  return NEWS_SENDERS.test(mail.sender) || mail.category === 'paddock' && !/(press|paddock) office|paddock contacts/i.test(mail.sender);
 }
 
 /** Decisions that never expire on their own: they lock the weekend or run their own negotiation clock. */

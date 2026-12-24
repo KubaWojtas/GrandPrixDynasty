@@ -200,7 +200,9 @@ export class CareerMailFeature {
     }
     // Existing sponsors can renew early with a performance-linked clause.
     const expiringSponsor=this.sponsorContracts.find(deal=>deal.remainingRaces>0&&deal.remainingRaces<=3);
-    if(expiringSponsor&&!hasOpenAction('sponsor-renewal')){
+    // A no counts for as long as this deal runs, also into the next season.
+    const renewalDeclined=!!expiringSponsor&&this.careerMail.some(mail=>mail.action?.kind==='sponsor-renewal'&&mail.action.declined&&mail.action.targetId===expiringSponsor.id&&(mail.seasonYear>(expiringSponsor.startedYear??0)||mail.seasonYear===expiringSponsor.startedYear&&mail.round>=(expiringSponsor.startedRound??0)));
+    if(expiringSponsor&&!renewalDeclined&&!hasOpenAction('sponsor-renewal')){
       this.addCareerActionMail(`sponsor-renewal-${this.seasonYear}-${expiringSponsor.id}-${expiringSponsor.startedYear ?? this.seasonYear}-${expiringSponsor.startedRound ?? this.nextRound}`,'Commercial director',`${expiringSponsor.name}: renewal proposal`,`${expiringSponsor.name} wants to renew before its current deal expires. Accept an eight-race extension with guaranteed payment increased by 6% and the performance bonus increased by 10%.`,{kind:'sponsor-renewal',targetId:expiringSponsor.id,label:'Renew · improved performance clause'});
     }
     // Give the player a meaningful academy decision when a junior has development headroom.

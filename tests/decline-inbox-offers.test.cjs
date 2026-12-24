@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { appTemplate } = require('./helpers/app-template.cjs');
-const { newCareer } = require('./helpers/real-game.cjs');
+const { newCareer, saveForReal, reopen } = require('./helpers/real-game.cjs');
 
 /** A career with one open proposal in the inbox. */
 function withProposal() {
@@ -93,4 +93,30 @@ test('requests from people need a real answer, and a closed mail stays closed', 
 
 test('the inbox shows Decline next to the action', () => {
   assert.match(appTemplate(), /executeCareerMailAction\(mail\.id\)">\{\{ mail\.action\.label \}\}<\/button><button type="button" class="ui-btn" \*ngIf="canDeclineCareerMail\(mail\)" \(click\)="declineCareerMail\(mail\.id\)">Decline<\/button>/);
+});
+
+test('every answered mail shows what came of it', () => {
+  const html = appTemplate();
+  assert.match(html, /<p class="ui-soft inbox-result" \*ngIf="mail\.action\?\.resolved">\{\{ mail\.action\?\.result \|\| 'Handled' \}\}<\/p>/);
+});
+
+test('a no to a development camp still counts after a reload', () => {
+  const { game, mail } = withProposal();
+  mail.action.kind = 'academy-development';
+  game.declineCareerMail(mail.id);
+  saveForReal(game);
+  assert.equal(reopen(game).careerMail.find(item => item.id === mail.id).action.declined, true);
+});
+
+test('a declined renewal is not proposed again in the new year, but a later deal can be', () => {
+  const { game, deal } = withRenewal();
+  Object.assign(deal, { startedYear: game.seasonYear, startedRound: 1 });
+  const proposals = () => game.careerMail.filter(mail => mail.action?.kind === 'sponsor-renewal').length;
+  game.declineCareerMail(game.careerMail[0].id);
+  game.seasonYear++;
+  game.generateManagementInboxEvents();
+  assert.equal(proposals(), 1);
+  Object.assign(deal, { startedYear: game.seasonYear, startedRound: 2 });
+  game.generateManagementInboxEvents();
+  assert.equal(proposals(), 2);
 });

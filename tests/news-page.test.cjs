@@ -10,7 +10,7 @@ test('paddock stories are news; own business and decisions are not', () => {
   const news = (sender, category = 'paddock', action) => inbox.isNewsMail({ sender, category, action });
   for (const sender of ['Paddock digest', 'Paddock intelligence', 'Paddock desk', 'Paddock historian', 'Rival scouting network', 'Haas team principal']) assert.equal(news(sender), true, sender);
   assert.equal(news('The Paddock Insider', 'drivers'), true);
-  for (const sender of ['Paddock press office', 'Press office', 'Paddock office']) assert.equal(news(sender), false, sender);
+  for (const sender of ['Paddock press office', 'Press office', 'Paddock office', 'Paddock contacts']) assert.equal(news(sender), false, sender);
   assert.equal(news('Team principal office', 'board'), false);
   assert.equal(news('Paddock intelligence', 'paddock', { kind: 'rival-review' }), false);
 });

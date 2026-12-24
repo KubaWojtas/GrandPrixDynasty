@@ -80,8 +80,9 @@
                   <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveDriverReleaseRequest(mail.id,'approve')" [disabled]="g.careerBudget < (mail.action.releaseBuyout || 0)">Let them go</button><button type="button" class="ui-btn" (click)="g.resolveDriverReleaseRequest(mail.id,'retain')">Talk about staying</button><button type="button" class="ui-link" (click)="g.resolveDriverReleaseRequest(mail.id,'reject')">Say no</button></div></div>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'star-retention-choice' && !mail.action.resolved">
                   <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveStarRetentionChoice(mail.id,'retain')">Keep the star, €1.5m</button><button type="button" class="ui-btn" (click)="g.resolveStarRetentionChoice(mail.id,'car')">Put €1.5m into the car</button></div></div>
-                <div class="inbox-actions" *ngIf="mail.action && !g.isInteractiveMarketAction(mail.action.kind)"><small *ngIf="mail.action.resolved">{{ mail.action.result || 'Handled' }}</small>
-                  <div class="ui-actions" *ngIf="!mail.action.resolved"><button type="button" class="ui-btn ui-btn-main" (click)="g.executeCareerMailAction(mail.id)">{{ mail.action.label }}</button><button type="button" class="ui-btn" *ngIf="g.canDeclineCareerMail(mail)" (click)="g.declineCareerMail(mail.id)">Decline</button></div></div>
+                <p class="ui-soft inbox-result" *ngIf="mail.action?.resolved">{{ mail.action?.result || 'Handled' }}</p>
+                <div class="inbox-actions" *ngIf="mail.action && !mail.action.resolved && !g.isInteractiveMarketAction(mail.action.kind)">
+                  <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.executeCareerMailAction(mail.id)">{{ mail.action.label }}</button><button type="button" class="ui-btn" *ngIf="g.canDeclineCareerMail(mail)" (click)="g.declineCareerMail(mail.id)">Decline</button></div></div>
               </article>
               <section class="ui-card" *ngIf="!g.selectedCareerMail"><p class="ui-soft">Pick a message to read it.</p></section>
             </section>
