@@ -75,6 +75,12 @@ So three things change together: time moves in steps that matter, mail arrives s
 - "+1 day" and "+1 week" are removed.
 - "Go to race week" and "Go to the new season" stay as the deliberate skip. They stop only for a dispute or an agent's answer, as now.
 
+## Part 4: Say no to a sponsor
+
+- A mail with a sponsor proposal or renewal has a Decline button next to the action.
+- Declining a proposal removes the offer. Declining a renewal leaves the current deal to run out.
+- There is no penalty, and the same proposal is not sent again.
+
 ## Approaches
 
 1. **Always one day.** Simple, but about 14 clicks between two races, and most days are empty.

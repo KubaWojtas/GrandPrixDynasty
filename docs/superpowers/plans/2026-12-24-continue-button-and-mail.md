@@ -197,11 +197,36 @@ Then, with `newCareer('Williams', 11, 2027)` and `startNextRace(game, true)` for
 
 ---
 
-### Task 5: Browser check and ticket
+### Task 5: Say no to a sponsor
+
+**Files:**
+- Modify: `src/app/features/career-mail.feature.ts`, `src/app/pages/inbox-page.component.html:78`
+- Test: create `tests/decline-sponsor-mail.test.cjs`
+
+**Interfaces:**
+- Produces: `canDeclineCareerMail(mail: CareerMail): boolean`, `declineCareerMail(id: string): void`
+
+- [ ] **Step 1: Write the failing tests**
+
+- `'a sponsor proposal can be declined'`: a `sponsor-sign` mail for the first `sponsorOffers` entry; `declineCareerMail(id)`; the action is resolved with result `You turned down <name>.`, the offer is gone from `sponsorOffers`, no contract was added and the budget is the same.
+- `'a renewal can be declined and the running deal stays'`: a `sponsor-renewal` mail; after declining, the contract is still there with the same `remainingRaces`; result `You will not renew with <name>. The current deal runs out as planned.`
+- `'a declined proposal is not sent again'`: `generateManagementInboxEvents()` makes no new mail for the same sponsor offer or renewal.
+- `'only open sponsor mail can be declined'`: false for other kinds and for a resolved mail; `declineCareerMail` then changes nothing.
+
+- [ ] **Step 2:** Run `node --test tests/decline-sponsor-mail.test.cjs`. Expected: FAIL, `declineCareerMail is not a function`.
+- [ ] **Step 3: Implement.** A declined offer goes through `withdrawSponsorOffer`. Mark the mail read and save.
+- [ ] **Step 4:** Add a `ui-btn` "Decline" next to the action button when `g.canDeclineCareerMail(mail)`.
+- [ ] **Step 5:** Run the full checks. Expected: PASS.
+- [ ] **Step 6: Commit:** `GPD-43: Sponsor proposals and renewals in the inbox can be declined`
+
+---
+
+### Task 6: Play several seasons, browser check and ticket
 
 **Files:**
 - Modify: `docs/BRAINSTORM.md` only if the check changes the scope
 
+- [ ] **Step 0:** Play three seasons with three teams through `continueCareer()` in a throwaway script outside the project, answering mail as a player would. Look for: mail twice, mail about someone who left, decisions that cannot be answered, news in the inbox or own business in News, repeated texts, empty or overfull days, and stops without a reason. Fix what is wrong in this ticket's area with a test for each fix; list the rest for the user.
 - [ ] **Step 1:** Build with `npx ng build` through Git Bash and serve it as `CLAUDE.md` describes.
 - [ ] **Step 2:** At 1440 and 390 pixels wide: play one race, then press Continue until race week. Check that mail comes in over several days, the opened mail is the one that stopped time, News shows its stories and dot, and nothing is cut off or overlaps the dock.
 - [ ] **Step 3:** Press Space on Home, in the search field, with settings open, held down, and right after arriving in race week. Expected: only the first moves time.
