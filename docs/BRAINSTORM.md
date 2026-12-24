@@ -9,7 +9,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | Ticket | Idea | Notes |
 | --- | --- | --- |
 | GPD-41 | Slim down AppComponent and tidy the code map | From the code graph (graphify on src, 2026-12-23). AppComponent has 2431 links and joins almost every part of the game, and its shell state hangs loosely together (cohesion 0.01). Move state and helpers into the features that use them, starting with the biggest: commercial leadership (150 links), sponsor contracts (127), driver market (87), staff (86). Also split app.models, agent talks and the commercial department, which hang together loosely too; look at 76 loosely tied pieces such as the save-failing alert, local save export/import and the five-day agenda; and check near-duplicate screens: finance overview against finance reports, dock flyout against the command palette, the driver profile's relationships against the drivers page. |
-| GPD-18 | Media and news panel | Transfer news moves out of the inbox. |
+| GPD-43 | Continue button, spread mail and a News page | Includes GPD-18. The dock button moves time to the next thing that needs you, also with Space; mail after a race is spread over the following days; paddock and transfer news moves out of the inbox. Design: `docs/superpowers/specs/2026-12-24-continue-button-and-mail-design.md`. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
 | GPD-19 | Monaco needs two stops | Mandatory two-stop rule. |
