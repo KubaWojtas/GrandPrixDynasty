@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { loadTs } = require('./helpers/load-ts.cjs');
 const { appTemplate } = require('./helpers/app-template.cjs');
 const { newCareer, saveForReal, reopen } = require('./helpers/real-game.cjs');
@@ -89,4 +90,9 @@ test('a rival driver who retires is news; your own driver who retires is mail', 
   assert.ok(subjects.includes(`${own} announces retirement`));
   assert.ok(!subjects.includes(`${rival} announces retirement`));
   assert.ok(stories.includes(`${rival} announces retirement`));
+});
+
+test('the inbox never gets wider than a phone screen', () => {
+  const css = fs.readFileSync('src/styles.css', 'utf8');
+  assert.match(css, /\n\.inbox\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:16px\}/);
 });
