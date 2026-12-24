@@ -1532,6 +1532,8 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .inbox-read{position:sticky;top:12px;min-width:0}.inbox-mail{display:grid;gap:8px}.inbox-mail.decision{box-shadow:inset 3px 0 var(--ui-accent)}
 .inbox-mail>.ui-head{margin:0}.inbox-mail>h2{font-size:24px}.inbox-body,.inbox-line{white-space:pre-line}.inbox-mail .money-note{margin:4px 0}
 .inbox-actions{display:grid;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--ui-line)}
+/* A long answer wraps on a phone. */
+.inbox-actions .ui-btn{flex:0 1 auto;white-space:normal;text-align:left}
 @media(max-width:760px){.inbox{gap:12px}.inbox-split{grid-template-columns:1fr;gap:12px}.inbox-read{position:static;order:-1}.inbox-list{max-height:none}.inbox-read-all{margin-left:0}}
 
 /* Race weekend */
