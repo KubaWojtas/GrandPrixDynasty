@@ -6,14 +6,13 @@ import type { AppComponent } from '../app.component';
 import type { StaffProtege, StaffRole } from '../app.models';
 
 const ROLES: StaffRole[] = ['technicalDirector', 'raceEngineer', 'sportingDirector'];
-const OBJECTIVE_PLACE = { top10: 10, top6: 6, top3: 3, title: 1 } as const;
 /** Below this somebody does not tell you about their own problems. */
 const LOW_TRUST = 45;
 const COLLAPSE = -6, RESTED = 2;
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
 type Start = Pick<RunningStory, 'person' | 'cause' | 'about' | 'other'> & { amount?: number };
 
-/** The four staff stories in the game: when each one fits, stand-ins, and promises to staff. In a story `about` is the role. */
+/** The four staff stories in the game: when each one fits, stand-ins, and promises to staff. In a story `about` is the role and `other` a name: the rival, the other person or the boss. */
 @Component({ template: '' })
 export class StaffStoriesFeature {
   // ---- When a story fits ------------------------------------------------------------------------------------
@@ -30,7 +29,15 @@ export class StaffStoriesFeature {
 
   /** An offer that the game has just made becomes a story when it fits. */
   startStaffOffer(this: AppComponent, role: StaffRole, amount: number, cause: 'trust' | 'money'): boolean {
-    return this.racesLeftThisSeason() >= 6 && this.startStaffStory('staff-offer', [{ person: this.staffRoster[role]!.name, about: role, other: this.staffRival(role), cause, amount }]);
+    return this.racesLeftThisSeason() >= 6 && this.staffOfferPossible(role) && this.startStaffStory('staff-offer', [{ person: this.staffRoster[role]!.name, about: role, other: this.staffRival(role), cause, amount }]);
+  }
+
+  /** Nobody has signed to replace this person, and you have no open promise to keep first. */
+  staffOfferPossible(this: AppComponent, role: StaffRole): boolean { return !this.staffArrivalFor(role) && !this.openStaffPromises(this.staffRoster[role]!.name).length; }
+
+  /** The job of the other person in a clash. */
+  staffClashRole(this: AppComponent, story: Pick<RunningStory, 'kind' | 'about' | 'other'>): StaffRole | undefined {
+    return story.kind === 'staff-clash' ? ROLES.find(role => role !== story.about && this.staffRoster[role]?.name === story.other) : undefined;
   }
 
   staffRival(this: AppComponent, role: StaffRole): string {
@@ -40,15 +47,15 @@ export class StaffStoriesFeature {
 
   /** Something else is going on with this job: a story or an offer. */
   staffRoleBusy(this: AppComponent, role: StaffRole): boolean {
-    return this.staffCareerMoves.some(move => move.role === role) || this.storylines.running.some(story => story.kind in STAFF_STORIES && (story.about === role || story.other === role));
+    return this.staffCareerMoves.some(move => move.role === role) || this.storylines.running.some(story => story.kind in STAFF_STORIES && (story.about === role || this.staffClashRole(story) === role));
   }
 
   /** Everybody who has a reason for this story now, the strongest reason first. */
   staffStoryStarts(this: AppComponent, kind: string): Start[] {
     if (this.seasonComplete || this.careerDismissed || this.completedRaces.length < 4 || this.racesLeftThisSeason() < 6) return [];
-    const free = ROLES.filter(role => this.staffRoster[role] && !this.staffRoleBusy(role)), person = (role: StaffRole) => this.staffRoster[role]!.name;
+    const free = ROLES.filter(role => this.staffRoster[role] && !this.staffRoleBusy(role) && !this.staffArrivalFor(role)), person = (role: StaffRole) => this.staffRoster[role]!.name;
     const relation = (role: StaffRole) => this.staffRelationship(role)!, years = (role: StaffRole) => this.staffLongTermState(role)?.yearsAtTeam ?? 0;
-    if (kind === 'staff-offer') return free.filter(role => years(role) >= 2 && !this.staffCareerMoveHistory.includes(`${this.seasonYear}:${role}`))
+    if (kind === 'staff-offer') return free.filter(role => years(role) >= 2 && this.staffOfferPossible(role) && !this.staffCareerMoveHistory.includes(`${this.seasonYear}:${role}`))
       .sort((a, b) => relation(a).trust - relation(b).trust || this.staffRoster[b]!.rating - this.staffRoster[a]!.rating)
       .map(role => ({ person: person(role), about: role, other: this.staffRival(role), cause: relation(role).trust < 55 ? 'trust' : this.hash(`${this.careerSaveId}|${this.seasonYear}|${role}|offer`) % 2 ? 'money' : 'job', amount: Math.round(this.staffRoster[role]!.annualSalary * 1.15 / 100_000) * 100_000 }));
     if (kind === 'staff-clash') {
@@ -56,16 +63,16 @@ export class StaffStoriesFeature {
       return free.flatMap(role => free.filter(other => other !== role).map(other => ({ role, other, pair: this.staffPairRelationship(role, other)! })))
         .filter(item => item.pair && item.pair.cooperation < 50)
         .sort((a, b) => a.pair.cooperation - b.pair.cooperation || relation(b.role).trust - relation(a.role).trust)
-        .map(({ role, other, pair }) => ({ person: person(role), about: role, other, cause: pair.friction >= 50 ? 'respect' : 'ideas' }));
+        .map(({ role, other, pair }) => ({ person: person(role), about: role, other: person(other), cause: pair.friction >= 50 ? 'respect' : 'ideas' }));
     }
     if (kind === 'staff-talent') return this.staffProteges.filter(young => free.includes(young.role)).sort((a, b) => b.rating - a.rating).flatMap(young => {
-      const cause = young.rating >= this.staffRoster[young.role]!.rating - 7 ? 'ready' : this.seasonYear - Math.max(young.trainingYear ?? 0, young.since ?? this.managerEmployerStartYear) >= 2 ? 'waiting' : '';
-      return cause ? [{ person: young.name, about: young.role, cause }] : [];
+      const cause = young.rating >= this.staffRoster[young.role]!.rating - 7 ? 'ready' : this.seasonYear - Math.max((young.trainingYear ?? 0) + 1, young.since ?? this.managerEmployerStartYear) >= 2 ? 'waiting' : '';
+      return cause ? [{ person: young.name, about: young.role, other: person(young.role), cause }] : [];
     });
     // A hard season: the objective was missed, or the team fell three places or more.
     const place = (year: number) => this.careerSeasonHistory.find(season => season.year === year && year >= this.managerEmployerStartYear)?.finalPosition ?? 0;
     const last = place(this.seasonYear - 1), before = place(this.seasonYear - 2);
-    const hard = last > OBJECTIVE_PLACE[this.boardSeasonGoal] || (before > 0 && last - before >= 3);
+    const hard = this.boardPoorSeasons > 0 || (before > 0 && last - before >= 3);
     return free.filter(role => years(role) >= 1 && (hard || relation(role).friction >= 50)).sort((a, b) => relation(b).friction - relation(a).friction)
       .map(role => ({ person: person(role), about: role, cause: relation(role).friction >= 50 ? 'friction' : 'season' }));
   }
@@ -74,14 +81,14 @@ export class StaffStoriesFeature {
   staffStoryFits(this: AppComponent, story: RunningStory): boolean {
     const role = story.about as StaffRole, boss = this.staffRoster[role];
     if (story.kind === 'staff-talent') return ['promote', 'keep'].includes(story.answers.at(-1) ?? '') ? boss?.name === story.person
-      : !!boss && this.staffProteges.some(young => young.role === role && young.name === story.person) && (!story.answers.includes('trial') || boss.name === story.other);
-    return boss?.name === story.person && (story.kind !== 'staff-clash' || !!this.staffRoster[story.other as StaffRole]);
+      : !!boss && this.staffProteges.some(young => young.role === role && young.name === story.person) && boss.name === story.other;
+    return boss?.name === story.person && (story.kind !== 'staff-clash' || !!this.staffClashRole(story));
   }
 
   staffStoryFacts(this: AppComponent, story: Pick<RunningStory, 'kind' | 'person' | 'about' | 'other' | 'amount' | 'answers'>): StaffFacts {
     const role = story.about as StaffRole, boss = this.staffRoster[role], relation = this.staffRelationship(role);
     const young = this.staffProteges.find(item => item.role === role), talent = story.kind === 'staff-talent';
-    const second = story.kind === 'staff-clash' ? story.other as StaffRole : undefined;
+    const second = this.staffClashRole(story);
     const word = this.storylines.promises.filter(item => item.person === story.person);
     const lastYear = (status: StoryPromise['status']) => Math.max(0, ...word.filter(item => item.status === status).map(item => item.year));
     const broken = word.filter(item => item.status === 'broken').length;
@@ -90,10 +97,10 @@ export class StaffStoriesFeature {
       name: story.person, job: this.staffRoleLabel(role).toLowerCase(), rating: talent ? young?.rating ?? 0 : boss?.rating ?? 0,
       boss: boss?.name ?? '', bossRating: boss?.rating ?? 0,
       other: second ? this.staffRoster[second]?.name ?? '' : '', otherJob: second ? this.staffRoleLabel(second).toLowerCase() : '',
-      rival: story.other ?? '', salary: story.amount, bonus: Math.round((boss?.annualSalary ?? 0) * 0.1 * (1 + broken) / 50_000) * 50_000,
+      rival: story.other ?? '', salary: story.amount, bonus: Math.round(story.amount * 0.1 * (1 + broken) / 50_000) * 50_000,
       trust: relation?.trust ?? 60, otherTrust: (second && this.staffRelationship(second)?.trust) || 0, friction: relation?.friction ?? 20,
       broken, brokenYear: lastYear('broken'), keptYear: lastYear('kept'),
-      assistant: young?.name ?? '', canTrain: (talent ? young : boss)?.trainingYear !== this.seasonYear,
+      assistant: young?.name ?? '', canTrain: (talent ? young : boss)?.trainingYear !== this.seasonYear && (!talent || !!young && young.rating < young.potential),
       canTrial: this.racesLeftThisSeason() >= TRIAL_RACES + 5, canRest: !!young && this.racesLeftThisSeason() >= REST_RACES + 3,
       promoteCost: young ? this.staffPromotionCost(young) : 0,
       colleague: story.kind === 'staff-burnout' && !story.answers.length && (relation?.trust ?? 60) < LOW_TRUST ? colleague : '',
@@ -120,8 +127,20 @@ export class StaffStoriesFeature {
     if (key === 'help') this.recordFinance(`Extra help for ${story.person}`, HELP_COST, 'expense');
     if (!young) return;
     if (key === 'promote' || key === 'keep') this.promoteStaffProtege(young.id);
-    if (key === 'trial') { story.other = facts.boss; this.staffMood(role, -6, 0, 6); }
+    if (key === 'trial') this.staffMood(role, -6, 0, 6);
     if (key === 'trial' || key === 'rest') this.storylines.effects.push({ type: 'stand-in', amount: 0, untilRace: this.storylines.races + (key === 'trial' ? TRIAL_RACES : REST_RACES), year: this.seasonYear, area: role, person: young.id, text: key === 'trial' ? 'a trial' : `${story.person} takes a rest` });
+  }
+
+  /** You paid, but it came to nothing because the person has left or the job is settled. */
+  refundStaffStory(this: AppComponent, story: RunningStory): void {
+    const key = story.waitingFor === 'them' ? story.answers.at(-1) : '';
+    if (key === 'match' || key === 'help') this.recordFinance(`${key === 'match' ? 'Staff retention bonus' : 'Extra help'} cancelled · ${story.person}`, key === 'help' ? HELP_COST : this.staffStoryFacts(story).bonus, 'income');
+  }
+
+  /** A new contract also settles an offer from a rival. */
+  settleStaffOffer(this: AppComponent, name: string): void {
+    const story = this.storylines.running.find(item => item.kind === 'staff-offer' && item.person === name);
+    if (story) { this.refundStaffStory(story); this.closeStory(story, 'matched'); }
   }
 
   staffMood(this: AppComponent, role: StaffRole, trust: number, confidence: number, friction: number): void {
@@ -163,7 +182,7 @@ export class StaffStoriesFeature {
       case 'staff-offer loyal': this.staffMood(role, -4, 0, 0); break;
       case 'staff-offer leaves': this.staffLeaves(role, story.other ?? 'Rival team'); break;
       case 'staff-clash peace': case 'staff-clash cold': case 'staff-clash backed': case 'staff-clash betrayed': {
-        const other = story.other as StaffRole, pair = this.staffPairRelationship(role, other)!;
+        const other = this.staffClashRole(story)!, pair = this.staffPairRelationship(role, other)!;
         const change = { peace: [30, -30], cold: [-10, 10], backed: [5, 5], betrayed: [5, 5] }[ending as 'peace' | 'cold' | 'backed' | 'betrayed'];
         // From 60 on two people work better together after every race, so peace lasts.
         pair.cooperation = Math.max(ending === 'peace' ? 60 : 0, clamp(pair.cooperation + change[0])); pair.friction = clamp(pair.friction + change[1]);

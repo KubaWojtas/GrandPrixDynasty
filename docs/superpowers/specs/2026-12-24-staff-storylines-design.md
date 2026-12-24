@@ -73,3 +73,12 @@ At most two stories at once, three races between starts, two races to answer, th
 ## Left to the builder
 
 Exact amounts, chances and starting limits, tuned with the checks above and named in the final report; the wording, three versions of each text; the split into commits.
+
+## Changed while building
+
+- **An offer can also start by itself,** for somebody who has worked here for two years or more. The game's own offers need a rating of 91 or low trust. Staff start between about 65 and 80 and trust mostly rises, so the story would almost never have been seen.
+- **A hard season** is one below the objective, or one in which the team fell three places or more. The objective is nearly always the top ten, so "far below" never happened.
+- **Burnout has a fourth ending:** somebody who is asked to keep going may also get through it, and trusts you less.
+- **Amounts:** an offer is 15 percent above the salary (8 percent when the game makes it because of poor relations). Matching it costs a bonus of 10 percent of that, doubled after one broken promise. Extra help costs €1.5m. A rest gives 2 rating points until the winter, a collapse takes 6.
+- **After the review:** a story ends at once when somebody in it is replaced, a new contract settles an offer, and money that you paid for nothing comes back. There is no story about a job for which a replacement has signed, and no offer while you owe that person a promise. A promise that cannot be kept is not offered. The yearly staff review waits while somebody else does the job.
+- **Balance:** twenty careers of five seasons with the team's own money, each with and without the staff stories. When the test player replaced a leaver by the cheapest candidate, the car was 0.22 weaker (uncertainty 0.19) and the average staff rating stayed the same. When the best candidate was hired every time, the staff rating rose by 1.6 and the car was 0.43 weaker (uncertainty 0.16), above the limit of 0.3, because about €1.1m a season went to salaries instead of the car. The amounts were left as they are, because that is the player's choice. The points showed no clear difference in either case. Nobody was dismissed.

@@ -341,6 +341,7 @@ export class ContractTalksFeature {
     const fee = pricing.staffFee(terms.salary);
     const generosity = contractNegotiation.generosity(terms, this.contractTalk?.demand ?? terms.salary, this.contractTalk?.preferredYears ?? terms.years);
     this.recordFinance(`Staff contract renewal · ${staff.name}`, fee, 'expense');
+    this.settleStaffOffer(staff.name);
     staff.annualSalary = terms.salary;
     staff.racesRemaining = this.seasonRaceCount;
     staff.renewals += 1;

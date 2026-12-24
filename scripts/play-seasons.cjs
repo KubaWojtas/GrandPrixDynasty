@@ -101,7 +101,7 @@ function signContracts() {
 }
 
 while (game.seasonYear <= lastYear) {
-  if (!real) { game.careerBudget = Math.max(game.careerBudget, 200_000_000); game.boardConfidence = 80; game.boardPoorSeasons = 0; }
+  if (!real) { game.careerBudget = Math.max(game.careerBudget, 200_000_000); game.boardConfidence = 80; game.boardPoorSeasons = Math.min(1, game.boardPoorSeasons); }
   if (game.careerDismissed && real) { dismissed = game.seasonYear; break; }
   if (game.careerDismissed) { problems.push(`dismissed in ${game.seasonYear}`); break; }
   if (game.pendingDepartmentDispute) game.resolveDepartmentDispute('balanced');

@@ -100,9 +100,9 @@ test('offer: the game never shows the same offer twice', () => {
 
 test('clash: every answer changes who trusts you and how they work together', () => {
   const play = (key, roll) => {
-    const game = clash(); game.startStory('', 'staff-clash'); const story = running(game, 'staff-clash'), pair = game.staffPairRelationship(story.about, story.other), old = pair.cooperation;
+    const game = clash(); game.startStory('', 'staff-clash'); const story = running(game, 'staff-clash'), other = ROLES.find(role => role !== story.about && game.staffRoster[role].name === story.other), pair = game.staffPairRelationship(story.about, other), old = pair.cooperation;
     game.storyRoll = () => roll; answer(game, 'staff-clash', key); wait(game);
-    return { ending: ended(game, 'staff-clash'), mine: trust(game, story.about), other: trust(game, story.other), cooperation: pair.cooperation, old };
+    return { ending: ended(game, 'staff-clash'), mine: trust(game, story.about), other: trust(game, other), cooperation: pair.cooperation, old };
   };
   const support = play('support', 0); assert.equal(support.ending, 'backed'); assert.ok(support.mine > 70 && support.other < 70);
   const other = play('other', 0); assert.equal(other.ending, 'betrayed'); assert.ok(other.mine < 70 && other.other > 70);
@@ -164,7 +164,7 @@ test('burnout: rest, help, or going on', () => {
 test('burnout: a season below the objective, or a big fall, is hard', () => {
   for (const [places, starts] of [[[8, 11], true], [[4, 8], true], [[8, 10], false]]) {
     const game = career(); game.managerEmployerStartYear = game.seasonYear - 2; game.staffLongTermState('raceEngineer').yearsAtTeam = 1;
-    game.careerSeasonHistory = places.map((finalPosition, index) => ({ year: game.seasonYear - 2 + index, finalPosition }));
+    game.boardPoorSeasons = places.at(-1) > 10 ? 1 : 0; game.careerSeasonHistory = places.map((finalPosition, index) => ({ year: game.seasonYear - 2 + index, finalPosition }));
     assert.equal(game.startStory('', 'staff-burnout'), starts, places.join());
   }
 });
@@ -194,4 +194,49 @@ test('a trial and a promise survive a reload', () => {
 test('the winter ends a trial and a lower rating', () => {
   const game = talent(); game.startStory('', 'staff-talent'); answer(game, 'staff-talent', 'trial'); game.seasonYear++; game.closeStaleStories();
   assert.equal(game.staffStandIn('raceEngineer'), null); assert.equal(ended(game, 'staff-talent'), 'cut-short');
+});
+
+/** Somebody else gets the job, through the game's own hiring. */
+const hire = (game, role, rating = 90) => { const offer = { ...game.staffOffers.find(item => item.role === role), id: `hire-${role}`, name: 'New Person', rating }; game.staffOffers.push(offer); game.hireStaff(offer); assert.equal(game.staffRoster[role].name, 'New Person'); };
+
+test('clash: it is over when the other person is replaced', () => {
+  const game = clash(); game.startStory('', 'staff-clash'); const other = ROLES.find(role => role !== running(game, 'staff-clash').about && role !== 'sportingDirector');
+  hire(game, other); assert.equal(ended(game, 'staff-clash'), 'cut-short'); assert.equal(trust(game, other), 65);
+});
+test('talent: it is over when the boss is replaced, so nobody else loses the job', () => { const game = talent(); game.startStory('', 'staff-talent'); hire(game, 'raceEngineer'); assert.equal(ended(game, 'staff-talent'), 'cut-short'); });
+test('talent: no training promise for somebody who cannot learn more', () => { const game = talent(), young = assistant(game, 'raceEngineer'); young.potential = young.rating; game.startStory('', 'staff-talent'); assert.ok(!options(game, 'staff-talent').includes('training')); });
+
+test('offer: a new contract settles it', () => {
+  const game = wanted(), person = td(game); game.startStory('', 'staff-offer'); const mail = mailOf(game, 'staff-offer');
+  game.completeStaffContract({ kind: 'staff-contract', phase: 'opening', target: person.name, staffRole: 'technicalDirector', isRenewal: true }, { salary: 5_000_000, years: 4 });
+  assert.equal(ended(game, 'staff-offer'), 'matched'); assert.ok(mail.action.resolved); assert.equal(td(game).annualSalary, 5_000_000);
+});
+test('offer: not while you owe this person something', () => { const game = wanted(); game.addStoryPromise(td(game).name, 'say', 'x', 0); assert.ok(!game.startStory('', 'staff-offer')); });
+
+test('a hired person starts at once, also during a rest', () => {
+  const game = tired(); game.startStory('', 'staff-burnout'); answer(game, 'staff-burnout', 'rest'); hire(game, 'raceEngineer');
+  assert.equal(game.staffStandIn('raceEngineer'), null); assert.ok(game.staffEffectiveRating('raceEngineer') > 80);
+});
+
+test('no story about a job for which a replacement has signed, and paid help comes back', () => {
+  const arrival = game => ({ id: 'a', staffId: 's', name: 'Next Person', role: 'raceEngineer', rating: 88, annualSalary: 3_000_000, years: 2, fromTeam: 'Ferrari' });
+  const game = tired(); game.transferRules.staffArrivals.push(arrival(game)); assert.ok(!game.startStory('', 'staff-burnout'));
+  const paid = tired(), budget = paid.careerBudget; paid.startStory('', 'staff-burnout'); answer(paid, 'staff-burnout', 'help'); assert.ok(paid.careerBudget < budget);
+  const fee = Math.round(paid.staffRoster.raceEngineer.annualSalary * 0.1); paid.installArrivedStaff(arrival(paid)); assert.equal(paid.careerBudget, budget - fee); assert.equal(ended(paid, 'staff-burnout'), 'cut-short');
+});
+
+test('burnout: a new objective does not change how last season went', () => {
+  const game = career(); game.managerEmployerStartYear = game.seasonYear - 1; game.staffLongTermState('raceEngineer').yearsAtTeam = 1; game.careerSeasonHistory = [{ year: game.seasonYear - 1, finalPosition: 5 }];
+  game.boardPoorSeasons = 0; game.boardSeasonGoal = 'top3'; assert.ok(!game.startStory('', 'staff-burnout')); game.boardPoorSeasons = 1; assert.ok(game.startStory('', 'staff-burnout'));
+});
+
+test('a stand-in changes no yearly review and does not leave halfway', () => {
+  const game = tired(), young = assistant(game, 'raceEngineer'); game.addStoryPromise(young.name, 'training', 'x', 0); game.startStory('', 'staff-burnout'); answer(game, 'staff-burnout', 'rest');
+  assert.ok(!game.canReviewStaff('raceEngineer')); game.storylines.promises[0].dueRace = game.storylines.races + 1; game.updateStoriesAfterRace();
+  assert.equal(game.storylines.promises[0].status, 'open'); assert.equal(game.staffStandIn('raceEngineer')?.name, young.name);
+});
+
+test('the reasons are true', () => {
+  const game = career(); game.hash = () => 0; Object.assign(game.staffRelationship('raceEngineer'), { trust: 90, friction: 70 }); game.evaluateStaffOutsideInterest(6); assert.equal(running(game, 'staff-offer').cause, 'money');
+  const trained = career(), young = assistant(trained, 'raceEngineer'); young.since = trained.seasonYear - 5; young.trainingYear = trained.seasonYear - 2; assert.ok(!trained.startStory('', 'staff-talent')); young.trainingYear--; assert.ok(trained.startStory('', 'staff-talent'));
 });

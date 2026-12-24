@@ -63,7 +63,7 @@
                 <div class="ui-row" *ngFor="let protege of g.staffProteges"><strong class="market-rating">{{ protege.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(protege.id)">{{ protege.name }}</button>, future {{ g.staffRoleLabel(protege.role) | lowercase }}</b><small>Learning from {{ protege.mentorName }} · {{ protege.experienceYears }} year{{ protege.experienceYears === 1 ? '' : 's' }} · development {{ protege.developmentPoints }} of 2 · potential {{ g.staffProtegePotentialEstimate(protege) }} · would earn {{ g.shortMoney(g.staffProtegeSalary(protege)) }}</small><small *ngFor="let promise of g.openStaffPromises(protege.name)">You promised: {{ promise.text }} · {{ g.storyPromiseState(promise) }}</small><small *ngIf="!g.staffRoster[protege.role] && g.careerBudget < g.staffProtegeSigningCost(protege)" class="market-warn">Not enough budget to promote them.</small></div>
                   <div class="ui-actions market-row-actions"><button type="button" class="ui-btn" (click)="g.trainStaffProtege(protege.id)" [disabled]="!g.canTrainStaffProtege(protege)">{{ protege.trainingYear === g.seasonYear ? 'Trained' : 'Train, €250k' }}</button><button type="button" class="ui-btn ui-btn-main" *ngIf="!g.staffRoster[protege.role]" (click)="g.promoteStaffProtege(protege.id)" [disabled]="!g.canPromoteStaffProtege(protege)">Promote</button></div>
                 </div>
-                <p class="ui-soft market-gap">A successor can only be promoted when their role is empty.</p>
+                <p class="ui-soft market-gap">You can promote a successor here when their role is empty.</p>
               </section>
             </div>
 

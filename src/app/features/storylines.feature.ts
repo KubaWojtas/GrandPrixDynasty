@@ -33,7 +33,9 @@ export class StorylinesFeature {
     if (this.seasonComplete) this.settleOwnerTargets();
     this.storylines.effects = this.activeStoryEffects();
     this.closeStaleStories();
-    for (const promise of this.storylines.promises) if (promise.status === 'open' && (promise.type === 'upgrade' || promise.type in STAFF_PROMISES) && this.storylines.races >= promise.dueRace) this.settleStoryPromise(promise, false);
+    // An assistant who does the job of the boss does not walk away before that is over.
+    const standsIn = (name: string) => this.staffRoleCards.some(role => this.staffStandIn(role.key)?.name === name);
+    for (const promise of this.storylines.promises) if (promise.status === 'open' && (promise.type === 'upgrade' || promise.type in STAFF_PROMISES && !standsIn(promise.person)) && this.storylines.races >= promise.dueRace) this.settleStoryPromise(promise, false);
     this.checkLeadPromises(true);
     // Before the other stories, because the game has already made this offer.
     this.evaluateStaffOutsideInterest(this.completedRaces.length);
@@ -107,7 +109,7 @@ export class StorylinesFeature {
 
   /** Ends stories about people who left the team or whose seat is settled, and drops promises to them. */
   closeStaleStories(this: AppComponent): void {
-    const stale = (story: RunningStory) => { if (story.kind in CAR_STORIES) this.refundCarStory(story); this.closeStory(story, 'cut-short'); };
+    const stale = (story: RunningStory) => { if (story.kind in CAR_STORIES) this.refundCarStory(story); if (story.kind in STAFF_STORIES) this.refundStaffStory(story); this.closeStory(story, 'cut-short'); };
     const here = new Set(this.storyDrivers().map(asset => this.driverName(asset)));
     for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in CAR_STORIES ? this.carStoryFits(story) : story.kind in OWNER_STORIES ? this.ownerStoryFits(story) : story.kind in STAFF_STORIES ? this.staffStoryFits(story) : story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) stale(story);
     for (const person of [...Object.values(this.staffRoster), ...this.staffProteges]) if (person) here.add(person.name);

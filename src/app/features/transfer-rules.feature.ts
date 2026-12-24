@@ -160,6 +160,7 @@ export class TransferRulesFeature {
     this.staffRelationships[arrival.role] = { trust: 65, confidence: 65, friction: 20, lastActionYear: 0, lastActionRound: 0 };
     this.staffLongTermContracts[arrival.role] = { staffId: arrival.staffId, yearsRemaining: arrival.years, loyalty: 65, yearsAtTeam: 0, lastReviewYear: 0, renewalRequested: false, history: [`Joined from ${arrival.fromTeam} after gardening leave.`] };
     this.staffAmbitions[arrival.role] = { role: arrival.role, satisfaction: 60, supportedYear: 0, lastReviewYear: 0, reviews: 0 };
+    this.closeStaleStories();
     const note = `${arrival.name} starts as ${this.staffRoleLabel(arrival.role)}${previous ? `, replacing ${previous.name}` : ''}.`;
     this.staffNews = [note, ...this.staffNews].slice(0, 10);
     this.addCareerMail('management', 'Staff recruitment', `${arrival.name} starts today`, note);
