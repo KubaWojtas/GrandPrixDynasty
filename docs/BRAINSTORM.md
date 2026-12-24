@@ -10,6 +10,15 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | --- | --- | --- |
 | GPD-41 | Slim down AppComponent and tidy the code map | From the code graph (graphify on src, 2026-12-23). AppComponent has 2431 links and joins almost every part of the game, and its shell state hangs loosely together (cohesion 0.01). Move state and helpers into the features that use them, starting with the biggest: commercial leadership (150 links), sponsor contracts (127), driver market (87), staff (86). Also split app.models, agent talks and the commercial department, which hang together loosely too; look at 76 loosely tied pieces such as the save-failing alert, local save export/import and the five-day agenda; and check near-duplicate screens: finance overview against finance reports, dock flyout against the command palette, the driver profile's relationships against the drivers page. |
 | GPD-43 | Continue button, spread mail and a News page | Includes GPD-18. The dock button moves time to the next thing that needs you, also with Space; mail after a race is spread over the following days; paddock and transfer news moves out of the inbox. Design: `docs/superpowers/specs/2026-12-24-continue-button-and-mail-design.md`. |
+| GPD-44 | Only mail that matters | A mail is about your team, and either tells you something changed or asks you something. The race report leaves the inbox and stays in the race results; small confirmations become a short on-screen message; a driver complains to the press only when something happened, never the same story twice in a row. |
+| GPD-45 | Storylines with memory, and the driver who does not want to renew | The base for GPD-46 to GPD-52, see "Agreed plan: mail storylines". First story: he gives his real reason, and you try to change his mind in two or three mails. Includes a script that plays ten seasons and counts repeated stories and texts. |
+| GPD-46 | Driver storylines | Needs GPD-45. Wants number one status; loses confidence after crashes; teammates fall out; a veteran considers retiring (links to GPD-25); wants a say in the car's design; a former driver wants to come back. |
+| GPD-47 | Car storylines | Needs GPD-45. A new part is ready, what it should bring and who gets the only one, with a follow-up after its first race; two engineers want different directions; a design flaw; a risky shortcut; a rival copies your idea; the FIA questions a part. |
+| GPD-48 | Owner storylines | Needs GPD-45. Money with a condition (accept, ask for easier terms, decline) that he comes back to if you miss it; wants to sell; wants a driver you do not; cuts the budget; a long-term plan after a title. Look at the existing investor offers first. |
+| GPD-49 | Staff storylines | Needs GPD-45. A key engineer gets an offer; two department heads clash; a young talent asks for a chance; burnout after a hard season. |
+| GPD-50 | Sponsor storylines | Needs GPD-45. Unhappy with results; wants a certain driver; a scandal at the sponsor; a bonus for a home race. |
+| GPD-51 | Academy storylines | Needs GPD-45. A junior demands a seat; his agent pushes; two juniors compete for one place. |
+| GPD-52 | Rare events | Needs GPD-45, best after the others. About once in ten seasons: a factory fire; the engine supplier quits; a takeover bid; a star driver offers himself to you. Some only happen to a champion, a team that is nearly broke, or after ten years at one team. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
 | GPD-19 | Monaco needs two stops | Mandatory two-stop rule. |
@@ -178,3 +187,17 @@ _Decision:_
 _Later:_
 
 - The reserve driver's outing as a programme in the practice step.
+
+## Agreed plan: mail storylines (GPD-44 to GPD-52)
+
+Agreed 2026-12-24. The goal: mail worth opening, and a career that still brings new stories after ten seasons. Without race reports there are about 40 mails a season, so 400 in ten seasons; a fixed list of events would repeat too soon.
+
+- A story follows from what happened in your career. It has several steps and two to four endings.
+- Each mail is put together from a cause, a person and a situation, so the same story reads differently.
+- The same story does not return for the same person, and rests for a few seasons for everyone else.
+- People remember earlier promises and answers, also from years ago.
+- With your own race drivers it is a short back-and-forth of two or three mails, in which he can warm up or get annoyed. An answer that fits his real reason works better, and he can still say no.
+- Continue stops for a story that needs an answer. Mail keeps to the two-a-day rule from GPD-43.
+- Every storyline ticket is checked by playing ten seasons and counting repeats.
+
+_Order:_ GPD-44, then GPD-45, then drivers and car. The other areas can follow in any order, with the rare events last.
