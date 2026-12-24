@@ -76,7 +76,7 @@ export class AcademyStoriesFeature {
       canSeat: junior.rating >= 62 && junior.potential >= 66 && junior.age >= 17, canReserve: this.juniorCanBeReserve(junior), canPractice: reserve && this.racesLeftThisSeason() >= rules.UPGRADE_PROMISE_RACES,
       canPromiseReserve: this.juniorCanBeReserve(junior),
       seatYear: this.seasonYear + SEAT_SEASONS, other: other?.name ?? '', winner: (second ? other?.name : junior.name) ?? '', loser: (second ? junior.name : other?.name) ?? '',
-      rival: rivals[this.hash(`${this.careerSaveId}|${this.seasonYear}|${junior.id}|junior rival`) % rivals.length].name, fee: story.amount,
+      rival: rivals[this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${junior.id}|junior rival`, rivals.length)].name, fee: story.amount,
       brokenYear: word.brokenYear, keptYear: word.keptYear,
     };
   }

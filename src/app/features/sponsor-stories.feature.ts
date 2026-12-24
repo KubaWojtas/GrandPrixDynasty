@@ -50,7 +50,7 @@ export class SponsorStoriesFeature {
     const now = this.completedRaces.length;
     return deals.flatMap(deal => {
       const races = this.calendar.slice(now + 3, now + Math.min(8, deal.remainingRaces)), home = races.find(race => race.country === SPONSOR_HOME[brandOf(deal.name)]);
-      const race = home ?? races[this.hash(`${this.careerSaveId}|${this.seasonYear}|${deal.name}|guests`) % Math.max(1, races.length)];
+      const race = home ?? races[this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${deal.name}|guests`, Math.max(1, races.length))];
       return race ? [{ person: deal.name, cause: home ? 'home' : 'guests', about: race.name, other: `${place}`, amount: Math.max(500_000, roundTo(deal.basePayment * 2, 100_000)) }] : [];
     }).sort((a, b) => Number(b.cause === 'home') - Number(a.cause === 'home'));
   }
@@ -61,7 +61,7 @@ export class SponsorStoriesFeature {
     // The owner already talks about a driver.
     if (this.storylines.running.some(story => story.kind === 'owner-driver' || story.kind === 'rare-star') || this.storylines.agreements.some(agreed => agreed.type === 'sign' || agreed.type === 'talk')) return null;
     const wish = this.ownerDriverWish();
-    if (wish?.cause === 'name' && this.hash(`${this.careerSaveId}|${this.seasonYear}|sponsor driver`) % 2) return { cause: 'sign', about: wish.about };
+    if (wish?.cause === 'name' && this.storyDice(`${this.careerSaveId}|${this.seasonYear}|sponsor driver`, 2)) return { cause: 'sign', about: wish.about };
     const open = this.storyDrivers().filter(asset => this.storySeatOpen(this.driverName(asset))).sort((a, b) => b.rating - a.rating)[0];
     return open ? { cause: 'stay', about: this.driverName(open) } : null;
   }
@@ -73,7 +73,7 @@ export class SponsorStoriesFeature {
     // Your own talk with him, or his signature, is no reason to withdraw the offer.
     if (story.cause === 'stay') return this.storyDrivers().some(asset => this.driverName(asset) === story.about && (this.storySeatOpen(story.about ?? '') || this.contractState(asset).racesRemaining > this.racesLeftThisSeason()));
     if (this.sponsorDriverTalks(story.about ?? '')) return true;
-    const driver = this.careerDriverMarket.find(item => item.name === story.about), seat = this.storyDrivers().findIndex(asset => this.storySeatOpen(this.driverName(asset)));
+    const driver = this.careerDriverMarket.find(item => item.name === story.about), seat = this.storyDrivers().findIndex(asset => this.storySeatOpen(this.driverName(asset), true));
     return !!driver && seat >= 0 && this.ownerWishPossible(driver, seat);
   }
 

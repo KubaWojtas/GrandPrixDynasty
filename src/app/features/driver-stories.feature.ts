@@ -172,6 +172,7 @@ export class DriverStoriesFeature {
         this.leavesAtSeasonEnd(driver);
         this.contractState(driver).contractOption = 'none';
         for (const mail of this.openContractMails(name)) { mail.action!.resolved = true; mail.action!.result = 'No longer needed: he ends his career after this season.'; }
+        for (const choice of this.transferRules.choices) if (choice.driver === name) { const mail = this.careerMail.find(item => item.id === choice.mailId); if (mail?.action) { mail.action.resolved = true; mail.action.result = 'No longer needed: he ends his career after this season.'; } }
         this.transferRules.choices = this.transferRules.choices.filter(choice => choice.driver !== name);
         this.storylines.promises = this.storylines.promises.filter(promise => promise.person !== name || promise.status !== 'open' || promise.type === 'upgrade');
         break;

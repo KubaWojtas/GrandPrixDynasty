@@ -4,7 +4,7 @@ import type { LetterPart, RunningStory, StoryOption } from '../domain/storylines
 import { TEAM_ENGINE_SUPPLIER } from '../domain/circuit-profiles';
 import { buysItsEngine } from '../domain/car-design';
 import { endsWithSeason } from '../domain/contract-expiry';
-import { ENGINE_COSTS, engineWord, otherEngines, RARE_ODDS, RARE_REST_SEASONS, RARE_STORIES, STAR_LOYAL_SEASONS, STAR_YEARS, TAKEOVER_MONEY, type RareFacts } from '../domain/rare-stories';
+import { ENGINE_COSTS, engineWord, otherEngines, RARE_ODDS, RARE_REST_SEASONS, RARE_STORIES, starBonus, STAR_LOYAL_SEASONS, STAR_YEARS, TAKEOVER_MONEY, type RareFacts } from '../domain/rare-stories';
 import type { AppComponent } from '../app.component';
 import type { CareerMail } from '../app.models';
 
@@ -12,7 +12,7 @@ type BuildingKey = 'simulator' | 'windTunnel' | 'pitCrew';
 const BUILDINGS: Record<BuildingKey, string> = { simulator: 'simulator', windTunnel: 'wind tunnel', pitCrew: 'pit crew centre' };
 /** Two names each, because the first may own the team already. */
 const BUYERS: Record<string, string[]> = { title: ['Goldcrest Sports Group', 'Silverline Racing Partners'], broke: ['Second Lap Capital', 'Fresh Start Investments'] };
-const CATEGORY: Record<string, CareerMail['category']> = { 'rare-fire': 'management', 'rare-engine': 'technical', 'rare-takeover': 'management', 'rare-star': 'drivers' };
+const CATEGORY: Record<string, CareerMail['category']> = { 'rare-fire': 'board', 'rare-engine': 'technical', 'rare-takeover': 'board', 'rare-star': 'drivers' };
 const NEARLY_BROKE = 5_000_000;
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 type Start = Pick<RunningStory, 'person' | 'cause' | 'about' | 'other'> & { amount?: number };
@@ -28,7 +28,7 @@ export class RareStoriesFeature {
   /** This season has room for this event: the dice of the year, and long enough after the last time. */
   rareStoryDue(this: AppComponent, kind: string): boolean {
     const all = [...this.storylines.running, ...this.storylines.past].filter(story => story.kind in RARE_STORIES);
-    return this.hash(`${this.careerSaveId}|${this.seasonYear}|${kind}`) % RARE_ODDS[kind] === 0 && !all.some(story => story.year === this.seasonYear || story.kind === kind && this.seasonYear - story.year <= RARE_REST_SEASONS);
+    return this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${kind}`, RARE_ODDS[kind]) === 0 && !all.some(story => story.year === this.seasonYear || story.kind === kind && this.seasonYear - story.year <= RARE_REST_SEASONS);
   }
 
   startRareStory(this: AppComponent, kind: string): boolean {
@@ -44,11 +44,11 @@ export class RareStoriesFeature {
   /** The reason for this event now, or null. */
   rareStoryStart(this: AppComponent, kind: string): Start | null {
     if (this.seasonComplete || this.careerDismissed || this.pendingManagerTakeover || this.completedRaces.length < 3 || this.racesLeftThisSeason() < 6) return null;
-    const dice = this.hash(`${this.careerSaveId}|${this.seasonYear}|${kind}|which`);
+    const dice = (sides: number) => this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${kind}|which`, sides);
     if (kind === 'rare-fire') {
       const open = (Object.keys(BUILDINGS) as BuildingKey[]).filter(key => this.facilities[key] > 0 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending');
       if (!open.length) return null;
-      const about = open[dice % open.length], level = this.facilities[about];
+      const about = open[dice(open.length)], level = this.facilities[about];
       // The price of the level that is lost.
       this.facilities[about] = level - 1;
       const amount = this.facilityCost(about);
@@ -58,7 +58,7 @@ export class RareStoriesFeature {
     if (kind === 'rare-engine') {
       const team = this.selectedCareerConstructorName, supplier = this.engineSupplierOf(team);
       // Not when another engine is already on its way.
-      return buysItsEngine(team, supplier) && this.engineSupplierOf(team, this.seasonYear + 1) === supplier ? { person: supplier, cause: dice % 2 ? 'focus' : 'costs', about: supplier } : null;
+      return buysItsEngine(team, supplier) && this.engineSupplierOf(team, this.seasonYear + 1) === supplier ? { person: supplier, cause: dice(2) ? 'focus' : 'costs', about: supplier } : null;
     }
     if (kind === 'rare-takeover') {
       if (this.teamOfferOpen() || this.teamSoldThisSeason() || this.ownerStays() || this.storylines.running.some(story => story.kind.startsWith('owner-'))) return null;
@@ -68,7 +68,7 @@ export class RareStoriesFeature {
     // The owner or a partner already asked for a driver in that seat.
     if (this.storylines.running.some(story => ['owner-driver', 'sponsor-driver'].includes(story.kind)) || this.ownerAgreement('sign') || this.openSponsorAgreements().some(item => item.type === 'sponsor-driver')) return null;
     const cause = this.wonLastSeason() ? 'title' : this.seasonYear - this.managerEmployerStartYear >= STAR_LOYAL_SEASONS ? 'loyal' : '';
-    const seat = cause ? this.storyDrivers().filter(asset => this.storySeatOpen(this.driverName(asset)) && !this.contractBusinessOpen(this.driverName(asset)) && !this.storylines.running.some(story => story.person === this.driverName(asset))).sort((a, b) => a.rating - b.rating)[0] : undefined;
+    const seat = cause ? this.storyDrivers().filter(asset => this.storySeatOpen(this.driverName(asset), true) && !this.contractBusinessOpen(this.driverName(asset)) && !this.storylines.running.some(story => story.person === this.driverName(asset))).sort((a, b) => a.rating - b.rating)[0] : undefined;
     if (!seat) return null;
     const mate = this.storyDrivers().find(asset => asset !== seat), former = this.formerDrivers();
     const best = Math.max(...this.storyDrivers().map(asset => asset.rating));
@@ -94,7 +94,7 @@ export class RareStoriesFeature {
   rareStoryFits(this: AppComponent, story: RunningStory): boolean {
     if (this.seasonComplete) return false;
     if (story.kind === 'rare-takeover') return !this.teamOfferOpen();
-    return story.kind !== 'rare-star' || story.answers[story.answers.length - 1] === 'sign' || this.starFree(story.person) && this.storySeatOpen(story.other ?? '');
+    return story.kind !== 'rare-star' || story.answers[story.answers.length - 1] === 'sign' || this.starFree(story.person) && this.storySeatOpen(story.other ?? '', true);
   }
 
   rareStoryFacts(this: AppComponent, story: RunningStory): RareFacts {
@@ -122,10 +122,9 @@ export class RareStoriesFeature {
     const facts = this.rareStoryFacts(story);
     if (story.kind === 'rare-fire') return key === 'rebuild' ? facts.rebuild : key === 'fast' ? facts.fast : 0;
     if (story.kind === 'rare-engine') return ENGINE_COSTS[key as keyof typeof ENGINE_COSTS] ?? 0;
-    return key === 'sign' ? this.starBonus(this.starSalary(story)) : 0;
+    return key === 'sign' ? starBonus(this.starSalary(story)) : 0;
   }
   starSalary(this: AppComponent, story: RunningStory): number { const facts = this.rareStoryFacts(story); return story.answers.length && facts.lowers ? facts.lowSalary : facts.salary; }
-  starBonus(this: AppComponent, salary: number): number { return roundTo(salary * 0.12, 10_000); }
 
   /** Why this answer is not possible now, or ''. */
   rareAnswerProblem(this: AppComponent, story: RunningStory, key: string): string { return this.careerBudget < this.rareAnswerCost(story, key) ? 'The budget is too low for this.' : ''; }
@@ -196,7 +195,7 @@ export class RareStoriesFeature {
 
   /** He signs with your answer, so nobody can take him or the seat while his mail is on its way. */
   signStar(this: AppComponent, story: RunningStory): void {
-    const annualSalary = this.starSalary(story), driver = this.careerDriverMarket.find(item => item.name === story.person)!, seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === story.other) as 0 | 1, signingBonus = this.starBonus(annualSalary);
+    const annualSalary = this.starSalary(story), driver = this.careerDriverMarket.find(item => item.name === story.person)!, seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === story.other) as 0 | 1, signingBonus = starBonus(annualSalary);
     this.preContractAgreements = [...this.preContractAgreements.filter(item => item.driverId !== driver.id), {
       id: `precontract-${this.seasonYear}-${driver.id}-${seat}`, driverId: driver.id, driverName: driver.name, sourceTeam: driver.currentTeam, seat, annualSalary, years: STAR_YEARS, role: 'equal', bonusPct: 0, target: 'podium', exitClause: 'none',
       signingBonus, agreedYear: this.seasonYear, effectiveYear: this.seasonYear + 1, status: 'pending', bonusPaid: true, result: `${driver.name} agreed to join ${this.selectedCareerConstructorName} from ${this.seasonYear + 1}.`,

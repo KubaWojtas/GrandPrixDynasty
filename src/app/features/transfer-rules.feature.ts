@@ -246,12 +246,12 @@ export class TransferRulesFeature {
 
   // ---- The super licence ---------------------------------------------------------------------------------------
 
-  /** True when the driver has never raced in Formula 1 in this career. */
-  /** The driver who has already signed for this seat next season, or ''. */
+  /** The driver who already has this seat next season, by contract or as a planned promotion from the academy, or ''. */
   seatSignedForNextSeason(this: AppComponent, seat: number, except = ''): string {
-    return this.preContractAgreements.find(item => item.status === 'pending' && item.seat === seat && item.effectiveYear === this.seasonYear + 1 && item.driverName !== except)?.driverName ?? '';
+    return this.preContractAgreements.find(item => item.status === 'pending' && item.seat === seat && item.effectiveYear === this.seasonYear + 1 && item.driverName !== except)?.driverName ?? this.academySuccessorForSeat(seat)?.name ?? '';
   }
 
+  /** True when the driver has never raced in Formula 1 in this career. */
   isMarketRookie(this: AppComponent, name: string): boolean {
     return this.driverCareerProfile(name).seasons <= 0
       && !this.constructors.some(team => team.drivers.some(driver => driver.name === name))

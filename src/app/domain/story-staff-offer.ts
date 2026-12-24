@@ -1,8 +1,8 @@
-import { costText } from './owner-money-text';
+import { costText, paymentText } from './owner-money-text';
 import type { StaffFacts, StaffStory } from './staff-stories';
 import { chance, memory } from './storylines';
 
-const matchOption = (f: StaffFacts) => ({ key: 'match', label: `Match it: ${costText(f.salary)} a year and a bonus of ${costText(f.bonus)}` });
+const matchOption = (f: StaffFacts) => ({ key: 'match', label: `Match it: ${costText(f.salary)} a year and a bonus of ${paymentText(f.bonus)}` });
 
 /** A rival team wants one of your senior people. */
 export const offerStory: StaffStory = {

@@ -46,8 +46,8 @@ export const moneyStory: OwnerStory = {
     ] },
     declined: { key: 'owner-money-declined', versions: [
       { subject: 'Then we keep our money', body: 'No deal, and no hard feelings. The season objective stays what it was.' },
-      { subject: 'The offer is off the table', body: 'We understand that you do not want to promise this. The team goes on without the extra money.' },
-      { subject: 'Maybe another time', body: 'We respect a careful answer. You will have to do it with what you have.' },
+      { subject: 'The offer is off the table', body: 'The team goes on without the extra money.' },
+      { subject: 'Maybe another time', body: 'You will have to do it with what you have.' },
     ] },
   }[ending]!],
 };

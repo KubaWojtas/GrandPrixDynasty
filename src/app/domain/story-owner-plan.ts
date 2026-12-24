@@ -29,8 +29,8 @@ export const planStory: OwnerStory = {
       { subject: 'We looked after your people', body: 'The reward for the staff is paid. Now help them to two top three finishes in three seasons.' },
     ] },
     none: { key: 'owner-plan-none', versions: [
-      { subject: 'No plan, then', body: 'We understand that you do not want to promise results. We go on year by year.' },
-      { subject: 'One year at a time', body: 'That is an honest answer. We keep our money, and you keep your freedom.' },
+      { subject: 'No plan, then', body: 'We have no agreement about results, so we go on year by year.' },
+      { subject: 'One year at a time', body: 'We keep our money, and you keep your freedom.' },
       { subject: 'We leave it at this', body: 'No plan and no conditions. Enjoy the title, you earned it.' },
     ] },
   }[ending]!],

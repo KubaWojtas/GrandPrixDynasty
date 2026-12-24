@@ -108,10 +108,10 @@ export class StorylinesFeature {
   /** The two regular race drivers: a stand-in for an injured driver has no contract of his own. */
   storyDrivers(this: AppComponent): FantasyAsset[] { return this.regularRaceSeatAssets.filter(asset => asset.type.startsWith('DRIVER')); }
 
-  /** His contract runs out this season, and nothing about his seat is settled yet. */
-  storySeatOpen(this: AppComponent, name: string): boolean {
+  /** His contract runs out this season, and nothing about his seat is settled yet. With `leaving` he may go already: then it is about who comes. */
+  storySeatOpen(this: AppComponent, name: string, leaving = false): boolean {
     const seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === name), driver = this.storyDrivers()[seat];
-    return !!driver && endsWithSeason(this.contractState(driver).racesRemaining, this.racesLeftThisSeason()) && !this.departureAccepted(driver)
+    return !!driver && endsWithSeason(this.contractState(driver).racesRemaining, this.racesLeftThisSeason()) && (leaving || !this.departureAccepted(driver))
       && (this.contractState(driver).contractOption ?? 'none') === 'none' && !this.academySuccessorForSeat(seat) && !this.hasPreContractForSeat(seat);
   }
 
@@ -153,7 +153,7 @@ export class StorylinesFeature {
     if (options) this.addCareerActionMail(eventKey, story.person, texts.subject, texts.body, { kind: 'story', targetId: story.person, label: 'Answer', options });
     else this.addCareerMail('management', story.person, texts.subject, texts.body);
     const mail = this.careerMail[0];
-    mail.category = car ? 'technical' : story.kind in OWNER_STORIES ? 'management' : story.kind in STAFF_STORIES ? 'staff' : story.kind in SPONSOR_STORIES ? 'commercial' : 'drivers';
+    mail.category = car ? 'technical' : story.kind in OWNER_STORIES ? 'board' : story.kind in STAFF_STORIES ? 'staff' : story.kind in SPONSOR_STORIES ? 'commercial' : 'drivers';
     if (story.thread.length) mail.thread = [...story.thread];
     // Two race weekends to answer, but the only new part has to go on a car before the next race.
     if (options) mail.respondByRound = story.kind === 'new-part' ? this.nextRound : Math.min(this.seasonRaceCount, this.nextRound + 1);
@@ -287,6 +287,8 @@ export class StorylinesFeature {
   }
 
   /** The dice for his decision, 0 to 99. */
+  /** The low bits of the hash of two similar texts follow each other, so these dice use the high ones. */
+  storyDice(this: AppComponent, text: string, sides: number): number { return (this.hash(text) >>> 16) % sides; }
   storyRoll(this: AppComponent, story: RunningStory): number { return this.hash(`story|${this.careerSaveId}|${story.id}|${story.answers.join()}`) % 100; }
 
   endNoRenewal(this: AppComponent, story: RunningStory, facts: NoRenewalFacts): void {

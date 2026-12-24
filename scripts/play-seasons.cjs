@@ -69,7 +69,7 @@ function checkRules() {
   for (const story of running) if (!known.has(story.id)) {
     known.add(story.id);
     if (starts.length && races - starts.at(-1) < 3) problems.push(`started ${races - starts.at(-1)} races after the last one`);
-    if (past.some(item => item.kind === story.kind && ((item.person === story.person && ![...CAR_KINDS, ...OWNER_KINDS].includes(item.kind)) || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
+    if (past.some(item => item.kind === story.kind && ((item.person === story.person && ![...CAR_KINDS, ...OWNER_KINDS, ...RARE_KINDS].includes(item.kind)) || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
     starts.push(races); checkFacts(story);
   }
 }
@@ -137,6 +137,7 @@ while (game.seasonYear <= lastYear) {
     game.startNewYear(); game.offseasonActive = false;
     if (modes.includes('champion')) game.careerSeasonHistory.at(-1).finalPosition = 1;
     checkWinter(year);
+    if (game.careerDismissed) continue;
     if (game.seasonYear === year) { problems.push(`stuck in the winter of ${year}: ${game.toast}`); break; }
     continue;
   }

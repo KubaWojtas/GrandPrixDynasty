@@ -1,7 +1,7 @@
-import { costText } from './owner-money-text';
-import { STAR_YEARS, type RareFacts, type RareStory } from './rare-stories';
+import { costText, paymentText } from './owner-money-text';
+import { STAR_YEARS, starBonus, type RareFacts, type RareStory } from './rare-stories';
 
-const sign = (f: RareFacts, salary: number) => ({ key: 'sign', label: `Sign him for ${STAR_YEARS} years in the seat of ${f.seatDriver}, for ${costText(salary)} a year` });
+const sign = (f: RareFacts, salary: number) => ({ key: 'sign', label: `Sign him for ${STAR_YEARS} years in the seat of ${f.seatDriver}, for ${costText(salary)} a year and a bonus of ${paymentText(starBonus(salary))} now` });
 
 /** One of the best drivers wants to drive for you, for less than he could get. */
 export const starStory: RareStory = {

@@ -33,6 +33,7 @@ export class RivalsAndLegacyFeature {
     const relation=this.driverRelation(name),agent=this.driverAgentProfile(name);
     if(choice==='talks'){
       this.beginDriverContractNegotiation(driver,true);
+      if(!this.talksOpenWith(name))return;
       this.driverRelationsNews=[`${name}: formal retention talks opened in response to growing paddock interest.`,...this.driverRelationsNews].slice(0,12);
       this.save();return;
     }
@@ -43,6 +44,7 @@ export class RivalsAndLegacyFeature {
       relation.loyalty=Math.max(0,relation.loyalty-5);relation.motivation=Math.max(0,relation.motivation-3);this.driverMorale[name]=Math.max(0,this.driverMoraleValue(name)-3);agent.rivalInterest=Math.min(100,agent.rivalInterest+8);
       this.driverRelationsNews=[`${name}: you deferred retention talks. Rival interest and agent leverage increased.`,...this.driverRelationsNews].slice(0,12);
     }
+    this.toast=this.driverRelationsNews[0];
     this.save();
   }
 

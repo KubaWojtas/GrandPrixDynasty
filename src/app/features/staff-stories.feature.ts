@@ -42,7 +42,7 @@ export class StaffStoriesFeature {
 
   staffRival(this: AppComponent, role: StaffRole): string {
     const rivals = this.constructors.filter(team => team.name !== this.selectedCareerConstructorName);
-    return rivals[this.hash(`${this.careerSaveId}|${this.seasonYear}|${role}|staff rival`) % rivals.length].name;
+    return rivals[this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${role}|staff rival`, rivals.length)].name;
   }
 
   /** Something else is going on with this job: a story or an offer. */
@@ -57,7 +57,7 @@ export class StaffStoriesFeature {
     const relation = (role: StaffRole) => this.staffRelationship(role)!, years = (role: StaffRole) => this.staffLongTermState(role)?.yearsAtTeam ?? 0;
     if (kind === 'staff-offer') return free.filter(role => years(role) >= 2 && this.staffOfferPossible(role) && !this.staffCareerMoveHistory.includes(`${this.seasonYear}:${role}`))
       .sort((a, b) => relation(a).trust - relation(b).trust || this.staffRoster[b]!.rating - this.staffRoster[a]!.rating)
-      .map(role => ({ person: person(role), about: role, other: this.staffRival(role), cause: relation(role).trust < 55 ? 'trust' : this.hash(`${this.careerSaveId}|${this.seasonYear}|${role}|offer`) % 2 ? 'money' : 'job', amount: Math.round(this.staffRoster[role]!.annualSalary * 1.15 / 100_000) * 100_000 }));
+      .map(role => ({ person: person(role), about: role, other: this.staffRival(role), cause: relation(role).trust < 55 ? 'trust' : this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${role}|offer`, 2) ? 'money' : 'job', amount: Math.round(this.staffRoster[role]!.annualSalary * 1.15 / 100_000) * 100_000 }));
     if (kind === 'staff-clash') {
       if (this.pendingDepartmentDispute) return [];
       return free.flatMap(role => free.filter(other => other !== role).map(other => ({ role, other, pair: this.staffPairRelationship(role, other)! })))

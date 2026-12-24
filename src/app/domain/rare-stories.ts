@@ -27,6 +27,8 @@ export const ENGINE_COSTS = { strong: 5_000_000, cheap: 1_000_000, stay: 4_000_0
 export const TAKEOVER_MONEY = 8_000_000;
 export const STAR_YEARS = 2;
 export const STAR_LOYAL_SEASONS = 10;
+/** What he gets for signing. */
+export const starBonus = (salary: number): number => Math.round(salary * 0.12 / 10_000) * 10_000;
 
 /** The other suppliers, the strongest engine first. */
 export const otherEngines = (supplier: string): string[] => Object.keys(ENGINE_POWER).filter(name => name !== supplier).sort((a, b) => ENGINE_POWER[b] - ENGINE_POWER[a]);

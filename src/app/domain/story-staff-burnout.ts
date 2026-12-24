@@ -47,7 +47,7 @@ export const burnoutStory: StaffStory = {
     holds: { key: 'staff-burnout-holds', versions: [
       { subject: 'I am still here', body: 'I got through it on my own. But I asked you for help, and I did not get it.' },
       { subject: 'The worst is over', body: 'It goes a little better now. I did that myself, and I will remember it.' },
-      { subject: 'I kept going', body: 'You asked me to go on, and I did. Please do not ask me that again.' },
+      { subject: 'I kept going', body: 'I went on without a rest or any help. Please do not let it come to that again.' },
     ] },
     collapse: { key: 'staff-burnout-collapse', versions: [
       { subject: 'I could not go on', body: 'Yesterday I broke down at work. I will do what I can, but I will not be myself for the rest of the season.' },

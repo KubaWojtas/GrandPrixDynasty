@@ -63,7 +63,7 @@ export function leadLetter(name: string, teammate: string, owed: boolean): Lette
     { subject: `${short}: "Six races later"`, body: `Six races later I am still ahead of ${teammate}. You know what you promised me.` },
     { subject: `${short} did his part`, body: `I stayed ahead of ${teammate}, as we agreed. Now it is your turn.` },
     { subject: `${short} reminds you of your promise`, body: `The six races are over and the results are on my side. I would like my number one status now.` },
-  ] }, { key: 'lead-how', versions: body(...Array(3).fill('You can give him the status on his driver page, under Talks. After the next race he counts it as a broken promise.')) }]
+  ] }, { key: 'lead-how', versions: body(...Array(3).fill('You can give me the status on my driver page, under Talks. After the next race I count it as a broken promise.')) }]
     : [{ key: 'lead-lapsed', versions: [
       { subject: `${short} is no longer ahead`, body: `The six races are over, and ${teammate} has caught up with me. A deal is a deal: I will not ask for the status now.` },
       { subject: `${short} keeps to the deal`, body: `I said I would stay ahead and I did not. So you owe me nothing. I will have to try again.` },

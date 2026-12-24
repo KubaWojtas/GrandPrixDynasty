@@ -75,11 +75,11 @@ export class OwnerStoriesFeature {
   /** The budget without the money for parts in the queue. */
   ownerFreeMoney(this: AppComponent): number { return Math.max(0, this.careerBudget - this.queuedDevelopmentCommitment); }
 
-  ownerBadYear(this: AppComponent): boolean { return this.hash(`${this.careerSaveId}|${this.seasonYear}|owner business`) % 4 === 0; }
+  ownerBadYear(this: AppComponent): boolean { return this.storyDice(`${this.careerSaveId}|${this.seasonYear}|owner business`, 4) === 0; }
 
   /** A driver on the market who is clearly better than the one whose contract ends, or almost as good for much less. */
   ownerDriverWish(this: AppComponent): { cause: string; about: string; other: string } | null {
-    const seat = this.storyDrivers().findIndex(asset => this.storySeatOpen(this.driverName(asset))), driver = this.storyDrivers()[seat];
+    const seat = this.storyDrivers().findIndex(asset => this.storySeatOpen(this.driverName(asset), true)), driver = this.storyDrivers()[seat];
     if (!driver) return null;
     const name = this.driverName(driver), salary = this.contractState(driver).annualSalary;
     const market = this.careerDriverMarket.filter(item => this.ownerWishPossible(item, seat));
@@ -102,7 +102,9 @@ export class OwnerStoriesFeature {
     if (story.kind === 'owner-money') return story.waitingFor === 'them' || (this.finalFantasyStanding?.position ?? 99) > Number(story.about);
     if (story.kind !== 'owner-driver' || story.waitingFor === 'them') return true;
     const seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === story.other), driver = this.careerDriverMarket.find(item => item.name === story.about);
-    return !!driver && this.storySeatOpen(story.other ?? '') && this.ownerWishPossible(driver, seat);
+    // Your own offer to him, or his signature, is no reason to withdraw the question.
+    if (this.sponsorDriverTalks(story.about ?? '')) return true;
+    return !!driver && this.storySeatOpen(story.other ?? '', true) && this.ownerWishPossible(driver, seat);
   }
 
   // ---- What the stories know --------------------------------------------------------------------------------
@@ -145,6 +147,7 @@ export class OwnerStoriesFeature {
 
   applyOwnerStory(this: AppComponent, story: RunningStory, ending: string, facts: OwnerFacts): void {
     const agree = (type: OwnerAgreement['type'], more: Partial<OwnerAgreement>) => this.storylines.agreements.push({ type, year: this.seasonYear, untilYear: this.seasonYear, position: 0, amount: 0, met: 0, person: '', ...more });
+    const asked = this.sponsorDriverTalks(facts.driver) ? 1 : 0;
     switch (`${story.kind} ${ending}`) {
       case 'owner-money deal': case 'owner-money easy-deal': {
         const amount = ending === 'deal' ? facts.amount : facts.easyAmount;
@@ -154,8 +157,8 @@ export class OwnerStoriesFeature {
       }
       case 'owner-sale stays': this.ownerMood(2, -10); break;
       case 'owner-sale offer': this.receiveOwnershipOffer(facts.buyer); break;
-      case 'owner-driver sign': agree('sign', { person: facts.driver }); break;
-      case 'owner-driver talk': agree('talk', { person: facts.driver }); break;
+      case 'owner-driver sign': agree('sign', { person: facts.driver, met: asked }); break;
+      case 'owner-driver talk': agree('talk', { person: facts.driver, met: asked }); break;
       case 'owner-driver convinced': this.ownerMood(1, 0); break;
       case 'owner-driver doubt': this.ownerMood(-3, 3); break;
       case 'owner-cut cut':
@@ -196,7 +199,7 @@ export class OwnerStoriesFeature {
   decideOwnershipSale(this: AppComponent): void {
     if (this.ownershipSaleStatus !== 'pending' || this.careerDismissed || this.investorOfferStatus === 'pending') return;
     const seed = `${this.careerSaveId}|${this.careerCalendarDateIso}|ownership sale`;
-    if (this.hash(seed) % 14) return;
+    if (this.storyDice(seed, 14)) return;
     this.ownershipSaleYear = this.seasonYear;
     this.resolveOwnershipSale(this.hash(`${seed}|answer`) % 100 < Math.max(40, this.ownershipSuccessionRisk) ? 'accept' : 'reject');
   }

@@ -1,4 +1,4 @@
-import { costText } from './owner-money-text';
+import { costText, paymentText } from './owner-money-text';
 import type { StaffStory } from './staff-stories';
 
 /** An assistant wants a chance. */
@@ -17,7 +17,7 @@ export const talentStory: StaffStory = {
       { subject: 'A question about my future', body: `Other assistants of my age get training and responsibility. I get coffee for ${f.boss}. Is there a plan for me?` },
     ] }],
   options: (_cause, f) => [
-    { key: 'promote', label: `Give them the job now, for ${costText(f.promoteCost)} (${f.boss} leaves)` },
+    { key: 'promote', label: `Give them the job now, for ${paymentText(f.promoteCost)} (${f.boss} leaves)` },
     ...(f.canTrial ? [{ key: 'trial', label: `A trial of five races (${f.boss} steps back)` }] : []),
     ...(f.canTrain ? [{ key: 'training', label: 'Promise a training programme' }] : []),
     { key: 'patience', label: 'Ask for patience' },

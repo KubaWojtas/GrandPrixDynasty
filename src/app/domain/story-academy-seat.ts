@@ -57,7 +57,7 @@ export const juniorSeatStory: AcademyStory = {
       { subject: 'I am ready when you call', body: 'I have started to learn all the tracks by heart. Tell me which Friday it will be.' },
     ] },
     waits: { key: 'academy-seat-waits', versions: [
-      { subject: 'At least you are honest', body: 'It is not what I hoped for, but I would rather know. I stay, and I will keep pushing.' },
+      { subject: 'I am staying', body: 'It is not what I hoped for, but I stay, and I will keep pushing.' },
       { subject: 'I will prove it to you', body: 'Then I have to become so good that you cannot say no. I am back in the simulator tomorrow.' },
       { subject: 'All right', body: 'I am disappointed, and I needed a few days. But this is still the team that I want to race for.' },
     ] },

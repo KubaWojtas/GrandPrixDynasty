@@ -27,7 +27,7 @@ export class CarDevelopmentFeature {
     if (!this.careerStarted) return 'Start a career before asking for a building.';
     if (this.facilities[key] >= 3) return 'This building is at its highest level.';
     if (this.facilityConstruction[key]) return 'This building is under construction.';
-    if (this.burnedBuilding() === key) return 'First decide what happens after the fire. The mail is in your inbox.';
+    if (this.burnedBuilding() === key) return 'First decide what happens after the fire. You get a mail about it.';
     if (this.facilityProposals[key]?.status === 'pending') return 'The owner is still thinking about this building.';
     if (this.facilitiesApprovedThisSeason() >= ownerTalks.BUILDINGS_PER_SEASON) return 'The owner approved enough buildings for this season.';
     const days = this.daysUntilOwnerTalks();

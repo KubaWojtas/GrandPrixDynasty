@@ -200,7 +200,7 @@ export class AgentTalksFeature {
     const target = this.marketNegotiationDriver;
     if (!target || !this.marketNegotiationStep || !['offer', 'rejected'].includes(this.marketNegotiationStep)) return;
     const taken = this.isPreContractTarget(target) ? this.seatSignedForNextSeason(this.marketNegotiationSeat, target.name) : '';
-    const blocked = this.agentTalkBlock(target.name) || this.marketLicenceBlock(target) || (taken ? `${taken} has already signed for seat ${this.marketNegotiationSeat + 1} next season. Choose the other seat.` : '');
+    const blocked = this.agentTalkBlock(target.name) || this.marketLicenceBlock(target) || (taken ? `${taken} already has seat ${this.marketNegotiationSeat + 1} next season. Choose the other seat.` : '');
     if (blocked) { this.showTalkToast(blocked); return; }
     const meetingCost = this.meetingCost(this.talkMeeting);
     if (this.careerBudget < meetingCost) { this.showTalkToast(`${this.meetingLabel(this.talkMeeting)} costs ${this.shortMoney(meetingCost)}; the budget is too low.`); return; }
