@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { agreementLetter, OWNER_STORIES, PLAN_PLACES, PLAN_SEASONS, type AgreementOutcome, type OwnerFacts } from '../domain/owner-stories';
-import { costText } from '../domain/owner-money-text';
+import { costText, placeText } from '../domain/owner-money-text';
 import * as rules from '../domain/storylines';
 import type { OwnerAgreement, RunningStory } from '../domain/storylines';
 import type { AppComponent } from '../app.component';
@@ -47,8 +47,10 @@ export class OwnerStoriesFeature {
     if (this.completedRaces.length < 4) return null;
     const position = this.finalFantasyStanding?.position ?? 99, objective = OBJECTIVE_PLACE[this.boardSeasonGoal];
     if (kind === 'owner-money') {
-      if (this.ownerAgreement('target') || position === 99) return null;
-      if (this.careerBudget < TIGHT_BUDGET) return { cause: 'tight', amount: 6_000_000, about: String(Math.max(1, position - 1)) };
+      // An owner who is short of money, or who just took some, does not offer any.
+      const cut = this.storylines.past.some(story => story.kind === 'owner-cut' && story.year === this.seasonYear);
+      if (this.ownerAgreement('target') || position === 99 || position === 1 || cut || this.ownerBadYear()) return null;
+      if (this.careerBudget < TIGHT_BUDGET) return { cause: 'tight', amount: 6_000_000, about: String(position - 1) };
       return position > objective && position - objective <= 2 ? { cause: 'short', amount: 4_000_000, about: String(objective) } : null;
     }
     if (kind === 'owner-sale') {
@@ -58,12 +60,15 @@ export class OwnerStoriesFeature {
     }
     if (kind === 'owner-driver') return this.ownerDriverWish();
     if (kind === 'owner-cut') {
-      const amount = roundTo100k(Math.min(LARGEST_CUT, (this.careerBudget - this.queuedDevelopmentCommitment) * CUT_SHARE));
+      const amount = roundTo100k(Math.min(LARGEST_CUT, this.ownerFreeMoney() * CUT_SHARE));
       const cause = position - objective >= 3 ? 'results' : this.ownerBadYear() ? 'business' : '';
       return cause && amount >= SMALLEST_CUT ? { cause, amount } : null;
     }
     return null;
   }
+
+  /** The budget without the money for parts in the queue. */
+  ownerFreeMoney(this: AppComponent): number { return Math.max(0, this.careerBudget - this.queuedDevelopmentCommitment); }
 
   ownerBadYear(this: AppComponent): boolean { return this.hash(`${this.careerSaveId}|${this.seasonYear}|owner business`) % 4 === 0; }
 
@@ -72,8 +77,7 @@ export class OwnerStoriesFeature {
     const seat = this.storyDrivers().findIndex(asset => this.storySeatOpen(this.driverName(asset))), driver = this.storyDrivers()[seat];
     if (!driver) return null;
     const name = this.driverName(driver), salary = this.contractState(driver).annualSalary;
-    const market = this.careerDriverMarket.filter(item => (item.currentTeam === 'Free Agent' || item.racesRemaining <= this.racesLeftThisSeason()) && !this.driverAlreadyOnMyTeam(item)
-      && !this.driverCareerProfile(item.name).retired && !this.agentTalkBlock(item.name) && !this.marketDriverRefusal(item, seat));
+    const market = this.careerDriverMarket.filter(item => this.ownerWishPossible(item, seat));
     const best = (list: CareerMarketDriver[]) => list.sort((a, b) => b.rating - a.rating)[0];
     const star = best(market.filter(item => item.rating >= driver.rating + 2));
     if (star) return { cause: 'name', about: star.name, other: name };
@@ -81,10 +85,19 @@ export class OwnerStoriesFeature {
     return cheap ? { cause: 'cheap', about: cheap.name, other: name } : null;
   }
 
+  /** He can come next season, and he wants to. */
+  ownerWishPossible(this: AppComponent, driver: CareerMarketDriver, seat: number): boolean {
+    return (driver.currentTeam === 'Free Agent' || driver.racesRemaining <= this.racesLeftThisSeason()) && !this.driverAlreadyOnMyTeam(driver)
+      && !this.driverCareerProfile(driver.name).retired && !this.agentTalkBlock(driver.name) && !this.marketDriverRefusal(driver, seat);
+  }
+
   /** The question still makes sense. */
   ownerStoryFits(this: AppComponent, story: RunningStory): boolean {
     if (this.seasonComplete) return false;
-    return story.kind !== 'owner-driver' || story.waitingFor === 'them' || this.storySeatOpen(story.other ?? '');
+    if (story.kind === 'owner-money') return story.waitingFor === 'them' || (this.finalFantasyStanding?.position ?? 99) > Number(story.about);
+    if (story.kind !== 'owner-driver' || story.waitingFor === 'them') return true;
+    const seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === story.other), driver = this.careerDriverMarket.find(item => item.name === story.about);
+    return !!driver && this.storySeatOpen(story.other ?? '') && this.ownerWishPossible(driver, seat);
   }
 
   // ---- What the stories know --------------------------------------------------------------------------------
@@ -107,7 +120,7 @@ export class OwnerStoriesFeature {
       confidence: this.boardConfidence, onCourse: position <= OBJECTIVE_PLACE[this.boardSeasonGoal], years: this.ownershipTenureYears,
       buyer: this.ownerBuyer(story), driver: story.kind === 'owner-driver' ? story.about ?? '' : '', seatDriver: story.other ?? '',
       building: story.kind === 'owner-plan' ? BUILDINGS[this.ownerBuilding(story.about) as BuildingKey] ?? '' : '',
-      canSave: this.costCapLeft >= story.amount,
+      canSave: this.costCapLeft >= story.amount, payable: Math.min(story.amount, this.ownerFreeMoney()),
     };
   }
 
@@ -141,10 +154,9 @@ export class OwnerStoriesFeature {
       case 'owner-driver convinced': this.ownerMood(1, 0); break;
       case 'owner-driver doubt': this.ownerMood(-3, 3); break;
       case 'owner-cut cut':
-        this.recordFinance('Money taken out by the owner', Math.min(facts.amount, this.careerBudget), 'expense');
-        this.ownerMood(story.answers[0] === 'fight' ? -3 : 1, -3);
+        this.recordFinance('Money taken out by the owner', facts.payable, 'expense');
+        this.ownerMood(story.answers[0] === 'fight' ? -3 : story.answers[0] === 'accept' ? 1 : 0, -3);
         break;
-      case 'owner-cut saving': this.storylines.effects.push({ type: 'car-limit', amount: facts.amount / 1_000_000, untilRace: this.storylines.races + this.racesLeftThisSeason(), year: this.seasonYear }); break;
       case 'owner-cut off': this.ownerMood(1, 3); break;
       case 'owner-plan building': case 'owner-plan staff': {
         const key = this.ownerBuilding(story.about) as BuildingKey;
@@ -163,6 +175,9 @@ export class OwnerStoriesFeature {
     this.investorPressure = clamp(this.investorPressure + pressure);
   }
 
+  /** You save on the car: it counts from your answer on, so you cannot spend it first. */
+  lowerCarLimit(this: AppComponent, amount: number): void { this.storylines.effects.push({ type: 'car-limit', amount: amount / 1_000_000, untilRace: this.storylines.races + this.racesLeftThisSeason(), year: this.seasonYear }); }
+
   /** What the owner takes off the spending limit for the car this season. */
   carLimitCut(this: AppComponent): number { return this.storylines.effects.filter(effect => effect.type === 'car-limit' && effect.year === this.seasonYear).reduce((sum, effect) => sum + effect.amount * 1_000_000, 0); }
   carLimitNote(this: AppComponent): string { const cut = this.carLimitCut(); return cut ? `You agreed with the owner to spend ${costText(cut)} less on the car this season.` : ''; }
@@ -179,6 +194,14 @@ export class OwnerStoriesFeature {
     if (this.hash(seed) % 14) return;
     this.ownershipSaleYear = this.seasonYear;
     this.resolveOwnershipSale(this.hash(`${seed}|answer`) % 100 < Math.max(40, this.ownershipSuccessionRisk) ? 'accept' : 'reject');
+  }
+
+  /** An investor offer can only be answered in its own season, and after that it is over. */
+  lapseInvestorOffer(this: AppComponent): void {
+    if (this.investorOfferStatus !== 'pending' || this.investorOfferYear === this.seasonYear) return;
+    this.investorOfferStatus = 'none';
+    this.investorGovernanceOutcome = `The offer from ${this.investorName} has lapsed. The team keeps its owner.`;
+    this.addCareerMail('management', this.investorName, 'Our offer has lapsed', 'We did not hear from you last season, so we have withdrawn our offer for the team.');
   }
 
   // ---- Agreements -------------------------------------------------------------------------------------------
@@ -217,17 +240,24 @@ export class OwnerStoriesFeature {
     const isWish = (agreed: OwnerAgreement) => agreed.type === 'sign' || agreed.type === 'talk';
     for (const agreed of this.storylines.agreements.filter(isWish)) {
       const here = this.fantasyDriverAssets.some(asset => this.driverName(asset) === agreed.person);
-      if (here || agreed.met) { this.ownerMood(4, -4); this.sendAgreementMail('wish-kept', agreed); }
+      const driver = this.careerDriverMarket.find(item => item.name === agreed.person);
+      const refuses = !!driver && [0, 1].every(seat => this.marketDriverRefusal(driver, seat));
+      // He filled an empty seat without your help: the wish came true, but there is nothing to thank you for.
+      if (here && !agreed.met) continue;
+      if (here || (agreed.type === 'talk' && agreed.met)) { this.ownerMood(agreed.type === 'sign' ? 6 : 3, -4); this.sendAgreementMail('wish-kept', agreed); }
+      else if (agreed.met || refuses) this.sendAgreementMail('wish-tried', agreed);
       else if (this.driverCareerProfile(agreed.person).retired) this.sendAgreementMail('wish-gone', agreed);
       else { this.ownerMood(-6, 5); this.sendAgreementMail('wish-broken', agreed); }
     }
     this.storylines.agreements = this.storylines.agreements.filter(agreed => !isWish(agreed));
   }
 
-  ownerTalkedTo(this: AppComponent, name: string): void { for (const agreed of this.storylines.agreements) if (agreed.type === 'talk' && agreed.person === name) agreed.met = 1; }
+  /** You asked him, whatever he said. */
+  ownerTalkedTo(this: AppComponent, name: string): void { for (const agreed of this.storylines.agreements) if (agreed.person === name) agreed.met = 1; }
 
   /** The team has a new owner. */
   dropOwnerAgreements(this: AppComponent): void {
+    this.storylines.effects = this.storylines.effects.filter(effect => effect.type !== 'car-limit');
     const [agreed] = this.storylines.agreements;
     if (!agreed) return;
     this.storylines.agreements = [];
@@ -238,7 +268,7 @@ export class OwnerStoriesFeature {
   ownerAgreementLines(this: AppComponent): { text: string; state: string }[] {
     const position = this.finalFantasyStanding?.position;
     return this.storylines.agreements.map(agreed => {
-      if (agreed.type === 'target') return { text: `Finish P${agreed.position} or better in ${agreed.year}, or pay back ${costText(agreed.amount / 2)}`, state: position ? `P${position} now` : 'Open' };
+      if (agreed.type === 'target') return { text: `Finish ${placeText(agreed.position)} in ${agreed.year}, or pay back ${costText(agreed.amount / 2)}`, state: position ? `P${position} now` : 'Open' };
       if (agreed.type === 'plan') return { text: `Two top three finishes from ${agreed.year} to ${agreed.untilYear}`, state: `${agreed.met} of ${PLAN_PLACES}` };
       const signed = this.preContractAgreements.some(item => item.status === 'pending' && item.driverName === agreed.person) || this.fantasyDriverAssets.some(asset => this.driverName(asset) === agreed.person);
       return agreed.type === 'sign' ? { text: `Sign ${agreed.person} for next season`, state: signed ? 'Signed' : 'Not signed yet' } : { text: `Talk to ${agreed.person} before next season`, state: signed || agreed.met ? 'Done' : 'Not done yet' };

@@ -95,7 +95,7 @@ function freeSeat() {
 test('driver: a promise counts when he drives for you next season', () => {
   for (const signs of [true, false]) {
     const { game, star } = freeSeat(); assert.equal(finish(game, 'owner-driver', ['sign']), 'sign');
-    const confidence = game.boardConfidence; if (signs) game.fantasyDriverAssets[1].name = game.fantasyDriverAssets[1].displayName = star.name;
+    const confidence = game.boardConfidence; if (signs) game.storylines.agreements[0].met = 1; if (signs) game.fantasyDriverAssets[1].name = game.fantasyDriverAssets[1].displayName = star.name;
     game.seasonYear++; game.settleOwnerWishes(); assert.ok(signs ? game.boardConfidence > confidence : game.boardConfidence < confidence); assert.equal(game.storylines.agreements.length, 0);
   }
   const { game } = freeSeat(); finish(game, 'owner-driver', ['sign']); game.driverCareerProfile('Star Example').retired = true; const confidence = game.boardConfidence; game.settleOwnerWishes(); assert.equal(game.boardConfidence, confidence);
@@ -109,7 +109,8 @@ test('driver: talking is enough when you promised a talk', () => {
 test('cut: an amount leaves the budget, never what is promised to parts', () => {
   const game = career(); place(game, 9); const budget = game.careerBudget; assert.equal(finish(game, 'owner-cut', ['accept']), 'cut'); assert.equal(game.careerBudget, budget - 4_000_000);
   const queued = career(); place(queued, 9); Object.defineProperty(queued, 'queuedDevelopmentCommitment', { value: 39_500_000 }); assert.ok(!queued.startStory('', 'owner-cut'));
-  const spent = career(); place(spent, 9); spent.startStory('', 'owner-cut'); spent.answerStory(mailOf(spent, 'owner-cut').id, 'accept'); spent.careerBudget = 1_000_000; wait(spent); assert.equal(spent.careerBudget, 0);
+  const spent = career(); place(spent, 9); spent.startStory('', 'owner-cut'); spent.answerStory(mailOf(spent, 'owner-cut').id, 'accept'); spent.careerBudget = 10_000_000; Object.defineProperty(spent, 'queuedDevelopmentCommitment', { value: 9_000_000 }); wait(spent); assert.equal(spent.careerBudget, 9_000_000); assert.ok(lastMail(spent, /€1\.0m/));
+  const empty = career(); place(empty, 9); empty.startStory('', 'owner-cut'); empty.answerStory(mailOf(empty, 'owner-cut').id, 'accept'); empty.careerBudget = 0; wait(empty); assert.equal(ended(empty, 'owner-cut'), 'empty');
 });
 test('cut: saving on the car lowers the limit until the winter', () => {
   const game = career(); place(game, 9); const left = game.costCapLeft, budget = game.careerBudget;
@@ -143,4 +144,58 @@ test('the mail is from the owner, says what silence does, and a new employer end
 test('an agreement is still there after reloading', () => {
   const game = career(); place(game, 7); finish(game, 'owner-money', ['accept']); delete game.save; saveForReal(game);
   const back = reopen(game); assert.equal(back.storylines.agreements.length, 1); assert.equal(back.ownerAgreementLines().length, 1);
+  saveForReal(base);
+});
+
+// ---- Found in review ----------------------------------------------------------------------------------------
+
+test('an investor who takes over is a new owner', () => {
+  const game = career(); Object.assign(game, { ownershipStartYear: 2021, investorOfferStatus: 'pending', investorOfferYear: game.seasonYear, investorName: 'Apex Capital Partners' });
+  game.resolveInvestorOffer('accept'); assert.equal(game.ownershipStartYear, game.seasonYear); assert.ok(!game.startStory('', 'owner-sale'));
+});
+
+test('an investor offer from an earlier season lapses, so the owner can write again', () => {
+  const game = career(); place(game, 7); Object.assign(game, { investorOfferStatus: 'pending', investorOfferYear: game.seasonYear - 1 });
+  day(game); assert.equal(game.investorOfferStatus, 'none'); assert.ok(lastMail(game, /offer/i)); assert.ok(game.startStory('', 'owner-money'));
+  const now = career(); Object.assign(now, { investorOfferStatus: 'pending', investorOfferYear: now.seasonYear }); day(now); assert.equal(now.investorOfferStatus, 'pending');
+});
+
+test('cut: saving needs money left under the limit, and counts at once', () => {
+  const game = career(); place(game, 9); game.startStory('', 'owner-cut'); game.costCapSpent = game.costCap;
+  game.answerStory(mailOf(game, 'owner-cut').id, 'save'); assert.ok(!mailOf(game, 'owner-cut').action.resolved);
+  game.costCapSpent = 0; game.answerStory(mailOf(game, 'owner-cut').id, 'save'); assert.equal(game.costCapLeft, game.costCap - 4_000_000); wait(game); assert.equal(game.costCapLeft, game.costCap - 4_000_000);
+  game.storylines.agreements = []; game.dropOwnerAgreements(); assert.equal(game.costCapLeft, game.costCap);
+});
+
+test('cut: silence earns no trust', () => {
+  const trust = answer => { const game = career(); place(game, 9); game.startStory('', 'owner-cut'); if (answer) game.answerStory(mailOf(game, 'owner-cut').id, answer); else game.storyIgnored(mailOf(game, 'owner-cut')); wait(game); return game.boardConfidence; };
+  assert.ok(trust('') < trust('accept'));
+});
+
+test('driver: the question goes away when he cannot come any more', () => {
+  const changes = { deal: (game, star) => game.agentTalks.rivalDeals.push({ driver: star.name, team: 'Ferrari', year: game.seasonYear + 1 }), contract: (_game, star) => Object.assign(star, { currentTeam: 'Ferrari', racesRemaining: 200 }), retired: (game, star) => { game.driverCareerProfile(star.name).retired = true; }, refuses: game => { game.marketDriverRefusal = () => 'no'; } };
+  for (const [name, change] of Object.entries(changes)) { const { game, star } = freeSeat(); assert.ok(game.startStory('', 'owner-driver')); game.closeStaleStories(); assert.ok(running(game, 'owner-driver')); change(game, star); game.closeStaleStories(); assert.ok(!running(game, 'owner-driver'), name); }
+});
+
+test('driver: trying counts, luck does not, and signing him earns more than a talk', () => {
+  const after = (promise, change) => { const { game, star } = freeSeat(); finish(game, 'owner-driver', [promise]); change(game, star); game.boardConfidence = 60; game.settleOwnerWishes(); return game.boardConfidence; };
+  const here = (game, star) => { game.fantasyDriverAssets[1].name = game.fantasyDriverAssets[1].displayName = star.name; };
+  const refusal = (game, star) => { game.marketDriverRefusal = () => 'He wants a faster car.'; game.startMarketNegotiation(star); };
+  assert.ok(after('talk', refusal) > 60, 'he refused the talk you asked for');
+  assert.equal(after('sign', refusal), 60);
+  assert.equal(after('sign', game => { game.marketDriverRefusal = () => 'no'; }), 60, 'he does not want to come');
+  assert.equal(after('sign', here), 60, 'an automatic replacement is not your work');
+  assert.ok(after('sign', (game, star) => { game.startMarketNegotiation(star); here(game, star); }) > after('talk', (game, star) => game.startMarketNegotiation(star)));
+  assert.ok(after('sign', () => {}) < 60);
+});
+
+test('money: not for a place you already have, and not in the year the owner is short of money', () => {
+  const game = career(); place(game, 7); assert.ok(game.startStory('', 'owner-money')); place(game, 5); game.closeStaleStories(); assert.ok(!running(game, 'owner-money'));
+  const first = career(); first.careerBudget = 2_000_000; place(first, 1); assert.ok(!first.startStory('', 'owner-money'));
+  const poor = career(); place(poor, 7); poor.ownerBadYear = () => true; assert.ok(!poor.startStory('', 'owner-money'));
+  const cut = career(); place(cut, 7); cut.storylines.past.push({ kind: 'owner-cut', person: 'x', cause: 'results', year: cut.seasonYear, answers: [], ending: 'cut' }); assert.ok(!cut.startStory('', 'owner-money'));
+});
+
+test('sale: the owner turning an offer down does not put your job in danger', () => {
+  const game = career(); Object.assign(game, { boardConfidence: 36, ownershipSaleStatus: 'pending', ownershipSaleYear: game.seasonYear, ownershipBuyerName: 'B' }); game.resolveOwnershipSale('reject'); assert.equal(game.boardConfidence, 36);
 });

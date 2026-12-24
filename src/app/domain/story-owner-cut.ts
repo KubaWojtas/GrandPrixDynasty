@@ -5,7 +5,7 @@ import { chance } from './storylines';
 /** The owner takes money out of the team. */
 export const cutStory: OwnerStory = {
   causes: { results: 'The results were below the objective', business: 'The owner had a bad year in business' },
-  endings: { cut: 'The owner took money out of the budget', saving: 'You saved on the car instead', off: 'You kept the budget' },
+  endings: { cut: 'The owner took money out of the budget', saving: 'You saved on the car instead', off: 'You kept the budget', empty: 'There was no money left to take' },
   opening: (cause, f) => [cause === 'results'
     ? { key: 'owner-cut-results', versions: [
       { subject: 'We are paying too much for P' + f.position, body: `P${f.position} is not what we agreed. We do not want to keep paying for this, so we plan to take ${costText(f.amount)} out of the budget.` },
@@ -24,13 +24,18 @@ export const cutStory: OwnerStory = {
   ],
   ending: (cause, answers, f, roll) => {
     if (answers[0] === 'save') return 'saving';
-    return answers[0] === 'fight' && roll < chance((cause === 'results' ? 25 : 40) + (f.onCourse ? 15 : 0) + (f.confidence - 50) / 2) ? 'off' : 'cut';
+    return answers[0] === 'fight' && roll < chance((cause === 'results' ? 25 : 40) + (f.onCourse ? 15 : 0) + (f.confidence - 50) / 2) ? 'off' : f.payable ? 'cut' : 'empty';
   },
   letter: (_cause, ending, f) => [{
     cut: { key: 'owner-cut-cut', versions: [
-      { subject: 'The cut goes ahead', body: 'We have taken the money out of the budget. We know that this does not make your work easier.' },
-      { subject: 'The budget is smaller now', body: 'The decision is final, and the money is with us. Please plan the rest of the season with what is left.' },
-      { subject: 'We did what we had to do', body: 'The cut is done. We hope that we do not have to ask this again soon.' },
+      { subject: 'The cut goes ahead', body: `We have taken ${costText(f.payable)} out of the budget. We know that this does not make your work easier.` },
+      { subject: 'The budget is smaller now', body: `The decision is final, and ${costText(f.payable)} is with us. Please plan the rest of the season with what is left.` },
+      { subject: 'We did what we had to do', body: `The cut of ${costText(f.payable)} is done. We hope that we do not have to ask this again soon.` },
+    ] },
+    empty: { key: 'owner-cut-empty', versions: [
+      { subject: 'There is nothing to take', body: 'We looked at the account again. All the money that is left is needed, so there will be no cut.' },
+      { subject: 'The budget is already empty', body: 'We cannot take what is not there. Forget the cut, and be careful with your spending.' },
+      { subject: 'No cut after all', body: 'What is left in the budget is already promised to parts. We leave it alone.' },
     ] },
     saving: { key: 'owner-cut-saving', versions: [
       { subject: 'A good solution', body: `You keep the money, and you spend ${costText(f.amount)} less on the car until the winter. We can agree to that.` },

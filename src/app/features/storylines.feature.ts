@@ -47,6 +47,7 @@ export class StorylinesFeature {
 
   /** Replies that are due today. */
   processStoryReplies(this: AppComponent): void {
+    this.lapseInvestorOffer();
     this.decideOwnershipSale();
     if (!this.storylines.running.length) return;
     this.closeStaleStories();
@@ -161,6 +162,10 @@ export class StorylinesFeature {
     const part = this.developmentProjects.find(item => item.id === story.about);
     if (story.kind === 'new-part' && (this.pendingRace || this.liveRaceActive)) { this.toast = 'The race has started, so the part stays in the garage.'; return; }
     if (key === 'tests' && part?.tested) { this.toast = 'Extra tests are already planned for this part. Choose another answer.'; return; }
+    if (key === 'save') {
+      if (this.costCapLeft < story.amount) { this.toast = 'There is too little left under the spending limit to save this on the car. Choose another answer.'; return; }
+      this.lowerCarLimit(story.amount);
+    }
     const price = story.kind in CAR_STORIES ? STORY_COSTS[key] : undefined;
     if (price) {
       if (price.car ? !this.canSpendOnCar(price.cost) : this.careerBudget < price.cost) { this.toast = price.car ? this.carSpendingProblem(price.cost) : 'The budget is too low for this.'; return; }

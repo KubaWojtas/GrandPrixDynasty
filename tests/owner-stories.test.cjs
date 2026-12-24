@@ -4,7 +4,7 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 
 const { OWNER_STORIES, agreementLetter } = loadTs('src/app/domain/owner-stories.ts');
 const engine = loadTs('src/app/domain/storylines.ts');
-const facts = { position: 7, target: 6, easyTarget: 7, amount: 4_000_000, easyAmount: 2_400_000, softens: true, confidence: 60, onCourse: true, years: 5, buyer: 'Northstar Racing Partners', driver: 'Max Example', seatDriver: 'Tom Mate', building: 'wind tunnel', canSave: true };
+const facts = { position: 7, target: 6, easyTarget: 7, amount: 4_000_000, easyAmount: 2_400_000, softens: true, confidence: 60, onCourse: true, years: 5, buyer: 'Northstar Racing Partners', driver: 'Max Example', seatDriver: 'Tom Mate', building: 'wind tunnel', canSave: true, payable: 3_000_000 };
 const every = [...Array(100).keys()];
 const paths = (story, cause, f) => {
   const first = [...story.options(cause, f).map(item => item.key), 'silence'];
@@ -16,7 +16,7 @@ test('there are five owner stories, and every ending can happen', () => {
   assert.deepEqual(Object.keys(OWNER_STORIES).sort(), ['owner-cut', 'owner-driver', 'owner-money', 'owner-plan', 'owner-sale']);
   for (const [kind, story] of Object.entries(OWNER_STORIES)) {
     const seen = new Set();
-    for (const cause of Object.keys(story.causes)) for (const f of [facts, { ...facts, softens: false }]) for (const answers of paths(story, cause, f)) for (const roll of every) seen.add(story.ending(cause, answers, f, roll));
+    for (const cause of Object.keys(story.causes)) for (const f of [facts, { ...facts, softens: false }, { ...facts, payable: 0 }]) for (const answers of paths(story, cause, f)) for (const roll of every) seen.add(story.ending(cause, answers, f, roll));
     assert.deepEqual([...seen].sort(), Object.keys(story.endings).sort(), kind);
   }
 });
@@ -33,10 +33,13 @@ test('every owner mail has three versions with a subject and no gaps', () => {
     for (const { key } of story.options(cause, f)) { const reply = story.reply?.(cause, [key], f); if (reply) check(reply.letter, kind); }
   }
   const agreed = { type: 'target', year: 2027, untilYear: 2029, position: 6, amount: 4_000_000, met: 1, person: 'Max Example' };
-  for (const outcome of ['target-kept', 'target-broken', 'plan-status', 'plan-kept', 'plan-broken', 'wish-kept', 'wish-broken', 'wish-gone', 'new-owner']) check(agreementLetter(outcome, agreed, { position: 6, paid: 2_000_000, left: 2 }), outcome);
+  for (const outcome of ['target-kept', 'target-broken', 'plan-status', 'plan-kept', 'plan-broken', 'wish-kept', 'wish-broken', 'wish-gone', 'wish-tried', 'new-owner']) check(agreementLetter(outcome, agreed, { position: 6, paid: 2_000_000, left: 2 }), outcome);
 });
 
 test('the choices are real choices', () => {
+  assert.match(OWNER_STORIES['owner-cut'].letter('results', 'cut', facts)[0].versions[0].body, /€3\.0m/);
+  for (const version of OWNER_STORIES['owner-money'].opening('short', { ...facts, target: 1 })[0].versions) assert.doesNotMatch(version.body, /P1 or (better|higher)/);
+  for (const version of agreementLetter('plan-status', { type: 'plan', year: 2027, untilYear: 2029, position: 3, amount: 0, met: 0, person: '' }, { position: 6, paid: 0, left: 2 })[0].versions) assert.doesNotMatch(version.body, /is 2 seasons/);
   assert.ok(share('owner-sale', ['stay'], 'stays', { confidence: 90 }) > share('owner-sale', ['stay'], 'stays', { confidence: 40 }));
   assert.ok(share('owner-sale', ['help'], 'offer') > share('owner-sale', ['out'], 'offer'));
   assert.ok(share('owner-driver', ['explain'], 'convinced') > share('owner-driver', ['explain'], 'convinced', { onCourse: false }));

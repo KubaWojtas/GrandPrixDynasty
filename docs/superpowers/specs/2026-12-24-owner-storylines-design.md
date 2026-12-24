@@ -75,3 +75,12 @@ At most two stories at once, three races between starts, two races to answer, th
 ## Left to the builder
 
 Exact amounts, chances and starting limits, tuned with the checks above and named in the final report; the wording, three versions of each text; the split into commits.
+
+## Changed while building
+
+- **Only the owner decides a sale.** The design said you decide on the Board page, but that page already says that only the owner does, and no code ever ended a pending sale. The owner now decides within some weeks and writes about it, also in older saves.
+- **The mails come from the Office of the Owner,** the sender of the profit share and the building talks. The Board page shows no name for the ownership group.
+- **All owner stories wait while an offer for the team is open,** and an investor offer that was not answered in its own season lapses.
+- **Amounts:** €6m when the budget is tight, €4m just short of the objective, 60 percent of that for the easier target. A cut is 10 percent of the free budget, between €1m and €8m.
+- **After the review:** a cut leaves the money for queued parts alone and names what it took. Saving on the car needs money left under the limit and counts from your answer on. A driver who refuses or signs elsewhere ends the question, trying counts, and an automatic replacement does not. The owner offers no money in a year they are short of it. An investor who takes over counts as a new owner.
+- **Balance:** nineteen careers of five seasons with the team's own money, each with and without the owner stories. The car was 0.15 stronger in the first nine (uncertainty 0.11) and 0.13 weaker in the ten after the review fixes (uncertainty 0.29, because of one career in which the test player let his best driver go). Nobody was dismissed in either version, but these teams were not in danger, so that says little about a team that is.

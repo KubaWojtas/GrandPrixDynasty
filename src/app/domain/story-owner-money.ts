@@ -1,5 +1,5 @@
 import type { OwnerStory } from './owner-stories';
-import { costText } from './owner-money-text';
+import { costText, placeText } from './owner-money-text';
 
 /** The owner offers money, and wants a place in the championship for it. */
 export const moneyStory: OwnerStory = {
@@ -7,9 +7,9 @@ export const moneyStory: OwnerStory = {
   endings: { deal: 'You took the money and its target', 'easy-deal': 'You agreed on less money for an easier target', declined: 'You did not take the money' },
   opening: (cause, f) => [cause === 'tight'
     ? { key: 'owner-money-tight', versions: [
-      { subject: 'We can help with the budget', body: `We saw the accounts, and there is not much left. We can put ${costText(f.amount)} into the team. In return we want P${f.target} or better at the end of the season. If you miss it, half of the money comes back to us.` },
-      { subject: 'Money for the team', body: `You cannot build a good team with an empty account. We offer ${costText(f.amount)}, and we expect P${f.target} or better this season. Miss it, and you pay half of it back.` },
-      { subject: 'An offer from us', body: `The team needs money and we have it: ${costText(f.amount)}. Our condition is a finish in P${f.target} or higher. Without that result, half goes back to us.` },
+      { subject: 'We can help with the budget', body: `We saw the accounts, and there is not much left. We can put ${costText(f.amount)} into the team. In return we want ${placeText(f.target)} at the end of the season. If you miss it, half of the money comes back to us.` },
+      { subject: 'Money for the team', body: `You cannot build a good team with an empty account. We offer ${costText(f.amount)}, and we expect ${placeText(f.target)} this season. Miss it, and you pay half of it back.` },
+      { subject: 'An offer from us', body: `The team needs money and we have it: ${costText(f.amount)}. Our condition is this result: ${placeText(f.target)}. Without that result, half goes back to us.` },
     ] }
     : { key: 'owner-money-short', versions: [
       { subject: 'So close to the objective', body: `The team is P${f.position}, and P${f.target} is within reach. We can add ${costText(f.amount)} to the budget if you promise us that place. If you miss it, half of the money comes back to us.` },
@@ -36,12 +36,12 @@ export const moneyStory: OwnerStory = {
   letter: (_cause, ending, f) => [{
     deal: { key: 'owner-money-deal', versions: [
       { subject: 'The money is in your account', body: `${costText(f.amount)} is on its way. We look forward to P${f.target}.` },
-      { subject: 'We have a deal', body: `You have the ${costText(f.amount)}. At the end of the season we look at the table together, and we hope to see P${f.target} or better.` },
+      { subject: 'We have a deal', body: `You have the ${costText(f.amount)}. At the end of the season we look at the table together, and we hope to see ${placeText(f.target)}.` },
       { subject: 'Now show us', body: `The ${costText(f.amount)} is yours to use. P${f.target} is what we agreed.` },
     ] },
     'easy-deal': { key: 'owner-money-easy', versions: [
       { subject: 'Agreed on the smaller amount', body: `${costText(f.easyAmount)} is in the budget now, and P${f.easyTarget} is the target.` },
-      { subject: 'A careful deal', body: `We paid the ${costText(f.easyAmount)}. P${f.easyTarget} or better, and everybody is happy.` },
+      { subject: 'A careful deal', body: `We paid the ${costText(f.easyAmount)}. ${placeText(f.easyTarget)}, and everybody is happy.` },
       { subject: 'The smaller deal is done', body: `You have ${costText(f.easyAmount)} more to spend. We count on P${f.easyTarget}.` },
     ] },
     declined: { key: 'owner-money-declined', versions: [

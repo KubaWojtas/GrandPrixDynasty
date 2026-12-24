@@ -27,6 +27,8 @@ export interface OwnerFacts {
   building: string;
   /** There is enough left under the spending limit to save on the car. */
   canSave: boolean;
+  /** What a cut can take now, without the money for parts in the queue. */
+  payable: number;
 }
 export type OwnerStory = StoryScript<OwnerFacts>;
 
@@ -38,7 +40,7 @@ export const OWNER_STORIES: Record<string, OwnerStory> = {
 export const PLAN_PLACES = 2;
 export const PLAN_SEASONS = 3;
 
-export type AgreementOutcome = 'target-kept' | 'target-broken' | 'plan-status' | 'plan-kept' | 'plan-broken' | 'wish-kept' | 'wish-broken' | 'wish-gone' | 'new-owner';
+export type AgreementOutcome = 'target-kept' | 'target-broken' | 'plan-status' | 'plan-kept' | 'plan-broken' | 'wish-kept' | 'wish-broken' | 'wish-gone' | 'wish-tried' | 'new-owner';
 
 /** What the owner writes when an agreement ends, and after each season of a plan. */
 export function agreementLetter(outcome: AgreementOutcome, agreed: OwnerAgreement, now: { position: number; paid: number; left: number }): LetterPart[] {
@@ -56,7 +58,7 @@ export function agreementLetter(outcome: AgreementOutcome, agreed: OwnerAgreemen
       ['We are disappointed', `The extra money should have brought P${agreed.position}. It became P${now.position}. ${back}`],
     ],
     'plan-status': [
-      ['How our plan stands', `The season ended with P${now.position}. That makes ${places} so far, and we asked for two. There is ${seasons} left.`],
+      ['How our plan stands', `The season ended with P${now.position}. That makes ${places} so far, and we asked for two. We have ${seasons} left.`],
       ['Our plan after this season', `P${now.position} this year. We count ${places} of the two we agreed, with ${seasons} to go.`],
       ['A look at our agreement', `We keep an eye on the plan. After P${now.position} the count is ${places}, and the plan runs for ${seasons} more.`],
     ],
@@ -84,6 +86,11 @@ export function agreementLetter(outcome: AgreementOutcome, agreed: OwnerAgreemen
       [`${surnameOf(agreed.person)} has stopped racing`, `${agreed.person} ended his career, so our wish is off the table. Nobody is to blame.`],
       ['Our wish is off the table', `We heard that ${agreed.person} does not race any more. You no longer have a promise to keep.`],
       ['It was not to be', `With the career of ${agreed.person} over, we can forget what we asked you.`],
+    ],
+    'wish-tried': [
+      ['You did what you could', `You tried to bring ${agreed.person} to us, and it did not work out. We do not blame you for that.`],
+      [`No ${surnameOf(agreed.person)} this time`, `We know that a driver decides for himself. ${agreed.person} did not come, and that is not your fault.`],
+      ['It takes two to agree', `We had hoped to see ${agreed.person} in our car. He did not want it, so we let it go.`],
     ],
     'new-owner': [
       ['A clean start', 'What you agreed with the previous owner ends with the sale. We will not hold you to it.'],
