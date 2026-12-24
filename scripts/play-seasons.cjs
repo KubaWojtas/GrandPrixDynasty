@@ -1,11 +1,14 @@
 /**
  * Plays seasons of a career by itself and checks the storylines: node scripts/play-seasons.cjs <team> <seed> [seasons]
  * It answers mail like a player who does not always choose the same, and keeps the job whatever the results.
+ * Add `without` to play the same career without the car stories, to compare the points.
  */
 const { newCareer, startNextRace } = require('../tests/helpers/real-game.cjs');
-const [team = 'Williams', seed = '11', seasons = '10'] = process.argv.slice(2);
+const [team = 'Williams', seed = '11', seasons = '10', mode = ''] = process.argv.slice(2);
 const started = Date.now();
 const game = newCareer(team, Number(seed), 2027);
+if (mode === 'without') game.startCarStory = () => false;
+const CAR_KINDS = ['new-part', 'directions', 'flaw', 'shortcut', 'copycat', 'fia'], points = {}, leads = [];
 const lastYear = game.seasonYear + Number(seasons) - 1;
 const nameOf = asset => asset.displayName || asset.name;
 const dice = (text, sides) => game.hash(`player|${seed}|${text}`) % sides;
@@ -22,6 +25,7 @@ function readMail() {
 }
 /** A story may not contradict the garage at the moment it starts. */
 function checkFacts(story) {
+  if (CAR_KINDS.includes(story.kind)) return;
   const here = game.storyDrivers().map(nameOf);
   if (story.kind === 'comeback' ? here.includes(story.person) : !here.includes(story.person)) problems.push(`${story.kind} from ${story.person}, who is ${here.includes(story.person) ? '' : 'not '}in the team`);
   if (story.kind === 'number-one' && !game.storyIsAhead(story.person)) problems.push(`${story.person} is not ahead of ${story.other}`);
@@ -45,9 +49,15 @@ function checkRules() {
   for (const story of running) if (!known.has(story.id)) {
     known.add(story.id);
     if (starts.length && races - starts.at(-1) < 3) problems.push(`started ${races - starts.at(-1)} races after the last one`);
-    if (past.some(item => item.kind === story.kind && (item.person === story.person || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
+    if (past.some(item => item.kind === story.kind && ((item.person === story.person && !CAR_KINDS.includes(item.kind)) || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
     starts.push(races); checkFacts(story);
   }
+}
+/** Keeps the engineers at work: the lowest level first, and now and then a named package. */
+function developCar() {
+  const packages = game.developmentPackages.filter(item => game.canStartDevelopmentProject(item));
+  if (packages.length && !dice(`${game.seasonYear}|${game.nextRound}|package`, 4)) game.startDevelopmentProject(packages[dice(`${game.seasonYear}|${game.nextRound}|which`, packages.length)]);
+  for (const key of ['engine', 'aero', 'chassis', 'reliability'].sort((a, b) => game.careerUpgrades[a] - game.careerUpgrades[b])) if (game.canStartUpgrade(key)) game.buyUpgrade(key);
 }
 /** A contract for every driver who can still sign; now and then a driver goes. */
 function signContracts() {
@@ -69,6 +79,9 @@ while (game.seasonYear <= lastYear) {
   if (game.careerDismissed) { problems.push(`dismissed in ${game.seasonYear}`); break; }
   if (game.pendingDepartmentDispute) game.resolveDepartmentDispute('balanced');
   if (game.seasonComplete) {
+    points[game.seasonYear] = game.fantasyTotal;
+    const rivals = game.rivalPaddockCards;
+    if (leads.length < Object.keys(points).length) leads.push(game.effectiveConstructorRating - rivals.reduce((sum, team) => sum + team.rating, 0) / rivals.length);
     if (game.seasonYear === lastYear) break;
     const year = game.seasonYear;
     if (!game.offseasonActive) game.beginCareerOffseason();
@@ -77,10 +90,15 @@ while (game.seasonYear <= lastYear) {
     if (game.seasonYear === year) { problems.push(`stuck in the winter of ${year}: ${game.toast}`); break; }
     continue;
   }
-  signContracts(); readMail();
+  signContracts(); readMail(); developCar();
   // An injury does not matter here: he is fit again for the next race.
   for (const driver of game.fantasyDriverAssets) delete game.driverHealthStatuses[nameOf(driver)];
   const done = game.completedRaces.length;
+  // Day by day to the race weekend, because some mail has to be answered before it.
+  for (let day = 0; game.calendarDaysUntilRaceWeekend > 0 && day < 200; day++) {
+    const date = new Date(`${game.careerCalendarDateIso}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + 1);
+    game.simulateCalendarDaysTo(date.toISOString().slice(0, 10)); readMail();
+  }
   startNextRace(game, true);
   if (game.completedRaces.length === done) { problems.push(`race ${done + 1} of ${game.seasonYear} was not run: ${game.toast}`); break; }
   readMail(); checkRules(); keepLeadPromises();
@@ -94,6 +112,7 @@ console.log(`  mails per season: ${Object.entries(mails).map(([year, count]) => 
 for (const story of game.storylines.past) console.log(`  ${story.year} ${story.kind} · ${story.person}: ${story.cause}, answered ${story.answers.join(' then ')}, ended ${story.ending}`);
 const kinds = {}; for (const story of game.storylines.past) kinds[story.kind] = (kinds[story.kind] ?? 0) + 1;
 console.log(`  stories per season: ${(game.storylines.past.length / Object.keys(mails).length).toFixed(1)} · ${Object.entries(kinds).map(([kind, times]) => `${kind} ${times}`).join(', ')}`);
+console.log(`  points per season: ${(Object.values(points).reduce((sum, value) => sum + value, 0) / Object.keys(points).length).toFixed(1)} · car rating against the average rival: ${(leads.reduce((sum, value) => sum + value, 0) / leads.length).toFixed(2)} · reliability at the end ${game.effectiveReliability.toFixed(0)}`);
 console.log(`  promises: ${game.storylines.promises.map(item => `${item.person} ${item.type} ${item.status}`).join(', ') || 'none'}`);
 console.log(`  texts used twice: ${Object.entries(texts).filter(([, used]) => Math.max(...used) > 1).map(([part, used]) => `${part} (${used})`).join(', ') || 'none'}`);
 console.log(problems.length ? `  PROBLEMS: ${[...new Set(problems)].join('; ')}` : '  no rule broken');

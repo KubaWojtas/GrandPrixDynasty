@@ -107,6 +107,7 @@ export class CarDevelopmentFeature {
   projectProgressPercent(this: AppComponent, project: DevelopmentProject): number { return Math.max(0, Math.min(100, project.progress / project.duration * 100)); }
   /** What happens to a part now, for its card. */
   partStatus(this: AppComponent, project: DevelopmentProject): string {
+    if (project.onlyOne) return project.onlyOne.driver ? `Only one is ready: ${project.onlyOne.driver} has it` : 'Only one is ready, the second one comes after the race';
     const { stage, done, weeks } = partDevelopment.stageOf(project);
     if (!partDevelopment.partsAtWork(this.developmentProjects).has(project.id)) return stage === 'manufacturing' ? 'Waiting for the factory' : 'Waiting for the test rig';
     const repair = project.failedTests > 0 && stage === 'manufacturing' ? 'Repairs after a failed test' : stage === 'analysis' ? 'Analysis' : stage === 'manufacturing' ? 'In the factory' : 'Testing';
@@ -119,7 +120,7 @@ export class CarDevelopmentFeature {
   }
   /** The chance that a part fails its test, in percent. */
   partFailurePercent(this: AppComponent, project: DevelopmentProject): number {
-    return Math.round(partDevelopment.testFailureChance({windTunnel:this.facilities.windTunnel,simulator:this.facilities.simulator,director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests}) * 100);
+    return Math.round(partDevelopment.testFailureChance({windTunnel:this.facilities.windTunnel,simulator:this.facilities.simulator,director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests}) * (100 - (project.headStart ?? 0)));
   }
   isDevelopmentDisciplineBusy(this: AppComponent, category: UpgradeKey): boolean { return this.developmentProjects.some(project => project.category === category); }
   isDevelopmentDisciplinePlanned(this: AppComponent, category: UpgradeKey): boolean { return this.developmentQueue.some(project => project.category === category); }
@@ -174,13 +175,14 @@ export class CarDevelopmentFeature {
     const seed = this.hash(`${this.seasonYear}|${this.nextRound}|${item.id}|${this.developmentProjectSequence}`);
     const priorityMatch = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === item.category;
     const weeksSaved = (this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities' ? 1 : 0) + (priorityMatch ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0);
-    const stages = partDevelopment.partStages({level:this.isLevelPart(item) ? this.careerUpgrades[item.category] + 1 : undefined,weeksSaved});
+    const headStart = this.takeHeadStart(item.category);
+    const stages = partDevelopment.partStages({level:this.isLevelPart(item) ? this.careerUpgrades[item.category] + 1 : undefined,weeksSaved:weeksSaved + this.headStartWeeks(headStart)});
     const rawQualityEstimate = 0.9 + ((seed >>> 4) % 201) / 1000;
     const philosophyQualityBonus = this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities' ? 0.035 : this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'performance' && ['engine','aero','chassis'].includes(item.category) ? 0.025 : this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'reliability' && item.category === 'reliability' ? 0.025 : 0;
     const priorityQualityBonus = priorityMatch ? 0.04 : this.developmentPriorityYear === this.seasonYear && this.developmentPriority !== 'balanced' ? -0.01 : 0;
     const qualityEstimate = Math.min(1.15, 1 + (rawQualityEstimate - 1) * (1 - this.facilities.windTunnel * 0.12 * ((this.facilityCondition.windTunnel??100)/100)) + philosophyQualityBonus + priorityQualityBonus);
     if (!paid) this.recordCarSpending(`R&D project launched · ${item.name}`, item.cost);
-    this.developmentProjects = [...this.developmentProjects, {id:`${this.seasonYear}-${this.nextRound}-${item.id}-${this.developmentProjectSequence++}`,packageId:item.id,category:item.category,startedYear:this.seasonYear,startedRound:this.nextRound,duration:partDevelopment.partWeeks(stages),progress:0,workdays:0,tested:false,qualityEstimate,stages,failedTests:0}];
+    this.developmentProjects = [...this.developmentProjects, {id:`${this.seasonYear}-${this.nextRound}-${item.id}-${this.developmentProjectSequence++}`,packageId:item.id,category:item.category,startedYear:this.seasonYear,startedRound:this.nextRound,duration:partDevelopment.partWeeks(stages),progress:0,workdays:0,tested:false,qualityEstimate,stages,failedTests:0,...(headStart ? {headStart} : {})}];
     const started = this.developmentProjects[this.developmentProjects.length - 1];
     this.toast = `${item.name}: analysis has started. On the car in about ${partDevelopment.weeksUntilFitted(this.developmentProjects)[started.id]} weeks if it passes its test.`;
   }
@@ -207,27 +209,29 @@ export class CarDevelopmentFeature {
       this.launchDevelopmentProject(item);
     }
   }
-  validateDevelopmentProject(this: AppComponent, project: DevelopmentProject): void { const active = this.developmentProjects.find(item => item.id === project.id); if (!active || active.tested || !this.canSpendOnCar(350_000)) return; this.recordCarSpending(`R&D validation · ${this.projectPackage(active)?.name ?? 'project'}`, 350_000); active.qualityEstimate = 1 + (active.qualityEstimate - 1) * 0.35; active.tested = true; this.save(); this.toast = 'Extra tests planned: half the chance of a failed test, and a more predictable result.'; setTimeout(() => this.toast = '', 3500); }
+  validateDevelopmentProject(this: AppComponent, project: DevelopmentProject): void { const active = this.developmentProjects.find(item => item.id === project.id); if (!active || active.tested || !this.canSpendOnCar(350_000)) return; this.recordCarSpending(`R&D validation · ${this.projectPackage(active)?.name ?? 'project'}`, 350_000); this.planExtraTests(active); this.save(); this.toast = 'Extra tests planned: half the chance of a failed test, and a more predictable result.'; setTimeout(() => this.toast = '', 3500); }
+  planExtraTests(this: AppComponent, active: DevelopmentProject): void { active.qualityEstimate = 1 + (active.qualityEstimate - 1) * 0.35; active.tested = true; }
   /** One week of work. Parts that pass their test go on the car; parts that fail go back to the factory. */
   advanceDevelopmentProjects(this: AppComponent, completedRound: number, eligibleIds?:Set<string>): void {
-    const working = partDevelopment.partsAtWork(this.developmentProjects);
+    const working = partDevelopment.partsAtWork(this.developmentProjects.filter(project => !project.onlyOne));
     const remaining: DevelopmentProject[] = [];
     for (const project of this.developmentProjects) {
       if ((eligibleIds && !eligibleIds.has(project.id)) || !working.has(project.id)) { remaining.push(project); continue; }
       project.progress = Math.min(project.duration, project.progress + 1);
       if (project.progress < project.duration) { remaining.push(project); continue; }
       if (this.hashRandom(`${this.careerSaveId}|${project.id}|test|${project.failedTests}`)() * 100 < this.partFailurePercent(project)) { this.failDevelopmentTest(project); remaining.push(project); continue; }
+      if (this.holdForOneCar(project)) { remaining.push(project); continue; }
       this.fitDevelopmentPart(project, completedRound);
     }
     this.developmentProjects = remaining; this.launchQueuedDevelopmentProjects();
   }
-  failDevelopmentTest(this: AppComponent, project: DevelopmentProject): void {
+  failDevelopmentTest(this: AppComponent, project: DevelopmentProject, tell = true): void {
     project.failedTests++;
     project.progress = partDevelopment.progressAfterFailedTest(project.stages);
     const name = this.projectPackage(project)?.name ?? 'The new part';
     this.toast = `${name} failed its test and goes back to the factory.`;
     this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`Failed test · ${name}`,detail:'The part does not do what the analysis promised. The factory changes it, and then it is tested again.',kind:'development'});
-    this.addCareerMail('management','Technical director',`${name}: test failed`,`The part did not reach the numbers from our analysis, so we will not race it. The factory needs about two weeks to change it, and after that we test again. Better tools and extra tests lower the chance that this happens.`);
+    if (tell) this.addCareerMail('management','Technical director',`${name}: test failed`,`The part did not reach the numbers from our analysis, so we will not race it. The factory needs about two weeks to change it, and after that we test again. Better tools and extra tests lower the chance that this happens.`);
   }
   /** Puts a finished part on the car: a level for an area, or a named package that replaces the old one. */
   fitDevelopmentPart(this: AppComponent, project: DevelopmentProject, completedRound: number): void {
@@ -244,6 +248,7 @@ export class CarDevelopmentFeature {
       this.careerPackageQuality[key] = Math.max(0.9, Math.min(1.1, staffQuality));
     }
     this.storyPartFitted(key);
+    if (project.headStart) this.tellHeadStartResult(project, item.name);
     const afterStat = this.carPerformanceStats[statIndex]?.value ?? beforeStat;
     const name = levelPart ? `${item.name} · level ${this.careerUpgrades[key]}` : item.name;
     this.developmentReports = [{year:this.seasonYear,round:completedRound,packageName:name,category:key,quality:levelPart ? 1 : this.careerPackageQuality[key],tested:project.tested,replacedPackage:previous?.name ?? '',beforeStat,afterStat,statLabel:this.carPerformanceStats[statIndex]?.label ?? 'Car capability'}, ...this.developmentReports].slice(0,30);

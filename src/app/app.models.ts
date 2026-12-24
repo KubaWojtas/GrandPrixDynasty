@@ -23,7 +23,7 @@ export type HistoricalPrincipalVersion = { id: string | number; name: string; se
 export type HistoricalEngineVersion = { id: string | number; name: string; season: number; rating: number; constructorName: string };
 export type UpgradeKey = 'engine' | 'aero' | 'chassis' | 'reliability';
 export type DevelopmentPackage = { id: string; category: UpgradeKey; name: string; description: string; tradeoff: string; cost: number; lapGain: number; tyreWearMultiplier: number; reliabilityBonus: number };
-export type DevelopmentProject = { id: string; packageId: string; category: UpgradeKey; startedYear: number; startedRound: number; duration: number; progress: number; workdays?: number; tested: boolean; qualityEstimate: number; stages: PartStages; failedTests: number };
+export type DevelopmentProject = { id: string; packageId: string; category: UpgradeKey; startedYear: number; startedRound: number; duration: number; progress: number; workdays?: number; tested: boolean; qualityEstimate: number; stages: PartStages; failedTests: number; /** Better prepared after a car story: the percentage by which the chance of a failed test drops. */ headStart?: number; /** The part passed its test, but there is one for the next race: who drives with it ('' is nobody) and the car rating it brings. */ onlyOne?: { driver: string; gain: number } };
 /** A talk with the owner about a building. There is no answer until the manager has made their case. */
 export type FacilityTalk = { key: BuildingKey; funding: BuildingFunding; answer: OwnerAnswer | null };
 export type QueuedDevelopmentProject = { id: string; packageId: string; category: UpgradeKey; queuedYear: number; queuedRound: number };

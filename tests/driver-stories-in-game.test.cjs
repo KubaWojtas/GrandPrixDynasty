@@ -224,6 +224,7 @@ test('after a race the story that was used least goes first', () => {
   const { game, name } = career();
   ahead(game, name); quarrel(game);
   game.storylines.races = 100; game.storylines.past = [{ kind: 'number-one', person: 'Somebody', cause: 'points', year: 2010, answers: [], ending: 'accepts' }];
+  game.startCarStory = () => false;
   const hash = game.hash; game.hash = text => text.endsWith('|start') ? 0 : hash.call(game, text);
   game.updateStoriesAfterRace();
   assert.equal(game.storylines.running[0].kind, 'fallout');

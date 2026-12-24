@@ -15,8 +15,10 @@ export interface RunningStory {
   answers: string[]; thread: StoryMessage[]; mailId: string; replyIso: string;
   /** The sum both sides talk about, fixed when the story starts. In 'car-say': 1 when the part came before his reply. */
   amount: number;
-  /** The teammate it is about, when the story is about both. */
+  /** The teammate it is about, when the story is about both. In a car story the rival, or the second area. */
   other?: string;
+  /** What a car story is about: the id of a part or a package, or an area of the car. */
+  about?: string;
 }
 export interface PastStory { kind: string; person: string; cause: string; year: number; answers: string[]; ending: string; other?: string }
 export interface StoryPromise {
@@ -28,12 +30,24 @@ export interface StoryPromise {
   /** The yearly salary you offered, for pay. */
   amount: number; status: 'open' | 'kept' | 'broken';
 }
+/** What a car story changes for a while. It ends after `untilRace` (counted over the career) and at the end of `year`. */
+export interface StoryEffect {
+  type: 'reliability' | 'head-start';
+  /** Points of reliability, or the percentage by which the chance of a failed test drops. */
+  amount: number;
+  untilRace: number; year: number;
+  /** The area whose next part has the head start. */
+  area?: string;
+  /** Why, for the car page. */
+  text?: string;
+}
 export interface StorylineState {
   running: RunningStory[]; past: PastStory[]; promises: StoryPromise[];
   /** How often each text was used in this career. */
   uses: Record<string, number>;
   /** Races finished in this career, and that number when the last story started. */
   races: number; lastStart: number | null;
+  effects: StoryEffect[];
 }
 
 export const MAX_RUNNING_STORIES = 2;
@@ -59,15 +73,15 @@ export interface StoryFacts {
   budget: number;
 }
 /** One story: its mails, your answers and how it can end. `roll` runs from 0 to 99. */
-export interface StoryScript {
+export interface StoryScript<F = StoryFacts> {
   /** Every reason and every ending, with the line about it on the driver page. */
   causes: Record<string, string>; endings: Record<string, string>;
-  opening(cause: string, f: StoryFacts): LetterPart[];
-  options(cause: string, f: StoryFacts): StoryOption[];
+  opening(cause: string, f: F): LetterPart[];
+  options(cause: string, f: F): StoryOption[];
   /** The mail in which he wants another answer, or null when his next mail is his decision. */
-  reply?(cause: string, answers: readonly string[], f: StoryFacts): { letter: LetterPart[]; options: StoryOption[] } | null;
-  ending(cause: string, answers: readonly string[], f: StoryFacts, roll: number): string;
-  letter(cause: string, ending: string, f: StoryFacts): LetterPart[];
+  reply?(cause: string, answers: readonly string[], f: F): { letter: LetterPart[]; options: StoryOption[] } | null;
+  ending(cause: string, answers: readonly string[], f: F, roll: number): string;
+  letter(cause: string, ending: string, f: F): LetterPart[];
 }
 export const PROUD: readonly string[] = ['The Hothead', 'The Ambitious Star'];
 /** A chance never becomes certain in either direction. */
@@ -88,13 +102,13 @@ export function memory(f: { brokenYear: number; keptYear: number }): LetterPart[
   return [];
 }
 
-export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null });
+export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null, effects: [] });
 
-export function canStart(state: StorylineState, wish: { kind: string; person: string; year: number }): boolean {
+export function canStart(state: StorylineState, wish: { kind: string; person: string; year: number; /** The same person may tell it again after the rest. */ repeats?: boolean }): boolean {
   if (state.running.length >= MAX_RUNNING_STORIES || state.running.some(story => story.person === wish.person)) return false;
   if (state.lastStart !== null && state.races - state.lastStart < RACES_BETWEEN_STORIES) return false;
   return ![...state.running, ...state.past].some(story => story.kind === wish.kind
-    && (story.person === wish.person || wish.year - story.year <= STORY_REST_SEASONS));
+    && ((!wish.repeats && story.person === wish.person) || wish.year - story.year <= STORY_REST_SEASONS));
 }
 
 /** The version with the fewest uses in this career, and counts it. `seed` settles a tie. */
@@ -120,7 +134,7 @@ export function restoreStorylines(raw: any): StorylineState {
     running: list(raw.running).filter(item => known(item) && isText(item.id) && ['you', 'them'].includes(item.waitingFor)).slice(0, MAX_RUNNING_STORIES).map(item => ({
       id: item.id, kind: item.kind, person: item.person, cause: item.cause, year: item.year, waitingFor: item.waitingFor, answers: texts(item.answers),
       thread: list(item.thread).filter(line => ['them', 'you'].includes(line.from) && isText(line.text)).map(line => ({ from: line.from, text: line.text })),
-      mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount), ...(isText(item.other) ? { other: item.other } : {}),
+      mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount), ...(isText(item.other) ? { other: item.other } : {}), ...(isText(item.about) ? { about: item.about } : {}),
     })),
     past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending, ...(isText(item.other) ? { other: item.other } : {}) })),
     promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
@@ -128,5 +142,7 @@ export function restoreStorylines(raw: any): StorylineState {
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,
+    effects: list(raw.effects).filter(item => ['reliability', 'head-start'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
+      .map(item => ({ type: item.type, amount: item.amount, untilRace: count(item.untilRace), year: item.year, ...(isText(item.area) ? { area: item.area } : {}), ...(isText(item.text) ? { text: item.text } : {}) })),
   };
 }

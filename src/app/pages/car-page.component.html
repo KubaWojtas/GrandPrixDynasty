@@ -25,6 +25,7 @@
                     <rect class="car-plate" x="526" y="21" width="46" height="9" rx="3"/><rect class="car-plate" x="526" y="190" width="46" height="9" rx="3"/>
                   </svg>
                   <div class="drivers-facts car-facts"><div><small>Car rating</small><b>{{ g.effectiveConstructorRating | number:'1.0-1' }}</b></div><div><small>Gained this season</small><b>+{{ g.seasonCarGain | number:'1.1-1' }}</b></div><div><small>Reliability</small><b>{{ g.effectiveReliability | number:'1.0-0' }}%</b></div><div><small>Rivals gained</small><b>+{{ g.totalRivalDevelopment / 10 | number:'1.1-1' }}</b></div></div>
+                  <p class="ui-soft market-gap" *ngFor="let note of g.storyReliabilityNotes()">{{ note }}</p>
                   <p class="ui-soft market-gap">The rating decides qualifying and race pace together with your drivers. Rivals pay the same prices under the same cost cap and bring upgrades during the season too.</p>
                 </section>
               </div>
@@ -48,7 +49,7 @@
                     <div class="ui-row"><div><b>{{ g.projectPackage(project)?.name || 'Development project' }}</b><small>{{ g.sentence(g.packageCategoryLabel(project.category) | lowercase) }} · {{ g.partStatus(project) }} · on the car around {{ g.developmentDueDate(project) }} ({{ g.developmentDaysRemaining(project) }} days)</small></div><small>Week {{ project.progress }} of {{ project.duration }}</small></div>
                     <div class="car-stages"><span *ngFor="let stage of g.partStageCards" [class]="'car-stage car-stage-' + g.partStageState(project, stage.key)">{{ g.sentence(stage.label | lowercase) }}</span></div>
                     <span class="ui-bar"><span [style.width.%]="g.projectProgressPercent(project)"></span></span>
-                    <div class="ui-row car-project-foot"><div><small>{{ g.partFailurePercent(project) }}% chance it fails its test{{ project.failedTests ? ', failed ' + project.failedTests + ' time' + (project.failedTests === 1 ? '' : 's') + ' so far' : '' }}. {{ project.tested ? 'Extra tests are planned.' : 'Extra tests halve that chance.' }}</small></div><button type="button" class="ui-btn" (click)="g.validateDevelopmentProject(project)" [disabled]="project.tested || !g.canSpendOnCar(350000)">{{ project.tested ? 'Tests planned' : 'Extra tests, €350k' }}</button></div>
+                    <div class="ui-row car-project-foot" *ngIf="!project.onlyOne"><div><small>{{ g.partFailurePercent(project) }}% chance it fails its test{{ project.failedTests ? ', failed ' + project.failedTests + ' time' + (project.failedTests === 1 ? '' : 's') + ' so far' : '' }}. {{ project.tested ? 'Extra tests are planned.' : 'Extra tests halve that chance.' }}</small></div><button type="button" class="ui-btn" (click)="g.validateDevelopmentProject(project)" [disabled]="project.tested || !g.canSpendOnCar(350000)">{{ project.tested ? 'Tests planned' : 'Extra tests, €350k' }}</button></div>
                   </div>
                   <h3 class="drivers-sub">Next up</h3>
                   <p class="ui-soft" *ngIf="!g.developmentQueue.length">Nothing queued. You have {{ 3 - g.developmentProjects.length }} free group{{ 3 - g.developmentProjects.length === 1 ? '' : 's' }}.</p>

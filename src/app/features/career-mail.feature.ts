@@ -62,7 +62,7 @@ export class CareerMailFeature {
       if(!action||action.resolved||!decisionExpires(action.kind,action.driverResponse))continue;
       const deadline=mail.respondByRound??respondByRound(mail.round,this.seasonRaceCount);
       if(!seasonOver&&mail.seasonYear===this.seasonYear&&completedRound<deadline)continue;
-      const outcome=ignoredDecisionOutcome(action.kind);
+      const outcome=ignoredDecisionOutcome(this.ignoredMailKind(mail));
       if(decisionAffectsDriver(action.kind)&&action.targetId&&this.fantasyDriverAssets.some(asset=>(asset.displayName||asset.name)===action.targetId)){const relation=this.driverRelation(action.targetId);relation.loyalty=Math.max(0,Math.min(100,relation.loyalty+outcome.loyalty));relation.motivation=Math.max(0,Math.min(100,relation.motivation+outcome.motivation));}
       action.resolved=true;action.expired=true;action.result=`No response before the deadline. ${outcome.text}`;
       if(action.kind==='story')this.storyIgnored(mail);
@@ -84,7 +84,9 @@ export class CareerMailFeature {
     return deadline<=this.nextRound?`Respond before the ${race?race+' GP':'next race'} · last chance`:`Respond before the ${race?race+' GP':'round '+deadline}`;
   }
   /** Consequence shown on an open decision. */
-  careerMailIgnoreOutcome(this: AppComponent, mail:CareerMail): string { return mail.action&&!mail.action.resolved&&decisionExpires(mail.action.kind,mail.action.driverResponse)?ignoredDecisionOutcome(mail.action.kind).text:''; }
+  careerMailIgnoreOutcome(this: AppComponent, mail:CareerMail): string { return mail.action&&!mail.action.resolved&&decisionExpires(mail.action.kind,mail.action.driverResponse)?ignoredDecisionOutcome(this.ignoredMailKind(mail)).text:''; }
+  /** A story about the car has no driver who minds your silence. */
+  ignoredMailKind(this: AppComponent, mail:CareerMail): string { return mail.action?.kind==='story'&&mail.category==='technical'?'car-story':mail.action?.kind??''; }
   driverContractStatus(this: AppComponent, driver: FantasyAsset): string { const contract=this.contractState(driver); if (this.departureAccepted(driver)) return 'LEAVING'; return contract.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : contract.racesRemaining <= this.seasonRaceCount ? 'RENEWAL WINDOW' : 'SECURED'; }
   staffContractStatus(this: AppComponent, staff: TeamStaff): string { return staff.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : staff.racesRemaining <= 6 ? 'RENEWAL WINDOW' : 'SECURED'; }
   acknowledgeRequiredBriefing(this: AppComponent, mailId:string): void { const mail=this.careerMail.find(item=>item.id===mailId); if(!mail||mail.action?.kind!=='required-briefing'||mail.action.resolved)return;mail.read=true;mail.action.resolved=true;mail.action.result='Briefing acknowledged and filed. You may proceed once all required pre-race messages are complete.';this.save();this.toast='Required briefing acknowledged.';setTimeout(()=>this.toast='',2500); }
