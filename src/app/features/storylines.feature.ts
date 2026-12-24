@@ -199,7 +199,7 @@ export class StorylinesFeature {
     if (staff) this.applyStaffAnswer(story, key);
     if (sponsor) this.applySponsorAnswer(story, key);
     if (academy) this.applyAcademyAnswer(story, key);
-    if (story.kind === 'rare-star' && key === 'sign') this.signStar(story);
+    if (rare) this.payRareAnswer(story, key);
     this.takeStoryAnswer(story, key, option.label);
     this.save();
   }

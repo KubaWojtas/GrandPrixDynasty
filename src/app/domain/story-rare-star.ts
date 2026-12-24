@@ -46,7 +46,7 @@ export const starStory: RareStory = {
     signed: { key: 'rare-star-signed', versions: [
       { subject: 'See you next season', body: 'I have signed, and I feel ten years younger. Tell your people that I want to know everything about the car.' },
       { subject: 'I am one of you now', body: 'The contract is on its way back to you. I cannot wait to put on your colours.' },
-      { subject: 'It is official', body: 'I told my team today. They were not happy, but I am. Let us win something together.' },
+      { subject: 'It is done', body: 'My name is on the paper, and I am happy. Let us win something together.' },
     ] },
     cheap: { key: 'rare-star-cheap', versions: [
       { subject: 'Signed, for a friendly price', body: `${costText(f.lowSalary)} a year. Please do not tell the other drivers. See you next season.` },

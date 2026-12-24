@@ -59,7 +59,7 @@ export class SponsorStoriesFeature {
   sponsorDriverWish(this: AppComponent): { cause: string; about: string } | null {
     if (this.openSponsorAgreements().some(promise => promise.type === 'sponsor-driver')) return null;
     // The owner already talks about a driver.
-    if (this.storylines.running.some(story => story.kind === 'owner-driver') || this.storylines.agreements.some(agreed => agreed.type === 'sign' || agreed.type === 'talk')) return null;
+    if (this.storylines.running.some(story => story.kind === 'owner-driver' || story.kind === 'rare-star') || this.storylines.agreements.some(agreed => agreed.type === 'sign' || agreed.type === 'talk')) return null;
     const wish = this.ownerDriverWish();
     if (wish?.cause === 'name' && this.hash(`${this.careerSaveId}|${this.seasonYear}|sponsor driver`) % 2) return { cause: 'sign', about: wish.about };
     const open = this.storyDrivers().filter(asset => this.storySeatOpen(this.driverName(asset))).sort((a, b) => b.rating - a.rating)[0];

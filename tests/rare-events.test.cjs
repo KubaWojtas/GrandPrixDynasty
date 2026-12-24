@@ -171,3 +171,33 @@ test('nothing else decides about the building, the team or the seat while you do
   const { game, seat } = starCareer(); game.answerStory(mailOf(game).id, 'sign'); game.closeStaleStories(); assert.equal(game.storylines.running.length, 1, 'his mail still comes'); assert.ok(!game.storySeatOpen(game.driverName(seat)));
   const elsewhere = career(); elsewhere.startStory('', 'rare-engine'); answer(elsewhere, 'cheap'); elsewhere.endAllStories(); assert.equal(elsewhere.storylines.engines.Williams.supplier, 'Audi', 'the old team keeps its engine');
 });
+
+test('what you choose is paid with your answer, and comes back when they refuse', () => {
+  const burned = fire(), budget = burned.careerBudget; burned.answerStory(mailOf(burned).id, 'fast'); assert.equal(burned.careerBudget, budget - 4_200_000); burned.careerBudget = 1000; for (let i = 0; i < 5; i++) nextDay(burned); assert.equal(burned.careerBudget, 1000); assert.ok(burned.facilityConstruction.windTunnel);
+  const game = career(), money = game.careerBudget; game.startStory('', 'rare-engine'); set(game, { keeps: false }); game.answerStory(mailOf(game).id, 'stay'); assert.equal(game.careerBudget, money - 4_000_000); for (let i = 0; i < 5; i++) nextDay(game); assert.equal(game.careerBudget, money); assert.deepEqual(options(game), ['strong', 'cheap']);
+  const poor = career(); poor.startStory('', 'rare-engine'); poor.careerBudget = 900_000; poor.answerStory(mailOf(poor).id, 'cheap'); assert.ok(!mailOf(poor).action.resolved); assert.doesNotMatch(poor.toast, /another answer/, 'there is none');
+});
+
+test('a season that ends does not turn a refusal into a yes', () => {
+  const end = game => { Object.defineProperty(game, 'seasonComplete', { value: true }); game.closeStaleStories(); return ended(game); };
+  const burned = fire(); set(burned, { ownerPays: false }); burned.answerStory(mailOf(burned).id, 'owner'); assert.equal(end(burned), 'insured');
+  const game = career(), money = game.careerBudget; game.startStory('', 'rare-engine'); set(game, { keeps: false }); game.answerStory(mailOf(game).id, 'stay'); assert.equal(end(game), 'late'); assert.equal(game.careerBudget, money - 2_000_000);
+});
+
+test('no second sale: not from the owner, not in the same season, not after a refusal, and not when you are leaving', () => {
+  const again = champion(career()); again.investorName = 'Goldcrest Sports Group'; assert.ok(again.startStory('', 'rare-takeover')); assert.notEqual(again.storylines.running[0].person, 'Goldcrest Sports Group');
+  const sold = champion(career()); Object.assign(sold, { ownershipSaleStatus: 'completed', ownershipSaleYear: sold.seasonYear }); assert.ok(!sold.startStory('', 'rare-takeover')); sold.ownershipSaleYear--; assert.ok(sold.startStory('', 'rare-takeover'));
+  const invested = champion(career()); Object.assign(invested, { investorOfferStatus: 'accepted', investorOfferYear: invested.seasonYear }); assert.ok(!invested.startStory('', 'rare-takeover'));
+  const blocked = champion(career()); blocked.startStory('', 'rare-takeover'); blocked.storyRoll = () => 0; answer(blocked, 'oppose'); assert.equal(ended(blocked), 'blocked'); assert.ok(blocked.ownerStays());
+  for (const kind of ['rare-engine', 'rare-takeover']) { const leaving = champion(career()); leaving.pendingManagerTakeover = { team: 'Haas' }; assert.ok(!leaving.startStory('', kind), kind); }
+});
+
+test('the star is a stranger who can work with your other driver, and nobody else asks for a driver now', () => {
+  const { game, star } = starCareer(), free = () => { game.storylines.running = []; game.storylines.past = []; game.storylines.lastStart = null; return game.rareStoryStart('rare-star')?.person; };
+  assert.equal(free(), star.name);
+  game.formerDrivers = () => [star.name]; assert.notEqual(free(), star.name); delete game.formerDrivers;
+  game.driverBond = name => name === star.name ? { level: 'hostile' } : null; assert.notEqual(free(), star.name); delete game.driverBond;
+  for (const kind of ['owner-driver', 'sponsor-driver']) { free(); game.storylines.running = [{ kind, person: 'x', answers: [] }]; assert.equal(game.rareStoryStart('rare-star'), null, kind); }
+  const other = starCareer().game; other.ownerDriverWish = () => ({ cause: 'name', about: 'x' }); assert.equal(other.ownerStoryReason('owner-driver'), null); assert.ok(!other.startStory('', 'sponsor-driver'));
+  for (const { body } of RARE_STORIES['rare-star'].letter('title', 'signed', facts)[0].versions) assert.doesNotMatch(body, /told my team/, 'you decide when it becomes public');
+});

@@ -63,7 +63,7 @@ export class OwnerStoriesFeature {
       return this.ownershipTenureYears >= 4 && this.ownershipSuccessionRisk >= 50 ? { cause: 'years' } : null;
     }
     // A partner may already have asked for somebody in that seat.
-    if (kind === 'owner-driver') return this.openSponsorAgreements().some(item => item.type === 'sponsor-driver') || this.storylines.running.some(story => story.kind === 'sponsor-driver') ? null : this.ownerDriverWish();
+    if (kind === 'owner-driver') return this.openSponsorAgreements().some(item => item.type === 'sponsor-driver') || this.storylines.running.some(story => story.kind === 'sponsor-driver' || story.kind === 'rare-star') ? null : this.ownerDriverWish();
     if (kind === 'owner-cut') {
       const amount = roundTo100k(Math.min(LARGEST_CUT, this.ownerFreeMoney() * CUT_SHARE));
       const cause = position - objective >= 3 ? 'results' : this.ownerBadYear() ? 'business' : '';
@@ -190,7 +190,7 @@ export class OwnerStoriesFeature {
   // ---- The sale ---------------------------------------------------------------------------------------------
 
   /** The owner said there will be no sale for a while. */
-  ownerStays(this: AppComponent): boolean { return this.storylines.past.some(story => story.kind === 'owner-sale' && story.ending === 'stays' && story.year >= this.ownershipStartYear && this.seasonYear - story.year <= STAY_SEASONS); }
+  ownerStays(this: AppComponent): boolean { return this.storylines.past.some(story => (story.kind === 'owner-sale' && story.ending === 'stays' || story.kind === 'rare-takeover' && story.ending === 'blocked') && story.year >= this.ownershipStartYear && this.seasonYear - story.year <= STAY_SEASONS); }
 
   /** Every day an open offer has a chance to be decided, so the owner needs a few weeks. The more they want to sell, the likelier it is. */
   decideOwnershipSale(this: AppComponent): void {

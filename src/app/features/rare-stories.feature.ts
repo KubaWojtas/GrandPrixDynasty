@@ -10,7 +10,8 @@ import type { CareerMail } from '../app.models';
 
 type BuildingKey = 'simulator' | 'windTunnel' | 'pitCrew';
 const BUILDINGS: Record<BuildingKey, string> = { simulator: 'simulator', windTunnel: 'wind tunnel', pitCrew: 'pit crew centre' };
-const BUYERS: Record<string, string> = { title: 'Goldcrest Sports Group', broke: 'Second Lap Capital' };
+/** Two names each, because the first may own the team already. */
+const BUYERS: Record<string, string[]> = { title: ['Goldcrest Sports Group', 'Silverline Racing Partners'], broke: ['Second Lap Capital', 'Fresh Start Investments'] };
 const CATEGORY: Record<string, CareerMail['category']> = { 'rare-fire': 'management', 'rare-engine': 'technical', 'rare-takeover': 'management', 'rare-star': 'drivers' };
 const NEARLY_BROKE = 5_000_000;
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
@@ -42,7 +43,7 @@ export class RareStoriesFeature {
 
   /** The reason for this event now, or null. */
   rareStoryStart(this: AppComponent, kind: string): Start | null {
-    if (this.seasonComplete || this.careerDismissed || this.completedRaces.length < 3 || this.racesLeftThisSeason() < 6) return null;
+    if (this.seasonComplete || this.careerDismissed || this.pendingManagerTakeover || this.completedRaces.length < 3 || this.racesLeftThisSeason() < 6) return null;
     const dice = this.hash(`${this.careerSaveId}|${this.seasonYear}|${kind}|which`);
     if (kind === 'rare-fire') {
       const open = (Object.keys(BUILDINGS) as BuildingKey[]).filter(key => this.facilities[key] > 0 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending');
@@ -60,15 +61,18 @@ export class RareStoriesFeature {
       return buysItsEngine(team, supplier) && this.engineSupplierOf(team, this.seasonYear + 1) === supplier ? { person: supplier, cause: dice % 2 ? 'focus' : 'costs', about: supplier } : null;
     }
     if (kind === 'rare-takeover') {
-      if (this.teamOfferOpen() || this.ownerStays() || this.storylines.running.some(story => story.kind.startsWith('owner-'))) return null;
+      if (this.teamOfferOpen() || this.teamSoldThisSeason() || this.ownerStays() || this.storylines.running.some(story => story.kind.startsWith('owner-'))) return null;
       const cause = this.careerBudget < NEARLY_BROKE ? 'broke' : this.wonLastSeason() ? 'title' : '';
-      return cause ? { person: BUYERS[cause], cause } : null;
+      return cause ? { person: BUYERS[cause].find(name => name !== this.investorName)!, cause } : null;
     }
+    // The owner or a partner already asked for a driver in that seat.
+    if (this.storylines.running.some(story => ['owner-driver', 'sponsor-driver'].includes(story.kind)) || this.ownerAgreement('sign') || this.openSponsorAgreements().some(item => item.type === 'sponsor-driver')) return null;
     const cause = this.wonLastSeason() ? 'title' : this.seasonYear - this.managerEmployerStartYear >= STAR_LOYAL_SEASONS ? 'loyal' : '';
     const seat = cause ? this.storyDrivers().filter(asset => this.storySeatOpen(this.driverName(asset)) && !this.contractBusinessOpen(this.driverName(asset)) && !this.storylines.running.some(story => story.person === this.driverName(asset))).sort((a, b) => a.rating - b.rating)[0] : undefined;
     if (!seat) return null;
+    const mate = this.storyDrivers().find(asset => asset !== seat), former = this.formerDrivers();
     const best = Math.max(...this.storyDrivers().map(asset => asset.rating));
-    const star = this.careerDriverMarket.filter(driver => driver.rating >= best && driver.rating >= seat.rating + 3 && this.starFree(driver.name)).sort((a, b) => b.rating - a.rating)[0];
+    const star = this.careerDriverMarket.filter(driver => driver.rating >= best && driver.rating >= seat.rating + 3 && this.starFree(driver.name) && !former.includes(driver.name) && !(mate && this.driverBond(driver.name, this.driverName(mate))?.level === 'hostile')).sort((a, b) => b.rating - a.rating)[0];
     return star ? { person: star.name, cause, other: this.driverName(seat), amount: roundTo(this.marketSalary(star.rating) * 0.7, 100_000) } : null;
   }
 
@@ -76,6 +80,7 @@ export class RareStoriesFeature {
   takeoverRunning(this: AppComponent): boolean { return this.storylines.running.some(story => story.kind === 'rare-takeover'); }
   /** The building that burned, as long as you have not decided what to do. */
   burnedBuilding(this: AppComponent): string { return this.storylines.running.find(story => story.kind === 'rare-fire')?.about ?? ''; }
+  teamSoldThisSeason(this: AppComponent): boolean { return this.ownershipSaleStatus === 'completed' && this.ownershipSaleYear === this.seasonYear || this.investorOfferStatus === 'accepted' && this.investorOfferYear === this.seasonYear; }
   /** An offer for the team is already on the table. */
   teamOfferOpen(this: AppComponent): boolean { return this.investorOfferStatus === 'pending' || this.ownershipSaleStatus === 'pending'; }
 
@@ -123,11 +128,20 @@ export class RareStoriesFeature {
   starBonus(this: AppComponent, salary: number): number { return roundTo(salary * 0.12, 10_000); }
 
   /** Why this answer is not possible now, or ''. */
-  rareAnswerProblem(this: AppComponent, story: RunningStory, key: string): string { return this.careerBudget < this.rareAnswerCost(story, key) ? 'The budget is too low for this. Choose another answer.' : ''; }
+  rareAnswerProblem(this: AppComponent, story: RunningStory, key: string): string { return this.careerBudget < this.rareAnswerCost(story, key) ? 'The budget is too low for this.' : ''; }
+
+  /** You pay with your answer, so the money cannot be spent twice. */
+  payRareAnswer(this: AppComponent, story: RunningStory, key: string): void {
+    if (key === 'sign') { this.signStar(story); return; }
+    const cost = this.rareAnswerCost(story, key), facts = this.rareStoryFacts(story);
+    if (cost) this.recordFinance(story.kind === 'rare-fire' ? `New ${facts.building} after the fire` : `Engine deal with ${key === 'stay' ? facts.supplier : key === 'strong' ? facts.strong : facts.cheap}`, cost, 'expense');
+  }
+  /** The supplier does not stay, so your money comes back. */
+  returnRefusedMoney(this: AppComponent, story: RunningStory): void { if (story.answers[story.answers.length - 1] === 'stay') this.recordFinance(`Money back from ${story.about}`, ENGINE_COSTS.stay, 'income'); }
 
   rareStoryReply(this: AppComponent, story: RunningStory): void {
     const script = RARE_STORIES[story.kind], facts = this.rareStoryFacts(story), reply = script.reply?.(story.cause, story.answers, facts);
-    if (reply) { this.sendRareMail(story, reply.letter, reply.options); return; }
+    if (reply) { this.returnRefusedMoney(story); this.sendRareMail(story, reply.letter, reply.options); return; }
     this.endRareStory(story, script.ending(story.cause, story.answers, facts, this.storyRoll(story)));
     this.agentReplyArrived = true;
   }
@@ -135,8 +149,10 @@ export class RareStoriesFeature {
   /** The season ended first. A burned building and next year's engine cannot wait, so silence decides. */
   rareStoryOutOfTime(this: AppComponent, story: RunningStory): boolean {
     if (!this.seasonComplete || !['rare-fire', 'rare-engine'].includes(story.kind)) return false;
-    if (story.waitingFor === 'you') story.answers.push('silence');
-    this.endRareStory(story, RARE_STORIES[story.kind].ending(story.cause, story.answers, this.rareStoryFacts(story), 0));
+    const script = RARE_STORIES[story.kind], facts = this.rareStoryFacts(story), refused = story.waitingFor === 'them' && !!script.reply?.(story.cause, story.answers, facts);
+    if (refused) this.returnRefusedMoney(story);
+    if (refused || story.waitingFor === 'you') story.answers.push('silence');
+    this.endRareStory(story, script.ending(story.cause, story.answers, facts, 0));
     return true;
   }
 
@@ -151,17 +167,15 @@ export class RareStoriesFeature {
 
   applyRareStory(this: AppComponent, story: RunningStory, ending: string, facts: RareFacts): void {
     switch (`${story.kind} ${ending}`) {
-      case 'rare-fire rebuilt': this.recordFinance(`New ${facts.building} after the fire`, facts.rebuild, 'expense'); this.rebuildAfterFire(story.about as BuildingKey, facts.days); break;
-      case 'rare-fire fast': this.recordFinance(`New ${facts.building} after the fire`, facts.fast, 'expense'); this.rebuildAfterFire(story.about as BuildingKey, facts.fastDays); break;
-      case 'rare-fire owner': this.rebuildAfterFire(story.about as BuildingKey, facts.days); break;
+      case 'rare-fire fast': this.rebuildAfterFire(story.about as BuildingKey, facts.fastDays); break;
+      case 'rare-fire rebuilt': case 'rare-fire owner': this.rebuildAfterFire(story.about as BuildingKey, facts.days); break;
       case 'rare-fire insured': this.recordFinance('Insurance money after the fire', facts.insurance, 'income'); break;
       case 'rare-engine strong': case 'rare-engine cheap': case 'rare-engine late': {
         const supplier = ending === 'strong' ? facts.strong : facts.cheap;
-        this.recordFinance(`Engine deal with ${supplier}`, ENGINE_COSTS[ending as 'strong' | 'cheap' | 'late'], 'expense');
+        if (ending === 'late') this.recordFinance(`Engine deal with ${supplier}`, ENGINE_COSTS.late, 'expense');
         this.storylines.engines[this.selectedCareerConstructorName] = { supplier, before: facts.supplier, from: facts.nextYear };
         break;
       }
-      case 'rare-engine stays': this.recordFinance(`Engine deal with ${facts.supplier}`, ENGINE_COSTS.stay, 'expense'); break;
       case 'rare-takeover sold': this.sellTeamTo(facts.buyer); break;
       case 'rare-takeover rich': this.sellTeamTo(facts.buyer); this.recordFinance(`Money from ${facts.buyer}`, TAKEOVER_MONEY, 'income'); break;
       case 'rare-takeover against': this.sellTeamTo(facts.buyer); this.ownerMood(-12, 10); break;
