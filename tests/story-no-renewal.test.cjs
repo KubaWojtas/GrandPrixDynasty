@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { loadTs } = require('./helpers/load-ts.cjs');
 const story = loadTs('src/app/domain/story-no-renewal.ts');
 
-const facts = (extra = {}) => ({ name: 'Alex Albon', team: 'Williams', teammate: 'Carlos Sainz', position: 7, ambition: 'stability', carRating: 85, driverRating: 86, salary: 10_000_000, marketSalary: 10_000_000, offerSalary: 11_000_000, numberTwo: false, teammateFavoured: false, points: 10, teammatePoints: 10, loyalty: 60, morale: 60, brokenYear: 0, brokenRecently: true, keptYear: 0, kept: 0, broken: 0, ...extra });
+const facts = (extra = {}) => ({ name: 'Alex Albon', team: 'Williams', teammate: 'Carlos Sainz', position: 7, ambition: 'stability', carRating: 85, driverRating: 86, salary: 10_000_000, marketSalary: 10_000_000, offerSalary: 11_000_000, numberOne: false, numberTwo: false, teammateFavoured: false, points: 10, teammatePoints: 10, loyalty: 60, morale: 60, brokenYear: 0, brokenRecently: true, keptYear: 0, kept: 0, broken: 0, ...extra });
 
 test('each reason comes from a real number, and without one there is no story', () => {
   const only = extra => [...story.causes(facts(extra))];
@@ -84,4 +84,23 @@ test('an earlier promise is only mentioned when it happened', () => {
   const text = extra => story.openingLetter('money', facts(extra)).flatMap(part => part.versions.map(item => item.body)).join(' ');
   assert.doesNotMatch(text({}), /20\d\d/);
   assert.match(text({ brokenYear: 2028 }), /2028/);
+});
+
+test('silence as the last answer never opens the talks', () => {
+  for (const answers of [['ask', 'silence'], ['silence', 'silence']]) assert.ok(['good', 'angry'].includes(story.ending('car', answers, facts({ loyalty: 100, kept: 3 }), 0)));
+});
+
+test('the number one driver is not offered number one status', () => {
+  for (let roll = 0; roll < 36; roll++) {
+    const keys = story.firstOptions('money', facts({ numberOne: true }), roll).map(option => option.key);
+    assert.ok(!keys.includes('offer-number-one'));
+    assert.equal(new Set(keys).size, 4);
+  }
+  assert.deepEqual([...story.causes(facts({ numberOne: true, teammateFavoured: true }))], []);
+});
+
+test('after the right offer he asks for a promise instead of repeating your offer', () => {
+  const key = first => story.replyLetter('money', first, facts())[1].key;
+  assert.equal(key('ask'), 'want-pay');
+  assert.equal(key('offer-pay'), 'want-promise-pay');
 });

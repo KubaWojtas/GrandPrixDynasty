@@ -47,10 +47,17 @@ export class StorylinesFeature {
   /** The two regular race drivers: a stand-in for an injured driver has no contract of his own. */
   storyDrivers(this: AppComponent): FantasyAsset[] { return this.regularRaceSeatAssets.filter(asset => asset.type.startsWith('DRIVER')); }
 
-  /** Ends stories about people who left the team, and drops promises to them. */
+  /** His contract runs out this season, and nothing about his seat is settled yet. */
+  storySeatOpen(this: AppComponent, name: string): boolean {
+    const seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === name), driver = this.storyDrivers()[seat];
+    return !!driver && endsWithSeason(this.contractState(driver).racesRemaining, this.racesLeftThisSeason()) && !this.departureAccepted(driver)
+      && (this.contractState(driver).contractOption ?? 'none') === 'none' && !this.academySuccessorForSeat(seat) && !this.hasPreContractForSeat(seat);
+  }
+
+  /** Ends stories about people who left the team or whose seat is settled, and drops promises to them. */
   closeStaleStories(this: AppComponent): void {
     const here = new Set(this.storyDrivers().map(asset => this.driverName(asset)));
-    for (const story of [...this.storylines.running]) if (!here.has(story.person) || story.year !== this.seasonYear) this.closeStory(story, 'cut-short');
+    for (const story of [...this.storylines.running]) if (!here.has(story.person) || story.year !== this.seasonYear || !this.storySeatOpen(story.person)) this.closeStory(story, 'cut-short');
     this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person));
   }
 
@@ -85,7 +92,7 @@ export class StorylinesFeature {
     return mail;
   }
 
-  storyText(this: AppComponent, story: RunningStory, parts: LetterPart[]): { subject: string; body: string } {
+  storyText(this: AppComponent, story: { id: string; person: string }, parts: LetterPart[]): { subject: string; body: string } {
     const chosen = parts.map(part => part.versions[rules.pickText(this.storylines.uses, part.key, part.versions.length, this.hash(`story|${story.id}|${part.key}`))]);
     return { subject: chosen[0].subject ?? story.person, body: chosen.map(item => item.body).join('\n\n') };
   }
@@ -118,12 +125,11 @@ export class StorylinesFeature {
 
   /** Starts the story for this driver when it fits. */
   startStory(this: AppComponent, name: string): boolean {
-    const seat = this.storyDrivers().findIndex(asset => this.driverName(asset) === name), driver = this.storyDrivers()[seat];
+    const driver = this.storyDrivers().find(asset => this.driverName(asset) === name);
     const wish = { kind: 'no-renewal', person: name, year: this.seasonYear };
     const racesLeft = this.racesLeftThisSeason();
     if (!driver || this.seasonComplete || racesLeft < 8 || this.completedRaces.length < Math.ceil(this.seasonRaceCount / 3) || !rules.canStart(this.storylines, wish)) return false;
-    if (!endsWithSeason(this.contractState(driver).racesRemaining, racesLeft) || this.departureAccepted(driver)) return false;
-    if (this.academySuccessorForSeat(seat) || this.hasPreContractForSeat(seat) || this.agentTalkBlock(name) || this.negotiationFlow?.target === name) return false;
+    if (!this.storySeatOpen(name) || this.agentTalkBlock(name) || this.negotiationFlow?.target === name) return false;
     if (this.careerMail.some(mail => mail.action && !mail.action.resolved && mail.action.targetId === name && CONTRACT_MAILS.includes(mail.action.kind))) return false;
     const amount = Math.ceil(Math.max(salaryForRating(driver.rating), this.contractState(driver).annualSalary * 1.1) / 100_000) * 100_000;
     const facts = this.noRenewalFacts(name, amount), cause = noRenewal.causes(facts)[0];
@@ -149,7 +155,7 @@ export class StorylinesFeature {
       position: this.finalFantasyStanding?.position ?? 1,
       ambition: relation.ambition, carRating: this.effectiveConstructorRating, driverRating: driver.rating,
       salary: contract.annualSalary, marketSalary: salaryForRating(driver.rating), offerSalary,
-      numberTwo: contract.role === 'number-two', teammateFavoured: favoured >= 0 && favoured !== seat,
+      numberOne: contract.role === 'number-one', numberTwo: contract.role === 'number-two', teammateFavoured: favoured >= 0 && favoured !== seat,
       points: this.fantasyDriverPoints(name), teammatePoints: this.fantasyDriverPoints(teammate),
       loyalty: relation.loyalty, morale: this.driverMoraleValue(name),
       brokenYear, brokenRecently: brokenYear >= this.seasonYear - 1, keptYear: Math.max(0, ...years('kept')),
@@ -182,6 +188,7 @@ export class StorylinesFeature {
   /** Why he does not talk about a contract now, or ''. */
   storyTalkBlock(this: AppComponent, name: string): string {
     const story = this.storylines.running.find(item => item.person === name);
+    if (story && this.careerMail.some(mail => mail.id === story.mailId && mail.arrivesIso)) return `${name} is not ready to talk about a contract now.`;
     if (story) return story.waitingFor === 'you' ? `${name} does not want to talk about a contract now. Answer his mail first.` : `${name} is thinking about your mail. Wait for his reply first.`;
     return this.leftAfterStory(name) ? `${name} has decided to leave after this season.` : '';
   }
@@ -235,6 +242,9 @@ export class StorylinesFeature {
     const relation = this.driverRelation(promise.person);
     relation.loyalty = clamp(relation.loyalty + (kept ? 6 : -10));
     this.recordDriverMemory(promise.person, kept ? 'promise-kept' : 'promise-broken', `${kept ? 'You kept your promise' : 'You broke your promise'}: ${promise.text.charAt(0).toLowerCase()}${promise.text.slice(1)}.`, kept ? 'positive' : 'negative');
+    if (kept) return;
+    const letter = this.storyText({ id: `${promise.person}|${this.storylines.races}`, person: promise.person }, noRenewal.brokenPromiseLetter(promise.person, promise.text));
+    this.addCareerMail('drivers', promise.person, letter.subject, letter.body);
   }
 
   // ---- Driver page ------------------------------------------------------------------------------------------

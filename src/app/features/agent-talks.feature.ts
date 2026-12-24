@@ -396,7 +396,7 @@ export class AgentTalksFeature {
     this.agentTalks.matchedKeys = [...this.agentTalks.matchedKeys, eventKey].slice(-40);
     const agent = this.driverAgentProfile(name);
     if (!agent.competingTeams.includes(rival)) agent.competingTeams = [...agent.competingTeams, rival].slice(-5);
-    this.talkMail(talk, `${name}: ${rival} offer a contract`, `${rival} have offered ${name} ${this.formatContractSalary(salary)} a year for ${years} years from next season. His contract with you runs out this season. His agent asks whether you will match it by ${this.agentTalkDateLabel(talk.replyIso)}. If you do not, he signs with ${rival}.`);
+    this.talkMail(talk, `${name}: ${rival} offer a contract`, `${rival} have offered ${name} ${this.formatContractSalary(salary)} a year for ${years} years from next season. His contract with you runs out this season. His agent asks whether you will match it by ${this.agentTalkDateLabel(talk.replyIso)}. If you do not, he signs with ${rival}. ${this.storyPromiseNote(name)}`.trim());
   }
 
   /** You did not match: he signs for the rival and leaves at the end of the season. */

@@ -230,3 +230,63 @@ test('the pages show the answers, the earlier messages, the promises and the fin
   assert.match(page, /g\.finishedStoriesFor\(name\)/);
   assert.match(read('src/app/pages/negotiation.component.html'), /g\.storyPromiseNote\(flow\.target\) as note/);
 });
+
+test('the story ends quietly as soon as his seat is settled in another way', () => {
+  const settle = {
+    departure: (game, driver) => game.toggleDriverDeparture(driver),
+    release: (game, driver) => game.releaseDriverContract(driver),
+    'pre-contract': game => { game.hasPreContractForSeat = seat => seat === 0; game.updateStoriesAfterRace(); },
+    academy: game => { game.academySuccessorForSeat = seat => seat === 0 ? { name: 'Junior' } : undefined; game.updateStoriesAfterRace(); },
+    'longer contract': (game, driver) => { game.contractState(driver).racesRemaining += 24; game.updateStoriesAfterRace(); },
+  };
+  for (const [how, act] of Object.entries(settle)) {
+    const { game, name } = career();
+    game.startStory(name);
+    const mail = mailOf(game, name);
+    act(game, game.fantasyDriverAssets.find(asset => nameOf(asset) === name));
+    assert.deepEqual([how, game.storylines.running.length, mail.action.resolved], [how, 0, true]);
+    assert.equal(game.storylines.past[0].ending, 'cut-short');
+  }
+});
+
+test('a contract with an option starts no story', () => {
+  const { game, name } = career();
+  game.driverContracts[name].contractOption = 'team';
+  assert.ok(!game.startStory(name));
+});
+
+test('a press rumour does not get round the story, and its new contract is checked against your promise', () => {
+  const rumour = game => { game.careerMediaPrompts = [{ id: 'r', round: 8, context: '', rumourDriver: nameOf(game.fantasyDriverAssets[0]), rumourInvestigated: true, resolved: false }]; game.resolveCareerRumourRetention('r', 'renew'); };
+  const busy = career(); busy.game.careerBudget = 100_000_000; busy.game.startStory(busy.name);
+  rumour(busy.game);
+  assert.equal(busy.game.driverContracts[busy.name].annualSalary, 1_000_000);
+  assert.equal(busy.game.careerMediaPrompts[0].resolved, false);
+  const free = career(); free.game.careerBudget = 100_000_000; free.game.addStoryPromise(free.name, 'pay', 'Promise', 9_000_000);
+  rumour(free.game);
+  assert.equal(free.game.storyPromisesFor(free.name)[0].status, 'broken');
+});
+
+test("the mail about a rival's offer says what you promised him", () => {
+  const { game, name } = career();
+  game.addStoryPromise(name, 'pay', 'A contract of at least €9m a year', 9_000_000);
+  game.offerToMatch(game.fantasyDriverAssets[0], 'Ferrari', 'match-test');
+  assert.match(game.careerMail.find(mail => /Ferrari offer a contract/.test(mail.subject)).body, /You promised him: a contract of at least €9m a year/);
+  const talks = require('node:fs').readFileSync('src/app/pages/negotiation.component.html', 'utf8');
+  assert.match(talks.slice(talks.indexOf("flow.phase === 'response'")), /g\.storyPromiseNote\(flow\.target\)/);
+});
+
+test('he writes when you break a promise', () => {
+  const { game, name } = career();
+  game.addStoryPromise(name, 'upgrade', 'A new part on the car within eight races', 0);
+  game.settleStoryPromise(game.storyPromisesFor(name)[0], false);
+  assert.equal(game.inboxMail[0].sender, name);
+  assert.match(game.inboxMail[0].body, /a new part on the car within eight races/);
+});
+
+test('talks do not point to a mail that is still on its way', () => {
+  const { game, name } = career();
+  game.startStory(name);
+  assert.match(game.storyTalkBlock(name), /Answer his mail/);
+  mailOf(game, name).arrivesIso = '2099-01-01';
+  assert.doesNotMatch(game.storyTalkBlock(name), /mail/);
+});

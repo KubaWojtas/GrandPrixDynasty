@@ -9,7 +9,7 @@ export interface NoRenewalFacts {
   name: string; team: string; teammate: string; position: number;
   ambition: string; carRating: number; driverRating: number;
   salary: number; marketSalary: number; offerSalary: number;
-  numberTwo: boolean; teammateFavoured: boolean; points: number; teammatePoints: number;
+  numberOne: boolean; numberTwo: boolean; teammateFavoured: boolean; points: number; teammatePoints: number;
   loyalty: number; morale: number;
   /** Year of the last promise you broke or kept with him, or 0. */
   brokenYear: number; keptYear: number;
@@ -27,7 +27,7 @@ export function causes(f: NoRenewalFacts): NoRenewalCause[] {
   const strength: [NoRenewalCause, number][] = [
     ['car', f.ambition === 'championship' && f.driverRating - f.carRating > 10 ? 40 + (f.driverRating - f.carRating) : 0],
     ['money', f.salary < f.marketSalary * 0.75 ? 40 + (1 - f.salary / f.marketSalary) * 60 : 0],
-    ['place', (f.numberTwo || f.teammateFavoured) && f.points >= f.teammatePoints ? 58 : 0],
+    ['place', !f.numberOne && (f.numberTwo || f.teammateFavoured) && f.points >= f.teammatePoints ? 58 : 0],
     ['promise', f.brokenYear && f.brokenRecently ? 62 : 0],
     ['valued', f.loyalty < 45 || f.morale < 43 ? 45 + Math.max(45 - f.loyalty, 43 - f.morale) : 0],
   ];
@@ -44,8 +44,8 @@ const OFFER_LABELS: Record<NoRenewalNeed, (f: NoRenewalFacts) => string> = {
 /** Ask, two offers of which the right one is there two times out of three, or accept it. */
 export function firstOptions(cause: string, f: NoRenewalFacts, roll: number): StoryOption[] {
   const need = needFor(cause);
-  const others = (['upgrade', 'pay', 'number-one'] as NoRenewalNeed[]).filter(offer => offer !== need);
-  const offers = roll % 3 < 2 ? [need, others[Math.floor(roll / 3) % 2]] : others;
+  const others = (['upgrade', 'pay', 'number-one'] as NoRenewalNeed[]).filter(offer => offer !== need && !(offer === 'number-one' && f.numberOne));
+  const offers = roll % 3 < 2 || others.length < 2 ? [need, others[Math.floor(roll / 3) % others.length]] : others;
   if (Math.floor(roll / 6) % 2) offers.reverse();
   return [
     { key: 'ask', label: 'Ask what would change his mind' },
@@ -85,7 +85,7 @@ export function ending(cause: string, answers: readonly string[], f: NoRenewalFa
   const last = answers[answers.length - 1];
   if (last === 'accept' || last === 'let-go') return 'good';
   const chance = stayChance(cause, answers, f);
-  if (roll < chance) return last === 'commit' ? 'condition' : 'open';
+  if (roll < chance && last !== 'silence') return last === 'commit' ? 'condition' : 'open';
   return chance < 30 ? 'angry' : 'good';
 }
 
@@ -179,6 +179,12 @@ export function replyLetter(cause: string, first: string, f: NoRenewalFacts): Le
     'number-one': ['Make me the number one driver, and put it in the contract.', `I want to lead this team. In writing, not in words, and not behind ${f.teammate}.`, 'I will only stay as the first driver of this team. That has to be in my contract.'],
   };
   const need = needFor(cause);
+  // He does not ask for what you just offered: he wants it promised.
+  if (first === `offer-${need}`) return [start, { key: `want-promise-${need}`, versions: body(...{
+    upgrade: ['Can you promise that the part will be on the car soon? I need a date, not a plan.', 'If you give me your word that the part comes in the next races, I will listen.', 'Tell me that you will really bring it, and when. Then we can go on.'],
+    pay: [`If ${money(f.offerSalary)} a year is a promise and not an opening bid, I will listen.`, `Will the contract really say ${money(f.offerSalary)}? Then give me your word.`, 'That number sounds right. Now I want to know that you will stand by it.'],
+    'number-one': ['Will it be in the contract? Then give me your word on it.', `I have to be sure that you will not change your mind when ${f.teammate} complains.`, 'If that is a promise, and it goes in writing, I will listen.'],
+  }[need]) }];
   return [start, { key: `want-${need}`, versions: body(...wants[need]) }];
 }
 
@@ -210,7 +216,7 @@ export function endingLetter(cause: string, result: string, f: NoRenewalFacts): 
   return [{ key: 'ending-good', versions: [
     { subject: `${short} says goodbye`, body: `My decision stands: I leave after this season. Thank you for the time at ${f.team}. I will give everything until the last race.` },
     { subject: `${short} will leave after the season`, body: 'It is time for something new. No hard feelings. Who knows, maybe we work together again one day.' },
-    { subject: `${short} has decided`, body: `I am leaving at the end of the season. You have been fair to me, and I will finish the job here properly.` },
+    { subject: `${short} has decided`, body: 'I am leaving at the end of the season, and nothing will change that. I will finish the job here properly.' },
   ] }];
 }
 
@@ -228,4 +234,13 @@ export function angryNews(cause: string, f: NoRenewalFacts): LetterPart[] {
     { subject: `${f.name} is done with ${f.team}`, body: `"There is nothing left to discuss," ${f.name} told reporters about his exit at ${f.team}. The reason, as we hear it: ${why.replace(/^you /, 'the team ')}.` },
     { subject: `Bad blood between ${f.name} and ${f.team}`, body: `${f.name} walks away from ${f.team} at the end of the season. The talks to keep him ended badly.` },
   ].map(item => ({ ...item, body: item.body.replace(/, you broke/, ', the team broke') })) }];
+}
+/** His mail when you did not keep a promise. */
+export function brokenPromiseLetter(name: string, promise: string): LetterPart[] {
+  const short = name.split(' ').slice(-1)[0], what = `${promise.charAt(0).toLowerCase()}${promise.slice(1)}`;
+  return [{ key: 'broken-promise', versions: [
+    { subject: `${short}: "You gave me your word"`, body: `You promised me this: ${what}. It did not happen. I will remember that.` },
+    { subject: `${short} is disappointed`, body: `I stayed open to this team because of one promise: ${what}. You did not keep it.` },
+    { subject: `${short} expected more`, body: `We had an agreement: ${what}. I kept my side. You did not keep yours.` },
+  ] }];
 }
