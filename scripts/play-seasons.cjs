@@ -2,7 +2,8 @@
  * Plays seasons of a career by itself and checks the storylines: node scripts/play-seasons.cjs <team> <seed> [seasons]
  * It answers mail like a player who does not always choose the same, and keeps the job whatever the results.
  * Add `without` to play the same career without the car stories, to compare the points, or `without-owner` without the
- * owner stories. Add `real` too (`real`, `real,without-owner`) to play with the team's own money and a board that can dismiss you.
+ * owner stories. Add `real` too (`real`, `real,without-owner`) to play with the team's own money and a board that can dismiss you,
+ * and `champion` to count every season as a title.
  */
 const { newCareer, startNextRace } = require('../tests/helpers/real-game.cjs');
 const [team = 'Williams', seed = '11', seasons = '10', mode = ''] = process.argv.slice(2);
@@ -61,10 +62,14 @@ function checkRules() {
 }
 /** Keeps the engineers at work: the lowest level first, and now and then a named package. */
 function developCar() {
+  // With real money something has to be left for contracts.
+  if (real && game.careerBudget < 12_000_000) return;
   const packages = game.developmentPackages.filter(item => game.canStartDevelopmentProject(item));
   if (packages.length && !dice(`${game.seasonYear}|${game.nextRound}|package`, 4)) game.startDevelopmentProject(packages[dice(`${game.seasonYear}|${game.nextRound}|which`, packages.length)]);
   for (const key of ['engine', 'aero', 'chassis', 'reliability'].sort((a, b) => game.careerUpgrades[a] - game.careerUpgrades[b])) if (game.canStartUpgrade(key)) game.buyUpgrade(key);
 }
+/** With its own money the team needs every partner it can get. */
+function signSponsors() { for (const offer of [...game.sponsorOffers]) if (game.canSignSponsor(offer)) { offer.negotiated = true; game.signSponsor(offer); } }
 /** A contract for every driver who can still sign; now and then a driver goes. */
 function signContracts() {
   if (game.racesLeftThisSeason() > 2) return;
@@ -77,6 +82,7 @@ function signContracts() {
     game.marketNegotiationRole = keeps && promise?.type === 'number-one' ? 'number-one' : 'equal';
     game.finishContractNegotiation({ salary: Math.max(1_000_000, Math.round(driver.rating * 90_000), keeps && promise?.type === 'pay' ? promise.amount : 0), years: 2 + dice(`${name}|${game.seasonYear}|years`, 2) });
     game.negotiationFlow = null;
+    if (game.undecidedDriverContracts().includes(driver)) game.toggleDriverDeparture(driver);
   }
 }
 
@@ -93,10 +99,12 @@ while (game.seasonYear <= lastYear) {
     const year = game.seasonYear;
     if (!game.offseasonActive) game.beginCareerOffseason();
     game.startNewYear(); game.offseasonActive = false;
+    if (modes.includes('champion')) game.careerSeasonHistory.at(-1).finalPosition = 1;
     checkWinter(year);
     if (game.seasonYear === year) { problems.push(`stuck in the winter of ${year}: ${game.toast}`); break; }
     continue;
   }
+  if (real) signSponsors();
   signContracts(); readMail(); developCar();
   // An injury does not matter here: he is fit again for the next race.
   for (const driver of game.fantasyDriverAssets) delete game.driverHealthStatuses[nameOf(driver)];
