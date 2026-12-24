@@ -113,7 +113,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'selectedDriverRelationName', 'driverRelationsNews', 'driverDisciplinaryWarnings', 'driverAttributeProfiles',
   'selectedComparisonDriverA', 'selectedComparisonDriverB', 'driverDevelopmentNews', 'driverCareerLastProcessedYear',
   'paddockPoliticsUsed', 'paddockPoliticsNews', 'powerUnitStates', 'appliedGridPenaltyEvents', 'gameMode',
-  'gameModeChosen', 'activeTab', 'raceBattleMode', 'wingLevelChoice', 'marketNegotiationTalk', 'contractTalkCooldowns', 'agentTalks', 'transferRules', 'fridayPractice', 'seasonRivalTeam', 'seasonRivalYear', 'weekendGoalLog', 'aiPowerUnits', 'teamOrganisationRating', 'teamName', 'showSeasonSummary', 'showRaceSummary',
+  'gameModeChosen', 'activeTab', 'raceBattleMode', 'wingLevelChoice', 'marketNegotiationTalk', 'contractTalkCooldowns', 'agentTalks', 'storylines', 'transferRules', 'fridayPractice', 'seasonRivalTeam', 'seasonRivalYear', 'weekendGoalLog', 'aiPowerUnits', 'teamOrganisationRating', 'teamName', 'showSeasonSummary', 'showRaceSummary',
   'raceSummaryView', 'lastRaceSummary', 'completedRaces', 'pendingRace', 'pendingRaceDecision', 'racePaceMode', 'racePaceByDriver', 'raceBattleByDriver',
   'teamRadioMessages', 'strategyPlannerOpen', 'selectedStrategyDriver', 'strategyChartStartingTyre',
   'strategyChartFocus', 'customStrategyPitLapOne', 'customStrategyPitLapTwoA', 'customStrategyPitLapTwoB', 'strategyLaterTyres', 'strategyPlanRound',

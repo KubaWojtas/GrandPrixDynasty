@@ -74,7 +74,13 @@
                   <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveDriverReleaseRequest(mail.id,'approve')" [disabled]="g.careerBudget < (mail.action.releaseBuyout || 0)">Let them go</button><button type="button" class="ui-btn" (click)="g.resolveDriverReleaseRequest(mail.id,'retain')">Talk about staying</button><button type="button" class="ui-link" (click)="g.resolveDriverReleaseRequest(mail.id,'reject')">Say no</button></div></div>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'star-retention-choice' && !mail.action.resolved">
                   <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveStarRetentionChoice(mail.id,'retain')">Keep the star, €1.5m</button><button type="button" class="ui-btn" (click)="g.resolveStarRetentionChoice(mail.id,'car')">Put €1.5m into the car</button></div></div>
+                <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'story' && !mail.action.resolved">
+                  <div class="ui-actions"><button type="button" class="ui-btn" *ngFor="let option of mail.action.options; let first = first" [class.ui-btn-main]="first" (click)="g.answerStory(mail.id,option.key)">{{ option.label }}</button></div></div>
                 <p class="ui-soft inbox-result" *ngIf="mail.action?.resolved">{{ mail.action?.result || 'Handled' }}</p>
+                <ng-container *ngIf="mail.thread?.length">
+                  <h3 class="drivers-sub">Earlier in this conversation</h3>
+                  <p class="inbox-line" *ngFor="let line of mail.thread"><b>{{ line.from === 'you' ? 'You' : mail.sender }}:</b> {{ line.text }}</p>
+                </ng-container>
                 <div class="inbox-actions" *ngIf="mail.action && !mail.action.resolved && !g.isInteractiveMarketAction(mail.action.kind)">
                   <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.executeCareerMailAction(mail.id)">{{ mail.action.label }}</button><button type="button" class="ui-btn" *ngIf="g.canDeclineCareerMail(mail)" (click)="g.declineCareerMail(mail.id)">Decline</button></div></div>
               </article>

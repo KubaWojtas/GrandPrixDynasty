@@ -453,6 +453,7 @@ export class RaceFinishFeature {
     if (this.completedRaces.length >= this.seasonRaceCount) { this.settleSeasonFinances(); this.showSeasonSummary = true; }
     this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0;
     this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results=[]; this.q2Results=[]; this.q3Results=[];
+    this.updateStoriesAfterRace();
     this.spreadNewMail(earlierMail, completed.round);
     this.save();
   }

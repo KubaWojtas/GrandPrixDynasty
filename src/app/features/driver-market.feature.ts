@@ -755,6 +755,7 @@ export class DriverMarketFeature {
     for(const asset of this.fantasyDriverAssets){
       const name=asset.displayName||asset.name;
       const contract=this.contractState(asset);
+      if(this.storyCoversContract(name))continue;
       if(contract.racesRemaining<=0||contract.racesRemaining>this.seasonRaceCount*2)continue;
       const relation=this.driverRelation(name),agent=this.driverAgentProfile(name);
       const morale=this.driverMoraleValue(name);

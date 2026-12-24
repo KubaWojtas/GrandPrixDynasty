@@ -1,6 +1,7 @@
 import type { DriverAttributeKey } from '../app.models';
 import { classifyCareerMail } from './career-inbox';
 import { restoreAgentTalks } from './agent-talks';
+import { restoreStorylines } from './storylines';
 import { restoreTransferRules } from './transfer-rules';
 import { restoreFridayPractice } from './friday-practice';
 import { DEFAULT_START_SEASON, LEGACY_START_SEASON, isStartSeasonYear, type StartSeasonYear } from './start-seasons';
@@ -291,6 +292,7 @@ export const restoreSaved = {
   marketNegotiationTalk(parsed: any) { return restoreMarketNegotiationTalk(parsed?.marketNegotiationTalk); },
   contractTalkCooldowns(parsed: any) { return restoreContractTalkCooldowns(parsed?.contractTalkCooldowns); },
   agentTalks(parsed: any) { return restoreAgentTalks(parsed?.agentTalks); },
+  storylines(parsed: any) { return restoreStorylines(parsed?.storylines); },
   transferRules(parsed: any) { return restoreTransferRules(parsed?.transferRules); },
   fridayPractice(parsed: any) { return restoreFridayPractice(parsed?.fridayPractice); },
   seasonRivalTeam(parsed: any) { return typeof parsed?.seasonRivalTeam === 'string' ? parsed.seasonRivalTeam.slice(0, 60) : ''; },

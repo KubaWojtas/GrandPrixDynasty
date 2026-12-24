@@ -171,6 +171,8 @@ import * as carDesign from './domain/car-design';
 import type { CarArea, CarDesign } from './domain/car-design';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
+import { StorylinesFeature } from './features/storylines.feature';
+import { emptyStorylines, type StorylineState } from './domain/storylines';
 import { TransferRulesFeature } from './features/transfer-rules.feature';
 import { FridayPracticeFeature } from './features/friday-practice.feature';
 import { emptyFridayPractice, type FridayPracticeState } from './domain/friday-practice';
@@ -673,6 +675,8 @@ export class AppComponent {
   contractTalkCooldowns: Record<string,string> = {};
   /** Offers waiting for an agent's answer, rival deals, revealed wishes and teammate promises (GPD-23). */
   agentTalks: AgentTalksState = emptyAgentTalks();
+  /** Conversations by mail that run now, and everything remembered from earlier ones. */
+  storylines: StorylineState = emptyStorylines();
   /** The answer-by clause and the teammate promise chosen for the offer on the screen. */
   talkAnswerBy: AnswerBy = 'none';
   talkTeammatePromise = false;
@@ -2445,6 +2449,7 @@ export interface AppComponent extends
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  StorylinesFeature,
   TransferRulesFeature,
   FridayPracticeFeature,
   DockFeature,
@@ -2499,6 +2504,7 @@ applyFeatures(AppComponent, [
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  StorylinesFeature,
   TransferRulesFeature,
   FridayPracticeFeature,
   DockFeature,

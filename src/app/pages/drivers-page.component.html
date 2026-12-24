@@ -45,6 +45,10 @@
                 <div class="ui-row" *ngFor="let topic of g.driverConversationTopics"><div><b>{{ topic.label }}</b><small>{{ topic.description }}</small></div><button type="button" class="ui-btn" (click)="g.beginDriverTalk(name, topic.id)" [disabled]="relation.talksThisSeason >= 2 || !g.canManageTeamOrders">Talk</button></div>
                 <p class="ui-soft drivers-wait" *ngIf="!g.canManageTeamOrders">You can talk between race weekends.</p>
                 <p class="ui-soft drivers-wait" *ngIf="g.canManageTeamOrders && relation.talksThisSeason >= 2">Two talks a season is the useful limit. Give them time to work.</p>
+                <ng-container *ngIf="g.storyPromisesFor(name).length">
+                  <h3 class="drivers-sub">Promised by mail</h3>
+                  <div class="ui-row" *ngFor="let promise of g.storyPromisesFor(name)"><div><b>{{ promise.text }}</b><small>{{ g.storyPromiseState(promise) }}</small></div></div>
+                </ng-container>
                 <ng-container *ngIf="g.driverPromisesFor(name).length">
                   <h3 class="drivers-sub">Promises</h3>
                   <div class="ui-row" *ngFor="let promise of g.driverPromisesFor(name)"><div><b>{{ promise.promise }}</b><small>Made {{ promise.createdYear }} round {{ promise.createdRound }} · due {{ promise.dueYear }} round {{ promise.dueRound }} · {{ promise.status }}</small></div>
@@ -78,9 +82,10 @@
                 <ng-container *ngIf="g.driverPersonalityEvolution(name) as change">
                   <div class="ui-row"><div><b>{{ change.changed ? 'Now ' + change.current : change.current }}</b><small>{{ change.lastShift }}</small><small>Pressure {{ change.pressureResilience }} · teamwork {{ change.teamwork }} · flexible on ambitions {{ change.ambitionFlexibility }}</small></div></div>
                 </ng-container>
+                <div class="ui-row" *ngFor="let story of g.finishedStoriesFor(name)"><div><b>{{ story.title }}</b><small>{{ story.reason }}</small></div><small>{{ story.year }}</small></div>
                 <div class="ui-row" *ngFor="let memory of g.driverLoyaltyMemoriesFor(name).slice(0,6)"><div><b [class.drivers-good]="memory.impact === 'positive'" [class.drivers-bad]="memory.impact === 'negative'">{{ g.driverMemoryTitle(memory.kind) }}</b><small>{{ memory.summary }}</small></div><small>{{ memory.year }}, round {{ memory.round }}</small></div>
                 <div class="ui-row" *ngFor="let report of g.driverReportsFor(name)"><div><small>{{ report }}</small></div></div>
-                <p class="ui-soft" *ngIf="!g.driverLoyaltyMemoriesFor(name).length && !g.driverReportsFor(name).length">Nothing yet. What you do for {{ name.split(' ')[0] }} will be remembered here.</p>
+                <p class="ui-soft" *ngIf="!g.finishedStoriesFor(name).length && !g.driverLoyaltyMemoriesFor(name).length && !g.driverReportsFor(name).length">Nothing yet. What you do for {{ name.split(' ')[0] }} will be remembered here.</p>
               </div>
             </section>
 

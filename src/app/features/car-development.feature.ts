@@ -243,6 +243,7 @@ export class CarDevelopmentFeature {
       const staffQuality = 1 + (project.qualityEstimate - 1) * (1 - Math.max(0,directorRating-60)*0.004);
       this.careerPackageQuality[key] = Math.max(0.9, Math.min(1.1, staffQuality));
     }
+    this.storyPartFitted();
     const afterStat = this.carPerformanceStats[statIndex]?.value ?? beforeStat;
     const name = levelPart ? `${item.name} · level ${this.careerUpgrades[key]}` : item.name;
     this.developmentReports = [{year:this.seasonYear,round:completedRound,packageName:name,category:key,quality:levelPart ? 1 : this.careerPackageQuality[key],tested:project.tested,replacedPackage:previous?.name ?? '',beforeStat,afterStat,statLabel:this.carPerformanceStats[statIndex]?.label ?? 'Car capability'}, ...this.developmentReports].slice(0,30);

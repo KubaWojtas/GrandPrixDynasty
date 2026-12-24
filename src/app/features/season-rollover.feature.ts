@@ -73,6 +73,7 @@ export class SeasonRolloverFeature {
     this.reviewDriverSpecificContractClauses();
     this.resolveExpiredManagedContracts();
     this.seasonYear += 1;
+    this.closeStaleStories();
     this.processSponsorEconomicYear();
     this.applySponsorAnnualCommitments();
     for(const junior of this.academyRoster)if(junior.promotionPlan&&junior.promotionPlan.effectiveYear<this.seasonYear)delete junior.promotionPlan;

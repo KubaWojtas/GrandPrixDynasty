@@ -53,6 +53,8 @@ export class AgentTalksFeature {
 
   /** Why talks with this person cannot open now, or ''. */
   agentTalkBlock(this: AppComponent, name: string): string {
+    const story = this.storyTalkBlock(name);
+    if (story) return story;
     const talk = this.pendingTalkFor(name);
     if (talk) return talk.status === 'waiting' || talk.status === 'waiting-week'
       ? `You are waiting for ${name}'s answer. Withdraw the offer first to make a new one.`
