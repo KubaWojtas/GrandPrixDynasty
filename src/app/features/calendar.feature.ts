@@ -192,7 +192,7 @@ export class CalendarFeature {
       }
       this.sponsorNews=[result,...this.sponsorNews].slice(0,10);
     }else{
-      const project=this.developmentProjects.find(item=>!item.tested);
+      const project=this.developmentProjects.find(item=>!item.tested&&!item.onlyOne);
       if(!project){this.agendaActionNotice='There is no unvalidated development project to review.';return;}
       if(choice==='deep-review'){
         if(this.careerBudget<300_000){this.agendaActionNotice='The technical review requires €300,000. Choose defer instead.';return;}
@@ -275,7 +275,7 @@ export class CalendarFeature {
   }
   calendarWindowKey(this: AppComponent): string { return `${this.seasonYear}:${this.nextRound}`; }
   calendarWindowActivity(this: AppComponent): CalendarWindowActivity | null { return this.calendarWindowActivities[this.calendarWindowKey()] || null; }
-  firstUnvalidatedProject(this: AppComponent): DevelopmentProject | null { return this.developmentProjects.find(project=>!project.tested) || null; }
+  firstUnvalidatedProject(this: AppComponent): DevelopmentProject | null { return this.developmentProjects.find(project=>!project.tested&&!project.onlyOne) || null; }
   firstUnscoutedCalendarCandidate(this: AppComponent): CareerMarketDriver | null { return this.driverMarketCandidates.find(driver=>!this.driverScoutReports[driver.id]) || null; }
   canRunCalendarWindowActivity(this: AppComponent, kind:CalendarWindowActivity['kind']): boolean {
     if(!this.canManageTeamOrders || !!this.calendarWindowActivity())return false;

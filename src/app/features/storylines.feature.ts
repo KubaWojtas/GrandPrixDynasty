@@ -92,8 +92,9 @@ export class StorylinesFeature {
 
   /** Ends stories about people who left the team or whose seat is settled, and drops promises to them. */
   closeStaleStories(this: AppComponent): void {
+    const stale = (story: RunningStory) => { if (story.kind in CAR_STORIES) this.refundCarStory(story); this.closeStory(story, 'cut-short'); };
     const here = new Set(this.storyDrivers().map(asset => this.driverName(asset)));
-    for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in CAR_STORIES ? this.carStoryFits(story) : story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) this.closeStory(story, 'cut-short');
+    for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in CAR_STORIES ? this.carStoryFits(story) : story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) stale(story);
     this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person));
   }
 
@@ -146,11 +147,15 @@ export class StorylinesFeature {
       if (this.careerBudget < SIMULATOR_COST) { this.toast = 'The budget is too low for extra simulator work.'; return; }
       this.recordFinance(`Extra simulator work · ${story.person}`, SIMULATOR_COST, 'expense');
     }
+    const part = this.developmentProjects.find(item => item.id === story.about);
+    if (story.kind === 'new-part' && (this.pendingRace || this.liveRaceActive)) { this.toast = 'The race has started, so the part stays in the garage.'; return; }
+    if (key === 'tests' && part?.tested) { this.toast = 'Extra tests are already planned for this part. Choose another answer.'; return; }
     const price = story.kind in CAR_STORIES ? STORY_COSTS[key] : undefined;
     if (price) {
       if (price.car ? !this.canSpendOnCar(price.cost) : this.careerBudget < price.cost) { this.toast = price.car ? this.carSpendingProblem(price.cost) : 'The budget is too low for this.'; return; }
       if (price.car) this.recordCarSpending(price.label, price.cost); else this.recordFinance(price.label, price.cost, 'expense');
     }
+    if (key === 'tests' && part) this.planExtraTests(part);
     action.resolved = true;
     action.result = `Your answer: ${option.label}. ${story.kind === 'new-part' ? 'You hear more after the race.' : story.kind in CAR_STORIES ? 'You hear more in a few days.' : 'His reply comes in a few days.'}`;
     this.takeStoryAnswer(story, key, option.label);

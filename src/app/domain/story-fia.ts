@@ -19,9 +19,8 @@ export const fiaStory: CarStory = {
     { key: 'fight', label: 'Fight for it with lawyers, €600k' },
   ],
   ending: (_cause, answers, f, roll) => {
-    if (answers[0] === 'change') return 'changed';
+    if (['change', 'silence'].includes(answers[0])) return 'changed';
     if (answers[0] === 'fight') return roll < 75 ? 'legal' : 'removed';
-    if (answers[0] === 'silence') return roll < 50 ? 'changed' : 'removed';
     const convinced = 40 + Math.max(0, Math.min(20, (f.director - 60) / 2));
     return roll < convinced ? 'legal' : roll < 90 ? 'changed' : 'removed';
   },
@@ -37,9 +36,9 @@ export const fiaStory: CarStory = {
       { subject: 'The part stays, a little slower', body: `The new version of the ${f.part} is within the rules. We lose a little of what it brought.` },
     ] },
     removed: { key: 'fia-removed', versions: [
-      { subject: 'The part has to come off', body: `The FIA does not allow our ${f.part}. It is off the car from today. Our points are safe.` },
-      { subject: 'Bad news from the FIA', body: `We lost this one. We have to race without the ${f.part}, and need another part to win back what it brought.` },
-      { subject: `We lose the ${f.part}`, body: 'The decision is final: the part is against the rules. The results so far stay as they are, but the car gets slower.' },
+      { subject: 'The part has to come off', body: `The FIA does not allow our ${f.part} this season. It is off the car from today. Our points are safe.` },
+      { subject: 'Bad news from the FIA', body: `We lost this one. We have to race without the ${f.part} this season, and need another part to win back what it brought.` },
+      { subject: `We lose the ${f.part}`, body: 'The decision is final: the part is not allowed this season. The results so far stay as they are, but the car gets slower.' },
     ] },
   }[ending]!],
 };

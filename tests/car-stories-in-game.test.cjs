@@ -219,3 +219,102 @@ test('a new employer leaves the effects behind', () => {
   const { game } = career(); fail(game, -1); fail(game, -2); finish(game, 'flaw', ['drive']);
   game.endAllStories(); assert.equal(game.storylines.effects.length, 0);
 });
+
+// ---- Found in review ----------------------------------------------------------------------------------------
+
+const closeRival = game => { for (const race of game.completedRaces) for (const result of race.results) if (result.team === 'Haas') result.points = 0; };
+const topFive = game => { for (const race of game.completedRaces) race.fantasyPoints = 60; };
+const racesLeft = (game, left) => { while (game.racesLeftThisSeason() > left) game.completedRaces.push({ ...game.completedRaces.at(-1), round: game.completedRaces.length + 1 }); };
+
+test('an open car mail says what silence really does', () => {
+  const { game } = career(); fail(game, -1); fail(game, -2); game.startStory('', 'flaw');
+  const mail = mailOf(game, 'flaw');
+  assert.match(game.careerMailIgnoreOutcome(mail), /reliability/);
+  game.expireOverdueCareerDecisions(99); assert.match(mail.action.result, /reliability/);
+  const other = career().game; topFive(other); other.careerPackages.aero = 'high-downforce'; other.startStory('', 'fia');
+  assert.match(other.careerMailIgnoreOutcome(mailOf(other, 'fia')), /loses a little/);
+  for (const roll of [0, 50, 99]) { const quiet = career().game; topFive(quiet); quiet.careerPackages.aero = 'high-downforce'; quiet.startStory('', 'fia'); quiet.storyRoll = () => roll; quiet.storyIgnored(mailOf(quiet, 'fia')); wait(quiet); assert.equal(ended(quiet, 'fia'), 'changed'); }
+});
+
+test('a failed shortcut always costs two weeks', () => {
+  for (const left of [4, 3, 2]) {
+    const { game } = career(); closeRival(game); const project = part(game, left);
+    assert.ok(game.startStory('', 'shortcut')); game.storyRoll = () => 0;
+    const story = running(game, 'shortcut'); story.answers = ['skip']; game.endCarStory(story);
+    assert.equal(ended(game, 'shortcut'), 'failed'); assert.equal(project.duration - project.progress, left + 2, `${left} weeks before`);
+  }
+});
+
+test('extra tests are paid once and count at once', () => {
+  const { game } = career(); closeRival(game); const project = part(game, 3); game.startStory('', 'shortcut');
+  const spent = game.costCapSpent; game.validateDevelopmentProject(project); assert.equal(game.costCapSpent, spent + 350_000);
+  game.answerStory(mailOf(game, 'shortcut').id, 'tests');
+  assert.equal(game.costCapSpent, spent + 350_000); assert.ok(!mailOf(game, 'shortcut').action.resolved, 'another answer is still possible');
+  const again = career().game; closeRival(again); const other = part(again, 3); again.startStory('', 'shortcut'); again.answerStory(mailOf(again, 'shortcut').id, 'tests'); assert.ok(other.tested);
+});
+
+test('money for an answer that no longer matters comes back, with a mail', () => {
+  const { game } = career(); topFive(game); game.careerPackages.aero = 'high-downforce'; game.startStory('', 'fia');
+  const budget = game.careerBudget, mails = game.careerMail.length; game.answerStory(mailOf(game, 'fia').id, 'fight'); assert.equal(game.careerBudget, budget - 600_000);
+  game.careerPackages.aero = 'low-drag'; game.closeStaleStories();
+  assert.equal(game.careerBudget, budget); assert.equal(game.careerMail.length, mails + 1); assert.equal(ended(game, 'fia'), 'cut-short');
+});
+
+test('a repair that is not finished before the last race costs nothing', () => {
+  const { game } = career(); fail(game, -1); fail(game, -2); game.startStory('', 'flaw');
+  game.answerStory(mailOf(game, 'flaw').id, 'repair'); assert.equal(game.costCapSpent, 3_000_000);
+  racesLeft(game, 0); game.closeStaleStories(); assert.equal(game.costCapSpent, 0); assert.equal(ended(game, 'flaw'), 'cut-short');
+});
+
+test('new part: not before the last race, not with an injured driver, and not for software', () => {
+  const last = career().game; racesLeft(last, 1); passes(last); assert.equal(last.developmentProjects.length, 0); assert.ok(!running(last, 'new-part'));
+  const hurt = career(); hurt.game.driverHealthStatuses[hurt.mate] = { driverName: hurt.mate, condition: 'injury', severity: 'minor', roundsRemaining: 1, lapPenalty: 0 };
+  passes(hurt.game); assert.ok(!running(hurt.game, 'new-part'));
+  const soft = career().game; part(soft, 1, 'energy-deployment'); soft.partFailurePercent = () => 0;
+  Object.defineProperty(soft, 'calendarDaysUntilRaceWeekend', { value: 10 }); soft.advanceDevelopmentProjects(soft.nextRound); assert.equal(soft.careerPackages.engine, 'energy-deployment');
+});
+
+test('new part: without a leader there is no points option, and nobody is hurt more', () => {
+  const { game, name, mate } = career();
+  for (const race of game.completedRaces) for (const result of race.fantasyResults) { result.status = 'DNF'; result.position = 0; }
+  passes(game); assert.ok(!mailOf(game, 'new-part').action.options.some(option => option.key === 'points'));
+  const before = game.driverMoraleValue(name); game.answerStory(mailOf(game, 'new-part').id, `give:${mate}`); assert.equal(game.driverMoraleValue(name), before - 3);
+});
+
+test('new part: the letter does not deny your choice when the driver did not race', () => {
+  const { game, name } = career(); passes(game); game.answerStory(mailOf(game, 'new-part').id, `give:${name}`);
+  game.completedRaces = [...game.completedRaces, { ...game.completedRaces.at(-1), fantasyResults: game.completedRaces.at(-1).fantasyResults.map(result => result.name === name ? { ...result, name: 'Stand In' } : result) }];
+  game.finishOneCarRace(); assert.equal(ended(game, 'new-part'), 'absent');
+});
+
+test('new part: nobody gets it during the race', () => {
+  const { game, name } = career(); passes(game); game.pendingRace = game.completedRaces[0];
+  game.answerStory(mailOf(game, 'new-part').id, `give:${name}`); assert.equal(game.developmentProjects[0].onlyOne.driver, '');
+});
+
+test('new part: other screens leave the finished part alone', () => {
+  const { game } = career(); passes(game); assert.equal(game.firstUnvalidatedProject(), null);
+  const other = part(game, 1, 'lightweight'); assert.match(game.partStatus(other), /^Testing/);
+});
+
+test('a head start always saves a week, and lasts eight races even over the winter', () => {
+  const { game } = career(); game.facilities.windTunnel = 2; game.careerRebuildPhilosophyYear = game.seasonYear; game.careerRebuildPhilosophy = 'facilities';
+  const plain = part(game, 0), weeks = plain.duration; assert.equal(plain.stages[0], 1); game.developmentProjects = [];
+  game.giveHeadStart('aero', 25); game.seasonYear++; game.careerRebuildPhilosophyYear++;
+  assert.equal(part(game, 0).duration, weeks - 1);
+  const busy = career().game, project = part(busy, 1); project.progress = project.stages[0] - 1; const before = project.duration; busy.giveHeadStart('aero', 25); assert.equal(project.duration, before - 1);
+});
+
+test('shortcut: never for a reliability part', () => {
+  const { game } = career(); closeRival(game); part(game, 3, 'reinforced'); assert.ok(!game.startStory('', 'shortcut'));
+});
+
+test('FIA: a part that had to come off cannot come back this season', () => {
+  const { game } = career(); topFive(game); game.careerPackages.aero = 'high-downforce'; assert.equal(finish(game, 'fia', ['fight'], 99), 'removed');
+  assert.ok(!game.canStartDevelopmentProject(packageOf(game, 'high-downforce'))); assert.ok(!game.canQueueDevelopmentProject(packageOf(game, 'high-downforce')));
+  assert.ok(game.canStartDevelopmentProject(packageOf(game, 'low-drag'))); game.seasonYear++; assert.ok(game.canStartDevelopmentProject(packageOf(game, 'high-downforce')));
+});
+
+test('flaw: a quick fix that did not work is named', () => {
+  const { game } = career(); fail(game, -1); fail(game, -2); assert.equal(finish(game, 'flaw', ['patch'], 99), 'patch-failed'); assert.equal(game.storyReliability(), -2);
+});

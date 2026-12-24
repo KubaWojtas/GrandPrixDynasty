@@ -7,7 +7,7 @@ const DRIVE: StoryOption = { key: 'drive', label: 'Drive with it until the winte
 /** The car keeps breaking down. `part` is the part that failed most. */
 export const flawStory: CarStory = {
   causes: { failures: 'The car had several technical failures' },
-  endings: { solved: 'The flaw is solved', half: 'The worst is over', back: 'The flaw stays in the car' },
+  endings: { solved: 'The flaw is solved', half: 'The worst is over', back: 'The flaw stays in the car', 'patch-failed': 'The quick fix did not work' },
   opening: (_cause, f) => [{ key: 'flaw', versions: [
     { subject: 'I think there is a flaw in our design', body: `We had ${f.failures} technical failures in the last five races, the most recent with the ${f.part}. That is no longer bad luck. We can repair it properly, fix the worst of it, or look for the cause first. The work counts towards the cost cap.` },
     { subject: `${f.failures} failures in five races`, body: `The latest failure was the ${f.part}. I do not believe in coincidence any more: something in the design is wrong. How much time and money do we spend on it?` },
@@ -29,7 +29,7 @@ export const flawStory: CarStory = {
     const last = answers[answers.length - 1];
     if (last === 'repair') return roll < 80 ? 'solved' : 'half';
     if (last === 'repair-known') return roll < 95 ? 'solved' : 'half';
-    return last === 'patch' && roll < 65 ? 'half' : 'back';
+    return last !== 'patch' ? 'back' : roll < 65 ? 'half' : 'patch-failed';
   },
   letter: (_cause, ending) => [{
     solved: { key: 'flaw-solved', versions: [
@@ -41,6 +41,11 @@ export const flawStory: CarStory = {
       { subject: 'Better, but not perfect', body: 'The worst is over. The car is a little more reliable until the winter, but we did not get everything out.' },
       { subject: 'Half of the problem is gone', body: 'We made the weak spot stronger. It helps a little for the rest of the season, though I would have liked more.' },
       { subject: 'A step in the right direction', body: 'The fix does some of what we wanted. Reliability is slightly better until the end of the season.' },
+    ] },
+    'patch-failed': { key: 'flaw-patch-failed', versions: [
+      { subject: 'The quick fix did not work', body: 'We made the weak spot stronger, and it still moves too much. The money is gone and the flaw is not. Until the winter the risk of a technical failure is a little higher.' },
+      { subject: 'Our fix was not enough', body: 'I am sorry, the quick repair does not hold. The problem stays, and reliability is a little lower until the end of the season.' },
+      { subject: 'The flaw is stronger than our fix', body: 'We tried the cheap way and it failed. The car carries this problem until the winter, with a little more risk of a failure.' },
     ] },
     back: { key: 'flaw-back', versions: [
       { subject: 'The flaw is still in the car', body: 'We live with it for now. Until the winter the risk of a technical failure is a little higher.' },

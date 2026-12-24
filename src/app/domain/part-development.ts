@@ -26,6 +26,11 @@ export function partStages(i: { level?: number; weeksSaved: number }): PartStage
   return [Math.max(1, analysis - i.weeksSaved), MANUFACTURING_WEEKS, TESTING_WEEKS];
 }
 
+/** The same plan a week shorter: a week less analysis, or a week less in the factory when the analysis is nearly over. */
+export function aWeekSooner(stages: PartStages, progress = 0): PartStages {
+  return stages[0] - progress > 1 ? [stages[0] - 1, stages[1], stages[2]] : [stages[0], Math.max(1, stages[1] - 1), stages[2]];
+}
+
 export function partWeeks(stages: PartStages): number { return stages[0] + stages[1] + stages[2]; }
 
 /** The stage a part is in, and how many weeks of that stage are done. */

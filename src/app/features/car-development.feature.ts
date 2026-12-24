@@ -109,7 +109,7 @@ export class CarDevelopmentFeature {
   partStatus(this: AppComponent, project: DevelopmentProject): string {
     if (project.onlyOne) return project.onlyOne.driver ? `Only one is ready: ${project.onlyOne.driver} has it` : 'Only one is ready, the second one comes after the race';
     const { stage, done, weeks } = partDevelopment.stageOf(project);
-    if (!partDevelopment.partsAtWork(this.developmentProjects).has(project.id)) return stage === 'manufacturing' ? 'Waiting for the factory' : 'Waiting for the test rig';
+    if (!partDevelopment.partsAtWork(this.developmentProjects.filter(item => !item.onlyOne)).has(project.id)) return stage === 'manufacturing' ? 'Waiting for the factory' : 'Waiting for the test rig';
     const repair = project.failedTests > 0 && stage === 'manufacturing' ? 'Repairs after a failed test' : stage === 'analysis' ? 'Analysis' : stage === 'manufacturing' ? 'In the factory' : 'Testing';
     return `${repair} · week ${Math.min(weeks, done + 1)} of ${weeks}`;
   }
@@ -124,8 +124,8 @@ export class CarDevelopmentFeature {
   }
   isDevelopmentDisciplineBusy(this: AppComponent, category: UpgradeKey): boolean { return this.developmentProjects.some(project => project.category === category); }
   isDevelopmentDisciplinePlanned(this: AppComponent, category: UpgradeKey): boolean { return this.developmentQueue.some(project => project.category === category); }
-  canStartDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.seasonComplete && !(this.isLevelPart(item) && this.careerUpgrades[item.category] >= carDesign.MAX_LEVEL) && this.developmentProjects.length < 3 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
-  canQueueDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.seasonComplete && this.developmentQueue.length < 5 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
+  canStartDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.packageBanned(item.id) && !this.seasonComplete && !(this.isLevelPart(item) && this.careerUpgrades[item.category] >= carDesign.MAX_LEVEL) && this.developmentProjects.length < 3 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
+  canQueueDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.packageBanned(item.id) && !this.seasonComplete && this.developmentQueue.length < 5 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
   packageImpactPreview(this: AppComponent, item: DevelopmentPackage): string {
     const stat = item.category === 'engine' ? 'power' : item.category;
     const current = this.carPerformanceStats.find(candidate => candidate.key === stat)?.value ?? 0;
@@ -176,7 +176,8 @@ export class CarDevelopmentFeature {
     const priorityMatch = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === item.category;
     const weeksSaved = (this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities' ? 1 : 0) + (priorityMatch ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0);
     const headStart = this.takeHeadStart(item.category);
-    const stages = partDevelopment.partStages({level:this.isLevelPart(item) ? this.careerUpgrades[item.category] + 1 : undefined,weeksSaved:weeksSaved + this.headStartWeeks(headStart)});
+    const plan = partDevelopment.partStages({level:this.isLevelPart(item) ? this.careerUpgrades[item.category] + 1 : undefined,weeksSaved});
+    const stages = this.savesAWeek(headStart) ? partDevelopment.aWeekSooner(plan) : plan;
     const rawQualityEstimate = 0.9 + ((seed >>> 4) % 201) / 1000;
     const philosophyQualityBonus = this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities' ? 0.035 : this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'performance' && ['engine','aero','chassis'].includes(item.category) ? 0.025 : this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'reliability' && item.category === 'reliability' ? 0.025 : 0;
     const priorityQualityBonus = priorityMatch ? 0.04 : this.developmentPriorityYear === this.seasonYear && this.developmentPriority !== 'balanced' ? -0.01 : 0;

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CAR_AREAS, MAX_LEVEL, type CarArea } from '../domain/car-design';
-import { CAR_STORIES, type CarFinish, type CarStoryFacts } from '../domain/car-stories';
-import { stageOf } from '../domain/part-development';
+import { CAR_STORIES, refundLetter, STORY_COSTS, type CarFinish, type CarStoryFacts } from '../domain/car-stories';
+import { aWeekSooner, partWeeks, stageOf } from '../domain/part-development';
 import { retirementOf } from '../domain/retirement';
 import { headStartLetter } from '../domain/story-directions';
 import * as rules from '../domain/storylines';
@@ -20,6 +20,10 @@ const HEAD_START_RACES = 8;
 const SECONDS_PER_POINT = 0.58 * 0.035;
 /** A head start of at least this size also saves a week. */
 const FULL_HEAD_START = 25;
+/** Software: nobody makes a second one in the factory. */
+const NOT_A_THING = 'energy-deployment';
+/** After a failed shortcut the part is this many weeks later. */
+const SHORTCUT_REPAIR_WEEKS = 2;
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
 
 /** The six car stories in the game: when each one fits, and what its endings change on the car. */
@@ -54,7 +58,7 @@ export class CarStoriesFeature {
       return failures.length >= 2 ? { cause: 'failures', about: failures[failures.length - 1] } : null;
     }
     if (kind === 'shortcut') {
-      const project = this.developmentProjects.find(item => !item.onlyOne && !item.tested && stageOf(item).stage === 'manufacturing' && item.duration - item.progress >= 2);
+      const project = this.developmentProjects.find(item => !item.onlyOne && !item.tested && item.category !== 'reliability' && item.packageId !== NOT_A_THING && stageOf(item).stage === 'manufacturing' && item.duration - item.progress >= 2);
       const near = this.carStoryRivals(1), before = this.completedRaces.slice(0, -3);
       if (!project) return null;
       const passed = near.find(rival => rival.points > this.teamPointsIn(own) && this.teamPointsIn(rival.name, before) < this.teamPointsIn(own, before));
@@ -86,7 +90,18 @@ export class CarStoriesFeature {
     if (['new-part', 'shortcut'].includes(story.kind)) return this.developmentProjects.some(project => project.id === story.about);
     if (story.kind === 'directions') return story.waitingFor === 'them' || ![story.about, story.other].some(area => this.isDevelopmentDisciplineBusy(area as UpgradeKey));
     if (story.kind === 'fia') return CAR_AREAS.some(area => this.careerPackages[area] === story.about);
-    return true;
+    // Work on a flaw helps the races of this season only.
+    return story.kind !== 'flaw' || this.racesLeftThisSeason() > 0;
+  }
+
+  /** You paid, and the story ended before the work was done. Extra tests are planned at once, so those are not wasted. */
+  refundCarStory(this: AppComponent, story: RunningStory): void {
+    const key = story.answers[story.answers.length - 1], price = STORY_COSTS[key];
+    if (!price || key === 'tests' || story.waitingFor !== 'them' || story.year !== this.seasonYear) return;
+    this.recordFinance(`${price.label} cancelled`, price.cost, 'income');
+    if (price.car) this.costCapSpent = Math.max(0, this.costCapSpent - price.cost);
+    const letter = this.storyText(story, refundLetter());
+    this.addCareerMail('technical', this.carStorySender(), letter.subject, letter.body);
   }
 
   // ---- What the stories know --------------------------------------------------------------------------------
@@ -112,6 +127,7 @@ export class CarStoriesFeature {
     const project = this.developmentProjects.find(item => item.id === story.about);
     const item = project ? this.projectPackage(project) : this.developmentPackages.find(candidate => candidate.id === story.about);
     const drivers = this.storyDrivers().map(asset => this.driverName(asset)), holder = project?.onlyOne?.driver ?? '';
+    const leader = drivers.find(name => this.storyIsAhead(name)) ?? '';
     const last = this.completedRaces[this.completedRaces.length - 1];
     const finish = (name: string | undefined): CarFinish | null => {
       const result = last?.fantasyResults?.find(entry => entry.name === name);
@@ -119,7 +135,7 @@ export class CarStoriesFeature {
     };
     return {
       part: item?.name.toLowerCase() ?? story.about ?? '', area: AREA_NAMES[story.about ?? ''] ?? '', otherArea: AREA_NAMES[story.other ?? ''] ?? '', rival: story.other ?? '',
-      drivers, gain: project?.onlyOne?.gain ?? 0, failures: this.recentTechnicalFailures().length, failure: project ? this.partFailurePercent(project) : 0,
+      drivers, leader, holder, gain: project?.onlyOne?.gain ?? 0, failures: this.recentTechnicalFailures().length, failure: project ? this.partFailurePercent(project) : 0,
       director: this.staffEffectiveRating('technicalDirector'),
       withPart: holder ? finish(holder) : null, without: holder ? finish(last?.fantasyResults?.find(entry => entry.name !== holder)?.name) : null,
     };
@@ -147,13 +163,12 @@ export class CarStoriesFeature {
       case 'directions director': this.giveHeadStart(area, 20); break;
       case 'flaw solved': reliability(4, untilWinter, 'a design flaw was repaired'); break;
       case 'flaw half': reliability(2, untilWinter, 'a design flaw was partly repaired'); break;
-      case 'flaw back': reliability(-2, untilWinter, 'a design flaw is still in the car'); break;
+      case 'flaw back': case 'flaw patch-failed': reliability(-2, untilWinter, 'a design flaw is still in the car'); break;
       case 'shortcut fragile': case 'shortcut sooner':
         if (ending === 'fragile') reliability(-4, this.storylines.races + 3, 'a new part skipped its last checks');
         if (project) { this.developmentProjects = this.developmentProjects.filter(item => item !== project); this.fitDevelopmentPart(project, this.nextRound); this.launchQueuedDevelopmentProjects(); }
         break;
-      case 'shortcut failed': if (project) this.failDevelopmentTest(project, false); break;
-      case 'shortcut tested': if (project) this.planExtraTests(project); break;
+      case 'shortcut failed': if (project) this.breakAfterShortcut(project); break;
       case 'copycat ahead': this.giveHeadStart(area, FULL_HEAD_START); this.rivalCopies(story); break;
       case 'copycat press': this.teamReputation = clamp(this.teamReputation + 2); this.rivalCopies(story); break;
       case 'copycat sour': this.teamReputation = clamp(this.teamReputation - 2); this.rivalCopies(story); break;
@@ -162,9 +177,18 @@ export class CarStoriesFeature {
         const key = CAR_AREAS.find(item => this.careerPackages[item] === story.about);
         if (!key) break;
         if (ending === 'changed') this.careerPackageQuality[key] = Math.max(0.9, this.careerPackageQuality[key] - 0.05);
-        else { this.careerPackages[key] = ''; this.careerPackageQuality[key] = 1; }
+        else { this.careerPackages[key] = ''; this.careerPackageQuality[key] = 1; this.storylines.effects.push({ type: 'ban', area: story.about, amount: 0, untilRace: untilWinter, year: this.seasonYear }); }
       }
     }
+  }
+
+  /** The part broke on its first run: it is always later than it would have been. */
+  breakAfterShortcut(this: AppComponent, project: DevelopmentProject): void {
+    const progress = project.progress;
+    this.failDevelopmentTest(project, false);
+    project.progress = progress;
+    project.stages = [project.stages[0], project.stages[1] + SHORTCUT_REPAIR_WEEKS, project.stages[2]];
+    project.duration = partWeeks(project.stages);
   }
 
   /** The rival closes part of the gap in this area. */
@@ -177,8 +201,11 @@ export class CarStoriesFeature {
   // ---- Temporary effects ------------------------------------------------------------------------------------
 
   activeStoryEffects(this: AppComponent): StoryEffect[] {
-    return this.storylines.effects.filter(effect => effect.year === this.seasonYear && effect.untilRace > this.storylines.races);
+    return this.storylines.effects.filter(effect => (effect.type === 'head-start' || effect.year === this.seasonYear) && effect.untilRace > this.storylines.races);
   }
+
+  /** The FIA does not allow this package any more this season. */
+  packageBanned(this: AppComponent, id: string): boolean { return this.storylines.effects.some(effect => effect.type === 'ban' && effect.area === id && effect.year === this.seasonYear); }
 
   storyReliability(this: AppComponent): number {
     return this.activeStoryEffects().reduce((sum, effect) => sum + (effect.type === 'reliability' ? effect.amount : 0), 0);
@@ -197,9 +224,9 @@ export class CarStoriesFeature {
     const project = this.developmentProjects.find(item => item.category === area && !item.onlyOne && stageOf(item).stage === 'analysis');
     if (!project) { this.storylines.effects.push({ type: 'head-start', area, amount, untilRace: this.storylines.races + HEAD_START_RACES, year: this.seasonYear }); return; }
     project.headStart = amount;
-    if (amount < FULL_HEAD_START || project.stages[0] <= project.progress + 1) return;
-    project.stages = [project.stages[0] - 1, project.stages[1], project.stages[2]];
-    project.duration--;
+    if (amount < FULL_HEAD_START) return;
+    project.stages = aWeekSooner(project.stages, project.progress);
+    project.duration = partWeeks(project.stages);
   }
 
   /** Uses up the head start for an area: its size in percent, or 0. */
@@ -209,7 +236,7 @@ export class CarStoriesFeature {
     return effect?.amount ?? 0;
   }
 
-  headStartWeeks(this: AppComponent, amount: number): number { return amount >= FULL_HEAD_START ? 1 : 0; }
+  savesAWeek(this: AppComponent, headStart: number): boolean { return headStart >= FULL_HEAD_START; }
 
   tellHeadStartResult(this: AppComponent, project: DevelopmentProject, name: string): void {
     const person = this.carStorySender();
@@ -223,6 +250,7 @@ export class CarStoriesFeature {
   holdForOneCar(this: AppComponent, project: DevelopmentProject): boolean {
     const days = this.calendarDaysUntilRaceWeekend;
     // With more than two weeks the factory has time to make two.
+    if (this.racesLeftThisSeason() < 2 || project.packageId === NOT_A_THING || this.storyDrivers().some(asset => this.driverHealthStatus(this.driverName(asset)))) return false;
     if (this.seasonComplete || days < 1 || days > 14 || this.storyDrivers().length < 2 || this.qualifyingRound === this.nextRound) return false;
     const gain = this.partRatingGain(project);
     if (gain < 0.3) return false;
@@ -247,7 +275,7 @@ export class CarStoriesFeature {
     // The answer comes after the race.
     story.replyIso = '9999-12-31';
     const project = this.developmentProjects.find(item => item.id === story.about), drivers = this.storyDrivers().map(asset => this.driverName(asset));
-    const leader = drivers.find(name => this.storyIsAhead(name)) ?? drivers[0];
+    const leader = drivers.find(name => this.storyIsAhead(name));
     const chosen = answer === 'points' ? leader : drivers.find(name => answer === `give:${name}`);
     if (!project?.onlyOne || !chosen) return;
     project.onlyOne.driver = chosen;

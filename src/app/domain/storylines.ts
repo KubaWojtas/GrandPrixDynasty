@@ -30,13 +30,13 @@ export interface StoryPromise {
   /** The yearly salary you offered, for pay. */
   amount: number; status: 'open' | 'kept' | 'broken';
 }
-/** What a car story changes for a while. It ends after `untilRace` (counted over the career) and at the end of `year`. */
+/** What a car story changes for a while. It ends after `untilRace` (counted over the career), and all but a head start also end with `year`. */
 export interface StoryEffect {
-  type: 'reliability' | 'head-start';
+  type: 'reliability' | 'head-start' | 'ban';
   /** Points of reliability, or the percentage by which the chance of a failed test drops. */
   amount: number;
   untilRace: number; year: number;
-  /** The area whose next part has the head start. */
+  /** The area whose next part has the head start, or the package that the FIA does not allow. */
   area?: string;
   /** Why, for the car page. */
   text?: string;
@@ -142,7 +142,7 @@ export function restoreStorylines(raw: any): StorylineState {
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,
-    effects: list(raw.effects).filter(item => ['reliability', 'head-start'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
+    effects: list(raw.effects).filter(item => ['reliability', 'head-start', 'ban'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
       .map(item => ({ type: item.type, amount: item.amount, untilRace: count(item.untilRace), year: item.year, ...(isText(item.area) ? { area: item.area } : {}), ...(isText(item.text) ? { text: item.text } : {}) })),
   };
 }

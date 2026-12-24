@@ -73,7 +73,12 @@ export function ignoredDecisionOutcome(actionKind: string): { text: string; loya
   switch (actionKind) {
     case 'driver-demand': return { text: 'The driver felt ignored. Loyalty and motivation dropped, and the request was withdrawn.', loyalty: -5, motivation: -4 };
     case 'story': return { text: 'He takes your silence as an answer, and it counts against you.', loyalty: 0, motivation: 0 };
-    case 'car-story': return { text: 'Nothing is decided, and the work goes on without your choice.', loyalty: 0, motivation: 0 };
+    case 'car-new-part': return { text: 'Neither car gets the new part before the race. After it both cars do.', loyalty: 0, motivation: 0 };
+    case 'car-directions': return { text: 'Neither area gets extra preparation.', loyalty: 0, motivation: 0 };
+    case 'car-flaw': return { text: 'The flaw stays in the car, and its reliability is a little lower until the winter.', loyalty: 0, motivation: 0 };
+    case 'car-shortcut': return { text: 'The part goes through its normal test.', loyalty: 0, motivation: 0 };
+    case 'car-copycat': return { text: 'The rival keeps the copy and comes a little closer.', loyalty: 0, motivation: 0 };
+    case 'car-fia': return { text: 'The part is changed to satisfy the FIA, and it loses a little of its gain.', loyalty: 0, motivation: 0 };
     case 'driver-release-request': return { text: 'No answer was given, so the release request stands rejected. The driver is unhappy about the silence.', loyalty: -6, motivation: -3 };
     case 'rival-driver-approach': return { text: 'You did not respond, so the driver kept talking to the rival. Loyalty dropped.', loyalty: -4, motivation: -1 };
     case 'rival-driver-offer': return { text: 'The transfer offer lapsed without an answer. The driver stays, but noticed the silence.', loyalty: -2, motivation: 0 };

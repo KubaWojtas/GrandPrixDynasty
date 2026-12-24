@@ -4,14 +4,14 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 
 const { CAR_STORIES, STORY_COSTS } = loadTs('src/app/domain/car-stories.ts');
 const engine = loadTs('src/app/domain/storylines.ts');
-const facts = { part: 'High-downforce floor', area: 'aerodynamics', otherArea: 'chassis', rival: 'Haas', drivers: ['Max Example', 'Tom Mate'], gain: 1.2, failures: 3, failure: 25, director: 70, withPart: { name: 'Max Example', place: 7 }, without: { name: 'Tom Mate', place: 12 } };
+const facts = { part: 'High-downforce floor', area: 'aerodynamics', otherArea: 'chassis', rival: 'Haas', drivers: ['Max Example', 'Tom Mate'], gain: 1.2, failures: 3, failure: 25, director: 70, holder: 'Max Example', leader: 'Max Example', withPart: { name: 'Max Example', place: 7 }, without: { name: 'Tom Mate', place: 12 } };
 const every = [...Array(100).keys()];
 const endings = (kind, answers, extra = {}, cause = Object.keys(CAR_STORIES[kind].causes)[0]) => every.map(roll => CAR_STORIES[kind].ending(cause, answers, { ...facts, ...extra }, roll));
 const share = (kind, answer, ending, extra) => endings(kind, [answer], extra).filter(item => item === ending).length;
 
 test('there are six car stories, and every ending can happen', () => {
   assert.deepEqual(Object.keys(CAR_STORIES).sort(), ['copycat', 'directions', 'fia', 'flaw', 'new-part', 'shortcut']);
-  const races = [{}, { withPart: { name: 'Max Example', place: 12 }, without: { name: 'Tom Mate', place: 7 } }, { withPart: { name: 'Max Example', place: 0 } }, { withPart: null, without: null }];
+  const races = [{}, { withPart: { name: 'Max Example', place: 12 }, without: { name: 'Tom Mate', place: 7 } }, { withPart: { name: 'Max Example', place: 0 } }, { withPart: null }, { holder: '', withPart: null, without: null }];
   for (const [kind, story] of Object.entries(CAR_STORIES)) {
     const seen = new Set();
     for (const cause of Object.keys(story.causes)) for (const extra of races) {
