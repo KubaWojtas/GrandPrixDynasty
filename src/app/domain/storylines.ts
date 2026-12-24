@@ -22,12 +22,14 @@ export interface RunningStory {
 }
 export interface PastStory { kind: string; person: string; cause: string; year: number; answers: string[]; ending: string; other?: string }
 export interface StoryPromise {
-  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead' | 'training' | 'say'; text: string; year: number;
+  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead' | 'training' | 'say' | 'sponsor-result' | 'sponsor-driver' | 'sponsor-race'; text: string; year: number;
   /** Last race (counted over the whole career) to keep it, for an upgrade. For 'lead' the race after which the results decide. */
   dueRace: number;
-  /** The part of the car the upgrade has to be for; without it any part counts. */
+  /** The part of the car the upgrade has to be for; without it any part counts. For a sponsor the driver or the race. */
   area?: string;
-  /** The yearly salary you offered, for pay. */
+  /** For a sponsor: the place to reach, and what it costs when you do not. */
+  place?: number; stake?: number;
+  /** The yearly salary you offered, for pay, or the bonus from a sponsor. */
   amount: number; status: 'open' | 'kept' | 'broken';
 }
 /** What a car story changes for a while. It ends after `untilRace` (counted over the career), and all but a head start also end with `year`. */
@@ -150,8 +152,8 @@ export function restoreStorylines(raw: any): StorylineState {
       mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount), ...(isText(item.other) ? { other: item.other } : {}), ...(isText(item.about) ? { about: item.about } : {}),
     })),
     past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending, ...(isText(item.other) ? { other: item.other } : {}) })),
-    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead', 'training', 'say'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
-      .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}) })),
+    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead', 'training', 'say', 'sponsor-result', 'sponsor-driver', 'sponsor-race'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
+      .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}), ...(count(item.place) ? { place: count(item.place) } : {}), ...(count(item.stake) ? { stake: count(item.stake) } : {}) })),
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,

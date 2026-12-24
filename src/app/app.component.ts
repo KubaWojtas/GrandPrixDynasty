@@ -174,6 +174,7 @@ import { AgentTalksFeature } from './features/agent-talks.feature';
 import { CarStoriesFeature } from './features/car-stories.feature';
 import { OwnerStoriesFeature } from './features/owner-stories.feature';
 import { StaffStoriesFeature } from './features/staff-stories.feature';
+import { SponsorStoriesFeature } from './features/sponsor-stories.feature';
 import { DriverStoriesFeature } from './features/driver-stories.feature';
 import { StorylinesFeature } from './features/storylines.feature';
 import { emptyStorylines, type StorylineState } from './domain/storylines';
@@ -2456,6 +2457,7 @@ export interface AppComponent extends
   CarStoriesFeature,
   OwnerStoriesFeature,
   StaffStoriesFeature,
+  SponsorStoriesFeature,
   DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,
@@ -2515,6 +2517,7 @@ applyFeatures(AppComponent, [
   CarStoriesFeature,
   OwnerStoriesFeature,
   StaffStoriesFeature,
+  SponsorStoriesFeature,
   DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,

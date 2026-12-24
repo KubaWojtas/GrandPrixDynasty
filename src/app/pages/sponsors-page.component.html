@@ -58,6 +58,9 @@
               </div>
 
               <div class="market-side">
+                <section class="ui-card" *ngIf="g.openSponsorAgreements().length" aria-label="What you agreed"><div class="ui-head"><h2>What you agreed</h2></div>
+                  <div class="ui-row" *ngFor="let agreed of g.sponsorAgreementLines()"><div><b>{{ agreed.text }}</b><small>{{ agreed.who }} · {{ agreed.state }}</small></div></div>
+                </section>
                 <section class="ui-card" aria-label="This race window"><div class="ui-head"><h2>This race window</h2><small>{{ g.seasonYear }}, round {{ g.nextRound }}</small></div>
                   <div class="market-line"><small>Team workload</small><b [class.money-warn]="g.sponsorWorkloadForWindow > 4">{{ g.sponsorWorkloadForWindow }} of 4</b></div>
                   <div class="market-line"><small>Driver workload</small><b [class.money-warn]="g.sponsorDriverLoadForWindow > 3">{{ g.sponsorDriverLoadForWindow }} of 3</b></div>

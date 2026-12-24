@@ -3,7 +3,7 @@
  * It answers mail like a player who does not always choose the same, and keeps the job whatever the results.
  * Add `without` to play the same career without the car stories, to compare the points, or `without-owner` without the
  * owner stories. Add `real` too (`real`, `real,without-owner`) to play with the team's own money and a board that can dismiss you,
- * and `champion` to count every season as a title. `without-staff` leaves out the staff stories.
+ * and `champion` to count every season as a title. `without-staff` leaves out the staff stories, `without-sponsors` the sponsor stories.
  */
 const { newCareer, startNextRace } = require('../tests/helpers/real-game.cjs');
 const [team = 'Williams', seed = '11', seasons = '10', mode = ''] = process.argv.slice(2);
@@ -13,6 +13,8 @@ const modes = mode.split(','), real = modes.includes('real');
 if (modes.includes('without')) game.startCarStory = () => false;
 if (modes.includes('without-owner')) game.startOwnerStory = () => false;
 if (modes.includes('without-staff')) game.startStaffStory = () => false;
+if (modes.includes('without-sponsors')) game.startSponsorStory = () => false;
+const SPONSOR_KINDS = ['sponsor-results', 'sponsor-driver', 'sponsor-scandal', 'sponsor-race'];
 const STAFF_KINDS = ['staff-offer', 'staff-clash', 'staff-talent', 'staff-burnout'], STAFF_ROLES = ['technicalDirector', 'raceEngineer', 'sportingDirector'], staffRatings = [];
 const OWNER_KINDS = ['owner-money', 'owner-sale', 'owner-driver', 'owner-cut', 'owner-plan'];
 let dismissed = 0;
@@ -36,7 +38,8 @@ function checkFacts(story) {
   if (OWNER_KINDS.includes(story.kind) && [game.investorOfferStatus, game.ownershipSaleStatus].includes('pending')) problems.push(`${story.kind} while an offer for the team is open`);
   if (STAFF_KINDS.includes(story.kind) && ![...Object.values(game.staffRoster), ...game.staffProteges].some(person => person?.name === story.person)) problems.push(`${story.kind} from ${story.person}, who does not work here`);
   if (story.kind === 'staff-offer' && game.staffCareerMoves.some(move => move.role === story.about)) problems.push('two versions of one offer');
-  if ([...CAR_KINDS, ...OWNER_KINDS, ...STAFF_KINDS].includes(story.kind)) return;
+  if (SPONSOR_KINDS.includes(story.kind) && !game.sponsorDealOf(story.person)) problems.push(`${story.kind} from ${story.person}, who is no partner`);
+  if ([...CAR_KINDS, ...OWNER_KINDS, ...STAFF_KINDS, ...SPONSOR_KINDS].includes(story.kind)) return;
   const here = game.storyDrivers().map(nameOf);
   if (story.kind === 'comeback' ? here.includes(story.person) : !here.includes(story.person)) problems.push(`${story.kind} from ${story.person}, who is ${here.includes(story.person) ? '' : 'not '}in the team`);
   if (story.kind === 'number-one' && !game.storyIsAhead(story.person)) problems.push(`${story.person} is not ahead of ${story.other}`);
@@ -82,7 +85,7 @@ function developCar() {
   if (packages.length && !dice(`${game.seasonYear}|${game.nextRound}|package`, 4)) game.startDevelopmentProject(packages[dice(`${game.seasonYear}|${game.nextRound}|which`, packages.length)]);
   for (const key of ['engine', 'aero', 'chassis', 'reliability'].sort((a, b) => game.careerUpgrades[a] - game.careerUpgrades[b])) if (game.canStartUpgrade(key)) game.buyUpgrade(key);
 }
-/** With its own money the team needs every partner it can get. */
+/** Every partner it can get. */
 function signSponsors() { for (const offer of [...game.sponsorOffers]) if (game.canSignSponsor(offer)) { offer.negotiated = true; game.signSponsor(offer); } }
 /** A contract for every driver who can still sign; now and then a driver goes. */
 function signContracts() {
@@ -118,7 +121,7 @@ while (game.seasonYear <= lastYear) {
     if (game.seasonYear === year) { problems.push(`stuck in the winter of ${year}: ${game.toast}`); break; }
     continue;
   }
-  if (real) signSponsors();
+  signSponsors();
   signContracts(); readMail(); developCar(); manageStaff();
   // An injury does not matter here: he is fit again for the next race.
   for (const driver of game.fantasyDriverAssets) delete game.driverHealthStatuses[nameOf(driver)];

@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CAR_STORIES, STORY_COSTS } from '../domain/car-stories';
 import { OWNER_STORIES } from '../domain/owner-stories';
+import { SPONSOR_STORIES } from '../domain/sponsor-stories';
 import { STAFF_PROMISES, STAFF_STORIES } from '../domain/staff-stories';
 import { DRIVER_STORIES } from '../domain/driver-stories';
 import { SIMULATOR_COST } from '../domain/story-confidence';
@@ -32,6 +33,7 @@ export class StorylinesFeature {
     this.finishOneCarRace();
     if (this.seasonComplete) this.settleOwnerTargets();
     this.storylines.effects = this.activeStoryEffects();
+    this.settleSponsorAgreements();
     this.closeStaleStories();
     // An assistant who does the job of the boss does not walk away before that is over.
     const standsIn = (name: string) => this.staffRoleCards.some(role => this.staffStandIn(role.key)?.name === name);
@@ -45,9 +47,9 @@ export class StorylinesFeature {
     // The story this career saw least goes first.
     const seen = (kind: string) => [...this.storylines.past, ...this.storylines.running].filter(story => story.kind === kind).length;
     const mixed = (list: string[]) => list.sort((a, b) => this.hash(`${seed}|${a}`) - this.hash(`${seed}|${b}`));
-    const kinds = mixed(['no-renewal', ...Object.keys(DRIVER_STORIES), ...Object.keys(CAR_STORIES), ...Object.keys(OWNER_STORIES), ...Object.keys(STAFF_STORIES)]).sort((a, b) => seen(a) - seen(b));
+    const kinds = mixed(['no-renewal', ...Object.keys(DRIVER_STORIES), ...Object.keys(CAR_STORIES), ...Object.keys(OWNER_STORIES), ...Object.keys(STAFF_STORIES), ...Object.keys(SPONSOR_STORIES)]).sort((a, b) => seen(a) - seen(b));
     const own = mixed(this.storyDrivers().map(asset => this.driverName(asset))), former = mixed(this.formerDrivers());
-    kinds.some(kind => kind in CAR_STORIES ? this.startCarStory(kind) : kind in OWNER_STORIES ? this.startOwnerStory(kind) : kind in STAFF_STORIES ? this.startStaffStory(kind) : (kind === 'comeback' ? former : own).some(name => this.startStory(name, kind)));
+    kinds.some(kind => kind in CAR_STORIES ? this.startCarStory(kind) : kind in OWNER_STORIES ? this.startOwnerStory(kind) : kind in STAFF_STORIES ? this.startStaffStory(kind) : kind in SPONSOR_STORIES ? this.startSponsorStory(kind) : (kind === 'comeback' ? former : own).some(name => this.startStory(name, kind)));
   }
 
   /** Replies that are due today. */
@@ -73,6 +75,7 @@ export class StorylinesFeature {
         continue;
       }
       if (story.kind in STAFF_STORIES) { this.staffStoryReply(story); continue; }
+      if (story.kind in SPONSOR_STORIES) { this.sponsorStoryReply(story); continue; }
       const script = DRIVER_STORIES[story.kind];
       if (script) {
         const reply = script.reply?.(story.cause, story.answers, this.driverStoryFacts(story.person));
@@ -111,9 +114,10 @@ export class StorylinesFeature {
   closeStaleStories(this: AppComponent): void {
     const stale = (story: RunningStory) => { if (story.kind in CAR_STORIES) this.refundCarStory(story); if (story.kind in STAFF_STORIES) this.refundStaffStory(story); this.closeStory(story, 'cut-short'); };
     const here = new Set(this.storyDrivers().map(asset => this.driverName(asset)));
-    for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in CAR_STORIES ? this.carStoryFits(story) : story.kind in OWNER_STORIES ? this.ownerStoryFits(story) : story.kind in STAFF_STORIES ? this.staffStoryFits(story) : story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) stale(story);
+    for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in CAR_STORIES ? this.carStoryFits(story) : story.kind in OWNER_STORIES ? this.ownerStoryFits(story) : story.kind in STAFF_STORIES ? this.staffStoryFits(story) : story.kind in SPONSOR_STORIES ? this.sponsorStoryFits(story) : story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) stale(story);
     for (const person of [...Object.values(this.staffRoster), ...this.staffProteges]) if (person) here.add(person.name);
-    this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person));
+    for (const deal of this.sponsorContracts) here.add(deal.name);
+    this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person) || promise.type === 'sponsor-driver');
   }
 
   /** A new employer: the conversations stop, the memory stays. */
@@ -143,7 +147,7 @@ export class StorylinesFeature {
     if (options) this.addCareerActionMail(eventKey, story.person, texts.subject, texts.body, { kind: 'story', targetId: story.person, label: 'Answer', options });
     else this.addCareerMail('management', story.person, texts.subject, texts.body);
     const mail = this.careerMail[0];
-    mail.category = car ? 'technical' : story.kind in OWNER_STORIES ? 'management' : story.kind in STAFF_STORIES ? 'staff' : 'drivers';
+    mail.category = car ? 'technical' : story.kind in OWNER_STORIES ? 'management' : story.kind in STAFF_STORIES ? 'staff' : story.kind in SPONSOR_STORIES ? 'commercial' : 'drivers';
     if (story.thread.length) mail.thread = [...story.thread];
     // Two race weekends to answer, but the only new part has to go on a car before the next race.
     if (options) mail.respondByRound = story.kind === 'new-part' ? this.nextRound : Math.min(this.seasonRaceCount, this.nextRound + 1);
@@ -179,12 +183,13 @@ export class StorylinesFeature {
       if (price.car ? !this.canSpendOnCar(price.cost) : this.careerBudget < price.cost) { this.toast = price.car ? this.carSpendingProblem(price.cost) : 'The budget is too low for this.'; return; }
       if (price.car) this.recordCarSpending(price.label, price.cost); else this.recordFinance(price.label, price.cost, 'expense');
     }
-    const staff = story.kind in STAFF_STORIES, problem = staff ? this.staffAnswerProblem(story, key) : '';
+    const staff = story.kind in STAFF_STORIES, sponsor = story.kind in SPONSOR_STORIES, problem = staff ? this.staffAnswerProblem(story, key) : sponsor ? this.sponsorAnswerProblem(story, key) : '';
     if (problem) { this.toast = problem; return; }
     if (key === 'tests' && part) this.planExtraTests(part);
     action.resolved = true;
-    action.result = `Your answer: ${option.label}. ${story.kind === 'new-part' ? 'You hear more after the race.' : staff && ['trial', 'rest'].includes(key) ? 'It starts now, and you hear more when it is over.' : staff || story.kind in CAR_STORIES || story.kind in OWNER_STORIES ? 'You hear more in a few days.' : 'His reply comes in a few days.'}`;
+    action.result = `Your answer: ${option.label}. ${story.kind === 'new-part' ? 'You hear more after the race.' : staff && ['trial', 'rest'].includes(key) ? 'It starts now, and you hear more when it is over.' : staff || sponsor || story.kind in CAR_STORIES || story.kind in OWNER_STORIES ? 'You hear more in a few days.' : 'His reply comes in a few days.'}`;
     if (staff) this.applyStaffAnswer(story, key);
+    if (sponsor) this.applySponsorAnswer(story, key);
     this.takeStoryAnswer(story, key, option.label);
     this.save();
   }
@@ -209,6 +214,7 @@ export class StorylinesFeature {
     if (kind in CAR_STORIES) return this.startCarStory(kind);
     if (kind in OWNER_STORIES) return this.startOwnerStory(kind);
     if (kind in STAFF_STORIES) return this.startStaffStory(kind);
+    if (kind in SPONSOR_STORIES) return this.startSponsorStory(kind);
     const script = DRIVER_STORIES[kind], wish = { kind, person: name, year: this.seasonYear };
     const cause = rules.canStart(this.storylines, wish) ? this.driverStoryCause(kind, name) : '';
     if (!cause) return false;

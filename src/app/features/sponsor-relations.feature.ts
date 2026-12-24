@@ -235,7 +235,8 @@ export class SponsorRelationsFeature {
         this.sponsorReputation = Math.max(0, this.sponsorReputation - 1);
         this.sponsorNews = [`${race.name}: ${deal.name} target missed; no bonus. Satisfaction fell to ${deal.satisfaction}/100 (${deal.consecutiveMisses} consecutive miss${deal.consecutiveMisses===1?'':'es'}).`,...this.sponsorNews].slice(0,10);
       }
-      if ((deal.satisfaction ?? 0) <= 0) {
+      // They wait for your answer to their mail before they leave.
+      if ((deal.satisfaction ?? 0) <= 0 && !this.storylines.running.some(story => story.kind === 'sponsor-results' && story.person === deal.name)) {
         this.sponsorNews = [`${deal.name} terminated its partnership after repeated missed targets. Guaranteed income and bonus opportunities have ended.`,...this.sponsorNews].slice(0,10);
         this.addCareerMail('management','Commercial director',`${deal.name} ends its partnership`,`${deal.name} reached zero satisfaction after repeated missed performance targets. The contract has ended; secure a replacement partner to restore that income.`);
         continue;

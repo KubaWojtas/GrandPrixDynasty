@@ -82,6 +82,7 @@ export class SeasonRolloverFeature {
     this.seasonIncome = 0; this.seasonExpenses = 0; this.seasonEndBonus = 0;
     this.applyPreContractAgreements();
     this.settleOwnerWishes();
+    this.settleSponsorDrivers();
     for(const relation of Object.values(this.driverRelations)){relation.talksThisSeason=0;}
     this.currentRegulation = {...this.upcomingRegulation, adapted:false};
     this.upcomingRegulation = this.generateRegulation(this.seasonYear + 1);
