@@ -11,6 +11,7 @@ import type { AppComponent } from '../app.component';
 import { addDays, daysBetween } from '../domain/agent-talks';
 import { arrivesAtOnce, careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, respondByRound, spreadArrivalDays, trimCareerMail } from '../domain/career-inbox';
 import { OWNER_STORIES } from '../domain/owner-stories';
+import { STAFF_STORIES } from '../domain/staff-stories';
 
 /**
  * Career inbox, briefings, driver demands and management inbox events.
@@ -86,7 +87,7 @@ export class CareerMailFeature {
   }
   /** Consequence shown on an open decision. */
   careerMailIgnoreOutcome(this: AppComponent, mail:CareerMail): string { return mail.action&&!mail.action.resolved&&decisionExpires(mail.action.kind,mail.action.driverResponse)?ignoredDecisionOutcome(this.ignoredMailKind(mail)).text:''; }
-  ignoredMailKind(this: AppComponent, mail:CareerMail): string { const story=this.storylines.running.find(item=>item.mailId===mail.id); return story&&story.kind in OWNER_STORIES?story.kind:story&&mail.category==='technical'?`car-${story.kind}`:mail.action?.kind??''; }
+  ignoredMailKind(this: AppComponent, mail:CareerMail): string { const story=this.storylines.running.find(item=>item.mailId===mail.id); return story?.kind==='staff-talent'&&story.answers.length?'staff-trial':story&&(story.kind in OWNER_STORIES||story.kind in STAFF_STORIES)?story.kind:story&&mail.category==='technical'?`car-${story.kind}`:mail.action?.kind??''; }
   driverContractStatus(this: AppComponent, driver: FantasyAsset): string { const contract=this.contractState(driver); if (this.departureAccepted(driver)) return 'LEAVING'; return contract.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : contract.racesRemaining <= this.seasonRaceCount ? 'RENEWAL WINDOW' : 'SECURED'; }
   staffContractStatus(this: AppComponent, staff: TeamStaff): string { return staff.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : staff.racesRemaining <= 6 ? 'RENEWAL WINDOW' : 'SECURED'; }
   acknowledgeRequiredBriefing(this: AppComponent, mailId:string): void { const mail=this.careerMail.find(item=>item.id===mailId); if(!mail||mail.action?.kind!=='required-briefing'||mail.action.resolved)return;mail.read=true;mail.action.resolved=true;mail.action.result='Briefing acknowledged and filed. You may proceed once all required pre-race messages are complete.';this.save();this.toast='Required briefing acknowledged.';setTimeout(()=>this.toast='',2500); }

@@ -433,7 +433,7 @@ export class RaceFinishFeature {
     this.settleSponsorContracts(completed);
     this.processLivingWorldPulse(completed);
     this.settleDriverContracts(completed.round);
-    this.settleStaffContracts(completed.round); this.expireStaffCareerMoves(completed.round); this.evaluateStaffOutsideInterest(completed.round);
+    this.settleStaffContracts(completed.round); this.expireStaffCareerMoves(completed.round);
     this.settleScoutPayroll(completed.round);
     this.advanceCareerDriverMarket(completed.round);
     // Keep lap snapshots only while the current race is being played; archive the compact classification.

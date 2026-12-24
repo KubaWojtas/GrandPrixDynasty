@@ -77,6 +77,11 @@ export function ignoredDecisionOutcome(actionKind: string): { text: string; loya
     case 'owner-driver': return { text: 'The owner feels ignored and trusts you a little less.', loyalty: 0, motivation: 0 };
     case 'owner-cut': return { text: 'The owner takes the money out of the budget.', loyalty: 0, motivation: 0 };
     case 'owner-plan': return { text: 'There is no plan, and the owner pays for nothing.', loyalty: 0, motivation: 0 };
+    case 'staff-offer': return { text: 'They take the offer and leave for the other team.', loyalty: 0, motivation: 0 };
+    case 'staff-clash': return { text: 'They have to solve it without you, and that seldom works.', loyalty: 0, motivation: 0 };
+    case 'staff-talent': return { text: 'They feel ignored and may leave for another team.', loyalty: 0, motivation: 0 };
+    case 'staff-trial': return { text: 'The job goes back to the person who had it before the trial.', loyalty: 0, motivation: 0 };
+    case 'staff-burnout': return { text: 'They have to go on without help, and that can go wrong.', loyalty: 0, motivation: 0 };
     case 'story': return { text: 'He takes your silence as an answer, and it counts against you.', loyalty: 0, motivation: 0 };
     case 'car-new-part': return { text: 'Neither car gets the new part before the race. After it both cars do.', loyalty: 0, motivation: 0 };
     case 'car-directions': return { text: 'Neither area gets extra preparation.', loyalty: 0, motivation: 0 };

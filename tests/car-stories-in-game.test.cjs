@@ -5,11 +5,12 @@ const { newCareer, startNextRace, saveForReal, reopen } = require('./helpers/rea
 const nameOf = asset => asset.displayName || asset.name;
 const base = newCareer('Williams', 11, 2027);
 for (const asset of base.fantasyDriverAssets) base.contractState(asset).racesRemaining = 200;
+base.startStaffStory = () => false;
 for (let round = 0; round < 8; round++) startNextRace(base, true);
 const clean = { running: [], past: [], promises: [], effects: [], lastStart: null };
 Object.assign(base.storylines, clean);
 base.developmentProjects = [];
-delete base.save;
+delete base.save; delete base.startStaffStory;
 saveForReal(base);
 const OWN = 'Williams';
 /** The same career after eight races: money, no open mail, no failures, equal areas out of the top three. */

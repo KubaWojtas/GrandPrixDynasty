@@ -8,11 +8,11 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Models and persists internal staff protégés', () => {
-  assert.match(app, /type StaffProtege = \{ id:string; name:string; role:StaffRole; rating:number; potential:number; experienceYears:number; developmentPoints:number; trainingYear\?:number; mentorName:string; \}/);
+  assert.match(app, /type StaffProtege = \{ id:string; name:string; role:StaffRole; rating:number; potential:number; experienceYears:number; developmentPoints:number; trainingYear\?:number; mentorName:string; .*since\?:number; \}/);
   assert.match(app, /staffProteges: StaffProtege\[\] = \[\]/);
   assert.match(app, /staffProteges:this\.staffProteges/);
   assert.match(app, /parsed\?\.staffProteges/);
-  assert.match(app, /ensureStaffProteges\(onlyRole\?: StaffRole\)/);
+  assert.match(app, /ensureStaffProteges\(onlyRole\?: StaffRole, leaver = ''\)/);
 });
 
 test('Protégés have training progression and potential-limited ratings', () => {

@@ -22,7 +22,7 @@ export interface RunningStory {
 }
 export interface PastStory { kind: string; person: string; cause: string; year: number; answers: string[]; ending: string; other?: string }
 export interface StoryPromise {
-  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead'; text: string; year: number;
+  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead' | 'training' | 'say'; text: string; year: number;
   /** Last race (counted over the whole career) to keep it, for an upgrade. For 'lead' the race after which the results decide. */
   dueRace: number;
   /** The part of the car the upgrade has to be for; without it any part counts. */
@@ -32,14 +32,16 @@ export interface StoryPromise {
 }
 /** What a car story changes for a while. It ends after `untilRace` (counted over the career), and all but a head start also end with `year`. */
 export interface StoryEffect {
-  type: 'reliability' | 'head-start' | 'ban' | 'car-limit';
-  /** Points of reliability, or the percentage by which the chance of a failed test drops, or millions off the spending limit. */
+  type: 'reliability' | 'head-start' | 'ban' | 'car-limit' | 'stand-in' | 'staff-rating';
+  /** Points of reliability or of a staff rating, or the percentage by which the chance of a failed test drops, or millions off the spending limit. */
   amount: number;
   untilRace: number; year: number;
-  /** The area whose next part has the head start, or the package that the FIA does not allow. */
+  /** The area whose next part has the head start, the package that the FIA does not allow, or the job of a staff member. */
   area?: string;
-  /** Why, for the car page. */
+  /** Why, for the car page or the Staff page. */
   text?: string;
+  /** The id of the assistant who stands in, or of the staff member with another rating. */
+  person?: string;
 }
 /** Something you agreed with the owner. It ends with `untilYear`, or when the team or the owner changes. */
 export interface OwnerAgreement {
@@ -148,13 +150,13 @@ export function restoreStorylines(raw: any): StorylineState {
       mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount), ...(isText(item.other) ? { other: item.other } : {}), ...(isText(item.about) ? { about: item.about } : {}),
     })),
     past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending, ...(isText(item.other) ? { other: item.other } : {}) })),
-    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
+    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead', 'training', 'say'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
       .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}) })),
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,
-    effects: list(raw.effects).filter(item => ['reliability', 'head-start', 'ban', 'car-limit'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
-      .map(item => ({ type: item.type, amount: item.amount, untilRace: count(item.untilRace), year: item.year, ...(isText(item.area) ? { area: item.area } : {}), ...(isText(item.text) ? { text: item.text } : {}) })),
+    effects: list(raw.effects).filter(item => ['reliability', 'head-start', 'ban', 'car-limit', 'stand-in', 'staff-rating'].includes(item.type) && Number.isFinite(item.amount) && Math.abs(item.amount) <= 100 && Number.isFinite(item.year))
+      .map(item => ({ type: item.type, amount: item.amount, untilRace: count(item.untilRace), year: item.year, ...(isText(item.area) ? { area: item.area } : {}), ...(isText(item.text) ? { text: item.text } : {}), ...(isText(item.person) ? { person: item.person } : {}) })),
     agreements: list(raw.agreements).filter(item => ['target', 'plan', 'sign', 'talk'].includes(item.type) && Number.isFinite(item.year) && Number.isFinite(item.untilYear))
       .map(item => ({ type: item.type, year: item.year, untilYear: item.untilYear, position: count(item.position), amount: count(item.amount), met: count(item.met), person: isText(item.person) ? item.person : '' })),
   };
