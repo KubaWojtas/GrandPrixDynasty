@@ -1069,7 +1069,7 @@ export class AppComponent {
   /** Plain description of any active inbox filter, empty when everything is shown. */
   get inboxFilterSummary(): string {
     const parts:string[]=[];
-    const quick:Record<string,string>={unread:'unread messages',medical:'medical messages',race:'race reports',opportunities:'open decisions',completed:'completed decisions',awaiting:'decisions waiting on a race'};
+    const quick:Record<string,string>={unread:'unread messages',medical:'medical messages',race:'race messages',opportunities:'open decisions',completed:'completed decisions',awaiting:'decisions waiting on a race'};
     if(this.mailFilter!=='all')parts.push(quick[this.mailFilter]??this.mailFilter);
     if(this.mailCategoryFilter!=='all')parts.push(this.inboxCategoryLabel(this.mailCategoryFilter).toLowerCase());
     if(this.mailSenderFilter!=='all')parts.push(`from ${this.mailSenderFilter}`);
@@ -1573,7 +1573,15 @@ export class AppComponent {
   get canSubstituteReserve(): boolean { return this.careerStarted && !this.seasonComplete && !this.liveRaceActive && !this.pendingRace && this.qualifyingRound !== this.nextRound && !this.qualifyingStage && !this.raceDaySubstitution && (this.reserveDrivers.length > 0 || this.eligibleEmergencyFreeAgents.length > 0) && (this.eligibleEmergencyReserves.length > 0 || this.eligibleEmergencyFreeAgents.length > 0) && this.fantasyDriverAssets.length >= 2 && (this.selectedReserveSubstitutionSeat === 0 || this.selectedReserveSubstitutionSeat === 1) && !!(this.reserveDrivers.find(driver => driver.id === this.selectedReserveSubstitutionId && this.reserveHasSuperLicence(driver)) ?? this.selectedEmergencyFreeAgent ?? this.eligibleEmergencyReserves[0]) && this.driverUnavailableConfirmed; }
   gameMode: 'casual' | 'realistic' = 'realistic';
   gameModeChosen = false;
-  toast = '';
+  private toastText = '';
+  private toastTimer?: ReturnType<typeof setTimeout>;
+  /** The short message on screen. It goes away by itself; a long one stays longer. */
+  get toast(): string { return this.toastText; }
+  set toast(text: string) {
+    clearTimeout(this.toastTimer);
+    this.toastText = text;
+    if (text) this.toastTimer = setTimeout(() => this.toastText = '', Math.min(10_000, 3500 + text.length * 35));
+  }
   teamName = 'My Fantasy Team';
   showSeasonSummary = false;
   showRaceSummary = false;

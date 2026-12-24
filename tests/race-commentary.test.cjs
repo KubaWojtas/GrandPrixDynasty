@@ -66,7 +66,7 @@ test('text glitches are fixed', () => {
   const app = read('src/app/app.component.ts');
   assert.match(app, /Math\.round\(car\.tyreConditionPercent\)/);
   assert.doesNotMatch(app, /consider \$\{best\.title\.toLowerCase\(\)\}/);
-  assert.match(read('src/app/features/career-mail.feature.ts'), /\/grand prix\$\/i\.test\(race\.name\)/);
+  assert.match(read('src/app/features/paddock-relationships.feature.ts'), /\/grand prix\$\/i\.test\(race\.name\)/);
   assert.match(read('src/app/features/race-finish.feature.ts'), /commitRace\(this: AppComponent, completed: Race\): void \{\n    this\.calendarAdvanceNotice = '';/);
 });
 

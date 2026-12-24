@@ -15,8 +15,7 @@ test('manager can negotiate salary, contract term and sporting objective', () =>
   assert.match(app, /\[\(ngModel\)\]="managerOfferNegotiatedSalary"/);
   assert.match(app, /\[\(ngModel\)\]="managerOfferNegotiatedYears"/);
   assert.match(app, /\[\(ngModel\)\]="managerOfferNegotiatedObjective"/);
-  assert.match(app, /Counteroffer accepted/);
-  assert.match(app, /Counteroffer declined/);
+  assert.match(app, /submitManagerJobCounteroffer\(\): ?void/);
 });
 test('counteroffers have bounded values and acceptance depends on reputation and offer terms', () => {
   assert.match(app, /Math\.max\(500000,Math\.min\(8000000/);

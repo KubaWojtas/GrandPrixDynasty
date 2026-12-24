@@ -1,5 +1,6 @@
 import { moraleAfterRace } from '../domain/driver-mindset';
 import { prospectLicencePoints } from '../domain/super-licence';
+import * as complaints from '../domain/driver-complaints';
 import type {
   Driver,
   Race,
@@ -126,7 +127,7 @@ export class PaddockRelationshipsFeature {
     } else if(choice==='uphold'){issue.phase='resolved';issue.lastOutcome=`Management backed ${favoured}'s number-one/upgrade priority. ${affected} remains in the team but trust has fallen.`;this.driverMorale[affected]=Math.max(0,this.driverMoraleValue(affected)-5);this.driverRelation(affected).loyalty=Math.max(0,this.driverRelation(affected).loyalty-5);if(pair)pair.friction=Math.min(100,pair.friction+6);this.careerPoliticsTension=Math.min(100,this.careerPoliticsTension+5);
     } else if(choice==='equalise'){issue.phase='resolved';issue.lastOutcome=`Management restored equal treatment for ${favoured} and ${affected}. The original number-one promise has been withdrawn.`;const contract=this.driverContracts[favoured];if(contract&&issue.cause==='number-one')contract.role='equal';if(contract&&issue.cause==='upgrade-priority')contract.upgradePriority='shared';this.driverMorale[affected]=Math.min(100,this.driverMoraleValue(affected)+5);this.driverRelation(affected).loyalty=Math.min(100,this.driverRelation(affected).loyalty+3);if(pair){pair.friction=Math.max(0,pair.friction-12);pair.trust=Math.min(100,pair.trust+5);}this.careerPoliticsTension=Math.max(0,this.careerPoliticsTension-7);
     } else if(choice==='mediate'){issue.phase='resolved';issue.lastOutcome=`Management held a private mediation between ${favoured} and ${affected}. The hierarchy remains, but both drivers were heard.`;if(pair){pair.friction=Math.max(0,pair.friction-8);pair.trust=Math.min(100,pair.trust+3);}this.driverMorale[affected]=Math.min(100,this.driverMoraleValue(affected)+2);this.driverRelation(affected).motivation=Math.min(100,this.driverRelation(affected).motivation+3);const engineer=this.driverStaffRelationship(affected,'raceEngineer');if(engineer){engineer.friction=Math.max(0,engineer.friction-6);engineer.trust=Math.min(100,engineer.trust+3);}}
-    if(pair)this.recordTeammateStory(pair,choice==='uphold'?'Management backs the hierarchy':choice==='equalise'?'Equal status restored':choice==='transfer'?'Transfer request accepted':'Private garage mediation',issue.lastOutcome,choice==='uphold'||choice==='transfer'?'negative':'positive');this.driverRelationsNews=[issue.lastOutcome,...this.driverRelationsNews].slice(0,12);this.addCareerMail('management','Team principal office','Garage politics decision',issue.lastOutcome);this.save();
+    if(pair)this.recordTeammateStory(pair,choice==='uphold'?'Management backs the hierarchy':choice==='equalise'?'Equal status restored':choice==='transfer'?'Transfer request accepted':'Private garage mediation',issue.lastOutcome,choice==='uphold'||choice==='transfer'?'negative':'positive');this.driverRelationsNews=[issue.lastOutcome,...this.driverRelationsNews].slice(0,12);this.save();
   }
   teammateRelationshipKey(this: AppComponent, a:string,b:string):string { return [a,b].sort((x,y)=>x.localeCompare(y)).join('::'); }
   teammateRelationship(this: AppComponent):TeammateRelationship|null { if(this.fantasyDriverAssets.length<2)return null;const a=this.fantasyDriverAssets[0].displayName||this.fantasyDriverAssets[0].name,b=this.fantasyDriverAssets[1].displayName||this.fantasyDriverAssets[1].name,key=this.teammateRelationshipKey(a,b);if(!this.teammateRelationships[key])this.teammateRelationships[key]={driverA:a,driverB:b,respect:52,trust:50,friction:Math.max(8,Math.min(85,Math.round(this.driverRivalry*.65))),sharedPodiums:0,incidents:0,events:0,lastProcessedKey:'',latestStory:'A new teammate relationship is taking shape.',history:[]};return this.teammateRelationships[key]; }
@@ -140,17 +141,22 @@ export class PaddockRelationshipsFeature {
     if(!issue && friction<58) return;
     const affected=issue?.affectedDriver || (pair ? (this.driverMoraleValue(pair.driverA)<=this.driverMoraleValue(pair.driverB)?pair.driverA:pair.driverB) : '');
     if(!affected || !this.fantasyDriverAssets.some(asset=>(asset.displayName||asset.name)===affected)) return;
-    const eventKey=`garage-media-${this.seasonYear}-${race.round}-${affected}`;
-    if(this.careerMail.some(mail=>mail.eventKey===eventKey)) return;
-    const result=(race.fantasyResults??[]).find((item:any)=>item.name===affected);
-    const position=result && result.position>0?` finishing P${result.position}`:'';
+    const teammate=this.fantasyDriverAssets.map(asset=>asset.displayName||asset.name).find(name=>name!==affected)??'';
+    const grid=Object.fromEntries((race.fantasyQualifying??race.qualifying??[]).map(item=>[item.name,item.position]));
+    const reasons=complaints.complaintReasons(affected,teammate,{results:race.fantasyResults??[],grid,events:race.raceEvents??[]});
+    const roundCount=(year:number,round:number)=>year*this.seasonRaceCount+round;
+    const last=this.careerMail.filter(mail=>mail.action?.kind==='driver-media-response'&&mail.action.targetId===affected).sort((a,b)=>roundCount(b.seasonYear,b.round)-roundCount(a.seasonYear,a.round))[0];
+    if(last&&roundCount(this.seasonYear,race.round)-roundCount(last.seasonYear,last.round)<complaints.COMPLAINT_REST)return;
+    const reason=reasons.find(item=>!last?.eventKey?.includes(`-${item}-`));
+    if(!reason)return;
+    const eventKey=`garage-media-${this.seasonYear}-${race.round}-${reason}-${affected}`;
     const heat=Math.max(friction,issue?.phase==='transfer-demand'?78:0);
-    const trigger=this.hash(`${eventKey}|press`) % 100;
-    if(trigger>=Math.min(90,28+Math.round(heat*0.55))) return;
-    const subject=`${affected} questions the team's handling after ${race.name}`;
-    const body=`After the Grand Prix${position?`, while${position}`:''}, ${affected} publicly questioned the team's handling of the garage dispute. The interview has become a paddock story. You can back the driver, give a measured team-first response, or publicly criticise their conduct. The board is watching how you manage the conflict.`;
+    const roll=this.hash(`${eventKey}|press`);
+    if(roll%100>=Math.min(90,28+Math.round(heat*0.55)))return;
+    const raceName=/grand prix$/i.test(race.name)?race.name:`${race.name} Grand Prix`;
+    const {subject,body}=complaints.complaintMail(reason,{driver:affected,teammate,race:raceName},Math.floor(roll/100));
     this.addCareerActionMail(eventKey,'Paddock press office',subject,body,{kind:'driver-media-response',targetId:affected,label:'Respond to the interview'},race.round);
-    this.careerWorldEvents.unshift({id:eventKey,year:this.seasonYear,round:race.round,kind:'media',title:'Garage dispute reaches the media',body:`${affected} questioned the team's handling of the internal dispute after ${race.name}.`});
+    this.careerWorldEvents.unshift({id:eventKey,year:this.seasonYear,round:race.round,kind:'media',title:subject,body:`${affected} spoke to the press after the ${raceName}.`});
     this.careerWorldEvents=this.careerWorldEvents.slice(0,80);
   }
   respondToDriverMedia(this: AppComponent, mailId:string,choice:'back'|'balanced'|'criticise'):void {
@@ -159,7 +165,7 @@ export class PaddockRelationshipsFeature {
     const name=action.targetId||'',relation=this.driverRelation(name),pair=this.teammateRelationship();mail.read=true;
     if(choice==='back'){
       relation.loyalty=Math.min(100,relation.loyalty+5);relation.motivation=Math.min(100,relation.motivation+3);this.teamReputation=Math.min(100,this.teamReputation+1);this.boardConfidence=Math.max(0,this.boardConfidence-1);
-      action.result=`You publicly backed ${name} and promised to address the garage dispute internally. The driver appreciated the support, although the board expects the conflict to be resolved.`;
+      action.result=`You publicly backed ${name} and promised to deal with it inside the team. He appreciated the support, although the board expects you to solve it.`;
     }else if(choice==='balanced'){
       relation.loyalty=Math.min(100,relation.loyalty+2);if(pair)pair.friction=Math.max(0,pair.friction-5);this.boardConfidence=Math.min(100,this.boardConfidence+1);this.careerMediaReputation=Math.min(100,this.careerMediaReputation+2);
       action.result=`You defended the team's principles without singling anyone out. The measured response eased some tension and reassured the board.`;

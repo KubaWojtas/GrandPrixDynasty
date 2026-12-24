@@ -340,28 +340,22 @@ export class CareerMailFeature {
     else if(action.kind==='rival-review'){openFinance();action.resolved=true;action.result='Rival intelligence opened.';}
     this.save();
   }
-  buildRaceDebriefReport(this: AppComponent, race: Race): string {
-    const lines: string[] = [
-      `${/grand prix$/i.test(race.name) ? race.name : race.name + ' Grand Prix'} · Round ${race.round}, ${this.seasonYear}`,
-      `Winner: ${race.winner}. Weather: ${race.weather || 'Dry conditions'}. Overtakes: ${race.overtakes ?? 0}.`,
-      `Team score: ${race.fantasyPoints} points. Season total after this round: ${this.fantasyTotal}.`,
-      '', 'YOUR DRIVER REVIEW'
-    ];
+  /** Races of earlier seasons keep their result, but not the numbers a debrief needs. */
+  isRaceThisSeason(this: AppComponent, race: Race): boolean { return this.completedRaces.some(item => item.round === race.round && item.name === race.name); }
+  raceDebriefLines(this: AppComponent, race: Race): string[] {
+    const seasonTotal = this.completedRaces.filter(item => item.round <= race.round).reduce((sum, item) => sum + item.fantasyPoints, 0);
+    const lines = [`Team score: ${race.fantasyPoints} points. Season total after this round: ${seasonTotal}.`];
     for (const driver of (race.fantasyResults ?? [])) {
       const finish = driver.position > 0 ? `P${driver.position}` : driver.status;
       lines.push(`${driver.name}: ${finish} · ${driver.points} points · ${(driver.strategy || 'Strategy not recorded').replace(/ · \d+ stops?/, '')} · ${driver.pitStops ?? 0} pit stop${driver.pitStops === 1 ? '' : 's'}${driver.status && driver.status !== 'Finished' ? ` · ${driver.status}` : ''}.`);
     }
-    lines.push('', 'ENGINEERING NOTES');
     lines.push(`Combined grid-to-finish movement: ${this.debriefPositionDelta(race)}. Total team pit stops: ${this.debriefPitStops(race)}.`);
-    for (const insight of this.debriefStrategyInsights(race).slice(0, 4)) lines.push(`• ${insight}`);
-    lines.push('', `Weekend goal: ${this.seasonObjectiveTitleForRace(race)} — ${this.seasonObjectiveResultAdvice(race)}`);
-    lines.push('This report is archived in your Inbox so it remains available after the next Grand Prix.');
-    return lines.join('\n');
+    lines.push(...this.debriefStrategyInsights(race).slice(0, 4));
+    lines.push(`Weekend goal: ${this.seasonObjectiveTitleForRace(race)}. ${this.seasonObjectiveResultAdvice(race)}`);
+    return lines;
   }
-  raceForCareerMail(this: AppComponent, mail:CareerMail): Race | null { return mail.seasonYear === this.seasonYear ? this.completedRaces.find(race=>race.round===mail.round) ?? null : null; }
   careerMailReportLines(this: AppComponent, mail:CareerMail): string[] { return mail.reportText ? mail.reportText.split('\n') : []; }
   openCareerMail(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id);if(mail){mail.read=true;this.expandedCareerMailId=id;}this.save(); }
   continueSeasonFromCareerHq(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted)return;this.activeTab='career';if(this.careerDismissed){this.navigateDock('season','careerLegacy');this.toast='Your previous appointment has ended. Choose one of the offers below.';this.save();return;}this.startNewYear(); }
-  openRaceReportInInbox(this: AppComponent): void { this.showRaceSummary=false; this.raceSummaryView='results'; this.activeTab='inbox'; this.clearInboxFilters(); const report=this.careerMail.find(mail=>!!mail.reportText && mail.round===this.lastRaceSummary?.round && mail.seasonYear===this.seasonYear); if(report){report.read=true;this.expandedCareerMailId=report.id;} this.save(); }
   markInboxRead(this: AppComponent): void { this.careerMail=this.careerMail.map(mail=>mail.arrivesIso?mail:({...mail,read:true}));this.save(); }
 }

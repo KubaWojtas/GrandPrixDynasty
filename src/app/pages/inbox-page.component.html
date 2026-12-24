@@ -15,7 +15,7 @@
             <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'all'" (click)="g.mailFilter='all'">All</button>
             <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'opportunities'" (click)="g.mailFilter='opportunities'">Decisions <small *ngIf="g.actionableMailCount">{{ g.actionableMailCount }}</small></button>
             <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'unread'" (click)="g.mailFilter='unread'">Unread <small *ngIf="g.unreadMailCount">{{ g.unreadMailCount }}</small></button>
-            <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'race'" (click)="g.mailFilter='race'">Race reports</button>
+            <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'race'" (click)="g.mailFilter='race'">Races</button>
             <button type="button" role="tab" [attr.aria-selected]="g.mailFilter === 'medical'" (click)="g.mailFilter='medical'">Medical</button>
           </div>
 
@@ -48,12 +48,6 @@
                 <ng-container *ngIf="mail.reportText">
                   <h3 class="drivers-sub" [attr.id]="'mail-details-' + mail.id">Race debrief</h3>
                   <p class="inbox-line" *ngFor="let line of g.careerMailReportLines(mail)">{{ line }}</p>
-                  <ng-container *ngIf="g.raceForCareerMail(mail) as reportRace">
-                    <h3 class="drivers-sub">What does the team take from this race?</h3>
-                    <small>One answer per Grand Prix.</small>
-                    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(reportRace,'development')" [disabled]="g.hasCareerDebriefChoice(reportRace)">Learn on the technical side</button><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(reportRace,'driver')" [disabled]="g.hasCareerDebriefChoice(reportRace)">Back the drivers</button><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(reportRace,'reliability')" [disabled]="g.hasCareerDebriefChoice(reportRace)">Work on reliability</button></div>
-                    <small *ngIf="g.careerDebriefChoiceFor(reportRace) as choice">You chose: {{ choice.label }}.</small>
-                  </ng-container>
                 </ng-container>
 
                 <gpd-agent-talks *ngIf="mail.action && !mail.action.resolved" view="reply" [g]="g" [mailId]="mail.id"></gpd-agent-talks>
@@ -87,5 +81,5 @@
               <section class="ui-card" *ngIf="!g.selectedCareerMail"><p class="ui-soft">Pick a message to read it.</p></section>
             </section>
           </div>
-          <ng-template #inboxNoMessages><section class="ui-card inbox-empty"><p class="ui-soft">Nothing here. Race reports, medical news and decisions arrive as the season goes on.</p><div class="ui-actions market-gap" *ngIf="g.inboxFilterSummary"><button type="button" class="ui-btn" (click)="g.clearInboxFilters()">Show all messages</button></div></section></ng-template>
+          <ng-template #inboxNoMessages><section class="ui-card inbox-empty"><p class="ui-soft">Nothing here. Team news, medical news and decisions arrive as the season goes on.</p><div class="ui-actions market-gap" *ngIf="g.inboxFilterSummary"><button type="button" class="ui-btn" (click)="g.clearInboxFilters()">Show all messages</button></div></section></ng-template>
           </ng-container>

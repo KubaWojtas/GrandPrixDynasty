@@ -14,13 +14,13 @@ test('Gives Team, Development and History dedicated navigation destinations', ()
   assert.match(app, /navigateDock\('season','careerHistory'\)/);
 });
 
-test('Archives a detailed race report in the persistent career inbox', () => {
+test('The race debrief is on the results page; reports in older saves stay readable', () => {
   assert.match(app, /reportText\?:string/);
-  assert.match(app, /raceReportMail\.reportText = this\.buildRaceDebriefReport\(completed\)/);
-  assert.match(app, /buildRaceDebriefReport\(race: Race\): string/);
+  assert.match(app, /raceDebriefLines\(race\)/);
+  assert.match(app, /raceDebriefLines\(race: Race\): string\[\]/);
   assert.match(app, /careerMail:this\.careerMail/);
   assert.match(app, /mailFilter='race'/);
-  assert.match(app, /Read the report in your inbox/);
+  assert.match(app, /See the full results/);
   assert.match(app, /class="inbox-read" aria-label="Message preview"/);
   assert.match(app, /\*ngIf="mail\.reportText"/);
 });

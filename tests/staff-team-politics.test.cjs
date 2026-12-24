@@ -29,6 +29,6 @@ test('Staff relationships are limited per race window and persist in saves', () 
   assert.match(app, /lastActionYear === this\.seasonYear && relation\.lastActionRound === this\.nextRound/);
   assert.match(app, /staffRelationships:this\.staffRelationships/);
   assert.match(app, /parsed\?\.staffRelationships/);
-  assert.match(app, /this\.addCareerMail\('management','Team operations',`Leadership decision/);
+  assert.match(app, /this\.toast = result/);
   assert.match(styles, /\.staff-relationship-panel/);
 });

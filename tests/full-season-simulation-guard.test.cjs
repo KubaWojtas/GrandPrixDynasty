@@ -16,5 +16,5 @@ test('full-season simulation stops when a race could not be simulated and says w
   assert.match(sim, /if \(this\.completedRaces\.length === completedBefore\) blocker = /);
   assert.match(sim, /while \(!this\.seasonComplete && !blocker\)/);
   assert.match(sim, /Simulation paused before Round \$\{this\.nextRound\}/);
-  assert.ok(sim.indexOf('if (blocker) {') < sim.indexOf("this.activeTab = 'inbox'"), 'a paused simulation keeps the tab that shows the blocker');
+  assert.ok(sim.indexOf('if (blocker) {') < sim.indexOf("this.openRace(this.latestRace)"), 'a paused simulation keeps the tab that shows the blocker');
 });

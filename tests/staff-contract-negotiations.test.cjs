@@ -19,7 +19,7 @@ test('agents can issue a counteroffer instead of an immediate rejection', () => 
   assert.match(ts, /demandedSigningBonus/);
   assert.match(ts, /demandedYears/);
   assert.match(ts, /rivalStaffNegotiations\[id\]=\{/);
-  assert.match(ts, /Staff contract negotiation/);
+  assert.match(ts, /agent has m/);
 });
 
 test('player can accept, counter or walk away and outcomes use the revised package', () => {

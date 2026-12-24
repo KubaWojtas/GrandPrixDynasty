@@ -46,12 +46,6 @@ test('trimming never drops an open decision and keeps a limited archive per earl
   assert.equal(kept.filter(m => m.seasonYear === 2020).length, 0);
 });
 
-test('race debrief subjects describe your own drivers instead of the winner', () => {
-  const subject = inbox.raceDebriefSubject('Abu Dhabi Grand Prix', [{ name: 'Carlos Sainz', position: 7, status: 'Finished' }, { name: 'Alex Albon', position: 13, status: 'DNF' }], 6);
-  assert.equal(subject, 'Abu Dhabi Grand Prix: Sainz P7, Albon DNF · +6 pts');
-  assert.match(inbox.raceDebriefSubject('Monaco Grand Prix', [], 0), /no pts/);
-});
-
 test('mail is dated with the in-game calendar, not the computer clock', () => {
   assert.equal(inbox.careerMailDateLabel('2026-03-08'), '8 Mar 2026');
   assert.match(mailFeature, /careerMailDateLabel\(this\.careerCalendarDateIso\)/);

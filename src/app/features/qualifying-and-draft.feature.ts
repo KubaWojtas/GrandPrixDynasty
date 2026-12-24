@@ -69,12 +69,9 @@ export class QualifyingAndDraftFeature {
     if (finalRaceDay) { const dayAfter = new Date(`${finalRaceDay}T12:00:00Z`); dayAfter.setUTCDate(dayAfter.getUTCDate() + 1); this.simulateCalendarDaysTo(dayAfter.toISOString().slice(0, 10)); }
     this.showRaceSummary = false;
     this.showSeasonSummary = false;
-    this.activeTab = 'inbox';
-    this.clearInboxFilters();
-    const latestReport = this.careerMail.find(mail => !!mail.reportText && mail.seasonYear === this.seasonYear);
-    if (latestReport) this.expandedCareerMailId = latestReport.id;
+    if (this.latestRace) this.openRace(this.latestRace);
     this.save();
-    this.toast = `Season complete · ${racesToSimulate} race${racesToSimulate === 1 ? '' : 's'} simulated · reports filed in Inbox`;
+    this.toast = `Season complete · ${racesToSimulate} race${racesToSimulate === 1 ? '' : 's'} simulated`;
     setTimeout(() => this.toast = '', 5000);
   }
   replaceEngineForSeasonSimulation(this: AppComponent, asset: FantasyAsset): void {

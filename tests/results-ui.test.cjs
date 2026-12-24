@@ -8,15 +8,15 @@ const styles = fs.readFileSync('src/styles.css', 'utf8');
 test('Separates the podium/head-to-head results from the race debrief', () => {
   assert.match(source, /raceSummaryView: 'results' \| 'debrief'/);
   assert.match(source, /\*ngIf="raceSummaryView === 'results'; else raceDebriefPage"/);
-  assert.match(source, /Read the report in your inbox/);
+  assert.match(source, /See the full results/);
   assert.match(source, /Back to the podium/);
   assert.match(source, /Your driver head-to-head/);
 });
 
-test('Delivers race results to the Inbox and closes the podium for simulated races', () => {
+test('Opens the results page and closes the podium for simulated races', () => {
   assert.match(source, /this\.raceSummaryView = 'results'/);
   assert.match(source, /this\.showRaceSummary = false/);
-  assert.match(source, /this\.activeTab = 'inbox'/);
+  assert.match(source, /if \(this\.latestRace\) this\.openRace\(this\.latestRace\)/);
   assert.doesNotMatch(source, /this\.mailFilter = 'race'/);
   assert.match(source, /raceSummaryView:this\.raceSummaryView/);
   assert.match(source, /parsed\.raceSummaryView === 'debrief' \? 'debrief' : 'results'/);

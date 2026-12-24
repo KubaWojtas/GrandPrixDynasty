@@ -38,10 +38,10 @@ test('scouting reports identify strengths and development areas from actual attr
   assert.match(app, /Attribute ratings are approximate ranges/);
 });
 
-test('training cost and skill changes are recorded in finance, history and inbox', () => {
+test('training cost and skill changes are recorded in finance and history, with a message on screen', () => {
   assert.match(app, /recordFinance\(`Driver development · \$\{name\} · \$\{label\}`,250_000,'expense'\)/);
   assert.match(app, /changeDriverAttribute\(name,focus,1,`Focused training/);
-  assert.match(app, /addCareerMail\('training','Driver performance coach'/);
+  assert.match(app, /this\.toast=message/);
 });
 
 test('training and scouting styles work in compact layouts', () => {

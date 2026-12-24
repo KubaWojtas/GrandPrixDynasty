@@ -25,5 +25,5 @@ test('academy roster exposes all three career-plan decisions', () => {
 });
 test('career plan decisions create academy news and persist saves', () => {
   assert.match(ts, /junior\.careerPlan=plan;junior\.careerPlanYear=this\.seasonYear/);
-  assert.match(ts, /this\.pushAcademyNews\(note\);this\.addCareerMail\('training','Academy director',`\$\{junior\.name\}: career plan agreed`,note\);this\.save\(\)/);
+  assert.match(ts, /this\.pushAcademyNews\(note\);this\.save\(\);this\.toast=note/);
 });

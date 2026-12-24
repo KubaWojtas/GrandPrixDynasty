@@ -19,7 +19,7 @@
           </div>
           <ng-template #noRaceH2h><p class="ui-soft">No result was saved for your drivers.</p></ng-template>
           <div class="money-note" [class.warn]="!g.seasonObjectiveMet(raceSummary)"><b>{{ g.seasonObjectiveMet(raceSummary) ? 'Goal met' : 'Goal missed' }}: {{ g.seasonObjectiveTitleForRace(raceSummary) }}</b><small>{{ g.seasonObjectiveResultAdvice(raceSummary) }}</small></div>
-          <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.openRaceDebrief()">Race debrief</button><button type="button" class="ui-btn" (click)="g.openRaceReportInInbox()">Read the report in your inbox</button><button type="button" class="ui-btn" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
+          <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.openRaceDebrief()">Race debrief</button><button type="button" class="ui-btn" (click)="g.openRaceResults()">See the full results</button><button type="button" class="ui-btn" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
         </ng-container>
         <ng-template #raceDebriefPage>
           <h2 id="raceSummaryTitle">Race debrief</h2>

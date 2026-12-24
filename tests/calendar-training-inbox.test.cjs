@@ -38,8 +38,7 @@ test('recovery and conditioning decisions affect health, fitness, and the financ
   assert.match(app, /this\.driverConditioningValue\(name\)\*0\.08/);
 });
 
-test('inbox records race and medical messages and supports unread filtering', () => {
-  assert.match(app, /addCareerMail\('race', 'Race engineering'/);
+test('inbox records medical messages and supports unread filtering', () => {
   assert.match(app, /addCareerMail\('medical','Team doctor'/);
   assert.match(app, /get unreadMailCount\(\): number/);
   assert.match(app, /mailFilter==='unread'/);

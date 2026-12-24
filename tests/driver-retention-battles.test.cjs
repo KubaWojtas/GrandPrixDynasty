@@ -28,7 +28,7 @@ test('retention talks use the existing driver contract negotiation system', () =
 test('promises become tracked commitments and deferring increases rival leverage', () => {
   assert.match(app, /this\.createDriverCommitment\(name,'contract'\)/);
   assert.match(app, /agent\.rivalInterest=Math\.min\(100,agent\.rivalInterest\+8\)/);
-  assert.match(app, /retention talks deferred/);
+  assert.match(app, /you deferred retention talks/);
 });
 
 test('retention actions are blocked during race weekends and the panel is responsive', () => {

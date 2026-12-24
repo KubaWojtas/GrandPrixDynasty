@@ -28,5 +28,5 @@ test('Agenda actions enforce once-per-window and save completion history', () =>
   assert.match(app, /this\.calendarAgendaActions\[this\.agendaActionKey\(action\)\]=result/);
   assert.match(app, /calendarAgendaActions:this\.calendarAgendaActions/);
   assert.match(app, /parsed\.calendarAgendaActions/);
-  assert.match(app, /this\.addCareerMail\('management','Team operations',`Calendar action completed/);
+  assert.match(app, /this\.agendaActionNotice=result/);
 });

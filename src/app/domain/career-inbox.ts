@@ -6,7 +6,7 @@
 export type InboxCategory = 'race' | 'medical' | 'drivers' | 'staff' | 'commercial' | 'board' | 'technical' | 'paddock';
 
 export const INBOX_CATEGORIES: { key: InboxCategory; label: string; icon: string }[] = [
-  { key: 'race', label: 'Race reports', icon: '🏁' },
+  { key: 'race', label: 'Races', icon: '🏁' },
   { key: 'drivers', label: 'Drivers & academy', icon: '♟' },
   { key: 'staff', label: 'Staff', icon: '★' },
   { key: 'commercial', label: 'Sponsors & money', icon: '€' },
@@ -118,13 +118,6 @@ export function careerMailDateLabel(iso: string): string {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** Subject line for a race debrief, about the player's own team. */
-export function raceDebriefSubject(raceName: string, drivers: { name: string; position: number; status: string }[], points: number): string {
-  const lastName = (name: string) => name.split(' ').slice(-1)[0];
-  const finishes = drivers.map(driver => `${lastName(driver.name)} ${/dnf|retired|dsq|crash/i.test(driver.status) ? 'DNF' : 'P' + driver.position}`).join(', ');
-  return `${raceName}: ${finishes || 'race classified'} · ${points > 0 ? '+' + points : 'no'} pts`;
-}
-
 /** Mail that reaches the inbox in one day after a race, unless the next race is too close. */
 export const MAILS_PER_DAY = 2;
 
@@ -136,7 +129,7 @@ export function spreadArrivalDays(count: number, days: number, perDay = MAILS_PE
   return Array.from({ length: count }, (_, index) => days <= 0 ? 0 : 1 + Math.floor(count <= perDay * days ? index / perDay : index * days / count));
 }
 
-/** Race reports and medical news come on race day, and answers with a deadline in days would lose time by waiting. */
+/** Messages about the race and medical news come on race day, and answers with a deadline in days would lose time by waiting. */
 export function arrivesAtOnce(mail: { category: string; sender: string; action?: { kind: string } }): boolean {
   return isNewsMail(mail) || mail.category === 'race' || mail.category === 'medical' || ['agent-reply', 'transfer-choice', 'required-briefing'].includes(mail.action?.kind ?? '');
 }

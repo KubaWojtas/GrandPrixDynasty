@@ -15,22 +15,18 @@ test('season rollover is initiated from Career HQ, not the race weekend', () => 
   assert.doesNotMatch(html, /season-complete-card/);
 });
 
-test('normal race finish opens the podium over the Inbox, where the debrief is delivered', () => {
+test('normal race finish opens the podium over the results page, where the debrief is', () => {
   const finish = ts.match(/finishRace\(\): void \{([\s\S]*?)\n  \}/);
   assert.ok(finish);
   assert.match(finish[1], /this\.showRaceSummary = true/);
-  assert.match(finish[1], /this\.activeTab = 'inbox'/);
-  assert.doesNotMatch(finish[1], /this\.mailFilter = 'race'/, 'the inbox opens unfiltered so open decisions stay visible');
-  assert.match(finish[1], /expandedCareerMailId = report\.id/);
+  assert.match(finish[1], /this\.openRace\(this\.latestRace\)/);
 });
 
-test('full-season simulation also finishes in the Inbox with the latest race report selected', () => {
+test('full-season simulation also finishes on the results page of the latest race', () => {
   const sim = ts.match(/simulateFullSeason\(\): void \{([\s\S]*?)\n  \}/);
   assert.ok(sim);
   assert.match(sim[1], /this\.showRaceSummary = false/, 'simulated races skip the podium');
-  assert.match(sim[1], /this\.activeTab = 'inbox'/);
-  assert.doesNotMatch(sim[1], /this\.mailFilter = 'race'/, 'the inbox opens unfiltered so open decisions stay visible');
-  assert.match(sim[1], /latestReport/);
+  assert.match(sim[1], /this\.openRace\(this\.latestRace\)/);
   assert.match(sim[1], /this\.showSeasonSummary = false/);
 });
 

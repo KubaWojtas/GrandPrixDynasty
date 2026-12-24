@@ -166,7 +166,7 @@ export class WeekendAndStatsFeature {
   }
   openRaceDebrief(this: AppComponent): void { this.raceSummaryView = 'debrief'; this.save(); }
   backToRaceResults(this: AppComponent): void { this.raceSummaryView = 'results'; this.save(); }
-  dismissRaceSummary(this: AppComponent): void { this.showRaceSummary = false; this.raceSummaryView = 'results'; this.activeTab = 'career'; if (this.seasonComplete) this.showSeasonSummary = true; this.save(); }
+  dismissRaceSummary(this: AppComponent): void { this.showRaceSummary = false; this.raceSummaryView = 'results'; this.selectedHistoryRace = null; this.activeTab = 'career'; if (this.seasonComplete) this.showSeasonSummary = true; this.save(); }
   dismissSeasonSummary(this: AppComponent): void { this.showSeasonSummary = false; this.activeTab = 'analysis'; this.save(); }
   openSeasonAwardsBeforeRollover(this: AppComponent): void { if (!this.seasonComplete || !this.careerStarted) return; this.activeTab = 'career'; this.showSeasonSummary = true; this.save(); }
   continueAfterSeasonAwards(this: AppComponent): void { if (!this.seasonComplete || !this.careerStarted) return; if(this.careerDismissed){this.showSeasonSummary=false;this.save();this.continueSeasonFromCareerHq();return;} this.beginCareerOffseason(); }
@@ -244,6 +244,7 @@ export class WeekendAndStatsFeature {
     const max = Math.max(1, ...this.completedRaces.flatMap(item => this.fantasyDriverAssets.map(driver => this.driverRoundPoints(driver, item))));
     return Math.max(0, Math.min(100, this.driverRoundPoints(asset, race) / max * 100));
   }
+  openRaceResults(this: AppComponent): void { const race = this.lastRaceSummary ?? this.latestRace; this.showRaceSummary = false; this.raceSummaryView = 'results'; if (race) this.openRace(race); this.save(); }
   openRace(this: AppComponent, race: Race): void { this.selectedHistoryRace = race; this.activeTab = 'standings'; }
   openCalendarRace(this: AppComponent, index: number): void { if (index < this.completedRaces.length) this.openRace(this.completedRaces[index]); }
   dataCentreTeamPoints(this: AppComponent, name:string):number { return this.constructorStandings.find(row=>row.name===name)?.points||0; }

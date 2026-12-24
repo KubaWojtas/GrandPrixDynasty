@@ -25,9 +25,9 @@ test('Decision choices produce distinct driver, sponsor and engineering outcomes
   assert.match(app, /this\.recordFinance\('Technical correlation review',300_000,'expense'\)/);
 });
 
-test('Choices are saved, loaded and written to the Inbox', () => {
+test('Choices are saved, loaded and shown on the calendar', () => {
   assert.match(app, /calendarEventDecisions:this\.calendarEventDecisions/);
   assert.match(app, /parsed\.calendarEventDecisions/);
   assert.match(app, /this\.calendarEventDecisions\[this\.calendarDecisionKey\(\)\]=\{type:event\.type,choice,result\}/);
-  assert.match(app, /this\.addCareerMail\('management','Team operations',`Decision · \$\{event\.title\}`/);
+  assert.match(app, /this\.agendaActionNotice=result/);
 });

@@ -22,7 +22,7 @@ test('a whole season: race mail is spread, arrives before race week and never co
   for (let guard = 0; !game.seasonComplete && guard < 40; guard++) {
     const round = game.nextRound;
     playRace(game);
-    assert.ok(game.inboxMail.some(mail => mail.reportText && mail.round === round), `race report ${round} is there at once`);
+    assert.ok(!game.careerMail.some(mail => mail.reportText), 'a race sends no report');
     const held = waiting(game);
     spread += held.length;
     for (const mail of held) {

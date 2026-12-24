@@ -39,11 +39,9 @@ export class RivalsAndLegacyFeature {
     if(choice==='promise'){
       this.createDriverCommitment(name,'contract');relation.loyalty=Math.min(100,relation.loyalty+4);relation.motivation=Math.min(100,relation.motivation+2);agent.rivalInterest=Math.max(0,agent.rivalInterest-4);
       this.driverRelationsNews=[`${name}: you promised a contract follow-up. Trust improved, but the commitment must be honoured.`,...this.driverRelationsNews].slice(0,12);
-      this.addCareerMail('management','Sporting director',`${name}: retention commitment recorded`,'You promised to return to contract terms. The driver expects a concrete follow-up; breaking the commitment can damage trust.');
     } else {
       relation.loyalty=Math.max(0,relation.loyalty-5);relation.motivation=Math.max(0,relation.motivation-3);this.driverMorale[name]=Math.max(0,this.driverMoraleValue(name)-3);agent.rivalInterest=Math.min(100,agent.rivalInterest+8);
       this.driverRelationsNews=[`${name}: you deferred retention talks. Rival interest and agent leverage increased.`,...this.driverRelationsNews].slice(0,12);
-      this.addCareerMail('management','Driver relations',`${name}: retention talks deferred`,'You chose not to act on the current retention concern. This preserves immediate budget, but trust and morale slipped while rival interest increased.');
     }
     this.save();
   }

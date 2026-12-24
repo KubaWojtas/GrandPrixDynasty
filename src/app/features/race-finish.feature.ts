@@ -10,7 +10,6 @@ import type {
   Race,
 } from '../app.models';
 import type { AppComponent, RacePlaybackSpeed } from '../app.component';
-import { raceDebriefSubject } from '../domain/career-inbox';
 
 /** Playback speed is a preference of this browser, not part of a career. */
 // The key changed when 1× slowed to six seconds a lap, so an old saved speed does not carry over.
@@ -237,15 +236,12 @@ export class RaceFinishFeature {
     this.restoreRaceDaySubstitution();
     this.lastRaceSummary = this.latestRace ?? null;
     this.raceSummaryView = 'results';
-    // The podium opens over the Inbox, where the race report stays available afterwards. Simulated races skip it.
+    // The podium opens over the results page, where the debrief stays available afterwards. Simulated races skip it.
     this.showRaceSummary = true;
     this.showSeasonSummary = false;
-    this.activeTab = 'inbox';
-    this.clearInboxFilters();
-    const report = this.careerMail.find(mail => !!mail.reportText && mail.round === race.round && mail.seasonYear === this.seasonYear);
-    if (report) this.expandedCareerMailId = report.id;
+    if (this.latestRace) this.openRace(this.latestRace);
     this.save();
-    this.toast = `${race.name} classified · race debrief delivered to your Inbox`;
+    this.toast = `${race.name} classified`;
     setTimeout(() => this.toast = '', 3600);
   }
   applyFinalSnapshotClassification(this: AppComponent, race: Race): void {
@@ -453,9 +449,6 @@ export class RaceFinishFeature {
     this.processDriverHealthAfterRace(completed);
     this.processPendingTransferNegotiations(completed);
     this.expireOverdueCareerDecisions(completed.round);
-    this.addCareerMail('race', 'Race engineering', raceDebriefSubject(completed.name, completed.fantasyResults?.length ? completed.fantasyResults : completed.results.filter(result => result.fantasy), completed.fantasyPoints), `Winner: ${completed.winner}. Your team scored ${completed.fantasyPoints} point${completed.fantasyPoints === 1 ? '' : 's'}${completed.weather ? ` in ${completed.weather.toLowerCase()} conditions` : ''}.`, completed.round);
-    const raceReportMail = this.careerMail[0];
-    if (raceReportMail) raceReportMail.reportText = this.buildRaceDebriefReport(completed);
     this.generateManagementInboxEvents();
     if (this.completedRaces.length >= this.seasonRaceCount) { this.settleSeasonFinances(); this.showSeasonSummary = true; }
     this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0;
