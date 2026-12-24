@@ -171,6 +171,7 @@ import * as carDesign from './domain/car-design';
 import type { CarArea, CarDesign } from './domain/car-design';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
+import { DriverStoriesFeature } from './features/driver-stories.feature';
 import { StorylinesFeature } from './features/storylines.feature';
 import { emptyStorylines, type StorylineState } from './domain/storylines';
 import { TransferRulesFeature } from './features/transfer-rules.feature';
@@ -2449,6 +2450,7 @@ export interface AppComponent extends
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,
   FridayPracticeFeature,
@@ -2504,6 +2506,7 @@ applyFeatures(AppComponent, [
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,
   FridayPracticeFeature,

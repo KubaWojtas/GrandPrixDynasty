@@ -1,4 +1,4 @@
-import type { LetterPart, StoryOption } from './storylines';
+import { body, memory, type LetterPart, type StoryOption } from './storylines';
 
 /** The story of a driver who does not want to renew his contract, and your try to change his mind. */
 export type NoRenewalCause = 'car' | 'money' | 'place' | 'promise' | 'valued';
@@ -87,21 +87,6 @@ export function ending(cause: string, answers: readonly string[], f: NoRenewalFa
   const chance = stayChance(cause, answers, f);
   if (roll < chance && last !== 'silence') return last === 'commit' ? 'condition' : 'open';
   return chance < 30 ? 'angry' : 'good';
-}
-
-const body = (...texts: string[]) => texts.map(text => ({ body: text }));
-
-/** One line about a promise from an earlier time, only when there was one. */
-function memory(f: NoRenewalFacts): LetterPart[] {
-  if (f.brokenYear) return [{ key: 'memory-broken', versions: body(
-    `You also broke a promise to me in ${f.brokenYear}. I have not forgotten that.`,
-    `And I still think about ${f.brokenYear}, when you did not keep your word.`,
-    `It does not help that your promise in ${f.brokenYear} came to nothing.`) }];
-  if (f.keptYear) return [{ key: 'memory-kept', versions: body(
-    `You kept your word in ${f.keptYear}, so you deserve to hear this from me first.`,
-    `I remember that you did what you promised in ${f.keptYear}. That is why I am writing to you myself.`,
-    `You were honest with me in ${f.keptYear}, so I will be honest with you.`) }];
-  return [];
 }
 
 export function openingLetter(cause: string, f: NoRenewalFacts): LetterPart[] {
@@ -240,7 +225,7 @@ export function brokenPromiseLetter(name: string, promise: string): LetterPart[]
   const short = name.split(' ').slice(-1)[0], what = `${promise.charAt(0).toLowerCase()}${promise.slice(1)}`;
   return [{ key: 'broken-promise', versions: [
     { subject: `${short}: "You gave me your word"`, body: `You promised me this: ${what}. It did not happen. I will remember that.` },
-    { subject: `${short} is disappointed`, body: `I stayed open to this team because of one promise: ${what}. You did not keep it.` },
+    { subject: `${short} is disappointed`, body: `There was one promise I was counting on: ${what}. You did not keep it.` },
     { subject: `${short} expected more`, body: `We had an agreement: ${what}. I kept my side. You did not keep yours.` },
   ] }];
 }

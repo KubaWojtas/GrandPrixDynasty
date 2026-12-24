@@ -20,6 +20,24 @@ function readMail() {
     else if (game.canDeclineCareerMail(mail)) game.declineCareerMail(mail.id);
   }
 }
+/** A story may not contradict the garage at the moment it starts. */
+function checkFacts(story) {
+  const here = game.storyDrivers().map(nameOf);
+  if (story.kind === 'comeback' ? here.includes(story.person) : !here.includes(story.person)) problems.push(`${story.kind} from ${story.person}, who is ${here.includes(story.person) ? '' : 'not '}in the team`);
+  if (story.kind === 'number-one' && !game.storyIsAhead(story.person)) problems.push(`${story.person} is not ahead of ${story.other}`);
+}
+/** Whoever announced his last season is gone, and whoever goes on has not retired. */
+function checkWinter(year) {
+  for (const story of game.storylines.past.filter(item => item.kind === 'veteran' && item.year === year)) {
+    const retired = !!game.driverCareerProfile(story.person).retired;
+    if (story.ending === 'last' && (!retired || game.fantasyDriverAssets.some(asset => nameOf(asset) === story.person))) problems.push(`${story.person} still races after his last season`);
+    if (story.ending === 'stays' && retired) problems.push(`${story.person} retired after saying he goes on`);
+  }
+}
+/** Gives number one status two times out of three when it is owed. */
+function keepLeadPromises() {
+  for (const promise of game.storylines.promises) if (promise.type === 'lead' && promise.status === 'open' && game.storylines.races === promise.dueRace && dice(`${promise.person}|${game.seasonYear}|lead`, 3)) game.giveNumberOne(promise.person);
+}
 function checkRules() {
   const { running, past, races } = game.storylines;
   if (running.length > 2) problems.push(`${running.length} stories at once`);
@@ -28,7 +46,7 @@ function checkRules() {
     known.add(story.id);
     if (starts.length && races - starts.at(-1) < 3) problems.push(`started ${races - starts.at(-1)} races after the last one`);
     if (past.some(item => item.kind === story.kind && (item.person === story.person || story.year - item.year <= 3))) problems.push(`${story.kind} came back too soon in ${story.year}`);
-    starts.push(races);
+    starts.push(races); checkFacts(story);
   }
 }
 /** A contract for every driver who can still sign; now and then a driver goes. */
@@ -55,6 +73,7 @@ while (game.seasonYear <= lastYear) {
     const year = game.seasonYear;
     if (!game.offseasonActive) game.beginCareerOffseason();
     game.startNewYear(); game.offseasonActive = false;
+    checkWinter(year);
     if (game.seasonYear === year) { problems.push(`stuck in the winter of ${year}: ${game.toast}`); break; }
     continue;
   }
@@ -64,7 +83,7 @@ while (game.seasonYear <= lastYear) {
   const done = game.completedRaces.length;
   startNextRace(game, true);
   if (game.completedRaces.length === done) { problems.push(`race ${done + 1} of ${game.seasonYear} was not run: ${game.toast}`); break; }
-  readMail(); checkRules();
+  readMail(); checkRules(); keepLeadPromises();
 }
 
 const texts = {};
@@ -72,7 +91,9 @@ for (const [key, used] of Object.entries(game.storylines.uses)) { const [part, v
 for (const [part, used] of Object.entries(texts)) if (Math.max(...used) - Math.min(...used) > 1) problems.push(`${part} repeated while another version was unused: ${used}`);
 console.log(`${team} ${seed}: ${Object.keys(mails).length} seasons in ${Math.round((Date.now() - started) / 1000)} s`);
 console.log(`  mails per season: ${Object.entries(mails).map(([year, count]) => `${year} ${count}`).join(', ')}`);
-for (const story of game.storylines.past) console.log(`  ${story.year} ${story.person}: ${story.cause}, answered ${story.answers.join(' then ')}, ended ${story.ending}`);
+for (const story of game.storylines.past) console.log(`  ${story.year} ${story.kind} · ${story.person}: ${story.cause}, answered ${story.answers.join(' then ')}, ended ${story.ending}`);
+const kinds = {}; for (const story of game.storylines.past) kinds[story.kind] = (kinds[story.kind] ?? 0) + 1;
+console.log(`  stories per season: ${(game.storylines.past.length / Object.keys(mails).length).toFixed(1)} · ${Object.entries(kinds).map(([kind, times]) => `${kind} ${times}`).join(', ')}`);
 console.log(`  promises: ${game.storylines.promises.map(item => `${item.person} ${item.type} ${item.status}`).join(', ') || 'none'}`);
 console.log(`  texts used twice: ${Object.entries(texts).filter(([, used]) => Math.max(...used) > 1).map(([part, used]) => `${part} (${used})`).join(', ') || 'none'}`);
 console.log(problems.length ? `  PROBLEMS: ${[...new Set(problems)].join('; ')}` : '  no rule broken');

@@ -284,6 +284,7 @@ export class DriverMarketFeature {
   }
   /** Why a driver does not want this seat in your team, or an empty text when they will talk. */
   marketDriverRefusal(this: AppComponent, driver: CareerMarketDriver, seat: number): string {
+    if (this.comebackEnding(driver.name) === 'open') return '';
     const teammate = this.fantasyDriverAssets[seat === 0 ? 1 : 0];
     const refusal = driverMarket.transferRefusal({driverRating:driver.rating,carGap:this.carGapToBest(this.selectedCareerConstructorName),teammateRating:teammate?.rating ?? 0,feud:!!teammate && this.driverBond(driver.name, teammate.displayName || teammate.name)?.level === 'hostile'});
     if (refusal === 'feud') return `${driver.name} cannot stand ${teammate.displayName || teammate.name} and refuses to be their teammate.`;

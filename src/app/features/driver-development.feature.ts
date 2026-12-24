@@ -247,6 +247,8 @@ export class DriverDevelopmentFeature {
         else if(profile.age>=38)reason='Decided the time was right to bring a long racing career to a close.';
         else reason='Made a personal decision to step away from professional racing.';
       }
+      const decided=this.veteranDecision(name);
+      if(decided)reason=decided==='last'?'Ended his career, as he had announced during the season.':'';
       if(reason){profile.retired=true;profile.retirementReason=reason;const relationship=this.driverRelations[name];profile.legacyTrust=Math.max(0,Math.min(100,Math.round((relationship?.loyalty??50)*0.65+(this.careerMediaReputation||50)*0.15+(profile.seasons||0)*2)));profile.legacyRole=profile.legacyTrust>=72?'ambassador':profile.legacyTrust>=48?'mentor':'unassigned';profile.legacyTeam=this.selectedCareerConstructorName;retired.push({name,reason});if(market)market.currentTeam='Retired';}
       else if(profile.age>=36&&relation.motivation>=65&&morale>=55){this.driverDevelopmentNews=[`${name} remains motivated to race despite entering the veteran stage; retirement is not automatic.`,...this.driverDevelopmentNews].slice(0,12);}
     };
@@ -258,7 +260,7 @@ export class DriverDevelopmentFeature {
       delete this.driverContracts[name];
       const seat=this.fantasyDriverAssets.findIndex(asset=>(asset.displayName||asset.name)===name);
       if(seat>=0){
-        const replacement=this.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!this.driverCareerProfile(driver.name).retired&&driver.name!==name).sort((a,b)=>b.rating-a.rating)[0];
+        const replacement=this.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!this.driverCareerProfile(driver.name).retired&&driver.name!==name&&!this.preContractAgreements.some(item=>item.status==='pending'&&item.driverName===driver.name)).sort((a,b)=>b.rating-a.rating)[0];
         if(replacement){const asset=this.fantasyDriverAssets[seat];asset.name=replacement.name;asset.displayName=replacement.name;asset.rating=replacement.rating;asset.detail=`${this.selectedCareerConstructorName} · ${this.seasonYear+1} race driver`;replacement.currentTeam=this.selectedCareerConstructorName;replacement.racesRemaining=this.seasonRaceCount;this.driverContracts[replacement.name]={driverName:replacement.name,annualSalary:replacement.annualSalary,racesRemaining:this.seasonRaceCount,originalTermRaces:this.seasonRaceCount,renewals:0,termYears:1,contractEndYear:this.seasonYear};this.driverDevelopmentNews=[`${name} retired: ${event.reason} ${replacement.name} has been signed as the replacement.`,...this.driverDevelopmentNews].slice(0,12);}
         else this.driverDevelopmentNews=[`${name} retired: ${event.reason} No free-agent replacement was available; recruit a driver before the next weekend.`,...this.driverDevelopmentNews].slice(0,12);
       }else this.driverDevelopmentNews=[`${name} retired: ${event.reason}`,...this.driverDevelopmentNews].slice(0,12);

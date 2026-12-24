@@ -47,7 +47,7 @@
                 <p class="ui-soft drivers-wait" *ngIf="g.canManageTeamOrders && relation.talksThisSeason >= 2">Two talks a season is the useful limit. Give them time to work.</p>
                 <ng-container *ngIf="g.storyPromisesFor(name).length">
                   <h3 class="drivers-sub">Promised by mail</h3>
-                  <div class="ui-row" *ngFor="let promise of g.storyPromisesFor(name)"><div><b>{{ promise.text }}</b><small>{{ g.storyPromiseState(promise) }}</small></div></div>
+                  <div class="ui-row" *ngFor="let promise of g.storyPromisesFor(name)"><div><b>{{ promise.text }}</b><small>{{ g.storyPromiseState(promise) }}</small></div><button type="button" class="ui-btn" *ngIf="promise.type === 'lead' && promise.status === 'open'" (click)="g.giveNumberOne(name)" [disabled]="!g.canManageTeamOrders">Make him number one</button></div>
                 </ng-container>
                 <ng-container *ngIf="g.driverPromisesFor(name).length">
                   <h3 class="drivers-sub">Promises</h3>

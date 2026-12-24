@@ -1,4 +1,6 @@
 import { Component } from '@angular/core';
+import { DRIVER_STORIES } from '../domain/driver-stories';
+import { SIMULATOR_COST } from '../domain/story-confidence';
 import { addDays } from '../domain/agent-talks';
 import { endsWithSeason } from '../domain/contract-expiry';
 import { salaryForRating } from '../domain/pricing';
@@ -11,6 +13,8 @@ import type { CareerMail, FantasyAsset } from '../app.models';
 
 /** Mails about his contract that would contradict a story about his contract. */
 const CONTRACT_MAILS = ['driver-demand', 'driver-release-request', 'rival-driver-approach', 'rival-driver-offer', 'star-retention-choice', 'driver-contract-counteroffer'];
+/** Stories about whether he still drives for you next year. */
+const CONTRACT_STORIES = ['no-renewal', 'veteran'];
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
 
 /** Storylines in the game: starting them, sending the mails, and what an answer or a promise leads to. */
@@ -24,11 +28,16 @@ export class StorylinesFeature {
     this.storylines.races++;
     this.closeStaleStories();
     for (const promise of this.storylines.promises) if (promise.status === 'open' && promise.type === 'upgrade' && this.storylines.races >= promise.dueRace) this.settleStoryPromise(promise, false);
+    this.checkLeadPromises(true);
     const seed = `story|${this.careerSaveId}|${this.seasonYear}|${this.completedRaces.length}`;
     // A reason does not lead to a mail at once, so the first moment is different in every career.
     if (this.hash(`${seed}|start`) % 3) return;
-    const names = this.storyDrivers().map(asset => this.driverName(asset)).sort((a, b) => this.hash(`${seed}|${a}`) - this.hash(`${seed}|${b}`));
-    names.some(name => this.startStory(name));
+    // The story this career saw least goes first.
+    const seen = (kind: string) => [...this.storylines.past, ...this.storylines.running].filter(story => story.kind === kind).length;
+    const mixed = (list: string[]) => list.sort((a, b) => this.hash(`${seed}|${a}`) - this.hash(`${seed}|${b}`));
+    const kinds = mixed(['no-renewal', ...Object.keys(DRIVER_STORIES)]).sort((a, b) => seen(a) - seen(b));
+    const own = mixed(this.storyDrivers().map(asset => this.driverName(asset))), former = mixed(this.formerDrivers());
+    kinds.some(kind => (kind === 'comeback' ? former : own).some(name => this.startStory(name, kind)));
   }
 
   /** Replies that are due today. */
@@ -37,6 +46,13 @@ export class StorylinesFeature {
     this.closeStaleStories();
     for (const story of [...this.storylines.running]) {
       if (story.waitingFor !== 'them' || story.replyIso > this.careerCalendarDateIso) continue;
+      const script = DRIVER_STORIES[story.kind];
+      if (script) {
+        const reply = script.reply?.(story.cause, story.answers, this.driverStoryFacts(story.person));
+        if (reply) this.sendStoryMail(story, reply.letter, reply.options);
+        else this.endDriverStory(story);
+        continue;
+      }
       const facts = this.noRenewalFacts(story.person, story.amount);
       const last = story.answers[story.answers.length - 1];
       if (story.answers.length === 1 && last !== 'accept') this.sendStoryMail(story, noRenewal.replyLetter(story.cause, last, facts), noRenewal.secondOptions(story.cause, facts));
@@ -57,7 +73,7 @@ export class StorylinesFeature {
   /** Ends stories about people who left the team or whose seat is settled, and drops promises to them. */
   closeStaleStories(this: AppComponent): void {
     const here = new Set(this.storyDrivers().map(asset => this.driverName(asset)));
-    for (const story of [...this.storylines.running]) if (!here.has(story.person) || story.year !== this.seasonYear || !this.storySeatOpen(story.person)) this.closeStory(story, 'cut-short');
+    for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) this.closeStory(story, 'cut-short');
     this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person));
   }
 
@@ -71,7 +87,7 @@ export class StorylinesFeature {
     const mail = this.careerMail.find(item => item.id === story.mailId);
     if (mail?.action && !mail.action.resolved) { mail.action.resolved = true; mail.action.result = 'This no longer needs an answer.'; }
     this.storylines.running = this.storylines.running.filter(item => item !== story);
-    this.storylines.past.push({ kind: story.kind, person: story.person, cause: story.cause, year: story.year, answers: story.answers, ending });
+    this.storylines.past.push({ kind: story.kind, person: story.person, cause: story.cause, year: story.year, answers: story.answers, ending, ...(story.other ? { other: story.other } : {}) });
   }
 
   // ---- The mails --------------------------------------------------------------------------------------------
@@ -102,6 +118,10 @@ export class StorylinesFeature {
     const story = this.storylines.running.find(item => item.mailId === mailId && item.waitingFor === 'you');
     const option = action?.options?.find(item => item.key === key);
     if (!story || !action || action.resolved || !option) return;
+    if (key === 'simulator') {
+      if (this.careerBudget < SIMULATOR_COST) { this.toast = 'The budget is too low for extra simulator work.'; return; }
+      this.recordFinance(`Extra simulator work · ${story.person}`, SIMULATOR_COST, 'expense');
+    }
     action.resolved = true;
     action.result = `Your answer: ${option.label}. His reply comes in a few days.`;
     this.takeStoryAnswer(story, key, option.label);
@@ -121,10 +141,28 @@ export class StorylinesFeature {
     story.replyIso = addDays(this.careerCalendarDateIso, 2 + this.hash(`story|${story.id}|days|${story.answers.length}`) % 3);
   }
 
+  /** Starts this story with this person when it fits. */
+  startStory(this: AppComponent, name: string, kind = 'no-renewal'): boolean {
+    if (kind === 'no-renewal') return this.startNoRenewal(name);
+    const script = DRIVER_STORIES[kind], wish = { kind, person: name, year: this.seasonYear };
+    const cause = rules.canStart(this.storylines, wish) ? this.driverStoryCause(kind, name) : '';
+    if (!cause) return false;
+    const facts = this.driverStoryFacts(name);
+    const story = this.openStory({ ...wish, cause, amount: 0, ...(['number-one', 'fallout'].includes(kind) ? { other: facts.teammate } : {}) });
+    this.sendStoryMail(story, script.opening(cause, facts), script.options(cause, facts));
+    return true;
+  }
+
+  openStory(this: AppComponent, start: Pick<RunningStory, 'kind' | 'person' | 'year' | 'cause' | 'amount' | 'other'>): RunningStory {
+    const story: RunningStory = { ...start, id: `${this.seasonYear}-${this.storylines.races}-${start.person.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, waitingFor: 'you', answers: [], thread: [], mailId: '', replyIso: '' };
+    this.storylines.running.push(story);
+    this.storylines.lastStart = this.storylines.races;
+    return story;
+  }
+
   // ---- He does not want to renew ----------------------------------------------------------------------------
 
-  /** Starts the story for this driver when it fits. */
-  startStory(this: AppComponent, name: string): boolean {
+  startNoRenewal(this: AppComponent, name: string): boolean {
     const driver = this.storyDrivers().find(asset => this.driverName(asset) === name);
     const wish = { kind: 'no-renewal', person: name, year: this.seasonYear };
     const racesLeft = this.racesLeftThisSeason();
@@ -134,9 +172,7 @@ export class StorylinesFeature {
     const amount = Math.ceil(Math.max(salaryForRating(driver.rating), this.contractState(driver).annualSalary * 1.1) / 100_000) * 100_000;
     const facts = this.noRenewalFacts(name, amount), cause = noRenewal.causes(facts)[0];
     if (!cause) return false;
-    const story: RunningStory = { ...wish, id: `${this.seasonYear}-${this.storylines.races}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, cause, waitingFor: 'you', answers: [], thread: [], mailId: '', replyIso: '', amount };
-    this.storylines.running.push(story);
-    this.storylines.lastStart = this.storylines.races;
+    const story = this.openStory({ ...wish, cause, amount });
     this.sendStoryMail(story, noRenewal.openingLetter(cause, facts), noRenewal.firstOptions(cause, facts, this.hash(`story|${this.careerSaveId}|${story.id}|offers`)));
     return true;
   }
@@ -146,10 +182,7 @@ export class StorylinesFeature {
     const contract = this.contractState(driver), relation = this.driverRelation(name);
     const teammate = drivers[1 - seat] ? this.driverName(drivers[1 - seat]) : '';
     const favoured = this.teamOrderPolicy === 'driver1-priority' ? 0 : this.teamOrderPolicy === 'driver2-priority' ? 1 : -1;
-    const memories = this.driverLoyaltyMemoriesFor(name), promises = this.storylines.promises.filter(item => item.person === name);
-    const years = (kind: 'kept' | 'broken') => [...memories.filter(item => item.kind === `promise-${kind}`), ...promises.filter(item => item.status === kind)].map(item => item.year);
-    const times = (kind: 'kept' | 'broken') => Math.max(memories.filter(item => item.kind === `promise-${kind}`).length, promises.filter(item => item.status === kind).length);
-    const brokenYear = Math.max(0, ...years('broken'));
+    const word = this.storyWordKept(name);
     return {
       name, team: this.selectedCareerConstructorName, teammate,
       position: this.finalFantasyStanding?.position ?? 1,
@@ -158,9 +191,16 @@ export class StorylinesFeature {
       numberOne: contract.role === 'number-one', numberTwo: contract.role === 'number-two', teammateFavoured: favoured >= 0 && favoured !== seat,
       points: this.fantasyDriverPoints(name), teammatePoints: this.fantasyDriverPoints(teammate),
       loyalty: relation.loyalty, morale: this.driverMoraleValue(name),
-      brokenYear, brokenRecently: brokenYear >= this.seasonYear - 1, keptYear: Math.max(0, ...years('kept')),
-      kept: times('kept'), broken: times('broken'),
+      ...word, brokenRecently: word.brokenYear >= this.seasonYear - 1,
     };
+  }
+
+  /** The promises you kept and broke with him: how many, and the last year of each (0 is never). */
+  storyWordKept(this: AppComponent, name: string): { brokenYear: number; keptYear: number; kept: number; broken: number } {
+    const memories = this.driverLoyaltyMemoriesFor(name), promises = this.storyPromisesFor(name);
+    const lastYear = (kind: 'kept' | 'broken') => Math.max(0, ...[...memories.filter(item => item.kind === `promise-${kind}`), ...promises.filter(item => item.status === kind)].map(item => item.year));
+    const times = (kind: 'kept' | 'broken') => Math.max(memories.filter(item => item.kind === `promise-${kind}`).length, promises.filter(item => item.status === kind).length);
+    return { brokenYear: lastYear('broken'), keptYear: lastYear('kept'), kept: times('kept'), broken: times('broken') };
   }
 
   /** The dice for his decision, 0 to 99. */
@@ -187,52 +227,56 @@ export class StorylinesFeature {
 
   /** Why he does not talk about a contract now, or ''. */
   storyTalkBlock(this: AppComponent, name: string): string {
-    const story = this.storylines.running.find(item => item.person === name);
+    const story = this.storylines.running.find(item => item.person === name && CONTRACT_STORIES.includes(item.kind));
     if (story && this.careerMail.some(mail => mail.id === story.mailId && mail.arrivesIso)) return `${name} is not ready to talk about a contract now.`;
     if (story) return story.waitingFor === 'you' ? `${name} does not want to talk about a contract now. Answer his mail first.` : `${name} is thinking about your mail. Wait for his reply first.`;
+    if (this.veteranDecision(name) === 'last') return `${name} will end his career after this season.`;
+    if (this.comebackEnding(name) === 'elsewhere') return `${name} has chosen another direction this season.`;
     return this.leftAfterStory(name) ? `${name} has decided to leave after this season.` : '';
   }
 
   leftAfterStory(this: AppComponent, name: string): boolean {
-    return this.storylines.past.some(item => item.person === name && item.year === this.seasonYear && ['good', 'angry'].includes(item.ending));
+    return this.storylines.past.some(item => item.person === name && item.year === this.seasonYear && (item.kind === 'no-renewal' ? ['good', 'angry'] : item.kind === 'veteran' ? ['last'] : []).includes(item.ending));
   }
 
   /** His contract is the subject of a story this season, so the standard mails about it stay away. */
   storyCoversContract(this: AppComponent, name: string): boolean {
-    return [...this.storylines.running, ...this.storylines.past].some(item => item.person === name && item.kind === 'no-renewal' && item.year === this.seasonYear);
+    return [...this.storylines.running, ...this.storylines.past].some(item => item.person === name && CONTRACT_STORIES.includes(item.kind) && item.year === this.seasonYear);
   }
 
   // ---- Promises ---------------------------------------------------------------------------------------------
 
-  addStoryPromise(this: AppComponent, person: string, type: StoryPromise['type'], text: string, amount: number): void {
-    this.storylines.promises.push({ person, type, text, year: this.seasonYear, dueRace: this.storylines.races + rules.UPGRADE_PROMISE_RACES, amount, status: 'open' });
+  addStoryPromise(this: AppComponent, person: string, type: StoryPromise['type'], text: string, amount: number, area?: string): void {
+    this.storylines.promises.push({ person, type, text, year: this.seasonYear, dueRace: this.storylines.races + (type === 'lead' ? rules.LEAD_PROMISE_RACES : rules.UPGRADE_PROMISE_RACES), amount, status: 'open', ...(area ? { area } : {}) });
   }
 
   storyPromisesFor(this: AppComponent, name: string): StoryPromise[] { return this.storylines.promises.filter(item => item.person === name); }
 
   /** For the contract talks: what this contract has to contain. */
   storyPromiseNote(this: AppComponent, name: string): string {
-    const promise = this.storyPromisesFor(name).find(item => item.status === 'open' && item.type !== 'upgrade');
+    const promise = this.storyPromisesFor(name).find(item => item.status === 'open' && ['pay', 'number-one'].includes(item.type));
     return promise ? `You promised him: ${promise.text.charAt(0).toLowerCase()}${promise.text.slice(1)}. A contract without it breaks your promise.` : '';
   }
 
   storyPromiseState(this: AppComponent, promise: StoryPromise): string {
     if (promise.status !== 'open') return promise.status === 'kept' ? `Kept · made in ${promise.year}` : `Broken · made in ${promise.year}`;
-    if (promise.type !== 'upgrade') return 'Goes into his new contract';
+    if (['pay', 'number-one'].includes(promise.type)) return 'Goes into his new contract';
     const left = Math.max(0, promise.dueRace - this.storylines.races);
+    if (promise.type === 'lead' && !left) return 'He is still ahead: give him the status before the next race';
     return `${left} race${left === 1 ? '' : 's'} left`;
   }
 
-  /** A new part is on the car. */
-  storyPartFitted(this: AppComponent): void {
-    for (const promise of this.storylines.promises) if (promise.status === 'open' && promise.type === 'upgrade') this.settleStoryPromise(promise, true);
+  /** A new part for this area is on the car. */
+  storyPartFitted(this: AppComponent, area: string): void {
+    for (const promise of this.storylines.promises) if (promise.status === 'open' && promise.type === 'upgrade' && (!promise.area || promise.area === area)) this.settleStoryPromise(promise, true);
   }
 
   /** He signed: is what you promised in the contract? */
   checkStoryPromisesAtSigning(this: AppComponent, name: string): void {
     const contract = this.contractStateByName(name);
+    this.checkLeadPromises();
     for (const promise of this.storyPromisesFor(name)) {
-      if (promise.status !== 'open' || promise.type === 'upgrade') continue;
+      if (promise.status !== 'open' || !['pay', 'number-one'].includes(promise.type)) continue;
       this.settleStoryPromise(promise, promise.type === 'pay' ? contract.annualSalary >= promise.amount : contract.role === 'number-one');
     }
   }
@@ -250,7 +294,9 @@ export class StorylinesFeature {
   // ---- Driver page ------------------------------------------------------------------------------------------
 
   finishedStoriesFor(this: AppComponent, name: string): (PastStory & { title: string; reason: string })[] {
-    return this.storylines.past.filter(item => item.person === name && noRenewal.endingLabel(item.ending))
-      .map(item => ({ ...item, title: noRenewal.endingLabel(item.ending), reason: `He did not want to renew: ${noRenewal.causeLabel(item.cause)}.` })).reverse();
+    return this.storylines.past.filter(item => item.person === name).map(item => {
+      const script = DRIVER_STORIES[item.kind];
+      return { ...item, title: script ? script.endings[item.ending] ?? '' : noRenewal.endingLabel(item.ending), reason: script ? `${script.causes[item.cause]}.` : `He did not want to renew: ${noRenewal.causeLabel(item.cause)}.` };
+    }).filter(item => item.title).reverse();
   }
 }

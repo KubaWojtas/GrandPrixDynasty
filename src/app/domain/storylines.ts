@@ -15,12 +15,16 @@ export interface RunningStory {
   answers: string[]; thread: StoryMessage[]; mailId: string; replyIso: string;
   /** The sum both sides talk about, fixed when the story starts. */
   amount: number;
+  /** The teammate it is about, when the story is about both. */
+  other?: string;
 }
-export interface PastStory { kind: string; person: string; cause: string; year: number; answers: string[]; ending: string }
+export interface PastStory { kind: string; person: string; cause: string; year: number; answers: string[]; ending: string; other?: string }
 export interface StoryPromise {
-  person: string; type: 'upgrade' | 'pay' | 'number-one'; text: string; year: number;
-  /** Last race (counted over the whole career) to keep it, for an upgrade. */
+  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead'; text: string; year: number;
+  /** Last race (counted over the whole career) to keep it, for an upgrade. For 'lead' the race after which the results decide. */
   dueRace: number;
+  /** The part of the car the upgrade has to be for; without it any part counts. */
+  area?: string;
   /** The yearly salary you offered, for pay. */
   amount: number; status: 'open' | 'kept' | 'broken';
 }
@@ -37,6 +41,52 @@ export const RACES_BETWEEN_STORIES = 3;
 /** Seasons a story rests before it can happen to someone else. */
 export const STORY_REST_SEASONS = 3;
 export const UPGRADE_PROMISE_RACES = 8;
+/** Races he has to stay ahead of his teammate before you owe him number one status. */
+export const LEAD_PROMISE_RACES = 6;
+
+/** What a driver story knows about him. */
+export interface StoryFacts {
+  name: string; team: string; teammate: string; personality: string; matePersonality: string; ambition: string;
+  loyalty: number; morale: number; motivation: number; age: number;
+  /** Points ahead of his teammate this season. */
+  lead: number;
+  /** Races he finished ahead of his teammate, out of the races both finished. */
+  wins: number; duels: number;
+  /** Year of the last promise you broke or kept with him, or 0. */
+  brokenYear: number; keptYear: number; kept: number; broken: number;
+  /** Last season he drove for you. */
+  lastYear: number;
+  budget: number;
+}
+/** One story: its mails, your answers and how it can end. `roll` runs from 0 to 99. */
+export interface StoryScript {
+  /** Every reason and every ending, with the line about it on the driver page. */
+  causes: Record<string, string>; endings: Record<string, string>;
+  opening(cause: string, f: StoryFacts): LetterPart[];
+  options(cause: string, f: StoryFacts): StoryOption[];
+  /** The mail in which he wants another answer, or null when his next mail is his decision. */
+  reply?(cause: string, answers: readonly string[], f: StoryFacts): { letter: LetterPart[]; options: StoryOption[] } | null;
+  ending(cause: string, answers: readonly string[], f: StoryFacts, roll: number): string;
+  letter(cause: string, ending: string, f: StoryFacts): LetterPart[];
+}
+export const PROUD: readonly string[] = ['The Hothead', 'The Ambitious Star'];
+/** A chance never becomes certain in either direction. */
+export const chance = (value: number): number => Math.max(3, Math.min(92, Math.round(value)));
+export const body = (...texts: string[]) => texts.map(text => ({ body: text }));
+export const surname = (name: string): string => name.split(' ').slice(-1)[0];
+
+/** One line about a promise from an earlier time, only when there was one. */
+export function memory(f: { brokenYear: number; keptYear: number }): LetterPart[] {
+  if (f.brokenYear) return [{ key: 'memory-broken', versions: body(
+    `You also broke a promise to me in ${f.brokenYear}. I have not forgotten that.`,
+    `And I still think about ${f.brokenYear}, when you did not keep your word.`,
+    `It does not help that your promise in ${f.brokenYear} came to nothing.`) }];
+  if (f.keptYear) return [{ key: 'memory-kept', versions: body(
+    `You kept your word in ${f.keptYear}, so you deserve to hear this from me first.`,
+    `I remember that you did what you promised in ${f.keptYear}. That is why I am writing to you myself.`,
+    `You were honest with me in ${f.keptYear}, so I will be honest with you.`) }];
+  return [];
+}
 
 export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null });
 
@@ -70,11 +120,11 @@ export function restoreStorylines(raw: any): StorylineState {
     running: list(raw.running).filter(item => known(item) && isText(item.id) && ['you', 'them'].includes(item.waitingFor)).slice(0, MAX_RUNNING_STORIES).map(item => ({
       id: item.id, kind: item.kind, person: item.person, cause: item.cause, year: item.year, waitingFor: item.waitingFor, answers: texts(item.answers),
       thread: list(item.thread).filter(line => ['them', 'you'].includes(line.from) && isText(line.text)).map(line => ({ from: line.from, text: line.text })),
-      mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount),
+      mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount), ...(isText(item.other) ? { other: item.other } : {}),
     })),
-    past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending })),
-    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
-      .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status })),
+    past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending, ...(isText(item.other) ? { other: item.other } : {}) })),
+    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
+      .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}) })),
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,
