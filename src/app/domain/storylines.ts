@@ -22,7 +22,7 @@ export interface RunningStory {
 }
 export interface PastStory { kind: string; person: string; cause: string; year: number; answers: string[]; ending: string; other?: string }
 export interface StoryPromise {
-  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead' | 'training' | 'say' | 'sponsor-result' | 'sponsor-driver' | 'sponsor-race'; text: string; year: number;
+  person: string; type: 'upgrade' | 'pay' | 'number-one' | 'lead' | 'training' | 'say' | 'sponsor-result' | 'sponsor-driver' | 'sponsor-race' | 'junior-seat' | 'junior-reserve' | 'junior-practice'; text: string; year: number;
   /** Last race (counted over the whole career) to keep it, for an upgrade. For 'lead' the race after which the results decide. */
   dueRace: number;
   /** The part of the car the upgrade has to be for; without it any part counts. For a sponsor the driver or the race. */
@@ -154,7 +154,7 @@ export function restoreStorylines(raw: any): StorylineState {
       mailId: isText(item.mailId) ? item.mailId : '', replyIso: isText(item.replyIso) ? item.replyIso : '', amount: count(item.amount), ...(isText(item.other) ? { other: item.other } : {}), ...(isText(item.about) ? { about: item.about } : {}),
     })),
     past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending, ...(isText(item.other) ? { other: item.other } : {}) })),
-    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead', 'training', 'say', 'sponsor-result', 'sponsor-driver', 'sponsor-race'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
+    promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead', 'training', 'say', 'sponsor-result', 'sponsor-driver', 'sponsor-race', 'junior-seat', 'junior-reserve', 'junior-practice'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
       .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}), ...(count(item.place) ? { place: count(item.place) } : {}), ...(count(item.stake) ? { stake: count(item.stake) } : {}), ...(item.own === true ? { own: true } : {}), ...(item.met === true ? { met: true } : {}) })),
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),

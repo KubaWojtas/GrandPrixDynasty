@@ -82,6 +82,9 @@ export function ignoredDecisionOutcome(actionKind: string): { text: string; loya
     case 'staff-talent': return { text: 'They feel ignored and may leave for another team.', loyalty: 0, motivation: 0 };
     case 'staff-trial': return { text: 'The job goes back to the person who had it before the trial.', loyalty: 0, motivation: 0 };
     case 'staff-burnout': return { text: 'They have to go on without help, and that can go wrong.', loyalty: 0, motivation: 0 };
+    case 'academy-seat': return { text: 'He feels ignored and may leave the academy.', loyalty: 0, motivation: 0 };
+    case 'academy-agent': return { text: 'His agent may take him to another team.', loyalty: 0, motivation: 0 };
+    case 'academy-rivals': return { text: 'They have to work it out alone, and it can get worse.', loyalty: 0, motivation: 0 };
     case 'sponsor-results': return { text: 'They feel ignored and may end the partnership.', loyalty: 0, motivation: 0 };
     case 'sponsor-driver': return { text: 'They withdraw the offer and are less happy with you.', loyalty: 0, motivation: 0 };
     case 'sponsor-scandal': return { text: 'Their logo stays on the car, and that can hurt the name of the team.', loyalty: 0, motivation: 0 };
