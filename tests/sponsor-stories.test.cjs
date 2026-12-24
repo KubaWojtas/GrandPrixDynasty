@@ -67,7 +67,9 @@ const ended = game => game.storylines.past.at(-1)?.ending;
 /** Plays the answers and gives how it ended. */
 function finish(game, kind, answers, roll = 0) { assert.ok(game.startStory('', kind), `${kind} starts`); game.storyRoll = () => roll; for (const key of answers) answer(game, key); return ended(game); }
 /** One race further, with this best place for the team. */
-function race(game, place) { const last = game.completedRaces.at(-1), next = game.calendar[game.completedRaces.length]; game.completedRaces.push({ ...last, name: next.name, round: last.round + 1, fantasyResults: [{ ...last.fantasyResults[0], status: 'Finished', position: place }] }); game.hash = () => 1; game.updateStoriesAfterRace(); delete game.hash; }
+function race(game, place) { const last = game.completedRaces.at(-1), next = game.calendar[game.completedRaces.length]; game.completedRaces.push({ ...last, name: `${next.name} Grand Prix`, round: last.round + 1, fantasyResults: [{ ...last.fantasyResults[0], status: 'Finished', position: place }] }); game.hash = () => 1; game.updateStoriesAfterRace(); delete game.hash; }
+/** Two races later their letter comes. */
+function afterPause(game) { race(game, 9); race(game, 9); game.careerCalendarDateIso = game.storylines.running[0].replyIso; game.processStoryReplies(); }
 const agreed = game => game.openSponsorAgreements()[0];
 
 test('every country in the list is on the calendar, and every brand has one', () => {
@@ -109,7 +111,7 @@ test('unhappy: they do not leave while they wait for your answer', () => {
 test('scandal: standing by them is a gamble, a break costs money and the end costs a partner', () => {
   const good = career(); assert.equal(finish(good, 'sponsor-scandal', ['keep'], 99), 'over'); assert.equal(deal(good).basePayment, 1_100_000);
   const bad = career(); assert.equal(finish(bad, 'sponsor-scandal', ['keep'], 0), 'damage'); assert.equal(bad.sponsorReputation, 38); assert.equal(bad.teamReputation, 47);
-  const pause = career(), budget = pause.careerBudget; pause.startStory('', 'sponsor-scandal'); assert.equal(mailOf(pause).sender, 'Commercial director'); answer(pause, 'pause'); assert.equal(pause.careerBudget, budget - 2_000_000); answer(pause, 'back'); assert.equal(ended(pause), 'returned');
+  const pause = career(), budget = pause.careerBudget; pause.startStory('', 'sponsor-scandal'); assert.equal(mailOf(pause).sender, 'Commercial director'); answer(pause, 'pause'); assert.equal(pause.careerBudget, budget - 2_000_000); assert.equal(pause.storylines.running[0].waitingFor, 'them', 'the logo stays off for two races'); afterPause(pause); answer(pause, 'back'); assert.equal(ended(pause), 'returned');
   const end = career(); assert.equal(finish(end, 'sponsor-scandal', ['end']), 'ended'); assert.equal(deal(end), undefined);
   const poor = career(); poor.careerBudget = 100_000; poor.startStory('', 'sponsor-scandal'); poor.answerStory(mailOf(poor).id, 'pause'); assert.ok(!mailOf(poor).action.resolved); assert.equal(poor.careerBudget, 100_000);
 });
@@ -134,6 +136,70 @@ test('a driver: the bonus follows from who drives next season', () => {
   const budget = game.careerBudget; game.settleSponsorDrivers(); assert.equal(game.careerBudget, budget + 4_000_000); assert.equal(game.storylines.promises[0].status, 'kept');
   const lost = openSeat(); finish(lost.game, 'sponsor-driver', ['accept']); dropDriver(lost.game, lost.name); lost.game.marketDriverRefusal = () => ''; lost.game.settleSponsorDrivers(); assert.equal(lost.game.storylines.promises[0].status, 'broken'); assert.equal(lost.game.sponsorReputation, 45);
   const chose = openSeat(); finish(chose.game, 'sponsor-driver', ['accept']); chose.game.storylines.past.push({ kind: 'no-renewal', person: chose.name, year: chose.game.seasonYear, cause: 'x', answers: [], ending: 'good' }); dropDriver(chose.game, chose.name); chose.game.settleSponsorDrivers(); assert.equal(chose.game.storylines.promises.length, 0); assert.equal(chose.game.sponsorReputation, 50);
+});
+
+test('one race: real races pay the bonus and charge the lost bet', () => {
+  for (const [place, change] of [[20, 2_000_000], [0, -1_000_000]]) {
+    const game = career({ remainingRaces: 20 }), booked = []; game.startStory('', 'sponsor-race'); answer(game, 'accept');
+    Object.assign(agreed(game), { place, stake: 1_000_000 });
+    const record = game.recordFinance.bind(game); game.recordFinance = (label, amount, type, ...rest) => { if (/agreed bonus|lost bet/.test(label)) booked.push(type === 'income' ? amount : -amount); record(label, amount, type, ...rest); };
+    for (let i = 0; i < 6; i++) startNextRace(game, true);
+    assert.deepEqual(booked, [change]);
+  }
+});
+
+test('one race: the agreement outlives the contract, so a bet cannot be escaped', () => {
+  const game = career(); game.startStory('', 'sponsor-race'); game.storyRoll = () => 0; answer(game, 'double'); const { stake } = agreed(game), budget = game.careerBudget;
+  game.sponsorContracts = []; for (let i = 0; i < 5; i++) race(game, 20); assert.equal(game.careerBudget, budget - stake);
+});
+
+test('an answer after the contract has ended closes the mail', () => {
+  const game = career(); game.startStory('', 'sponsor-scandal'); const mail = mailOf(game), budget = game.careerBudget; game.sponsorContracts = [];
+  game.answerStory(mail.id, 'pause'); assert.ok(mail.action.resolved); assert.equal(game.careerBudget, budget); assert.equal(ended(game), 'cut-short');
+});
+
+test('a higher offer stays the same when their mood changes', () => {
+  const { game } = openSeat(); game.startStory('', 'sponsor-driver'); const story = game.storylines.running[0];
+  const raises = satisfaction => { deal(game).satisfaction = satisfaction; return every.map(id => game.sponsorStoryFacts({ ...story, id: `x${id}` }).raises); };
+  assert.deepEqual(raises(1), raises(100)); assert.ok(raises(50).includes(true) && raises(50).includes(false));
+});
+
+test('unhappy: a partner who stays does not walk away after a few more misses', () => {
+  for (const [answers, ending] of [[['firm', 'firm'], 'stays'], [['discount'], 'cheaper'], [['ease'], 'eased']]) {
+    const game = career({ consecutiveMisses: 3, satisfaction: 10 }); assert.equal(finish(game, 'sponsor-results', answers, 99), ending);
+    for (let i = 0; i < 3; i++) game.settleSponsorContracts({ ...game.completedRaces.at(-1), fantasyResults: [] });
+    assert.ok(deal(game), ending);
+  }
+});
+
+test('a driver: letting your own driver go is a broken word, a driver who chose another team is not', () => {
+  const own = openSeat(); finish(own.game, 'sponsor-driver', ['accept']); dropDriver(own.game, own.name); own.game.marketDriverRefusal = () => 'The car is too slow for him.';
+  own.game.settleSponsorDrivers(); assert.equal(own.game.storylines.promises[0].status, 'broken');
+  const start = () => { const { game } = openSeat(), driver = game.careerDriverMarket.find(item => !game.driverAlreadyOnMyTeam(item)); game.sponsorDriverWish = () => ({ cause: 'sign', about: driver.name }); game.ownerWishPossible = () => true; game.marketDriverRefusal = () => ''; assert.ok(game.startStory('', 'sponsor-driver')); return { game, driver }; };
+  const tried = start(); answer(tried.game, 'accept'); tried.game.ownerTalkedTo(tried.driver.name);
+  assert.deepEqual(engine.restoreStorylines(JSON.parse(JSON.stringify(tried.game.storylines))).promises, tried.game.storylines.promises);
+  tried.game.settleSponsorDrivers(); assert.equal(tried.game.storylines.promises.length, 0); assert.equal(tried.game.sponsorReputation, 50);
+  const lazy = start(); answer(lazy.game, 'accept'); lazy.game.settleSponsorDrivers(); assert.equal(lazy.game.storylines.promises[0].status, 'broken');
+  const talking = start(); delete talking.game.ownerWishPossible; talking.game.pendingTalkFor = name => name === talking.driver.name ? { status: 'waiting' } : undefined;
+  talking.game.closeStaleStories(); assert.equal(talking.game.storylines.running.length, 1, 'your own talk with him keeps the offer open'); talking.game.sponsorStoryFits = () => true; answer(talking.game, 'accept'); assert.ok(agreed(talking.game).met);
+  const renewed = openSeat(); renewed.game.startStory('', 'sponsor-driver'); renewed.game.contractState(renewed.game.storyDrivers()[0]).racesRemaining += 48; renewed.game.closeStaleStories(); assert.equal(renewed.game.storylines.running.length, 1, 'he signed with you');
+});
+
+test('the owner does not ask for a driver while a partner has one in mind', () => {
+  const { game, name } = openSeat(); game.ownerDriverWish = () => ({ cause: 'name', about: game.careerDriverMarket[0].name, other: name }); game.ownerStoryFits = () => true;
+  assert.ok(game.startOwnerStory('owner-driver')); game.closeStory(game.storylines.running[0], 'cut-short'); game.storylines.past = []; game.storylines.lastStart = null;
+  game.storylines.promises = [{ person: NAME, type: 'sponsor-driver', text: 'x', year: game.seasonYear, dueRace: 0, amount: 1, status: 'open', area: name }]; assert.ok(!game.startOwnerStory('owner-driver'));
+});
+
+test('scandal: silence after the break brings the logo back, and an early end gives money back', () => {
+  const game = career(); game.startStory('', 'sponsor-scandal'); assert.match(game.careerMailIgnoreOutcome(mailOf(game)), /stays on the car/); answer(game, 'pause'); afterPause(game); assert.match(game.careerMailIgnoreOutcome(mailOf(game)), /goes back on the car/);
+  const cut = career(), budget = cut.careerBudget; cut.startStory('', 'sponsor-scandal'); answer(cut, 'pause'); race(cut, 9); cut.sponsorContracts = []; cut.closeStaleStories(); assert.equal(cut.careerBudget, budget - 1_000_000);
+});
+
+test('no renewal mail while the partner may still leave, and a merger keeps the agreement', () => {
+  const renewals = promised => { const game = career({ remainingRaces: 3 }); if (promised) game.storylines.promises = [{ person: NAME, type: 'sponsor-result', text: 'x', year: game.seasonYear, dueRace: 99, amount: 0, status: 'open', place: 5 }]; game.addCareerActionMail = (key, ...rest) => { (game.keys ??= []).push(key); }; game.generateManagementInboxEvents(); return (game.keys ?? []).some(key => key.startsWith('sponsor-renewal')); };
+  assert.ok(renewals(false)); assert.ok(!renewals(true));
+  assert.match(require('node:fs').readFileSync('src/app/features/sponsor-relations.feature.ts', 'utf8'), /deal\.name=parent;for\(const promise of this\.storylines\.promises\)if\(promise\.person===oldName\)promise\.person=parent;/);
 });
 
 test('the season start settles the driver bonus, and a story ends when the partner leaves', () => {

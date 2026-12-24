@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import * as rules from '../domain/storylines';
 import type { LetterPart, RunningStory, StoryOption, StoryPromise } from '../domain/storylines';
+import { addDays } from '../domain/agent-talks';
 import { costText, placeText } from '../domain/owner-money-text';
-import { brandOf, RESULT_RACES, SPONSOR_HOME, SPONSOR_PROMISES, SPONSOR_STORIES, sponsorOutcomeLetter, type SponsorFacts, type SponsorOutcome } from '../domain/sponsor-stories';
+import { brandOf, PAUSE_RACES, RESULT_RACES, SPONSOR_HOME, SPONSOR_PROMISES, SPONSOR_STORIES, sponsorOutcomeLetter, type SponsorFacts, type SponsorOutcome } from '../domain/sponsor-stories';
 import type { AppComponent } from '../app.component';
 import type { Result, SponsorDeal } from '../app.models';
 
@@ -69,10 +70,15 @@ export class SponsorStoriesFeature {
     if (this.seasonComplete || !this.sponsorDealOf(story.person)) return false;
     if (story.kind === 'sponsor-race') return this.calendar.findIndex(race => race.name === story.about) >= this.completedRaces.length;
     if (story.kind !== 'sponsor-driver' || story.waitingFor === 'them') return true;
-    if (story.cause === 'stay') return this.storyDrivers().some(asset => this.driverName(asset) === story.about) && this.storySeatOpen(story.about ?? '');
+    // Your own talk with him, or his signature, is no reason to withdraw the offer.
+    if (story.cause === 'stay') return this.storyDrivers().some(asset => this.driverName(asset) === story.about && (this.storySeatOpen(story.about ?? '') || this.contractState(asset).racesRemaining > this.racesLeftThisSeason()));
+    if (this.sponsorDriverTalks(story.about ?? '')) return true;
     const driver = this.careerDriverMarket.find(item => item.name === story.about), seat = this.storyDrivers().findIndex(asset => this.storySeatOpen(this.driverName(asset)));
     return !!driver && seat >= 0 && this.ownerWishPossible(driver, seat);
   }
+
+  /** You are talking to him, or he has already agreed to come. */
+  sponsorDriverTalks(this: AppComponent, name: string): boolean { return !!this.pendingTalkFor(name) || this.preContractAgreements.some(item => item.driverName === name && item.status === 'pending'); }
 
   sponsorStoryFacts(this: AppComponent, story: RunningStory): SponsorFacts {
     const deal = this.sponsorDealOf(story.person)!, place = Number(story.other) || 0;
@@ -81,7 +87,7 @@ export class SponsorStoriesFeature {
     return {
       name: story.person, satisfaction: this.sponsorSatisfaction(deal), payment: deal.basePayment, place, hardPlace: Math.max(1, Math.round(place * 0.6)), canEase: deal.target !== 'points',
       amount: story.amount, more: roundTo(story.amount * 1.5, 100_000), stake: Math.ceil(story.amount / 200_000) * 100_000,
-      raises: this.hash(`story|${this.careerSaveId}|${story.id}|raises`) % 100 < 25 + this.sponsorSatisfaction(deal) / 2,
+      raises: this.hash(`story|${this.careerSaveId}|${story.id}|raises`) % 100 < 60,
       driver: story.kind === 'sponsor-driver' ? story.about ?? '' : '', race: story.kind === 'sponsor-race' ? story.about ?? '' : '', brokenYear: lastYear('broken'), keptYear: lastYear('kept'),
     };
   }
@@ -100,7 +106,21 @@ export class SponsorStoriesFeature {
   }
 
   applySponsorAnswer(this: AppComponent, story: RunningStory, key: string): void {
-    if (key === 'pause') this.recordFinance(`${story.person} · money back while the logo is off`, this.sponsorDealOf(story.person)!.basePayment * 2, 'expense');
+    if (key !== 'pause') return;
+    // Remembered for when the contract ends before the logo is back: the price of a race, and the race after which it returns.
+    story.amount = this.sponsorDealOf(story.person)!.basePayment;
+    story.about = `${this.storylines.races + PAUSE_RACES}`;
+    this.recordFinance(`${story.person} · money back while the logo is off`, story.amount * PAUSE_RACES, 'expense');
+  }
+
+  /** The day after the last race without the logo. */
+  sponsorPauseEnd(this: AppComponent): string { return addDays(this.calendarDateIsoForRound(this.nextRound + PAUSE_RACES - 1) || this.careerCalendarDateIso, 1); }
+
+  /** The contract ended while the logo was off: they return the money for the races that are left. */
+  refundSponsorStory(this: AppComponent, story: RunningStory): void {
+    if (story.kind !== 'sponsor-scandal' || story.answers.join() !== 'pause') return;
+    const left = Math.max(0, Number(story.about) - this.storylines.races);
+    if (left) this.recordFinance(`${story.person} · money for ${left} race${left === 1 ? '' : 's'} returned`, story.amount * left, 'income');
   }
 
   sponsorStoryReply(this: AppComponent, story: RunningStory): void {
@@ -117,6 +137,8 @@ export class SponsorStoriesFeature {
 
   applySponsorStory(this: AppComponent, story: RunningStory, ending: string, facts: SponsorFacts): void {
     const deal = this.sponsorDealOf(story.person)!, happy = (change: number) => { deal.satisfaction = clamp(this.sponsorSatisfaction(deal) + change); };
+    // They start counting again, so a few more misses do not make them leave at once.
+    const again = (change: number, least: number) => { deal.consecutiveMisses = 0; deal.satisfaction = Math.max(least, clamp(this.sponsorSatisfaction(deal) + change)); };
     const agree = (type: StoryPromise['type'], text: string, more: Partial<StoryPromise>) => this.storylines.promises.push({ person: story.person, type, text, year: this.seasonYear, dueRace: 0, amount: 0, status: 'open', ...more });
     switch (`${story.kind} ${ending}`) {
       case 'sponsor-results promised':
@@ -124,9 +146,9 @@ export class SponsorStoriesFeature {
         deal.satisfaction = Math.max(80, this.sponsorSatisfaction(deal));
         agree('sponsor-result', `Finish ${placeText(facts.place)}`, { place: facts.place, dueRace: this.storylines.races + RESULT_RACES });
         break;
-      case 'sponsor-results cheaper': deal.basePayment = roundTo(deal.basePayment * 0.8, 10_000); deal.consecutiveMisses = 0; happy(30); break;
-      case 'sponsor-results eased': deal.target = deal.target === 'podium' ? 'top5' : 'points'; deal.performanceBonus = roundTo(deal.performanceBonus * 0.6, 10_000); deal.consecutiveMisses = 0; happy(20); break;
-      case 'sponsor-results stays': happy(-5); break;
+      case 'sponsor-results cheaper': deal.basePayment = roundTo(deal.basePayment * 0.8, 10_000); again(30, 60); break;
+      case 'sponsor-results eased': deal.target = deal.target === 'podium' ? 'top5' : 'points'; deal.performanceBonus = roundTo(deal.performanceBonus * 0.6, 10_000); again(20, 60); break;
+      case 'sponsor-results stays': again(-5, 50); break;
       case 'sponsor-results leaves':
         // They break the contract against your will.
         if (['firm', 'silence'].includes(story.answers[1])) this.recordFinance(`${story.person} · broken contract`, deal.basePayment * 2, 'income');
@@ -134,7 +156,7 @@ export class SponsorStoriesFeature {
         break;
       case 'sponsor-driver agreed': case 'sponsor-driver raised':
         happy(5);
-        agree('sponsor-driver', `${facts.driver} drives for you next season`, { area: facts.driver, amount: ending === 'raised' ? facts.more : facts.amount });
+        agree('sponsor-driver', `${facts.driver} drives for you next season`, { area: facts.driver, amount: ending === 'raised' ? facts.more : facts.amount, ...(story.cause === 'stay' ? { own: true } : {}), ...(this.sponsorDriverTalks(facts.driver) ? { met: true } : {}) });
         break;
       case 'sponsor-driver declined': happy(-5); break;
       case 'sponsor-driver ignored': happy(-12); break;
@@ -165,13 +187,19 @@ export class SponsorStoriesFeature {
 
   openSponsorAgreements(this: AppComponent): StoryPromise[] { return this.storylines.promises.filter(item => item.status === 'open' && SPONSOR_PROMISES.includes(item.type)); }
 
+  /** They are unhappy or wait for a promised result, so they do not talk about a new contract. */
+  sponsorMayLeave(this: AppComponent, name: string): boolean {
+    return this.storylines.running.some(story => story.kind === 'sponsor-results' && story.person === name) || this.openSponsorAgreements().some(item => item.type === 'sponsor-result' && item.person === name);
+  }
+
   /** After a race: was the agreed place reached? */
   settleSponsorAgreements(this: AppComponent): void {
-    const race = this.completedRaces.at(-1), best = bestFinish(race?.fantasyResults);
+    // A finished race has a longer name than the one on the calendar.
+    const race = this.calendar[this.completedRaces.length - 1]?.name, best = bestFinish(this.completedRaces.at(-1)?.fantasyResults);
     for (const promise of this.openSponsorAgreements()) {
       const kept = best <= (promise.place ?? 0);
-      // The contract may end with this very race, and the bonus still counts.
-      if (promise.type === 'sponsor-race' && promise.area === race?.name) this.settleSponsorAgreement(promise, kept ? 'race-kept' : 'race-lost');
+      // This one also counts when the contract has ended, so nobody can walk away from a bet.
+      if (promise.type === 'sponsor-race' && promise.area === race) this.settleSponsorAgreement(promise, kept ? 'race-kept' : 'race-lost');
       if (promise.type === 'sponsor-result' && (kept || this.storylines.races >= promise.dueRace && this.sponsorDealOf(promise.person))) this.settleSponsorAgreement(promise, kept ? 'result-kept' : 'result-broken');
     }
   }
@@ -181,7 +209,9 @@ export class SponsorStoriesFeature {
     for (const promise of this.openSponsorAgreements().filter(item => item.type === 'sponsor-driver')) {
       const name = promise.area ?? '', driver = this.careerDriverMarket.find(item => item.name === name);
       const chose = this.storylines.past.some(story => story.person === name && story.year === promise.year && (story.kind === 'no-renewal' ? ['good', 'angry'] : story.kind === 'veteran' ? ['last'] : []).includes(story.ending));
-      const ownChoice = chose || this.driverCareerProfile(name).retired || !!driver && [0, 1].every(seat => this.marketDriverRefusal(driver, seat));
+      // Your own driver never refused to come. A new one may, and then it is enough that you tried.
+      const refused = !promise.own && (!!promise.met || !!driver && [0, 1].every(seat => this.marketDriverRefusal(driver, seat)));
+      const ownChoice = chose || refused || this.driverCareerProfile(name).retired;
       this.settleSponsorAgreement(promise, this.fantasyDriverAssets.some(asset => this.driverName(asset) === name) ? 'driver-kept' : ownChoice ? 'driver-gone' : 'driver-broken');
     }
   }

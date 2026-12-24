@@ -33,7 +33,7 @@ export const scandalStory: SponsorStory = {
     ] }],
   options: (_cause, f) => [
     { key: 'keep', label: `Stand by ${f.name}` },
-    { key: 'pause', label: `Take their logo off for a while and pay back ${paymentText(f.payment * 2)}` },
+    { key: 'pause', label: `Take their logo off for two races and pay back ${paymentText(f.payment * 2)}` },
     { key: 'end', label: 'End the contract now' },
   ],
   reply: (cause, answers, f) => answers.length === 1 && answers[0] === 'pause' ? {

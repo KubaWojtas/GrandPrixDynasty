@@ -112,12 +112,12 @@ export class StorylinesFeature {
 
   /** Ends stories about people who left the team or whose seat is settled, and drops promises to them. */
   closeStaleStories(this: AppComponent): void {
-    const stale = (story: RunningStory) => { if (story.kind in CAR_STORIES) this.refundCarStory(story); if (story.kind in STAFF_STORIES) this.refundStaffStory(story); this.closeStory(story, 'cut-short'); };
+    const stale = (story: RunningStory) => { if (story.kind in CAR_STORIES) this.refundCarStory(story); if (story.kind in STAFF_STORIES) this.refundStaffStory(story); this.refundSponsorStory(story); this.closeStory(story, 'cut-short'); };
     const here = new Set(this.storyDrivers().map(asset => this.driverName(asset)));
     for (const story of [...this.storylines.running]) if (story.year !== this.seasonYear || !(story.kind in CAR_STORIES ? this.carStoryFits(story) : story.kind in OWNER_STORIES ? this.ownerStoryFits(story) : story.kind in STAFF_STORIES ? this.staffStoryFits(story) : story.kind in SPONSOR_STORIES ? this.sponsorStoryFits(story) : story.kind in DRIVER_STORIES ? this.driverStoryFits(story) : here.has(story.person) && this.storySeatOpen(story.person))) stale(story);
     for (const person of [...Object.values(this.staffRoster), ...this.staffProteges]) if (person) here.add(person.name);
     for (const deal of this.sponsorContracts) here.add(deal.name);
-    this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person) || promise.type === 'sponsor-driver');
+    this.storylines.promises = this.storylines.promises.filter(promise => promise.status !== 'open' || here.has(promise.person) || promise.type === 'sponsor-driver' || promise.type === 'sponsor-race');
   }
 
   /** A new employer: the conversations stop, the memory stays. */
@@ -163,6 +163,8 @@ export class StorylinesFeature {
   }
 
   answerStory(this: AppComponent, mailId: string, key: string): void {
+    // Something may have changed since this morning.
+    this.closeStaleStories();
     const mail = this.careerMail.find(item => item.id === mailId), action = mail?.action;
     const story = this.storylines.running.find(item => item.mailId === mailId && item.waitingFor === 'you');
     const option = action?.options?.find(item => item.key === key);
@@ -187,7 +189,7 @@ export class StorylinesFeature {
     if (problem) { this.toast = problem; return; }
     if (key === 'tests' && part) this.planExtraTests(part);
     action.resolved = true;
-    action.result = `Your answer: ${option.label}. ${story.kind === 'new-part' ? 'You hear more after the race.' : staff && ['trial', 'rest'].includes(key) ? 'It starts now, and you hear more when it is over.' : staff || sponsor || story.kind in CAR_STORIES || story.kind in OWNER_STORIES ? 'You hear more in a few days.' : 'His reply comes in a few days.'}`;
+    action.result = `Your answer: ${option.label}. ${story.kind === 'new-part' ? 'You hear more after the race.' : staff && ['trial', 'rest'].includes(key) ? 'It starts now, and you hear more when it is over.' : key === 'pause' ? 'The logo comes off now, and you hear more after two races.' : staff || sponsor || story.kind in CAR_STORIES || story.kind in OWNER_STORIES ? 'You hear more in a few days.' : 'His reply comes in a few days.'}`;
     if (staff) this.applyStaffAnswer(story, key);
     if (sponsor) this.applySponsorAnswer(story, key);
     this.takeStoryAnswer(story, key, option.label);
@@ -205,6 +207,7 @@ export class StorylinesFeature {
     story.thread.push({ from: 'you', text });
     story.waitingFor = 'them';
     story.replyIso = addDays(this.careerCalendarDateIso, 2 + this.hash(`story|${story.id}|days|${story.answers.length}`) % 3);
+    if (story.kind === 'sponsor-scandal' && key === 'pause') story.replyIso = this.sponsorPauseEnd();
     if (story.kind === 'new-part') this.handOutNewPart(story, key);
   }
 

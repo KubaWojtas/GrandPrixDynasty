@@ -88,7 +88,7 @@ export class CareerMailFeature {
   }
   /** Consequence shown on an open decision. */
   careerMailIgnoreOutcome(this: AppComponent, mail:CareerMail): string { return mail.action&&!mail.action.resolved&&decisionExpires(mail.action.kind,mail.action.driverResponse)?ignoredDecisionOutcome(this.ignoredMailKind(mail)).text:''; }
-  ignoredMailKind(this: AppComponent, mail:CareerMail): string { const story=this.storylines.running.find(item=>item.mailId===mail.id); return story?.kind==='staff-talent'&&story.answers.length?'staff-trial':story&&(story.kind in OWNER_STORIES||story.kind in STAFF_STORIES||story.kind in SPONSOR_STORIES)?story.kind:story&&mail.category==='technical'?`car-${story.kind}`:mail.action?.kind??''; }
+  ignoredMailKind(this: AppComponent, mail:CareerMail): string { const story=this.storylines.running.find(item=>item.mailId===mail.id); return story?.kind==='staff-talent'&&story.answers.length?'staff-trial':story?.kind==='sponsor-scandal'&&story.answers.length?'sponsor-scandal-back':story&&(story.kind in OWNER_STORIES||story.kind in STAFF_STORIES||story.kind in SPONSOR_STORIES)?story.kind:story&&mail.category==='technical'?`car-${story.kind}`:mail.action?.kind??''; }
   driverContractStatus(this: AppComponent, driver: FantasyAsset): string { const contract=this.contractState(driver); if (this.departureAccepted(driver)) return 'LEAVING'; return contract.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : contract.racesRemaining <= this.seasonRaceCount ? 'RENEWAL WINDOW' : 'SECURED'; }
   staffContractStatus(this: AppComponent, staff: TeamStaff): string { return staff.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : staff.racesRemaining <= 6 ? 'RENEWAL WINDOW' : 'SECURED'; }
   acknowledgeRequiredBriefing(this: AppComponent, mailId:string): void { const mail=this.careerMail.find(item=>item.id===mailId); if(!mail||mail.action?.kind!=='required-briefing'||mail.action.resolved)return;mail.read=true;mail.action.resolved=true;mail.action.result='Briefing acknowledged and filed. You may proceed once all required pre-race messages are complete.';this.save();this.toast='Required briefing acknowledged.';setTimeout(()=>this.toast='',2500); }
@@ -205,7 +205,7 @@ export class CareerMailFeature {
       this.addCareerActionMail(`driver-contract-counteroffer-${this.seasonYear}-${name}`,'Driver management',`${name}: contract talks opened`,`${name} has ${this.contractYearsRemaining(expiringDriver)} contract year(s) remaining and wants clarity on their future. The agent will consider a team counteroffer: a 5% salary increase and a 10% signing bonus, instead of the standard 8% raise and 15% bonus.`,{kind:'driver-contract-counteroffer',targetId:name,label:'Counteroffer · 5% raise'});
     }
     // Existing sponsors can renew early with a performance-linked clause.
-    const expiringSponsor=this.sponsorContracts.find(deal=>deal.remainingRaces>0&&deal.remainingRaces<=3);
+    const expiringSponsor=this.sponsorContracts.find(deal=>deal.remainingRaces>0&&deal.remainingRaces<=3&&!this.sponsorMayLeave(deal.name));
     // A no counts for as long as this deal runs, also into the next season.
     const renewalDeclined=!!expiringSponsor&&this.careerMail.some(mail=>mail.action?.kind==='sponsor-renewal'&&mail.action.declined&&mail.action.targetId===expiringSponsor.id&&(mail.seasonYear>(expiringSponsor.startedYear??0)||mail.seasonYear===expiringSponsor.startedYear&&mail.round>=(expiringSponsor.startedRound??0)));
     if(expiringSponsor&&!renewalDeclined&&!hasOpenAction('sponsor-renewal')){

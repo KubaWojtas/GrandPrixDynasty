@@ -31,3 +31,18 @@ Sums follow from the contract: a driver bonus is four races of payment (€1.5m 
 ## Checks
 
 Tests first, ten seasons with six careers, twenty careers with and without the stories, a browser check at 1440 and 390 px, one independent review.
+
+## Changed while building
+
+- An unhappy partner waits for your answer before leaving, and does not ask for a new contract while unhappy or while a promised result is open.
+- When a partner stays after a complaint, the missed targets start again from zero and the satisfaction gets a minimum (60 for a lower price or an easier target, 50 when you point to the contract).
+- The bonus for one race also counts when the contract has ended, so ending the contract is no way out of a bet.
+- A break after a scandal lasts two real races. When the contract ends earlier, the money for the races that are left comes back.
+- Whether a partner pays more for a driver is fixed when the story starts and no longer depends on satisfaction.
+- For a driver you had to sign, an offer to that driver is enough to avoid a broken promise. For your own driver, only retirement or his own decision to leave counts.
+- The owner does not ask for a driver while a partner has one in mind, and the other way round.
+- Kept on purpose: the driver bonus is also paid when the wished driver filled an empty seat without your help, because that is what the partner agreed to.
+
+## Measured
+
+Twenty careers of five seasons, with and without these stories: car +0.38 ± 0.14 rating points, points per season +3.2 ± 4.9 (no clear change), budget −€0.28m ± 0.40 a season, no dismissals. Six careers of ten seasons: no rule broken, no text twice, 3.5 to 3.9 stories a season.

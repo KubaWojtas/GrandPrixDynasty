@@ -48,7 +48,7 @@ export const unhappyStory: SponsorStory = {
       { subject: 'We are counting', body: `You have ${RESULT_RACES} races to show us that you mean it. We hope that you surprise us.` },
     ] },
     cheaper: { key: 'sponsor-results-cheaper', versions: [
-      { subject: 'That is fair', body: 'For this price we can explain it to our board. We stay until the end of the contract.' },
+      { subject: 'That is fair', body: 'For this price we can explain it to our board. We are staying.' },
       { subject: 'We accept the new price', body: 'It is good to see that you understand us. Let us look ahead now.' },
       { subject: 'A better balance', body: 'We pay less for the rest of the contract. That feels right, and we are happy to stay.' },
     ] },
@@ -58,8 +58,8 @@ export const unhappyStory: SponsorStory = {
       { subject: 'Let us start again', body: 'The new target fits your team better, and so does the lower bonus. We are staying.' },
     ] },
     stays: { key: 'sponsor-results-stays', versions: [
-      { subject: 'We will sit it out', body: 'We keep to the contract, because we always do. Do not expect us to smile about it.' },
-      { subject: 'Until the contract ends', body: 'We have decided not to break the contract. What happens after that depends on you.' },
+      { subject: 'We will sit it out', body: 'We keep to the contract for now. Do not expect us to smile about it.' },
+      { subject: 'We do not leave today', body: 'We have decided not to break the contract now. What happens next depends on your results.' },
       { subject: 'We stay, for now', body: 'Our board voted, and it was close. We are staying, but one more bad month could change that.' },
     ] },
     leaves: { key: 'sponsor-results-leaves', versions: [

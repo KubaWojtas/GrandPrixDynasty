@@ -30,6 +30,8 @@ export const SPONSOR_STORIES: Record<string, SponsorStory> = {
 /** What you can agree with a sponsor: a result soon, a driver for next season, or a place at one race. */
 export const SPONSOR_PROMISES: readonly string[] = ['sponsor-result', 'sponsor-driver', 'sponsor-race'];
 export const RESULT_RACES = 4;
+/** Races without their logo after a scandal. */
+export const PAUSE_RACES = 2;
 /** Where each brand comes from, by the country on the calendar. */
 export const SPONSOR_HOME: Record<string, string> = {
   'Apex Dynamics': 'United Kingdom', 'Helix Technologies': 'United States', 'Northstar Energy': 'Canada', 'VoltEdge': 'Japan', 'Stratos Cloud': 'United States', 'Veloce Mobility': 'Italy',

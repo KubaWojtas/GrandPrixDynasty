@@ -29,6 +29,8 @@ export interface StoryPromise {
   area?: string;
   /** For a sponsor: the place to reach, and what it costs when you do not. */
   place?: number; stake?: number;
+  /** For a driver a sponsor wants: he already drove for you, and you talked to him. */
+  own?: boolean; met?: boolean;
   /** The yearly salary you offered, for pay, or the bonus from a sponsor. */
   amount: number; status: 'open' | 'kept' | 'broken';
 }
@@ -153,7 +155,7 @@ export function restoreStorylines(raw: any): StorylineState {
     })),
     past: list(raw.past).filter(item => known(item) && isText(item.ending)).map(item => ({ kind: item.kind, person: item.person, cause: item.cause, year: item.year, answers: texts(item.answers), ending: item.ending, ...(isText(item.other) ? { other: item.other } : {}) })),
     promises: list(raw.promises).filter(item => isText(item.person) && isText(item.text) && ['upgrade', 'pay', 'number-one', 'lead', 'training', 'say', 'sponsor-result', 'sponsor-driver', 'sponsor-race'].includes(item.type) && ['open', 'kept', 'broken'].includes(item.status))
-      .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}), ...(count(item.place) ? { place: count(item.place) } : {}), ...(count(item.stake) ? { stake: count(item.stake) } : {}) })),
+      .map(item => ({ person: item.person, type: item.type, text: item.text, year: count(item.year), dueRace: count(item.dueRace), amount: count(item.amount), status: item.status, ...(isText(item.area) ? { area: item.area } : {}), ...(count(item.place) ? { place: count(item.place) } : {}), ...(count(item.stake) ? { stake: count(item.stake) } : {}), ...(item.own === true ? { own: true } : {}), ...(item.met === true ? { met: true } : {}) })),
     uses: raw.uses && typeof raw.uses === 'object' ? Object.fromEntries(Object.entries(raw.uses).filter((entry): entry is [string, number] => count(entry[1]) > 0).map(([key, value]) => [key, count(value)])) : {},
     races: count(raw.races),
     lastStart: Number.isFinite(raw.lastStart) ? count(raw.lastStart) : null,

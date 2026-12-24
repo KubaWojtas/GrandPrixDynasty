@@ -58,7 +58,8 @@ export class OwnerStoriesFeature {
       this.updateOwnershipSuccessionRisk();
       return this.ownershipTenureYears >= 4 && this.ownershipSuccessionRisk >= 50 ? { cause: 'years' } : null;
     }
-    if (kind === 'owner-driver') return this.ownerDriverWish();
+    // A partner may already have asked for somebody in that seat.
+    if (kind === 'owner-driver') return this.openSponsorAgreements().some(item => item.type === 'sponsor-driver') || this.storylines.running.some(story => story.kind === 'sponsor-driver') ? null : this.ownerDriverWish();
     if (kind === 'owner-cut') {
       const amount = roundTo100k(Math.min(LARGEST_CUT, this.ownerFreeMoney() * CUT_SHARE));
       const cause = position - objective >= 3 ? 'results' : this.ownerBadYear() ? 'business' : '';
@@ -252,8 +253,11 @@ export class OwnerStoriesFeature {
     this.storylines.agreements = this.storylines.agreements.filter(agreed => !isWish(agreed));
   }
 
-  /** You asked him, whatever he said. */
-  ownerTalkedTo(this: AppComponent, name: string): void { for (const agreed of this.storylines.agreements) if (agreed.person === name) agreed.met = 1; }
+  /** You asked him, whatever he said: the owner and a partner who wanted him know that you tried. */
+  ownerTalkedTo(this: AppComponent, name: string): void {
+    for (const agreed of this.storylines.agreements) if (agreed.person === name) agreed.met = 1;
+    for (const promise of this.openSponsorAgreements()) if (promise.type === 'sponsor-driver' && promise.area === name) promise.met = true;
+  }
 
   /** The team has a new owner. */
   dropOwnerAgreements(this: AppComponent): void {
