@@ -76,3 +76,12 @@ Mails come from the technical director by name, or from "Technical department" w
 ## Left to the builder
 
 The exact amounts, chances and starting limits, tuned with the checks above and named in the final report; the wording, three versions of each text; the split into commits.
+
+## Changed while building
+
+- **One new part** does not wait for the three-race moment after a race: the mail comes on the day the part passes its test, when the race weekend is 1 to 14 days away and the part brings at least 0.3 points of car rating. The answer is due before that race. Until the race is over the part stays in "Parts in the works", so nobody can start the same work twice.
+- **Extra preparation** (two directions, or developing further after a copy) counts for the next part of that area within eight races. A clear choice saves a week and lowers the chance of a failed test by 25 percent, the technical department's own choice lowers it by 20 percent, and splitting lowers it by 10 percent for both areas.
+- **Reliability:** a repaired flaw brings 4 points until the winter, a partly repaired one 2, and a flaw that stays costs 2. A part without its last checks can cost 4 points for three races.
+- **A copy** brings the rival at most one point in that area. This was 1.5, and the flaw cost 3, until the comparison below showed that the stories made the car a little weaker.
+- **The FIA** can take the package off the car or let it stay with 5 percent less of its gain. A protest of your own can lead to questions about your car later that season.
+- **Race balance:** twenty careers of five seasons, each with and without the car stories. The car was 0.10 points of rating weaker with them (uncertainty 0.05). The team's points went up by 7 percent, most of it from one career, so points vary too much between careers to prove the limit of five percent.
