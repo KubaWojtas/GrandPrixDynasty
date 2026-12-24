@@ -9,9 +9,6 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | Ticket | Idea | Notes |
 | --- | --- | --- |
 | GPD-41 | Slim down AppComponent and tidy the code map | From the code graph (graphify on src, 2026-12-23). AppComponent has 2431 links and joins almost every part of the game, and its shell state hangs loosely together (cohesion 0.01). Move state and helpers into the features that use them, starting with the biggest: commercial leadership (150 links), sponsor contracts (127), driver market (87), staff (86). Also split app.models, agent talks and the commercial department, which hang together loosely too; look at 76 loosely tied pieces such as the save-failing alert, local save export/import and the five-day agenda; and check near-duplicate screens: finance overview against finance reports, dock flyout against the command palette, the driver profile's relationships against the drivers page. |
-| GPD-50 | Sponsor storylines | Needs GPD-45. Unhappy with results; wants a certain driver; a scandal at the sponsor; a bonus for a home race. |
-| GPD-51 | Academy storylines | Needs GPD-45. A junior demands a seat; his agent pushes; two juniors compete for one place. |
-| GPD-52 | Rare events | Needs GPD-45, best after the others. About once in ten seasons: a factory fire; the engine supplier quits; a takeover bid; a star driver offers himself to you. Some only happen to a champion, a team that is nearly broke, or after ten years at one team. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
 | GPD-19 | Monaco needs two stops | Mandatory two-stop rule. |
@@ -41,7 +38,7 @@ One template of about 400 KB was too large for Angular to type-check. Every page
 
 ## Done
 
-GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-31 (compare a driver with your own drivers), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-23 (agents take time to answer, real transfer rules, a calmer rival grid), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories), GPD-40 (the main template split into page components), GPD-38 (the race weekend: FP1 to FP3 with a blind setup, Q1 to Q3, weekend mode, weather per session, the race plan card, two-stop strategies), GPD-43 with GPD-18 (the Continue button and Space, mail spread over the days, the News page, Decline on offers), GPD-44 (only mail that matters), GPD-45 (storylines with memory, the driver who does not want to renew), GPD-46 (six driver storylines), GPD-47 (six car storylines), GPD-48 (five owner storylines), GPD-49 (four staff storylines).
+GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile), GPD-31 (compare a driver with your own drivers), GPD-28 to GPD-30, GPD-32 (2027 start season), GPD-23 (agents take time to answer, real transfer rules, a calmer rival grid), GPD-33 to GPD-37 (GPD-37: staff profile), GPD-39 (relationships only from real stories), GPD-40 (the main template split into page components), GPD-38 (the race weekend: FP1 to FP3 with a blind setup, Q1 to Q3, weekend mode, weather per session, the race plan card, two-stop strategies), GPD-43 with GPD-18 (the Continue button and Space, mail spread over the days, the News page, Decline on offers), GPD-44 (only mail that matters), GPD-45 (storylines with memory, the driver who does not want to renew), GPD-46 (six driver storylines), GPD-47 (six car storylines), GPD-48 (five owner storylines), GPD-49 (four staff storylines), GPD-50 (four sponsor storylines), GPD-51 (three academy storylines), GPD-52 (four rare events).
 
 ## Current brainstorm
 
