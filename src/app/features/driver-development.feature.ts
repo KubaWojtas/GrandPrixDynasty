@@ -263,7 +263,7 @@ export class DriverDevelopmentFeature {
         else this.driverDevelopmentNews=[`${name} retired: ${event.reason} No free-agent replacement was available; recruit a driver before the next weekend.`,...this.driverDevelopmentNews].slice(0,12);
       }else this.driverDevelopmentNews=[`${name} retired: ${event.reason}`,...this.driverDevelopmentNews].slice(0,12);
       if(this.selectedDriverRelationName===name)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||'';this.driverRelationsNews=[`${name}: ${event.reason}`,...this.driverRelationsNews].slice(0,12);
-      this.addCareerMail('management','Driver management',`${name} announces retirement`,`${event.reason} ${seat>=0?'The team must prepare for a new race-seat line-up.':'The driver has been removed from the active driver market.'}`);
+      this.addCareerMail(seat>=0?'management':'paddock',seat>=0?'Driver management':'Paddock desk',`${name} announces retirement`,`${event.reason} ${seat>=0?'The team must prepare for a new race-seat line-up.':'The driver has been removed from the active driver market.'}`);
     }
     this.driverCareerLastProcessedYear=this.seasonYear;
     this.careerDriverMarket=this.careerDriverMarket.filter(driver=>driver.currentTeam!=='Retired');

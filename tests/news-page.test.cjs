@@ -76,3 +76,17 @@ test('news about the own organisation is not paddock news', () => {
   assert.match(game.careerCalendarNews[0].title, /^The organisation/);
   assert.ok(!game.paddockNews().some(item => /^The organisation/.test(item.title)));
 });
+
+test('a rival driver who retires is news; your own driver who retires is mail', () => {
+  const game = newCareer('Williams', 11);
+  const own = game.fantasyDriverAssets[0].displayName || game.fantasyDriverAssets[0].name;
+  const rival = game.careerDriverMarket.find(driver => driver.currentTeam === 'Ferrari').name;
+  // The luck of a career-ending injury, for these two only.
+  const hash = game.hash.bind(game);
+  game.hash = text => text.endsWith('|career-ending-injury') ? ([own, rival].some(name => text.includes(`|${name}|`)) ? 0 : 99999) : hash(text);
+  game.processDriverCareerYear();
+  const subjects = game.inboxMail.map(mail => mail.subject), stories = game.paddockNews().map(item => item.title);
+  assert.ok(subjects.includes(`${own} announces retirement`));
+  assert.ok(!subjects.includes(`${rival} announces retirement`));
+  assert.ok(stories.includes(`${rival} announces retirement`));
+});
