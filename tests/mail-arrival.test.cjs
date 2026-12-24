@@ -85,6 +85,45 @@ test('answers that run on their own days are not held back', () => {
   for (const kind of ['agent-reply', 'transfer-choice', 'required-briefing', 'driver-demand']) { hold(game, kind, undefined, { action: { kind, label: 'x' } }); delete game.careerMail[0].arrivesIso; }
   // A week before race week, so there are days to spread over.
   game.careerCalendarDateIso = '2026-02-20';
-  game.spreadRaceMail(old, 0);
+  game.spreadNewMail(old, 0);
   assert.deepEqual(waiting(game).map(mail => mail.id), ['driver-demand']);
+});
+
+test('the new season does not open with a pile of mail', () => {
+  const game = newCareer('Williams', 11);
+  for (const contract of Object.values(game.driverContracts)) { contract.racesRemaining = 200; contract.termYears = 5; contract.contractEndYear = 2035; }
+  while (!game.seasonComplete) playRace(game);
+  game.beginCareerOffseason();
+  const year = game.seasonYear;
+  for (let press = 0; press < 60 && game.seasonYear === year; press++) { if (game.pendingDepartmentDispute) game.resolveDepartmentDispute('balanced'); game.advanceCareerDays(28); }
+  assert.equal(game.seasonYear, year + 1);
+  const own = game.inboxMail.filter(mail => mail.seasonYear === year + 1 && mail.dateLabel === game.careerMailDateLabelNow() && mail.action?.kind !== 'required-briefing');
+  assert.ok(own.length <= 4, `${own.length} mails on the first day: ${own.map(mail => mail.subject).join('; ')}`);
+  assert.ok(waiting(game).length > 3);
+  while (game.calendarDaysUntilRaceWeekend > 1) game.simulateCalendarDaysTo(nextDay(game.careerCalendarDateIso));
+  assert.equal(waiting(game).length, 0);
+});
+
+test('an answer in the inbox does not send you a mail with your own answer', () => {
+  const game = newCareer('Williams', 11);
+  const name = game.fantasyDriverAssets[0].displayName || game.fantasyDriverAssets[0].name;
+  const answers = {
+    'driver-demand': id => game.respondToDriverDemand(id, 'defer'),
+    'driver-media-response': id => game.respondToDriverMedia(id, 'back'),
+    'driver-discipline': id => game.resolveDriverDiscipline(id, 'private'),
+    'driver-release-request': id => game.resolveDriverReleaseRequest(id, 'reject'),
+    'star-retention-choice': id => game.resolveStarRetentionChoice(id, 'car'),
+    'paddock-action': id => game.executeCareerMailAction(id),
+    'academy-development': id => game.executeCareerMailAction(id),
+  };
+  game.careerBudget = 50_000_000;
+  game.academyRoster = [{ ...game.academyProspects[0], id: 'junior', name: 'Junior', rating: 50, potential: 80, trainingFocus: 'pace', trainingProgress: 0 }];
+  for (const [kind, answer] of Object.entries(answers)) {
+    game.careerMail = [];
+    hold(game, kind, undefined, { action: { kind, label: 'x', targetId: kind === 'paddock-action' ? 'talent-summit' : kind === 'academy-development' ? 'junior' : name, resolved: false } });
+    answer(kind);
+    assert.equal(game.careerMail.find(mail => mail.id === kind).action.resolved, true, `${kind} is answered`);
+    assert.ok(game.careerMail.find(mail => mail.id === kind).action.result, `${kind} shows its result`);
+    assert.deepEqual(game.careerMail.map(mail => mail.id), [kind]);
+  }
 });

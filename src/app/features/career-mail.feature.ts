@@ -31,8 +31,8 @@ export class CareerMailFeature {
     this.careerMail=[open,...this.careerMail.filter(mail=>mail!==open)];
     return count;
   }
-  /** Spreads the mail made by a race over the days until the next race week, decisions first. `earlierIds` is the mail from before the race. */
-  spreadRaceMail(this: AppComponent, earlierIds: Set<string>, round: number): void {
+  /** Spreads the mail made by a race or a new season over the days until the next race week, decisions first. `earlierIds` is the mail from before it. */
+  spreadNewMail(this: AppComponent, earlierIds: Set<string>, round: number): void {
     const open = (mail: CareerMail) => !!mail.action && !mail.action.resolved;
     const fresh = this.careerMail.filter(mail => !earlierIds.has(mail.id) && !arrivesAtOnce(mail)).sort((a, b) => Number(open(b)) - Number(open(a)));
     const raceDay = this.calendarDateIsoForRound(round) ?? '';
@@ -107,7 +107,7 @@ export class CareerMailFeature {
     if(choice==='talks'&&driver){this.beginDriverContractNegotiation(driver,true);action.resolved=true;action.result='Retention talks opened. The agent will judge the offer against salary, trust, ambition and the team’s sporting direction.';}
     else if(choice==='promise') {this.createDriverCommitment(name,'future');relation.loyalty=Math.min(100,relation.loyalty+3);action.resolved=true;action.result='You promised a formal car-development review. The driver expects a follow-up before the next season.';this.driverRelationsNews=[`${name}: requested a clearer competitive plan; you promised a car-development review.`,...this.driverRelationsNews].slice(0,12);}
     else {relation.loyalty=Math.max(0,relation.loyalty-6);relation.motivation=Math.max(0,relation.motivation-3);this.driverMorale[name]=Math.max(0,this.driverMoraleValue(name)-3);action.resolved=true;action.result='You asked them to wait. Trust and motivation have slipped, and rival interest may become more attractive.';this.driverRelationsNews=[`${name}: was unhappy after being asked to wait on contract clarity.`,...this.driverRelationsNews].slice(0,12);}
-    this.addCareerMail('management','Driver relations',`${name}: response to their request`,action.result||'Decision recorded.');this.save();
+    this.save();
   }
   resolveDriverReleaseRequest(this: AppComponent, mailId:string,choice:'approve'|'reject'|'retain'):void {
     const mail=this.careerMail.find(item=>item.id===mailId),action=mail?.action;
@@ -124,7 +124,7 @@ export class CareerMailFeature {
     }else{
       action.resolved=true;action.result=`You rejected ${name}'s release request. The existing contract remains in force, but trust and motivation have fallen and rival interest has increased.`;relation.loyalty=Math.max(0,relation.loyalty-12);relation.motivation=Math.max(0,relation.motivation-8);this.driverMorale[name]=Math.max(0,this.driverMoraleValue(name)-7);this.driverAgentProfile(name).rivalInterest=Math.min(100,this.driverAgentProfile(name).rivalInterest+18);this.driverRelationsNews=[`${name}: release request rejected. The driver remains contracted but relations have deteriorated.`,...this.driverRelationsNews].slice(0,12);
     }
-    this.addCareerMail('management','Driver management',`${name}: release decision`,action.result||'Decision recorded.');this.save();
+    this.save();
   }
   resolveStarRetentionChoice(this: AppComponent, mailId:string,choice:'retain'|'car'):void {
     const mail=this.careerMail.find(item=>item.id===mailId),action=mail?.action;
@@ -146,7 +146,7 @@ export class CareerMailFeature {
       relation.loyalty=Math.max(0,relation.loyalty-5);relation.motivation=Math.max(0,relation.motivation-2);
       action.result=`You invested €1.5M in the ${this.packageCategoryLabel(key).toLowerCase()} programme instead. Car performance/reliability improves, but ${name} feels less prioritised.`;
     }
-    action.resolved=true;this.driverRelationsNews=[action.result,...this.driverRelationsNews].slice(0,12);this.addCareerMail('management','Team principal office',`${name}: retention decision`,action.result);this.save();
+    action.resolved=true;this.driverRelationsNews=[action.result,...this.driverRelationsNews].slice(0,12);this.save();
   }
   generateDynamicDriverDemands(this: AppComponent, round:number): void {
     // Drivers reassess their position at regular points in the season, not only when contracts expire.
@@ -205,7 +205,8 @@ export class CareerMailFeature {
     }
     // Give the player a meaningful academy decision when a junior has development headroom.
     const junior=this.academyRoster.find(item=>item.rating<item.potential);
-    if(junior&&!hasOpenAction('academy-development')){
+    const campsDeclined=this.careerMail.some(mail=>mail.action?.kind==='academy-development'&&mail.action.declined&&mail.seasonYear===this.seasonYear);
+    if(junior&&!campsDeclined&&!hasOpenAction('academy-development')){
       this.addCareerActionMail(`academy-development-${this.seasonYear}-${this.nextRound}-${junior.id}`,'Academy director',`${junior.name}: development camp`,`${junior.name} still has development headroom according to academy analysis. The exact ceiling remains hidden; approve a focused development camp for €150,000 to advance their current training focus and improve one skill immediately.`,{kind:'academy-development',targetId:junior.id,label:'Approve development camp · €150K'});
     }
     // A rival's progress creates an engineering response opportunity once per season.
@@ -263,6 +264,26 @@ export class CareerMailFeature {
       if (result) { action.resolved = true; action.result = result; }
     }
   }
+  /** Offers can be turned down from the inbox. Requests from your own people need a real answer. */
+  canDeclineCareerMail(this: AppComponent, mail: CareerMail): boolean { return !!mail.action && !mail.action.resolved && ['sponsor-sign', 'sponsor-renewal', 'academy-scout', 'academy-recruit', 'academy-development', 'scout-driver', 'paddock-action', 'rival-engineering-response'].includes(mail.action.kind); }
+  declineCareerMail(this: AppComponent, id: string): void {
+    const mail = this.careerMail.find(item => item.id === id);
+    if (!mail?.action || !this.canDeclineCareerMail(mail)) return;
+    const action = mail.action;
+    action.result = 'You turned this down.';
+    if (action.kind === 'sponsor-sign') {
+      const offer = this.sponsorOffers.find(item => item.id === action.targetId);
+      action.result = offer ? `You turned down ${offer.name}.` : 'Offer closed: the sponsor has moved on.';
+      if (offer) this.withdrawSponsorOffer(offer, action.result);
+    } else if (action.kind === 'sponsor-renewal') {
+      const deal = this.sponsorContracts.find(item => item.id === action.targetId);
+      action.result = deal ? `You will not renew with ${deal.name}. The current deal runs out as planned.` : 'Sponsor contract ended.';
+    }
+    action.resolved = true;
+    action.declined = true;
+    mail.read = true;
+    this.save();
+  }
   executeCareerMailAction(this: AppComponent, id:string): void {
     const mail=this.careerMail.find(item=>item.id===id); const action=mail?.action;
     if(!mail||!action||action.resolved)return;
@@ -282,7 +303,7 @@ export class CareerMailFeature {
       else{openTeam();this.toast='This prospect is no longer available, the academy is full, or funds are insufficient.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='sponsor-sign'){
       const offer=this.sponsorOffers.find(item=>item.id===action.targetId);
-      if(offer&&this.canSignSponsor(offer)){if(!offer.negotiated){this.negotiateSponsor(offer);action.result='Negotiation opened. Choose terms and return to the Inbox to sign the revised offer.';action.label='Sign the revised offer';}else{this.signSponsor(offer);action.resolved=true;action.result=`${offer.name} signed. Contract income will be paid after races.`;this.addCareerMail('management','Commercial director',`${offer.name} agreement signed`,`The partnership is now active for ${offer.termRaces} race weekends.`);}}
+      if(offer&&this.canSignSponsor(offer)){if(!offer.negotiated){this.negotiateSponsor(offer);action.result='Negotiation opened. Choose terms and return to the Inbox to sign the revised offer.';action.label='Sign the revised offer';}else{this.signSponsor(offer);action.resolved=true;action.result=`${offer.name} signed. Contract income will be paid after races.`;}}
       else{openFinance();this.toast='That sponsor offer is no longer available. Review current commercial offers.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='driver-contract-counteroffer'){
       const driver=this.fantasyDriverAssets.find(asset=>(asset.displayName||asset.name)===action.targetId);
@@ -299,7 +320,6 @@ export class CareerMailFeature {
         this.recordFinance(`Academy development camp · ${junior.name}`,150_000,'expense');
         this.improveAcademySkill(junior);junior.trainingProgress=0;
         action.resolved=true;action.result=`${junior.name} completed a focused camp in ${this.academyFocusDescription(junior.trainingFocus).toLowerCase()}.`;
-        this.addCareerMail('training','Academy director',`${junior.name}: development camp complete`,`The camp has improved ${junior.name}'s ${this.academyFocusDescription(junior.trainingFocus).toLowerCase()} and advanced their overall rating where development headroom allowed.`);
       }else{openTeam();this.toast='The academy camp requires an eligible junior and €150,000.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='rival-engineering-response'){
       const [teamName,focusRaw]=String(action.targetId||'').split('|');
@@ -308,12 +328,11 @@ export class CareerMailFeature {
         this.recordCarSpending(`Accelerated counter-development · ${this.packageCategoryLabel(focus)}`,1_500_000);
         this.launchDevelopmentProject(this.upgradeItem(focus),true);
         action.resolved=true;action.result=`Counter-development started: a new ${this.packageCategoryLabel(focus).toLowerCase()} part is in analysis.`;
-        this.addCareerMail('management','Technical director',`${this.packageCategoryLabel(focus)} counter-development started`,`Engineering has started a response to ${teamName}'s progress. The new ${this.packageCategoryLabel(focus).toLowerCase()} part now goes through analysis, the factory and testing.`);
       }else{openTeam();this.careerHqTab='development';this.toast='Counter-development needs a free engineering group in that area and €1,500,000 under the cost cap.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='regulation-review'){
       if(action.targetId===this.currentRegulation.id&&this.currentRegulation.year>this.startSeason&&!this.currentRegulation.adapted&&this.canAdaptCurrentRegulation){this.adaptToCurrentRegulation();action.resolved=true;action.result='Design adaptation completed; the affected discipline has recovered most of its effectiveness.';}else{openFinance();action.resolved=true;action.result='Technical regulation plan opened. Use the adaptation control there to commit budget.';}
     }else if(action.kind==='paddock-action'){
-      if(action.targetId&&this.canUsePaddockAction(action.targetId)){this.usePaddockAction(action.targetId);action.resolved=true;action.result='Paddock initiative completed; reputation and recruitment effects applied.';this.addCareerMail('management','Paddock office','Paddock initiative completed',`Your ${action.targetId==='talent-summit'?'talent summit':'paddock initiative'} is complete. Check the team reputation and paddock report for the effects.`);}
+      if(action.targetId&&this.canUsePaddockAction(action.targetId)){this.usePaddockAction(action.targetId);action.resolved=true;action.result='Paddock initiative completed; reputation and recruitment effects applied.';}
       else{openFinance();this.toast='Paddock activities are available between race weekends and require the listed budget.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='driver-market'){openTeam();action.resolved=true;action.result='Driver market opened.';}
     else if(action.kind==='rival-review'){openFinance();action.resolved=true;action.result='Rival intelligence opened.';}

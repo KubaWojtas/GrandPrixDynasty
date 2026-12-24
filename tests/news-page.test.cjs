@@ -9,7 +9,7 @@ test('paddock stories are news; own business and decisions are not', () => {
   const news = (sender, category = 'paddock', action) => inbox.isNewsMail({ sender, category, action });
   for (const sender of ['Paddock digest', 'Paddock intelligence', 'Paddock desk', 'Paddock historian', 'Rival scouting network', 'Haas team principal']) assert.equal(news(sender), true, sender);
   assert.equal(news('The Paddock Insider', 'drivers'), true);
-  for (const sender of ['Paddock press office', 'Press office']) assert.equal(news(sender), false, sender);
+  for (const sender of ['Paddock press office', 'Press office', 'Paddock office']) assert.equal(news(sender), false, sender);
   assert.equal(news('Team principal office', 'board'), false);
   assert.equal(news('Paddock intelligence', 'paddock', { kind: 'rival-review' }), false);
 });
@@ -67,4 +67,12 @@ test('the inbox page has an Inbox and a News view, with a dot and no number on N
   assert.match(html, /\[attr\.aria-selected\]="inboxView === 'inbox'"/);
   assert.match(html, /\(click\)="openNews\(\)">News <i class="news-dot" \*ngIf="hasFreshNews"[^>]*aria-label="New stories"/);
   assert.match(html, /No paddock news yet\. Stories arrive as the season goes on\./);
+});
+
+test('news about the own organisation is not paddock news', () => {
+  const game = newCareer('Williams', 11);
+  game.teamOrganisationRating = 99;
+  game.resizeOrganisationForNewSeason();
+  assert.match(game.careerCalendarNews[0].title, /^The organisation/);
+  assert.ok(!game.paddockNews().some(item => /^The organisation/.test(item.title)));
 });

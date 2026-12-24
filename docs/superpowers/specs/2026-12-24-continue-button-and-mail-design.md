@@ -75,11 +75,18 @@ So three things change together: time moves in steps that matter, mail arrives s
 - "+1 day" and "+1 week" are removed.
 - "Go to race week" and "Go to the new season" stay as the deliberate skip. They stop only for a dispute or an agent's answer, as now.
 
-## Part 4: Say no to a sponsor
+## Part 4: Say no to an offer
 
-- A mail with a sponsor proposal or renewal has a Decline button next to the action.
+- A mail with a sponsor proposal or renewal has a Decline button next to the action. So do the other offers with one button: academy scouting, signing and development camps, driver scouting, paddock events and a response to a rival's car.
 - Declining a proposal removes the offer. Declining a renewal leaves the current deal to run out.
-- There is no penalty, and the same proposal is not sent again.
+- There is no penalty, and the same proposal is not sent again. After a no to a development camp, none is offered for the rest of the season.
+- Requests from drivers and staff keep their own answers.
+
+## Part 5: Found while playing three seasons
+
+- The mail of a new season (17 to 21 on one day) is spread in the same way as mail after a race.
+- Answering a mail no longer sends a second mail that repeats the answer. The answered mail shows the result.
+- News about the player's own organisation is not paddock news.
 
 ## Approaches
 
