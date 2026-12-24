@@ -61,9 +61,11 @@ export class CarSeasonFeature {
       const extra = this.rivalCarDevelopment[team.name] ?? 0;
       const packages = own ? this.installedPackagePoints() : { engine: extra / 3, aero: extra / 3, chassis: extra / 3 };
       let car = carDesign.winterCar(this.carDesignOf(team.name), levels, packages);
+      const engine = this.storylines.engines[team.name];
+      if (engine?.from === year) car = { ...car, design: carDesign.withNewEngine(car.design, engine.before, engine.supplier) };
       if (rule) {
         const area = rule.category as CarArea;
-        const random = this.hashRandom(`${this.careerSaveId}|rule-change|${year}|${carDesign.ruleChangeGroup(team.name, area)}`)();
+        const random = this.hashRandom(`${this.careerSaveId}|rule-change|${year}|${carDesign.ruleChangeGroup(team.name, area, this.engineSupplierOf(team.name, year))}`)();
         const specialist = own ? this.recentTechnicalPlanCount('facilities') * 0.08 : this.rivalTeamPhilosophy(team.name) === 'Regulation specialist' ? 0.2 : 0;
         car = carDesign.applyRuleChange(car.design, car.levels, area, carDesign.ruleChangeShare(random) * (1 - specialist));
       }
@@ -131,7 +133,7 @@ export class CarSeasonFeature {
     const careful = philosophy === 'Budget-conscious builder' ? 0.85 : 1;
     const plan = carDesign.planDevelopment({
       levels: this.carLevelsOf(teamName), budget: Math.max(0, profile.budget - 2_000_000) * careful, appetite,
-      rebuildCost: rule ? carDesign.rebuildCost(teamName, rule.category as CarArea) : undefined,
+      rebuildCost: rule ? carDesign.rebuildCost(teamName, rule.category as CarArea, this.engineSupplierOf(teamName, year)) : undefined,
       delayRebuild: random() < (philosophy === 'Aggressive developer' ? 0.5 : philosophy === 'Regulation specialist' ? 0 : 0.2),
     });
     profile.budget -= plan.cost;

@@ -161,7 +161,7 @@ test('a promise counts from the moment you make it, also when you keep it before
   const game = career({ rating: 82, role: 'reserve' }); game.startStory('', 'academy-seat'); game.answerStory(mailOf(game).id, 'practice'); assert.equal(promised(game).status, 'open');
   game.checkJuniorPromises(one(game).name); wait(game); assert.equal(ended(game), 'practice'); assert.equal(game.storylines.promises.length, 1); assert.equal(promised(game).status, 'kept');
   assert.match(game.careerMail.find(mail => mail.id === game.agentReplyMailId).body, /word|promise/); races(game, 9); assert.equal(promised(game).status, 'kept');
-  const last = career({ rating: 82 }); last.startStory('', 'academy-seat'); last.answerStory(mailOf(last).id, 'plan'); last.seasonComplete = true; last.closeStaleStories(); assert.equal(promised(last).type, 'junior-seat', 'the end of the season does not wipe it out');
+  const last = career({ rating: 82 }); last.startStory('', 'academy-seat'); last.answerStory(mailOf(last).id, 'plan'); Object.defineProperty(last, 'seasonComplete', { value: true }); last.closeStaleStories(); assert.equal(ended(last), 'cut-short'); assert.equal(promised(last).type, 'junior-seat', 'the end of the season does not wipe it out');
 });
 
 test('a dispute about a junior and a story about him do not run together', () => {

@@ -85,6 +85,10 @@ export function ignoredDecisionOutcome(actionKind: string): { text: string; loya
     case 'academy-seat': return { text: 'He feels ignored and may leave the academy.', loyalty: 0, motivation: 0 };
     case 'academy-agent': return { text: 'His agent may take him to another team.', loyalty: 0, motivation: 0 };
     case 'academy-rivals': return { text: 'They have to work it out alone, and it can get worse.', loyalty: 0, motivation: 0 };
+    case 'rare-fire': return { text: 'You get the insurance money, and the building stays a level lower.', loyalty: 0, motivation: 0 };
+    case 'rare-engine': return { text: 'You get the engine that nobody else wants, for a higher price.', loyalty: 0, motivation: 0 };
+    case 'rare-takeover': return { text: 'The owner decides without your advice.', loyalty: 0, motivation: 0 };
+    case 'rare-star': return { text: 'He looks for another team.', loyalty: 0, motivation: 0 };
     case 'sponsor-results': return { text: 'They feel ignored and may end the partnership.', loyalty: 0, motivation: 0 };
     case 'sponsor-driver': return { text: 'They withdraw the offer and are less happy with you.', loyalty: 0, motivation: 0 };
     case 'sponsor-scandal': return { text: 'Their logo stays on the car, and that can hurt the name of the team.', loyalty: 0, motivation: 0 };

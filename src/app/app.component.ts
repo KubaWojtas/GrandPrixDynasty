@@ -176,6 +176,7 @@ import { OwnerStoriesFeature } from './features/owner-stories.feature';
 import { StaffStoriesFeature } from './features/staff-stories.feature';
 import { SponsorStoriesFeature } from './features/sponsor-stories.feature';
 import { AcademyStoriesFeature } from './features/academy-stories.feature';
+import { RareStoriesFeature } from './features/rare-stories.feature';
 import { DriverStoriesFeature } from './features/driver-stories.feature';
 import { StorylinesFeature } from './features/storylines.feature';
 import { emptyStorylines, type StorylineState } from './domain/storylines';
@@ -1796,7 +1797,7 @@ export class AppComponent {
   get playerCarFitSummary(): string {
     const car = this.playerCarCharacter;
     const engine = car.engineSupplier ? `${car.engineSupplier} power unit` : 'Power unit';
-    return `${engine}: ${this.carEdgeWord(car.powerEdge)} top speed. Aero: ${this.carEdgeWord(car.downforceEdge)} downforce.`;
+    return `${engine}: ${this.carEdgeWord(car.powerEdge)} top speed. Aero: ${this.carEdgeWord(car.downforceEdge)} downforce.${this.nextEngineNote()}`;
   }
   /** The rival car that suits this circuit best with its engineer's wing level. */
   get bestSuitedRivalCar(): {team:string; fit:number} | null {
@@ -2380,7 +2381,7 @@ export class AppComponent {
     const disciplineExpertise=this.currentRegulation.category==='reliability'?this.recentTechnicalPlanCount('reliability'):this.currentRegulation.category==='aero'||this.currentRegulation.category==='chassis'?this.recentTechnicalPlanCount('performance'):0;
     const discount=Math.min(0.24,facilitiesExpertise*0.06+disciplineExpertise*0.04);
     // A team that buys its engine pays less for new engine rules than the manufacturer.
-    const share=this.currentRegulation.major?carDesign.rebuildCost(this.selectedCareerConstructorName,this.currentRegulation.category as CarArea)/carDesign.REBUILD_COST:1;
+    const share=this.currentRegulation.major?carDesign.rebuildCost(this.selectedCareerConstructorName,this.currentRegulation.category as CarArea,this.engineSupplierOf(this.selectedCareerConstructorName))/carDesign.REBUILD_COST:1;
     return Math.round(this.currentRegulation.adaptationCost*share*(1-discount)/50_000)*50_000;
   }
   get regulationExpertiseSummary(): string {
@@ -2460,6 +2461,7 @@ export interface AppComponent extends
   StaffStoriesFeature,
   SponsorStoriesFeature,
   AcademyStoriesFeature,
+  RareStoriesFeature,
   DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,
@@ -2521,6 +2523,7 @@ applyFeatures(AppComponent, [
   StaffStoriesFeature,
   SponsorStoriesFeature,
   AcademyStoriesFeature,
+  RareStoriesFeature,
   DriverStoriesFeature,
   StorylinesFeature,
   TransferRulesFeature,

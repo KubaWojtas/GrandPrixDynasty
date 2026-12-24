@@ -4,7 +4,7 @@
  * Add `without` to play the same career without the car stories, to compare the points, or `without-owner` without the
  * owner stories. Add `real` too (`real`, `real,without-owner`) to play with the team's own money and a board that can dismiss you,
  * and `champion` to count every season as a title. `without-staff` leaves out the staff stories, `without-sponsors` the sponsor stories,
- * `without-academy` the stories about juniors.
+ * `without-academy` the stories about juniors, `without-rare` the rare events.
  */
 const { newCareer, startNextRace } = require('../tests/helpers/real-game.cjs');
 const [team = 'Williams', seed = '11', seasons = '10', mode = ''] = process.argv.slice(2);
@@ -15,7 +15,9 @@ if (modes.includes('without')) game.startCarStory = () => false;
 if (modes.includes('without-owner')) game.startOwnerStory = () => false;
 if (modes.includes('without-staff')) game.startStaffStory = () => false;
 if (modes.includes('without-sponsors')) game.startSponsorStory = () => false;
+if (modes.includes('without-rare')) game.startRareStory = () => false;
 if (modes.includes('without-academy')) game.startAcademyStory = () => false;
+const RARE_KINDS = ['rare-fire', 'rare-engine', 'rare-takeover', 'rare-star'];
 const ACADEMY_KINDS = ['academy-seat', 'academy-agent', 'academy-rivals'];
 const SPONSOR_KINDS = ['sponsor-results', 'sponsor-driver', 'sponsor-scandal', 'sponsor-race'];
 const STAFF_KINDS = ['staff-offer', 'staff-clash', 'staff-talent', 'staff-burnout'], STAFF_ROLES = ['technicalDirector', 'raceEngineer', 'sportingDirector'], staffRatings = [];
@@ -43,7 +45,7 @@ function checkFacts(story) {
   if (story.kind === 'staff-offer' && game.staffCareerMoves.some(move => move.role === story.about)) problems.push('two versions of one offer');
   if (SPONSOR_KINDS.includes(story.kind) && !game.sponsorDealOf(story.person)) problems.push(`${story.kind} from ${story.person}, who is no partner`);
   if (ACADEMY_KINDS.includes(story.kind) && !game.juniorByName(story.person)) problems.push(`${story.kind} from ${story.person}, who is no junior`);
-  if ([...CAR_KINDS, ...OWNER_KINDS, ...STAFF_KINDS, ...SPONSOR_KINDS, ...ACADEMY_KINDS].includes(story.kind)) return;
+  if ([...CAR_KINDS, ...OWNER_KINDS, ...STAFF_KINDS, ...SPONSOR_KINDS, ...ACADEMY_KINDS, ...RARE_KINDS].includes(story.kind)) return;
   const here = game.storyDrivers().map(nameOf);
   if (story.kind === 'comeback' ? here.includes(story.person) : !here.includes(story.person)) problems.push(`${story.kind} from ${story.person}, who is ${here.includes(story.person) ? '' : 'not '}in the team`);
   if (story.kind === 'number-one' && !game.storyIsAhead(story.person)) problems.push(`${story.person} is not ahead of ${story.other}`);

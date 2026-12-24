@@ -26,6 +26,7 @@ export class CircuitSetupFeature {
   teamCarCharacter(this: AppComponent, teamName: string): CarCharacter {
     const car = circuitProfiles.carCharacter(teamName);
     if (!this.careerStarted || !this.constructors.some(team => team.name === teamName)) return car;
+    car.engineSupplier = this.engineSupplierOf(teamName);
     const lean = carDesign.powerLean(this.carDesignOf(teamName), this.carLevelsOf(teamName));
     return { ...car, powerEdge: lean, downforceEdge: 0 - lean };
   }

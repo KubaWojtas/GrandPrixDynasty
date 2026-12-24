@@ -34,15 +34,19 @@ export class OwnerStoriesFeature {
     return true;
   }
 
+  /** A title with this team last season. */
+  wonLastSeason(this: AppComponent): boolean {
+    const last = this.careerSeasonHistory.find(season => season.year === this.seasonYear - 1 && season.year >= this.managerEmployerStartYear);
+    return !!last && (last.finalPosition === 1 || last.driverStandings?.[0]?.team === this.selectedCareerConstructorName);
+  }
+
   /** Why this story can start now, or null. */
   ownerStoryReason(this: AppComponent, kind: string): (Pick<RunningStory, 'cause' | 'other' | 'about'> & { amount?: number }) | null {
     // An open offer to buy the team comes first.
-    if (this.investorOfferStatus === 'pending' || this.ownershipSaleStatus === 'pending') return null;
+    if (this.teamOfferOpen() || this.takeoverRunning()) return null;
     if (this.seasonComplete || this.careerDismissed || this.racesLeftThisSeason() < 6) return null;
     if (kind === 'owner-plan') {
-      const last = this.careerSeasonHistory.find(season => season.year === this.seasonYear - 1 && season.year >= this.managerEmployerStartYear);
-      const won = !!last && (last.finalPosition === 1 || last.driverStandings?.[0]?.team === this.selectedCareerConstructorName);
-      return won && !this.ownerAgreement('plan') ? { cause: 'title', about: this.ownerBuilding() } : null;
+      return this.wonLastSeason() && !this.ownerAgreement('plan') ? { cause: 'title', about: this.ownerBuilding() } : null;
     }
     if (this.completedRaces.length < 4) return null;
     const position = this.finalFantasyStanding?.position ?? 99, objective = OBJECTIVE_PLACE[this.boardSeasonGoal];
@@ -107,7 +111,7 @@ export class OwnerStoriesFeature {
 
   /** The building the owner would pay for: this one when it is still free, or else the lowest one. */
   ownerBuilding(this: AppComponent, preferred = ''): string {
-    const free = (Object.keys(BUILDINGS) as BuildingKey[]).filter(key => this.facilities[key] < 3 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending');
+    const free = (Object.keys(BUILDINGS) as BuildingKey[]).filter(key => this.facilities[key] < 3 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending' && this.burnedBuilding() !== key);
     return free.find(key => key === preferred) ?? free.sort((a, b) => this.facilities[a] - this.facilities[b])[0] ?? '';
   }
 

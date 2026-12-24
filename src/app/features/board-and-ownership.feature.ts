@@ -39,13 +39,13 @@ export class BoardAndOwnershipFeature {
     const commercialHealth=Math.round((this.sponsorReputation+this.teamReputation)/2);
     if(this.boardConfidence>=65&&commercialHealth>=55){this.investorPressure=Math.max(0,this.investorPressure-12);this.boardConfidence=Math.min(100,this.boardConfidence+3);this.investorGovernanceOutcome='The briefing reassured investors with a credible sporting plan and commercial outlook. Pressure eased and board confidence improved.';}
     else {this.investorPressure=Math.min(100,this.investorPressure+8);this.boardConfidence=Math.max(0,this.boardConfidence-2);this.investorGovernanceOutcome='Investors remain concerned about the sporting direction or commercial returns. Pressure increased and the board wants clearer milestones.';}
-    if(this.investorOwnershipModel==='founder-led' && this.investorOfferStatus!=='rejected' && (this.boardConfidence<45 || this.investorPressure>=70 || this.careerBudget<3000000)){
+    if(!this.takeoverRunning() && this.investorOwnershipModel==='founder-led' && this.investorOfferStatus!=='rejected' && (this.boardConfidence<45 || this.investorPressure>=70 || this.careerBudget<3000000)){
       this.investorOfferStatus='pending';this.investorOfferYear=this.seasonYear;this.investorOfferCapital=this.careerBudget<3000000?7000000:5000000;
       this.investorName=this.investorPressure>=75?'Apex Capital Partners':'Northstar Motorsport Holdings';
       this.investorGovernanceOutcome+=` ${this.investorName} has submitted a majority-investment proposal worth €${this.investorOfferCapital.toLocaleString('en-GB')}.`;
       this.addCareerMail('management',this.investorName,'Majority investment proposal',this.investorGovernanceOutcome);
     }
-    if(this.ownershipSuccessionRisk>=75&&this.ownershipSaleStatus!=='pending'&&this.ownershipSaleStatus!=='completed'&&this.investorOfferStatus!=='pending'&&this.investorOwnershipModel!=='private-equity'&&!this.ownerStays()){
+    if(!this.takeoverRunning()&&this.ownershipSuccessionRisk>=75&&this.ownershipSaleStatus!=='pending'&&this.ownershipSaleStatus!=='completed'&&this.investorOfferStatus!=='pending'&&this.investorOwnershipModel!=='private-equity'&&!this.ownerStays()){
       this.ownershipBuyerName='Meridian Global Motorsport';this.ownershipSaleOffer=Math.max(15000000,Math.round((Math.max(0,this.careerBudget)+Math.max(0,this.careerTotalIncome)*0.15+25000000)*(0.9+this.ownershipSuccessionRisk/250)));this.ownershipSaleStatus='pending';this.ownershipSaleYear=this.seasonYear;
       this.ownershipSuccessionSummary=`Ownership succession has become urgent. ${this.ownershipBuyerName} has made an unsolicited acquisition offer worth €${this.ownershipSaleOffer.toLocaleString('en-GB')}. The owner will decide in the coming weeks.`;
       this.addCareerMail('management',this.ownershipBuyerName,'Unsolicited team acquisition offer',this.ownershipSuccessionSummary);
@@ -75,15 +75,16 @@ export class BoardAndOwnershipFeature {
     else this.ownershipSuccessionSummary='The ownership group remains relatively stable. A strategic sale is optional, and any completed transaction will preserve the sporting operation and career history.';
   }
   openOwnershipSaleNegotiations(this: AppComponent): void {
-    if(!this.canOpenOwnershipSaleNegotiations)return;
+    if(!this.canOpenOwnershipSaleNegotiations||this.takeoverRunning())return;
     this.updateOwnershipSuccessionRisk();
     this.receiveOwnershipOffer(this.ownershipSuccessionRisk>=65?'Apex Motorsport Capital':'Northstar Racing Partners');
     this.save();
   }
   /** An offer for the team. Only the owner decides about it (see decideOwnershipSale). */
+  ownershipOfferValue(this: AppComponent): number { return Math.max(12000000,Math.round((Math.max(0,this.careerBudget)+Math.max(0,this.careerTotalIncome)*0.15+25000000)*(0.85+this.ownershipSuccessionRisk/250))); }
   receiveOwnershipOffer(this: AppComponent, buyer: string): void {
     this.ownershipBuyerName=buyer;
-    this.ownershipSaleOffer=Math.max(12000000,Math.round((Math.max(0,this.careerBudget)+Math.max(0,this.careerTotalIncome)*0.15+25000000)*(0.85+this.ownershipSuccessionRisk/250)));
+    this.ownershipSaleOffer=this.ownershipOfferValue();
     this.ownershipSaleStatus='pending';this.ownershipSaleYear=this.seasonYear;
     this.ownershipSuccessionSummary=`${this.ownershipBuyerName} has submitted an indicative team acquisition offer. The offer includes continuity for the existing team operation, but the new owner will reassess commercial priorities and the board relationship.`;
     this.investorHistory.unshift(`${this.seasonYear}: Team sale negotiations opened with ${this.ownershipBuyerName}; indicative value €${this.ownershipSaleOffer.toLocaleString('en-GB')}.`);this.investorHistory=this.investorHistory.slice(0,12);

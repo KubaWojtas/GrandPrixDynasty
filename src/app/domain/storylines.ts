@@ -3,6 +3,8 @@
  * the whole career. This file knows the rules every story shares; a story itself (when it fits, its texts and its
  * endings) lives in its own file, such as story-no-renewal.ts.
  */
+import { ENGINE_POWER } from './circuit-profiles';
+
 export interface StoryOption { key: string; label: string }
 export interface StoryMessage { from: 'them' | 'you'; text: string }
 /** One building block of a mail, with the versions to choose from. The first block also gives the subject. */
@@ -65,6 +67,8 @@ export interface StorylineState {
   races: number; lastStart: number | null;
   effects: StoryEffect[];
   agreements: OwnerAgreement[];
+  /** Per team that changed its engine: the new supplier, the one before, and the first season with the new one. */
+  engines: Record<string, { supplier: string; before: string; from: number }>;
 }
 
 export const MAX_RUNNING_STORIES = 2;
@@ -119,7 +123,7 @@ export function memory(f: { brokenYear: number; keptYear: number }): LetterPart[
   return [];
 }
 
-export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null, effects: [], agreements: [] });
+export const emptyStorylines = (): StorylineState => ({ running: [], past: [], promises: [], uses: {}, races: 0, lastStart: null, effects: [], agreements: [], engines: {} });
 
 export function canStart(state: StorylineState, wish: { kind: string; person: string; year: number; /** The same person may tell it again after the rest. */ repeats?: boolean }): boolean {
   if (state.running.length >= MAX_RUNNING_STORIES || state.running.some(story => story.person === wish.person)) return false;
@@ -163,5 +167,6 @@ export function restoreStorylines(raw: any): StorylineState {
       .map(item => ({ type: item.type, amount: item.amount, untilRace: count(item.untilRace), year: item.year, ...(isText(item.area) ? { area: item.area } : {}), ...(isText(item.text) ? { text: item.text } : {}), ...(isText(item.person) ? { person: item.person } : {}) })),
     agreements: list(raw.agreements).filter(item => ['target', 'plan', 'sign', 'talk'].includes(item.type) && Number.isFinite(item.year) && Number.isFinite(item.untilYear))
       .map(item => ({ type: item.type, year: item.year, untilYear: item.untilYear, position: count(item.position), amount: count(item.amount), met: count(item.met), person: isText(item.person) ? item.person : '' })),
+    engines: raw.engines && typeof raw.engines === 'object' ? Object.fromEntries(Object.entries(raw.engines as Record<string, any>).filter(([, deal]) => deal && deal.supplier in ENGINE_POWER && deal.before in ENGINE_POWER && count(deal.from)).map(([team, deal]) => [team, { supplier: deal.supplier, before: deal.before, from: count(deal.from) }])) : {},
   };
 }

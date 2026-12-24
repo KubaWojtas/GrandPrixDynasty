@@ -134,10 +134,18 @@ export function rebuiltDesign(design: CarDesign, area: CarArea, success: number)
   return { ...design, [area]: clampDesign(design[area] + design.lost * recovery), lost: 0 };
 }
 
+/** Whether this supplier builds its engines for another team first. */
+export const buysItsEngine = (teamName: string, supplier: string | undefined): boolean => !!supplier && WORKS_ENGINE_TEAM[supplier] !== teamName;
+
+/** Points of engine design for each point that the engine of a new supplier is stronger. */
+const NEW_ENGINE_POINTS = 0.75;
+export function withNewEngine(design: CarDesign, before: string, after: string): CarDesign {
+  return { ...design, engine: clampDesign(design.engine + (ENGINE_POWER[after] - ENGINE_POWER[before]) * NEW_ENGINE_POINTS) };
+}
+
 /** What the rebuild costs a team. An engine rebuild is cheaper for teams that buy their engine. */
-export function rebuildCost(teamName: string, area: CarArea): number {
-  const supplier = TEAM_ENGINE_SUPPLIER[teamName];
-  const customer = area === 'engine' && supplier !== undefined && WORKS_ENGINE_TEAM[supplier] !== teamName;
+export function rebuildCost(teamName: string, area: CarArea, supplier: string | undefined = TEAM_ENGINE_SUPPLIER[teamName]): number {
+  const customer = area === 'engine' && buysItsEngine(teamName, supplier);
   return Math.round(REBUILD_COST * (customer ? CUSTOMER_REBUILD_SHARE : 1));
 }
 
@@ -145,8 +153,8 @@ export function rebuildCost(teamName: string, area: CarArea): number {
  * Who a rule change hits: for the engine rules every team with the same supplier shares one fate, otherwise each
  * team has its own. Use it to seed the share that is lost.
  */
-export function ruleChangeGroup(teamName: string, area: CarArea): string {
-  return area === 'engine' ? TEAM_ENGINE_SUPPLIER[teamName] ?? teamName : teamName;
+export function ruleChangeGroup(teamName: string, area: CarArea, supplier = TEAM_ENGINE_SUPPLIER[teamName]): string {
+  return area === 'engine' ? supplier || teamName : teamName;
 }
 
 /** Share of the area a team loses, from a random value in [0, 1). */
