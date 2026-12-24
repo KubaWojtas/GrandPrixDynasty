@@ -75,6 +75,7 @@ export class StorylinesFeature {
     if (options) this.addCareerActionMail(eventKey, story.person, texts.subject, texts.body, { kind: 'story', targetId: story.person, label: 'Answer', options });
     else this.addCareerMail('management', story.person, texts.subject, texts.body);
     const mail = this.careerMail[0];
+    mail.category = 'drivers';
     if (story.thread.length) mail.thread = [...story.thread];
     // Two race weekends to answer.
     if (options) mail.respondByRound = Math.min(this.seasonRaceCount, this.nextRound + 1);

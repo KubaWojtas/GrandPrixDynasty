@@ -179,6 +179,19 @@ test('the story survives saving halfway', () => {
   saveForReal(base);
 });
 
+test('an open mail still has its answers after loading the game', () => {
+  const { game, name } = career();
+  game.startStory(name);
+  delete game.save; saveForReal(game);
+  const back = reopen(game); back.save = () => {};
+  saveForReal(base);
+  const mail = mailOf(back, name);
+  assert.equal(mail.category, 'drivers');
+  assert.deepEqual(plain(mail.action.options), plain(mailOf(game, name).action.options));
+  back.answerStory(mail.id, 'ask');
+  assert.equal(back.storylines.running[0].waitingFor, 'them');
+});
+
 test('a story ends quietly when he is no longer yours, and a stand-in does not end it', () => {
   const { game, name } = career();
   game.startStory(name);
