@@ -9,9 +9,9 @@ const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Starts new players in existing-constructor career selection', () => {
   assert.match(app, /\*ngIf="!homeScreenOpen && !careerStarted"/);
-  assert.match(app, /\*ngFor="let team of constructors"/);
-  assert.match(app, /startCareer\(team\)/);
-  assert.match(app, /GRAND PRIX DYNASTY/);
+  assert.match(app, /\*ngFor="let item of teams"/);
+  assert.match(app, /startCareer\(chosen\.team\)/);
+  assert.match(app, /Grand Prix Dynasty/);
 });
 
 test('Assigns the selected constructor two current drivers and team identity', () => {
@@ -44,7 +44,6 @@ test('Career mode backs up old saves without exposing a legacy draft continuatio
 });
 
 test('Career UI is responsive, uses career branding, and contains no visible stage labels', () => {
-  assert.match(css, /\.career-constructor-grid/);
-  assert.match(css, /@media\(max-width:620px\)\{\.career-constructor-grid/);
+  assert.match(css, /@media\(max-width:1240px\)\{\s*\.team-picker\{display:block/);
   assert.doesNotMatch(app.slice(0, app.indexOf('})\nexport class AppComponent')), /STAGE \\d+|Stage \\d+/);
 });

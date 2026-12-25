@@ -1,28 +1,29 @@
-
-    <button type="button" class="settings-launcher settings-launcher-start" (click)="g.openSettingsPanel()" aria-label="Career settings" title="Career settings"><span>⚙</span></button><button type="button" class="profile-launcher profile-launcher-start" (click)="g.openProfilePanel()" aria-label="Account and save options" title="Account and save options"><span>♙</span></button>
-    <button type="button" class="ui-btn career-start-back" (click)="g.backToHomeScreen()">{{ g.replacingCareer ? 'Back, keep my career' : 'Back' }}</button>
-    <div class="mode-brand"><span>GP</span><b>GRAND PRIX DYNASTY</b></div>
-    <div class="mode-kicker">YOUR FORMULA 1 CAREER</div>
-    <h1>Take the pit wall.</h1>
-    <p class="mode-intro">Choose an existing {{ g.startSeason }} constructor to manage. Build your budget, invest in car performance and reliability, and turn race results into a championship campaign.</p>
-    <div class="career-start-season"><div class="pw-choice" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of g.startSeasonYears" [class.on]="g.startSeason === year" [attr.aria-pressed]="g.startSeason === year" (click)="g.chooseStartSeason(year)">{{ year }} season</button></div>
-      <small>{{ g.startSeason === 2027 ? 'The real 2027 grid and its 24 races. Cars and drivers are rated on the real 2026 results.' : 'The 2026 grid and calendar as the season began.' }}</small></div>
-    <div class="career-constructor-grid">
-      <article class="career-constructor-card" *ngFor="let team of g.constructors" [style.--team-accent]="team.color">
-        <div class="career-constructor-top"><span class="team-dot" [style.background]="team.color"></span><span class="eyebrow">{{ g.startSeason }} CONSTRUCTOR</span><b>{{ team.rating }}/100</b></div>
-        <h2>{{ team.name }}</h2>
-        <div class="career-driver-pair"><span><small>DRIVER 1</small><b>{{ team.drivers[0].name }}</b><em>{{ team.drivers[0].rating }} OVR</em></span><span><small>DRIVER 2</small><b>{{ team.drivers[1].name }}</b><em>{{ team.drivers[1].rating }} OVR</em></span></div>
-        <div class="career-team-meta"><span>Reliability <b>{{ team.reliability }}</b></span><span>Team rating <b>{{ team.rating }}</b></span></div>
-        <button type="button" class="team-preview-toggle" [attr.aria-expanded]="g.expandedConstructorPreview === team.name" (click)="g.toggleConstructorPreview(team.name)">{{ g.expandedConstructorPreview === team.name ? 'HIDE TEAM PROFILE −' : 'EXPLORE TEAM PROFILE +' }}</button>
-        <div class="career-team-preview" *ngIf="g.expandedConstructorPreview === team.name">
-          <div><span>SEASON FINANCES</span><b>{{ g.constructorPreviewBudget(team) | currency:'EUR':'symbol':'1.0-0' }}</b><small>Estimated operating budget</small></div>
-          <div><span>TEAM PHILOSOPHY</span><b>{{ g.constructorPreviewPhilosophy(team) }}</b><small>{{ g.constructorPreviewPhilosophyDetail(team) }}</small></div>
-          <div><span>BOARD GOALS</span><b>{{ g.constructorPreviewGoal(team) }}</b><small>{{ g.constructorPreviewGoalDetail(team) }}</small></div>
-          <div><span>DEVELOPMENT CAPACITY</span><b>{{ team.rating >= 90 ? 'Front-running' : team.rating >= 83 ? 'Competitive' : 'Build and improve' }}</b><small>Starting capability reflects team rating and reliability.</small></div>
-          <p>Preview values are game-start estimates. Your finances, objectives and board expectations become part of the career when you take over.</p>
-        </div>
-        <button class="primary-btn" (click)="g.startCareer(team)">MANAGE {{ team.name.toUpperCase() }} →</button>
-      </article>
+    <div class="team-picker-list">
+      <div class="team-picker-top">
+        <button type="button" class="ui-btn" (click)="g.backToHomeScreen()">{{ g.replacingCareer ? 'Back, keep my career' : 'Back' }}</button>
+        <div class="team-picker-seasons" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of g.startSeasonYears" [attr.aria-pressed]="g.startSeason === year" (click)="pickSeason(year)">{{ year }} season</button></div>
+      </div>
+      <h1>Choose your team</h1>
+      <p class="team-picker-order"><span>Fastest car first</span><span>Car rating</span></p>
+      <button type="button" class="team-picker-row" *ngFor="let item of teams" [style.--team]="item.team.color" [attr.aria-pressed]="item === chosen" (click)="open(item)">
+        <i></i><span><b>{{ item.team.name }}</b><small>{{ item.drivers[0].name }}, {{ item.drivers[1].name }}</small></span><strong>{{ item.team.rating }}</strong>
+      </button>
     </div>
-    <p class="career-start-footnote">Choose a constructor to begin your career. Your team, race results and component condition are saved locally.</p>
-  
+    <section class="team-picker-team" aria-labelledby="team-picker-name" [style.--team]="chosen.team.color">
+      <div class="team-picker-road" aria-hidden="true"><svg viewBox="0 0 820 900"><g transform="translate(610 455) rotate(24) scale(4.5)">
+        <path d="M59 -400h400v900h-400z" fill="#0b0e14" /><path d="M50 -400V500" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="1.6" />
+        <rect *ngFor="let block of kerb" x="52" width="7" height="22" [attr.y]="block * 22 - 400" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
+        <path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".8" stroke-width="2.4" />
+        <g gpdTopCar [color]="chosen.team.color"></g>
+      </g></svg></div>
+      <button type="button" class="ui-btn team-picker-all" (click)="close()">All teams</button>
+      <div class="team-picker-name"><p>{{ chosen.place }} of {{ teams.length }} on car rating</p><h2 id="team-picker-name">{{ chosen.team.name }}</h2></div>
+      <div class="team-picker-facts">
+        <h3>Your drivers</h3>
+        <p *ngFor="let driver of chosen.drivers"><b>{{ driver.name }}</b><b>{{ driver.rating }}</b></p>
+        <div class="team-picker-bar"><span>Car rating</span><b>{{ chosen.team.rating }}</b><i [style.--value.%]="chosen.team.rating"></i></div>
+        <div class="team-picker-bar"><span>Reliability</span><b>{{ chosen.team.reliability }}</b><i [style.--value.%]="chosen.team.reliability"></i></div>
+        <dl><div><dt>Starting budget</dt><dd>€{{ chosen.budget / 1000000 | number:'1.1-1' }}m</dd></div><div><dt>Title sponsor wants</dt><dd>{{ chosen.sponsorWants }}</dd></div></dl>
+      </div>
+      <button type="button" class="ui-btn ui-btn-main team-picker-manage" (click)="g.startCareer(chosen.team)">Manage {{ chosen.team.name }}</button>
+    </section>

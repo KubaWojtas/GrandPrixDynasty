@@ -7,6 +7,7 @@ import type {
   SponsorDeal,
   TeamStaff,
 } from '../app.models';
+import { startingSponsorTarget } from '../domain/team-picker';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -291,7 +292,7 @@ export class SponsorContractsFeature {
   }
   /** The partners a team already has when you take charge. Their goal suits the car, so it is often met and pays half the usual bonus. One place stays free for you to fill. */
   signStartingSponsors(this: AppComponent, teamRating: number): void {
-    const target: SponsorTarget = teamRating >= 88 ? 'podium' : teamRating >= 82 ? 'top5' : 'points';
+    const target = startingSponsorTarget(teamRating);
     for (const tier of ['title', 'secondary', 'secondary'] as const) {
       const deal = this.makeSponsorOffer(tier);
       this.sponsorContracts = [...this.sponsorContracts, { ...deal, target, performanceBonus: Math.round(deal.performanceBonus / 2), negotiated: true, startedYear: this.seasonYear, startedRound: this.nextRound }];

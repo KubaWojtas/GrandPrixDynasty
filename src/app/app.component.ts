@@ -260,7 +260,6 @@ export class AppComponent {
   homeScreenOpen = true;
   /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
   replacingCareer = false;
-  expandedConstructorPreview = '';
   notificationCenterView: 'active' | 'history' = 'active';
   notificationPriorityFilter: 'all' | 'urgent' | 'warning' | 'info' = 'all';
   notificationCategoryFilter: 'all' | 'decision' | 'technical' | 'contracts' | 'sponsors' | 'messages' = 'all';

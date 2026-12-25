@@ -41,7 +41,6 @@ export class GameSetupFeature {
   chooseStartSeason(this: AppComponent, year: StartSeasonYear): void {
     if (this.careerStarted || !startSeasons.isStartSeasonYear(year) || year === this.startSeason) return;
     this.applyStartSeason(year);
-    this.expandedConstructorPreview = '';
     this.save();
   }
   startCareer(this: AppComponent, team: Constructor): void {

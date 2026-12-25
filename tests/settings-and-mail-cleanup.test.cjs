@@ -15,7 +15,6 @@ test('Removes the redundant Career HQ and alert launchers from the top bar', () 
   assert.doesNotMatch(topbar, /SIMULATE FULL SEASON/);
   assert.match(topbar, /settings-launcher[^>]*openSettingsPanel/);
   assert.match(topbar, /profile-launcher[^>]*openProfilePanel/);
-  assert.match(html, /settings-launcher settings-launcher-start[^>]*openSettingsPanel/);
 });
 
 test('Provides a settings panel with Casual and Realistic career depth presets', () => {
@@ -36,7 +35,7 @@ test('Places full-season simulation in settings and guards it during active race
 });
 
 test('Persists difficulty and summary preferences without immediately simulating a race', () => {
-  const method = ts.slice(ts.indexOf('setCareerDifficulty(mode:'), ts.indexOf('toggleConstructorPreview(', ts.indexOf('setCareerDifficulty(mode:')));
+  const method = ts.slice(ts.indexOf('setCareerDifficulty(mode:'), ts.indexOf('openInboxAlert(', ts.indexOf('setCareerDifficulty(mode:')));
   assert.match(method, /this\.gameMode = mode/);
   assert.match(method, /this\.gameModeChosen = true/);
   assert.match(method, /this\.save\(\)/);

@@ -19,7 +19,6 @@ const old = {
   agentCost: (a, choice) => { if (!a) return 0; return choice === 'salary' ? Math.max(150000, a.annualSupport * 1.5) : choice === 'development' ? 250000 : choice === 'reserve-seat' ? 150000 : 100000; },
   staffProtegeSalary: (p) => Math.round((1_000_000 + Math.max(0, p.rating - 60) * 75_000) / 100_000) * 100_000,
   rivalStaffSalary: (t) => Math.round(t.annualSalary / 100_000) * 100_000,
-  constructorPreviewBudget: (t) => t.rating >= 92 ? 220_000_000 : t.rating >= 89 ? 190_000_000 : t.rating >= 85 ? 160_000_000 : t.rating >= 81 ? 135_000_000 : 115_000_000,
   staffFeeA: (s) => Math.round(s * 0.10),
   staffFeeB: (s) => Math.round(s * .10),
 };
@@ -39,7 +38,6 @@ test('recruitment, scouting and staff costs match the original formulas', () => 
   for (const rating of ratings) {
     assert.equal(pricing.academyRecruitmentCost({ rating }), old.academyRecruitmentCost({ rating }), `academy ${rating}`);
     assert.equal(pricing.staffProtegeSalary({ rating }), old.staffProtegeSalary({ rating }), `protege ${rating}`);
-    assert.equal(pricing.constructorPreviewBudget({ rating }), old.constructorPreviewBudget({ rating }), `budget ${rating}`);
     for (const potential of [0, 60, 75, 76, 90, 120]) {
       const p = { rating, potential };
       assert.equal(pricing.rivalAcademyRecruitmentCost(p), old.rivalAcademyRecruitmentCost(p), JSON.stringify(p));

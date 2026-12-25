@@ -25,16 +25,6 @@ test('Places search at the end of the navigation dock', () => {
   assert.ok(dock.indexOf('gpd-search-dock-item') > dock.lastIndexOf('gpd-team-dock-item'));
 });
 
-test('Adds expandable team profiles with finance, philosophy and goals', () => {
-  assert.match(html, /toggleConstructorPreview\(team\.name\)/);
-  assert.match(html, /SEASON FINANCES/);
-  assert.match(html, /TEAM PHILOSOPHY/);
-  assert.match(html, /BOARD GOALS/);
-  assert.match(ts, /constructorPreviewBudget\(team: Constructor\)/);
-  assert.match(ts, /constructorPreviewPhilosophy\(team: Constructor\)/);
-  assert.match(ts, /constructorPreviewGoal\(team: Constructor\)/);
-});
-
 test('Removes redundant Alerts controls in favour of normal mail', () => {
   assert.doesNotMatch(html, /mailFilter='alerts'/);
   assert.doesNotMatch(html, /filteredInboxAlertItems/);

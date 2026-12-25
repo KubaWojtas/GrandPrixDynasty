@@ -1,6 +1,5 @@
 import * as pricing from '../domain/pricing';
 import type {
-  Constructor,
   CommandPaletteItem,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
@@ -19,12 +18,6 @@ export class NavigationFeature {
   openSettingsPanel(this: AppComponent): void { this.settingsPanelOpen = true; this.expandedDockGroup = ''; this.profilePanelOpen = false; }
   closeSettingsPanel(this: AppComponent): void { this.settingsPanelOpen = false; }
   setCareerDifficulty(this: AppComponent, mode: 'casual' | 'realistic'): void { this.gameMode = mode; this.gameModeChosen = true; this.save(); this.toast = mode === 'casual' ? 'Casual career settings applied. Your current save is unchanged.' : 'Realistic career settings applied. Your current save is unchanged.'; setTimeout(() => this.toast = '', 3000); }
-  toggleConstructorPreview(this: AppComponent, teamName: string): void { this.expandedConstructorPreview = this.expandedConstructorPreview === teamName ? '' : teamName; }
-  constructorPreviewBudget(this: AppComponent, team: Constructor): number { return pricing.constructorPreviewBudget(team); }
-  constructorPreviewPhilosophy(this: AppComponent, team: Constructor): string { return team.rating >= 92 ? 'Win now' : team.reliability >= 84 ? 'Consistency first' : 'Build for the future'; }
-  constructorPreviewPhilosophyDetail(this: AppComponent, team: Constructor): string { return team.rating >= 92 ? 'Pressure to convert pace into titles.' : team.reliability >= 84 ? 'Protect points and steadily improve the car.' : 'Develop the package and create a stronger base.'; }
-  constructorPreviewGoal(this: AppComponent, team: Constructor): string { return team.rating >= 92 ? 'Fight for both championships' : team.rating >= 88 ? 'Regular podiums and top-three finish' : team.rating >= 83 ? 'Challenge for the top five' : 'Score consistently and progress'; }
-  constructorPreviewGoalDetail(this: AppComponent, team: Constructor): string { return team.rating >= 92 ? 'The board expects wins and a title challenge.' : team.rating >= 88 ? 'The board expects podium contention.' : team.rating >= 83 ? 'The board expects visible progress.' : 'The board values development and financial control.'; }
   openInboxAlert(this: AppComponent, item: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;driverName?:string}): void {
     this.closeProfilePanel();
     this.goToAlertTarget(item);

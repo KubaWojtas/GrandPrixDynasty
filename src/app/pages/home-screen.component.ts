@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { homeGrid, type HomeGridCar } from '../domain/home-grid';
+import { TopCarComponent } from '../pit-wall/top-car.component';
 
 /**
  * The first screen: continue a career, or start one.
@@ -10,7 +11,7 @@ import { homeGrid, type HomeGridCar } from '../domain/home-grid';
 @Component({
   selector: '[gpdHomeScreen]',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TopCarComponent],
   templateUrl: './home-screen.component.html'
 })
 export class HomeScreenComponent implements OnInit {

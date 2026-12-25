@@ -67,7 +67,3 @@ export function staffProtegeSalary(protege: { rating: number }): number {
 export function rivalStaffSalary(target: { annualSalary: number }): number {
   return Math.round(target.annualSalary / 100_000) * 100_000;
 }
-
-export function constructorPreviewBudget(team: { rating: number }): number {
-  return team.rating >= 92 ? 220_000_000 : team.rating >= 89 ? 190_000_000 : team.rating >= 85 ? 160_000_000 : team.rating >= 81 ? 135_000_000 : 115_000_000;
-}
