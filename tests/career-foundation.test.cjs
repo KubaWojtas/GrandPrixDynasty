@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Starts new players in existing-constructor career selection', () => {
-  assert.match(app, /\*ngIf="!careerStarted"/);
+  assert.match(app, /\*ngIf="!homeScreenOpen && !careerStarted"/);
   assert.match(app, /\*ngFor="let team of constructors"/);
   assert.match(app, /startCareer\(team\)/);
   assert.match(app, /GRAND PRIX DYNASTY/);

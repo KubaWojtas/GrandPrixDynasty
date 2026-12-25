@@ -42,6 +42,8 @@ export class GameSetupFeature {
     this.save();
   }
   startCareer(this: AppComponent, team: Constructor): void {
+    if (this.replacingCareer && !this.clearReplacedCareer()) return;
+    this.homeScreenOpen = false;
     if (this.legacySaveAvailable) { try { const oldSave = localStorage.getItem(saveLoad.SAVE_KEY); if (oldSave) localStorage.setItem('f1-draft-race-v2-legacy-backup', oldSave); } catch { /* Storage may be unavailable. */ } }
     if (this.careerStarted && (this.completedRaces.length || this.liveRaceActive || this.pendingRace)) { this.toast = 'This career already has progress. Start a new career only after backing up your save.'; setTimeout(() => this.toast = '', 3500); return; }
     this.seasonYear = this.startSeason;

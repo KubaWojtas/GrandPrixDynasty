@@ -2569,3 +2569,34 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 /* The key that presses Continue */
 .dock-next-key{margin-left:4px;padding:3px 8px;border:1px solid #4a5262;border-radius:6px;background:#0d1016;color:#d5d9e2;font:600 13px/1.3 Inter,Arial,sans-serif}
 @media(hover:none),(max-width:760px){.dock-next-key{display:none}}
+
+/* Home screen: the first thing a player sees. The track is drawn upright and turned, with pole position as its pivot. */
+.home-screen{--track:clamp(380px,29vw,620px);--lean:24deg;position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;gap:32px;min-height:100vh;min-height:100dvh;padding:36px 56px 32px;overflow:hidden;background:#0b0e14;color:var(--ui-text)}
+.home-screen-track{position:absolute;z-index:-3;top:calc(30px - .529*var(--track));right:calc(178px - .5*var(--track));width:var(--track);height:auto;overflow:visible;transform-origin:50% 5%;transform:rotate(var(--lean)) translateY(calc(var(--slide,0)*-.2176*var(--track)))}
+.home-screen .home-screen-track{--slide:var(--slide-wide,0)}
+.home-screen-names{z-index:-1}.home-screen-names text{font:700 12.5px Inter,Arial,sans-serif}
+.home-screen-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(0deg,#0b0e14f5,#0b0e1400 160px),linear-gradient(90deg,#0b0e14,#0b0e14f0 34%,#0b0e1400 62%)}
+.home-screen-top{display:flex;align-items:center;justify-content:space-between}.home-screen-top .ui-btn{min-height:42px;padding:8px 24px;border-radius:10px;background:#0b0e14}
+.home-screen-main{align-self:center;max-width:900px}
+.home-screen-main h1{max-width:5em;margin:0 0 32px -4px;font:800 clamp(96px,11.4vw,184px)/.86 'Barlow Condensed',sans-serif;letter-spacing:-.012em;text-transform:uppercase}
+.home-screen-main h2{margin:0;font-size:24px;line-height:1.4}.home-screen-main p{margin:4px 0 0;color:#c3cad6;font-size:18px;line-height:1.55}.home-screen-main small{color:var(--ui-soft);font-size:15px}
+.home-screen-actions{display:flex;flex-wrap:wrap;gap:16px;margin:32px 0 24px}.home-screen-actions .ui-btn{min-height:56px;padding:12px 24px;border-radius:10px;background-color:#0b0e14;font-size:16px}
+.home-screen-actions .ui-btn-main{padding:12px 32px;background-color:var(--ui-accent);font-size:18px;font-weight:700;box-shadow:0 10px 28px #f53b4559}
+.home-screen-foot{display:grid;gap:8px;padding:0;letter-spacing:0;color:var(--ui-soft);font-size:14px;line-height:1.5}.home-screen-foot span:last-child{text-align:left}.home-screen-foot div{display:flex;gap:24px}.home-screen-foot button{padding:4px 0;border:0;background:none;color:var(--ui-text);font:600 14px/1.5 Inter,Arial,sans-serif;cursor:pointer}.home-screen-foot button:hover{text-decoration:underline;text-underline-offset:4px}
+.home-screen button:focus-visible,.career-start-back:focus-visible{outline:2px solid #f4f5f7;outline-offset:3px}
+.home-screen-replace{width:min(600px,calc(100vw - 32px));padding:28px 32px;border:1px solid #394254;border-radius:16px;background:var(--ui-surface);color:var(--ui-text);box-shadow:0 24px 60px #00000080}.home-screen-replace::backdrop{background:#05070ac7}
+.home-screen-replace h2{margin:0 0 12px;font:800 44px/1 'Barlow Condensed',sans-serif}.home-screen-replace p{margin:0 0 10px;color:#c3cad6;font-size:17px;line-height:1.5}.home-screen-replace p[role=status]{margin:12px 0 0;font-size:14px}.home-screen-replace p[role=status]:empty{display:none}
+.home-screen-replace div{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.home-screen-replace .ui-btn{min-height:48px;border-radius:10px;font-size:16px}.home-screen-replace .ui-btn:first-child{grid-column:1/-1}
+.career-start-back{margin-bottom:24px}
+@media(max-width:1280px),(max-height:760px){.home-screen-names{display:none}}
+@media(max-height:760px){.home-screen .home-screen-track{--slide:var(--slide-short,0)}}
+@media(max-width:900px){
+  .home-screen{--track:clamp(292px,75vw,420px);gap:16px;padding:16px 20px 20px}
+  .home-screen .home-screen-track{--slide:var(--slide-tall,0);top:calc(40px - .529*var(--track));right:calc(25vw - .5*var(--track))}
+  .home-screen-shade{background:linear-gradient(180deg,#0b0e1400 150px,#0b0e14e6 42%,#0b0e14 52%)}
+  .home-screen-main{align-self:end;width:100%;max-width:none;padding-top:232px}
+  .home-screen-main h1{margin:0 0 16px -2px;font-size:clamp(66px,21vw,128px)}.home-screen-main h2{font-size:16px}.home-screen-main p{font-size:15px}.home-screen-main small{font-size:14px}
+  .home-screen-actions{display:grid;gap:12px;margin:18px 0 14px}.home-screen-actions .ui-btn{min-height:50px}
+  .home-screen-replace{padding:22px 20px}.home-screen-replace div{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:no-preference){.home-screen-car{animation:home-screen-roll-up 1s cubic-bezier(.16,1,.3,1)}@keyframes home-screen-roll-up{from{transform:translateY(46px)}}}

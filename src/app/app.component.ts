@@ -12,6 +12,7 @@ import * as pricing from './domain/pricing';
 import { constructorsAward, mostRaceWins, standingsNote } from './domain/season-awards';
 import { startingGridSnapshot } from './domain/starting-grid';
 import { HttpClient } from '@angular/common/http';
+import { LOCAL_BACKEND, hasLocalBackend } from './local-backend';
 import { inject } from '@angular/core';
 import type {
   Driver,
@@ -255,6 +256,10 @@ export class AppComponent {
   settingsPanelOpen = false;
   /** Set while the page reloads into a fresh career, so no autosave writes the old career back. */
   careerResetInProgress = false;
+  /** The home screen covers the game until the player continues or starts a career. */
+  homeScreenOpen = true;
+  /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
+  replacingCareer = false;
   expandedConstructorPreview = '';
   notificationCenterView: 'active' | 'history' = 'active';
   notificationPriorityFilter: 'all' | 'urgent' | 'warning' | 'info' = 'all';
@@ -287,6 +292,8 @@ export class AppComponent {
 
   @HostListener('window:keydown', ['$event'])
   handleCommandPaletteShortcut(event: KeyboardEvent): void {
+    // The game waits behind the home screen, so its shortcuts do too.
+    if (this.homeScreenOpen && !this.settingsPanelOpen && !this.profilePanelOpen) return;
     if (this.handleContinueKey(event)) return;
     const target = event.target as HTMLElement | null;
     const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
@@ -1735,8 +1742,10 @@ export class AppComponent {
   readonly startSeasonYears = startSeasons.START_SEASON_YEARS;
   originalConstructorLineups: Record<string,[Driver,Driver]> = {};
   readonly http = inject(HttpClient);
-  readonly historicalApi = 'http://localhost:8080/api/historical';
-  readonly cloudApi = 'http://localhost:8080/api';
+  readonly historicalApi = `${LOCAL_BACKEND}/api/historical`;
+  readonly cloudApi = `${LOCAL_BACKEND}/api`;
+  /** Accounts and cloud saves are hidden on the public site, which has no backend yet. */
+  readonly accountsAvailable = hasLocalBackend(globalThis.location?.hostname ?? '');
   cloudAuthMode: 'login' | 'register' = 'login';
   cloudEmail = '';
   cloudPassword = '';

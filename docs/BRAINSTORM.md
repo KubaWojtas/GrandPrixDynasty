@@ -8,6 +8,8 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
+| GPD-54 | Put the game online | A home screen (Penpot page "Home screen concept") and Firebase Hosting on grandprixdynasty.com, with accounts and cloud saves hidden until GPD-55. |
+| GPD-55 | Login and cloud saves with Firebase | Own login design in Penpot first. Firebase Authentication and Firestore replace the Spring Boot backend for players. Automatic sync between devices is a later ticket. |
 | GPD-41 | Slim down AppComponent and tidy the code map | From the code graph (graphify on src, 2026-12-23). AppComponent has 2431 links and joins almost every part of the game, and its shell state hangs loosely together (cohesion 0.01). Move state and helpers into the features that use them, starting with the biggest: commercial leadership (150 links), sponsor contracts (127), driver market (87), staff (86). Also split app.models, agent talks and the commercial department, which hang together loosely too; look at 76 loosely tied pieces such as the save-failing alert, local save export/import and the five-day agenda; and check near-duplicate screens: finance overview against finance reports, dock flyout against the command palette, the driver profile's relationships against the drivers page. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
@@ -35,6 +37,8 @@ One template of about 400 KB was too large for Angular to type-check. Every page
 - **Friday practice with a choice.** Before qualifying, pick a programme per car: setup work, tyre long runs or rain data. Setup work gives a small pace gain, long runs make the strategy estimates more accurate. One real decision per weekend that feeds the race plan.
 - **Rivalries that grow over a season.** Two drivers who keep meeting on track or collide build a rivalry. It changes morale, press questions and how hard they fight each other. Rivalries between teammates make team orders matter more. Builds on the relationships from GPD-33.
 - **Race highlights after the flag.** A short timeline of the key moments (start, passes, stops, incidents) that you can replay on the live track map from GPD-36, so you see why you won or lost.
+- Multiple saves: keep more than one career and choose which to continue on the home screen. Today a browser keeps one career, and the home screen warns before a new one replaces it. Settle this before the save layout in Firestore (GPD-55), so an account can hold several careers from the start.
+- Draft game mode: a second way to play next to the career, chosen on the home screen. How it plays is still to be decided.
 
 ## Done
 

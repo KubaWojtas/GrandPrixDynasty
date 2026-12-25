@@ -18,17 +18,50 @@ import { restoredPlan } from '../domain/part-development';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 
+/** Set for one reload: the game then opens on team selection without loading the stored career. */
+const REPLACE_CAREER_KEY = 'gpd-replace-career';
+
 /**
  * Local save, export and import, and restoring a saved career.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class PersistenceFeature {
+  leaveHomeScreen(this: AppComponent): void { this.homeScreenOpen = false; if (typeof window !== 'undefined') window.scrollTo?.(0, 0); }
+
+  /** Home screen → New career: reloads into team selection. The stored career is replaced only when a team is picked. */
+  pickReplacementCareer(this: AppComponent): void {
+    try { sessionStorage.setItem(REPLACE_CAREER_KEY, '1'); }
+    catch { this.toast = 'Team selection could not be opened. Check that this site may use storage, then try again.'; return; }
+    this.careerResetInProgress = true;
+    window.location.reload();
+  }
+
+  /** Back from team selection. A career that was about to be replaced is loaded again. */
+  backToHomeScreen(this: AppComponent): void { if (this.replacingCareer) window.location.reload(); else this.homeScreenOpen = true; }
+
+  /** True when this load follows `pickReplacementCareer`. The request counts once, so a refresh opens the stored career. */
+  openedToReplaceCareer(this: AppComponent): boolean {
+    try {
+      if (!sessionStorage.getItem(REPLACE_CAREER_KEY)) return false;
+      sessionStorage.removeItem(REPLACE_CAREER_KEY);
+      return true;
+    } catch { return false; }
+  }
+
+  /** Clears the stored career once its replacement is chosen. Returns false when the browser refuses. */
+  clearReplacedCareer(this: AppComponent): boolean {
+    try { saveLoad.clearCareerForNewStart(localStorage); }
+    catch { this.toast = 'The browser save could not be cleared. Check that this site may use storage, then try again.'; setTimeout(() => this.toast = '', 5000); return false; }
+    this.replacingCareer = false; this.careerResetInProgress = false;
+    return true;
+  }
+
   /**
    * Settings → Start over: closes the current career and reloads into team selection with a fresh state.
    * Reloading (rather than resetting fields one by one) guarantees every system starts from its defaults.
    */
   startNewCareer(this: AppComponent): void {
-    if (!window.confirm('Start a new career?\n\nYour current career will be closed and you will go back to team selection. A copy is kept in this browser when there is room, but to keep a file you can restore later, press Cancel and use EXPORT SAVE in Account & save options first.')) return;
+    if (!window.confirm('Start a new career?\n\nYour current career will be closed and you will go back to the home screen. A copy is kept in this browser when there is room, but to keep a file you can restore later, press Cancel and use EXPORT SAVE in Account & save options first.')) return;
     this.stopAutoRace();
     try {
       saveLoad.clearCareerForNewStart(localStorage);
@@ -60,6 +93,7 @@ export class PersistenceFeature {
       const link = document.createElement('a'); link.href = url; link.download = `f1-career-${team}-${year}.json`; link.click();
       URL.revokeObjectURL(url); this.saveStatus = 'Backup exported'; this.toast = 'Career backup downloaded. Keep it somewhere safe.';
     } catch { this.toast = 'Export failed. Browser storage or downloads may be unavailable.'; }
+    finally { setTimeout(() => this.toast = '', 6000); }
   }
 
   triggerCareerSaveImport(this: AppComponent): void { document.getElementById('career-save-import')?.click(); }
@@ -80,6 +114,7 @@ export class PersistenceFeature {
       window.location.reload();
     } catch (error) {
       this.toast = error instanceof Error ? `Import failed: ${error.message}` : 'Import failed. The existing career was not replaced.';
+      setTimeout(() => this.toast = '', 6000);
     } finally { input.value = ''; }
   }
 
@@ -99,6 +134,8 @@ export class PersistenceFeature {
     return {...race,results:realResults,fantasyResults,winner:normalized[0] ? `${normalized[0].name}${normalized[0].fantasy ? ' (Your Team)' : ''}` : race.winner,fantasyPoints:fantasyResults.reduce((sum,result) => sum + result.points,0)};
   }
   load(this: AppComponent): void {
+    // Saving stays off until a team is picked, so nothing touches the stored career.
+    if (this.openedToReplaceCareer()) { this.replacingCareer = true; this.careerResetInProgress = true; this.homeScreenOpen = false; return; }
     try {
       const recovered = saveLoad.recoverSave(localStorage);
       const value = recovered.value;

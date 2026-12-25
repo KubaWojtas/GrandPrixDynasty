@@ -1,0 +1,47 @@
+    <svg class="home-screen-track" [style.--slide-wide]="slide(6)" [style.--slide-short]="slide(4)" [style.--slide-tall]="slide(2)" viewBox="-170 -180 340 3600" aria-hidden="true">
+      <rect x="-156" y="-180" width="312" height="3600" fill="#151a23" />
+      <path d="M-151.5 -180V3420M148.5 -180V3420" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="3" />
+      <path d="M-147 -66H147" stroke="#f4f5f7" stroke-opacity=".85" stroke-width="8" />
+      <rect *ngFor="let block of kerb" x="-168" width="12" height="44" [attr.y]="block * 44 - 180" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
+      <g *ngFor="let car of cars" [attr.transform]="'translate(' + (car.place % 2 ? -64 : 64) + ' ' + (26 + car.place * 74) + ')'" [attr.opacity]="g.careerStarted && !car.own ? 0.26 : 1">
+        <path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".75" stroke-width="3" />
+        <g class="home-screen-car">
+          <path d="M-15 -24L15 -30M15 -24L-15 -30M-14 30L14 36M14 30L-14 36" stroke="#39414f" stroke-width="2" />
+          <path d="M-23 -37h10v20h-10zM13 -37h10v20h-10zM-24 21h12v23h-12zM12 21h12v23h-12z" fill="#05070a" stroke="#39414f" stroke-linejoin="round" />
+          <g [attr.fill]="car.color"><path d="M-22 -45Q0 -57 22 -45L22 -39L4 -44L-4 -44L-22 -39Z" /><path d="M-3.5 -52L3.5 -52L6 -22L13 -9L15 14L8 33L6 48L-6 48L-8 33L-15 14L-13 -9L-6 -22Z" /><path d="M-18 46h36v8h-36z" /></g>
+          <path d="M-2.5 4L2.5 4L1.5 44L-1.5 44ZM-12 -4L-7 -2L-8 14L-13 12ZM12 -4L7 -2L8 14L13 12ZM-18 49h36v2h-36z" fill="#0b0e14" opacity=".4" />
+          <ellipse cy="-9" rx="5" ry="9" fill="#0b0e14" /><circle cy="-6" r="3.4" fill="#f4f5f7" />
+        </g>
+      </g>
+    </svg>
+    <div class="home-screen-shade"></div>
+    <svg class="home-screen-track home-screen-names" *ngIf="ownCars.length" [style.--slide-wide]="slide(6)" viewBox="-170 -180 340 3600" role="img" [attr.aria-label]="'Drivers’ championship: ' + ownCars[0].name + ' P' + ownCars[0].place + (ownCars[1] ? ', ' + ownCars[1].name + ' P' + ownCars[1].place : '')">
+      <text *ngFor="let car of ownCars" [attr.text-anchor]="nameOnRight(car) ? 'start' : 'end'" [attr.transform]="nameTransform(car)" [attr.fill]="car.color">P{{ car.place }}&nbsp; {{ car.name }}</text>
+    </svg>
+
+    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" *ngIf="g.accountsAvailable" (click)="g.openProfilePanel()">Sign in</button></header>
+    <div class="home-screen-main">
+      <h1>Grand Prix Dynasty</h1>
+      <ng-container *ngIf="g.careerStarted; else newPlayer">
+        <h2>{{ g.teamName }}, {{ g.seasonYear }} season</h2>
+        <p>{{ status }}<br *ngIf="place">{{ place }}</p>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.leaveHomeScreen()">Continue career</button><button type="button" class="ui-btn" (click)="replace.showModal()">New career</button></div>
+        <small *ngIf="!g.saveFailing">Your career is saved in this browser.</small>
+      </ng-container>
+      <ng-template #newPlayer>
+        <h2>Run a Grand Prix team, season after season.</h2>
+        <p>Sign the drivers, develop the car and call the race from the pit wall.</p>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.leaveHomeScreen()">Start your career</button><button type="button" class="ui-btn" (click)="saveFile.click()">Import a save</button></div>
+        <small>Play in your browser. You do not need an account.</small>
+      </ng-template>
+    </div>
+    <footer class="home-screen-foot"><div><button type="button" (click)="g.openSettingsPanel()">Settings</button><button type="button" *ngIf="g.careerStarted" (click)="saveFile.click()">Import a save</button></div><span>Unofficial fan game. Not connected to Formula 1 or its teams.</span></footer>
+    <input #saveFile type="file" accept="application/json,.json" hidden aria-label="Save file" (change)="g.importCareerSave($event)" />
+
+    <dialog #replace class="home-screen-replace" aria-labelledby="home-screen-replace-title">
+      <h2 id="home-screen-replace-title">Replace your career?</h2>
+      <p>This browser keeps one career. A new one replaces your {{ g.teamName }} career in the {{ g.seasonYear }} season as soon as you pick a team.</p>
+      <p>Download a backup first if you want to play it again later.</p>
+      <div><button type="button" class="ui-btn" (click)="g.exportCareerSave()">Download backup</button><button type="button" class="ui-btn" autofocus (click)="replace.close()">Keep my career</button><button type="button" class="ui-btn ui-btn-main" (click)="g.pickReplacementCareer()">Replace career</button></div>
+      <p role="status">{{ g.toast }}</p>
+    </dialog>

@@ -1,5 +1,6 @@
 
     <button type="button" class="settings-launcher settings-launcher-start" (click)="g.openSettingsPanel()" aria-label="Career settings" title="Career settings"><span>⚙</span></button><button type="button" class="profile-launcher profile-launcher-start" (click)="g.openProfilePanel()" aria-label="Account and save options" title="Account and save options"><span>♙</span></button>
+    <button type="button" class="ui-btn career-start-back" (click)="g.backToHomeScreen()">{{ g.replacingCareer ? 'Back, keep my career' : 'Back' }}</button>
     <div class="mode-brand"><span>GP</span><b>GRAND PRIX DYNASTY</b></div>
     <div class="mode-kicker">YOUR FORMULA 1 CAREER</div>
     <h1>Take the pit wall.</h1>

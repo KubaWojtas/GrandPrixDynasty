@@ -15,6 +15,12 @@ Open the local URL printed by the Angular CLI (by default `http://localhost:4200
 
 `npm run build` makes a production build with the configured bundle-size budgets.
 
+## Put it online
+
+The public site runs on Firebase Hosting (project `grandprixdynasty`). `firebase deploy --only hosting` makes a new production build and publishes it. In PowerShell, use `firebase.cmd`.
+
+Accounts and cloud saves are hidden on the public site, because they need the local backend below.
+
 ## Backend (optional: accounts and cloud saves)
 
 The game runs entirely in the browser and autosaves to local storage. The Spring Boot backend in `backend/` adds accounts and cloud saves.

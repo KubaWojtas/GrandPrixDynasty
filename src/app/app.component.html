@@ -1,9 +1,10 @@
   <section class="settings-overlay" *ngIf="settingsPanelOpen" (click)="closeSettingsPanel()" aria-label="Career settings" gpdSettingsDialog [g]="this"></section>
 
   <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section>
-  <section class="career-start-screen" *ngIf="!careerStarted" gpdCareerStart [g]="this"></section>
+  <section class="home-screen" *ngIf="homeScreenOpen" aria-label="Home screen" gpdHomeScreen [g]="this"></section>
+  <section class="career-start-screen" *ngIf="!homeScreenOpen && !careerStarted" gpdCareerStart [g]="this"></section>
   <div class="save-failing" role="alert" *ngIf="careerStarted && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
-  <div class="app-shell" *ngIf="careerStarted" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
+  <div class="app-shell" *ngIf="!homeScreenOpen && careerStarted" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
       <div class="brand"><div class="brand-mark">GP</div><div><strong>GRAND PRIX DYNASTY</strong><span>{{ teamName || 'CAREER CONTROL' }}</span></div></div>
       <div class="nav-label">CAREER</div>
       <nav class="icon-dock" *ngIf="!weekendMode()" aria-label="Main navigation" gpdDockGlider (mouseover)="onDockHover($event)" (mouseleave)="scheduleDockFlyoutClose()" gpdDock [g]="this"></nav>
@@ -73,5 +74,5 @@
     <div class="driver-profile-backdrop" *ngIf="driverProfileView() as profile" (click)="closeDriverProfile()" gpdDriverProfile [g]="this" [profile]="profile"></div>
     <gpd-staff-profile [g]="this"></gpd-staff-profile>
     <gpd-team-profile [g]="this"></gpd-team-profile>
-    <div class="toast" *ngIf="toast">{{ toast }}</div>
   </div>
+  <div class="toast" *ngIf="toast">{{ toast }}</div>

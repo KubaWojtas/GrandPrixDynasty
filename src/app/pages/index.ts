@@ -2,6 +2,7 @@
 // Pages inside another page (such as the money pages inside the headquarters panels) are imported by that page.
 import { SettingsDialogComponent } from './settings-dialog.component';
 import { AccountDialogComponent } from './account-dialog.component';
+import { HomeScreenComponent } from './home-screen.component';
 import { CareerStartComponent } from './career-start.component';
 import { DockComponent } from './dock.component';
 import { DockFlyoutComponent } from './dock-flyout.component';
@@ -43,6 +44,7 @@ import { DriverProfileComponent } from './driver-profile.component';
 export const APP_PAGES = [
   SettingsDialogComponent,
   AccountDialogComponent,
+  HomeScreenComponent,
   CareerStartComponent,
   DockComponent,
   DockFlyoutComponent,
