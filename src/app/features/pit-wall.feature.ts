@@ -154,7 +154,7 @@ export class PitWallFeature {
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: this.qualifyingRound === this.nextRound ? `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}` : `${this.sessionWet('q') ? 'Wet track · ' : ''}${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
-      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: `Lap ${this.liveRaceLap}`, sub: this.liveFlagLine(), green: false }; }
+      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: this.liveRaceLap === 1 ? 'Lights out!' : `Lap ${this.liveRaceLap}`, sub: this.liveFlagLine(), green: false }; }
       if (stage === 'results') { const pts = this.lastRaceSummary?.fantasyPoints ?? 0; return { kicker: `Chequered flag · ${this.lastRaceSummary?.name ?? race} Grand Prix`, title: `${pts} point${pts === 1 ? '' : 's'}`, sub: (this.lastRaceSummary?.fantasyResults ?? []).map(r => `${surname(r.name)} ${r.status === 'DNF' ? 'out' : 'P' + r.position}`).join(' · '), green: pts > 0 }; }
       return { kicker: `Season ${this.seasonYear}`, title: 'Season done', sub: 'Every race of the season has been run', green: false };
     })();
@@ -249,7 +249,6 @@ export class PitWallFeature {
     const tab = this.activeTab, hq = this.careerHqTab;
     const list: PwAction[] = [];
     if (tab === 'career' && hq === 'overview' && !this.seasonComplete) {
-      list.push({ key: 'race', label: 'Race weekend' });
       if (this.unresolvedPreRaceBriefings.length) list.push({ key: 'briefings', label: `Briefings · ${this.unresolvedPreRaceBriefings.length}` });
     }
     if (tab === 'race') {
@@ -277,8 +276,7 @@ export class PitWallFeature {
   }
 
   runHeroAction(this: AppComponent, key: string): void {
-    if (key === 'race') this.navigateDock('season', 'race');
-    else if (key === 'briefings') this.navigateDock('inbox', 'inbox');
+    if (key === 'briefings') this.navigateDock('inbox', 'inbox');
     else if (key === 'plan') this.openStrategyScreen();
     else if (key === 'grid') this.strategyScreenOpen = false;
     else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
@@ -693,6 +691,8 @@ export class PitWallFeature {
       // Snapshots repeat recent events, so each one counts once, at the lap it first shows up.
       if (seen.has(event)) return;
       seen.add(event);
+      // Retirements come from the list below, so none is missed.
+      if (/ retires on lap \d+/.test(event)) return;
       const text = event.toLowerCase(), kind = this.raceEventClass(event);
       const big = ['event-red-flag', 'event-safety-car', 'event-yellow-flag', 'event-weather', 'event-incident'].includes(kind) || /spin|crash/.test(text);
       if (!big && !mine(text)) return;
@@ -705,7 +705,19 @@ export class PitWallFeature {
       if (tone !== 'own' && list.some(item => item.lap === lap && item.label === label)) return;
       list.push({ lap, label, text: event, tone });
     }));
-    return stable(this, 'pw-wire', list.slice(-4).reverse());
+    for (const out of this.liveOutList()) list.push({ lap: out.lap, label: 'Out of the race', text: out.text, tone: 'bad' });
+    return stable(this, 'pw-wire', list.sort((a, b) => a.lap - b.lap).slice(-4).reverse());
+  }
+
+  /** Live race: every car that is out so far, with the lap and what stopped it. */
+  liveOutList(this: AppComponent): { name: string; lap: number; cause: string; text: string }[] {
+    const out = (this.liveRaceLap ? this.liveRaceLapSnapshot?.entries ?? [] : []).filter(entry => entry.status === 'DNF').map(({ name }) => {
+      const why = this.liveRetirement(name);
+      if (!why) return { name, lap: this.liveRaceLap, cause: 'Retired', text: `${name} is out of the race.` };
+      const text = why.cause === 'Crash' ? `${name} crashes after a mistake and is out.` : `${name} is out: ${why.cause.toLowerCase()}.${why.cause === 'Broken suspension' ? ` ${why.explanation}` : ''}`;
+      return { name, lap: why.lap, cause: why.cause, text };
+    });
+    return stable(this, 'pw-out', out.sort((a, b) => a.lap - b.lap));
   }
 
   /** Live race: opens the pit options for one driver as a pop-up and holds the race while it is open. */

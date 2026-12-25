@@ -8,8 +8,7 @@ const styles = fs.readFileSync('src/styles.css', 'utf8');
 test('Separates the podium/head-to-head results from the race debrief', () => {
   assert.match(source, /raceSummaryView: 'results' \| 'debrief'/);
   assert.match(source, /\*ngIf="raceSummaryView === 'results'; else raceDebriefPage"/);
-  assert.match(source, /See the full results/);
-  assert.match(source, /Back to the podium/);
+  assert.doesNotMatch(source, /See the full results|Back to the podium|View standings/, "the tabs and one button are enough");
   assert.match(source, /Your driver head-to-head/);
 });
 

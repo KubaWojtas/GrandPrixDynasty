@@ -244,7 +244,6 @@ export class WeekendAndStatsFeature {
     const max = Math.max(1, ...this.completedRaces.flatMap(item => this.fantasyDriverAssets.map(driver => this.driverRoundPoints(driver, item))));
     return Math.max(0, Math.min(100, this.driverRoundPoints(asset, race) / max * 100));
   }
-  openRaceResults(this: AppComponent): void { const race = this.lastRaceSummary ?? this.latestRace; this.showRaceSummary = false; this.raceSummaryView = 'results'; if (race) this.openRace(race); this.save(); }
   openRace(this: AppComponent, race: Race): void { this.selectedHistoryRace = race; this.activeTab = 'standings'; }
   openCalendarRace(this: AppComponent, index: number): void { if (index < this.completedRaces.length) this.openRace(this.completedRaces[index]); }
   dataCentreTeamPoints(this: AppComponent, name:string):number { return this.constructorStandings.find(row=>row.name===name)?.points||0; }

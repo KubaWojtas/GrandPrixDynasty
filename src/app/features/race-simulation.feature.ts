@@ -429,7 +429,7 @@ export class RaceSimulationFeature {
       return;
     }
     this.activeTab = 'race'; this.liveRaceView = 'race'; this.save();
-    this.toast = `${race.name} Grand Prix · lights out · ${laps} laps`;
+    this.toast = `${race.name} Grand Prix · on the grid · ${laps} laps`;
     setTimeout(() => this.toast = '', 3600);
     this.racePlaybackSpeed = this.savedPlaybackSpeed();
     this.autoRace();

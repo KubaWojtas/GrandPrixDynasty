@@ -193,6 +193,7 @@
             <div class="pw-wire-list" *ngIf="g.liveWire().length; else quietWire">
               <div class="pw-wire-item" *ngFor="let item of g.liveWire()" [ngClass]="'tone-' + (item.tone || 'none')"><small>Lap {{ item.lap }} · {{ item.label }}</small><p>{{ item.text }}</p></div>
             </div>
+            <p class="pw-wire-out" *ngIf="g.liveOutList().length"><b>Out of the race</b><span *ngFor="let out of g.liveOutList()">{{ out.name }}, lap {{ out.lap }} ({{ out.cause | lowercase }})</span></p>
             <ng-template #quietWire><p class="ui-soft">Quiet so far. Flags, spins, Safety Cars and moments with your cars show up here.</p></ng-template>
           </section>
           <section class="pw-panels pw-race-top pw-livestage" aria-label="Live race">

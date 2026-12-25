@@ -24,9 +24,8 @@ test('Qualifying shows session progression, front three and fantasy starting pos
   assert.match(app, /qualifyingFantasyDisplayResults/);
 });
 
-test('Race debrief includes a championship check-in and a standings shortcut', () => {
+test('Race debrief includes a championship check-in', () => {
   assert.match(app, /<small>Championship<\/small>/);
-  assert.match(app, /View standings/);
   assert.match(app, /class="ui-tabs race-sum-tabs"/);
 });
 

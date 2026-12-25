@@ -18,6 +18,9 @@ export function stable<T>(owner: object, key: string, value: T): T {
   return value;
 }
 
+/** Everything a press of Space activates in the browser. */
+export const PRESSABLE = 'a,button,summary,[role="button"]';
+
 const SECTION_TITLES: Record<DockSection, string> = { team: 'Team & personnel', car: 'Car', business: 'Finances', season: 'Season' };
 
 /**
@@ -82,10 +85,9 @@ export class DockFeature {
     }
     const boardCalls = Number(this.canResolveBoardGovernance) + Number(this.investorOfferStatus === 'pending') + Number(this.managerJobOffers.length > 0);
     const decision = this.activeCalendarDecisionEvent;
-    const raceWeekNow = !this.seasonComplete && (this.calendarDaysUntilRaceWeekend === 0 || this.qualifyingRound === this.nextRound || !!this.qualifyingStage || this.liveRaceActive);
+    // The race weekend is not listed: it opens by itself in race week.
     return [
       page('calendar', 'Calendar', '▦', decision && !decision.resolved ? 1 : 0, decision && !decision.resolved ? 'A calendar decision is waiting' : this.seasonComplete ? 'Season finished' : this.calendarDaysUntilRaceWeekend === 0 ? `${this.nextRace.name} GP · race week now` : `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, this.activeTab === 'calendar'),
-      page('race', 'Race weekend', '🏁', raceWeekNow ? 1 : 0, raceWeekNow ? `${this.nextRace.name} GP weekend is on` : 'Qualifying, strategy and the race', this.activeTab === 'race'),
       page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Championship tables', this.activeTab === 'standings'),
       page('analysis', 'Statistics', '▥', 0, 'Season data and trends', this.activeTab === 'analysis'),
       page('careerHistory', 'Career history', '★', 0, 'Past seasons and legacy', this.activeTab === 'career' && this.careerHqTab === 'seasonFinance'),
@@ -96,7 +98,7 @@ export class DockFeature {
 
   /** Total badge for a dock icon. */
   dockSectionBadge(this: AppComponent, section: DockSection): number {
-    return this.dockSubPages(section).reduce((sum, page) => sum + (page.section === 'season' && page.tab === 'race' ? 0 : page.badge), 0);
+    return this.dockSubPages(section).reduce((sum, page) => sum + page.badge, 0);
   }
 
   dockSectionTitle(this: AppComponent, section: DockSection): string { return SECTION_TITLES[section]; }
@@ -234,7 +236,8 @@ export class DockFeature {
   dialogOpen(this: AppComponent): boolean { return typeof document !== 'undefined' && !!document.querySelector('[aria-modal="true"]'); }
 
   canContinueWithSpace(this: AppComponent): boolean {
-    if (this.commandPaletteOpen || this.notificationCenterOpen || this.profilePanelOpen || this.settingsPanelOpen || this.dockFlyoutSection || this.showRaceSummary || this.dialogOpen()) return false;
+    // An open dock menu does not count: it opens by itself while the mouse rests on the dock.
+    if (this.commandPaletteOpen || this.notificationCenterOpen || this.profilePanelOpen || this.settingsPanelOpen || this.showRaceSummary || this.dialogOpen()) return false;
     return this.continuesTime(this.dockNextStep());
   }
 
@@ -242,14 +245,19 @@ export class DockFeature {
 
   /** Space presses Continue. Returns true when the key was dealt with here. */
   handleContinueKey(this: AppComponent, event: KeyboardEvent): boolean {
-    if (event.key !== ' ' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
-    const onDock = this.onDockButton(event);
-    if (!onDock && (event.target as HTMLElement | null)?.closest?.('input,textarea,select,a,button,summary,[contenteditable],[role="button"]')) return false;
+    if (event.key !== ' ') { this.mousePressed = null; return false; }
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
+    const onDock = this.onDockButton(event), target = event.target as HTMLElement | null;
+    if (target?.closest?.('input,textarea,select,[contenteditable]')) return false;
+    // A button keeps the focus after a mouse click. Only a button reached with the keyboard keeps Space for itself.
+    const control = target?.closest?.(PRESSABLE);
+    if (!onDock && control && control !== this.mousePressed) return false;
     const ready = this.canContinueWithSpace();
     if (!onDock && !ready) return false;
     // The dock button may have become "Start race" since the last click, so Space never presses it directly.
     event.preventDefault();
-    if (ready && !event.repeat) this.continueCareer();
+    this.spaceTaken = true;
+    if (ready && !event.repeat) { this.closeDockFlyout(); this.continueCareer(); }
     return true;
   }
 

@@ -38,7 +38,6 @@ test('the results page offers the lesson of the race, also after the podium is c
   const html = appTemplate();
   assert.match(html, /raceDebriefLines\(selectedHistoryRace\)|raceDebriefLines\(race\)/);
   assert.match(html, /applyCareerDebriefChoice\(race,'reliability'\)/);
-  assert.match(html, /\(click\)="openRaceResults\(\)">See the full results</);
   assert.doesNotMatch(html, /Read the report in your inbox|filed in your Inbox automatically/);
 });
 

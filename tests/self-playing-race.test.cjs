@@ -10,6 +10,8 @@ const plan = loadTs('src/app/domain/live-pit-plan.ts');
 const html = appTemplate();
 
 const startedRace = seed => { const game = newCareer('Williams', seed); startNextRace(game, false); return game; };
+/** Five lights on, then out: the sixth tick drives lap 1. */
+const lightsOut = game => { for (let i = 0; i < 6; i++) tick(); return game; };
 const lapNow = game => game.pendingRace.liveSnapshots[game.liveRaceLap - 1];
 const ownCars = game => lapNow(game).entries.filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a, b) => a.position - b.position);
 const playTo = (game, lap) => { game.stopAutoRace(); while (game.liveRaceLap < lap) { game.pendingRaceDecision = null; game.nextRaceLap(); } game.pendingRaceDecision = null; };
@@ -18,7 +20,11 @@ const ask = (game, kind, driverName) => { game.pendingRaceDecision = { kind, eve
 test('the race starts by itself, plays on and can be paused', () => {
   const game = startedRace(11);
   assert.equal(game.autoRaceHandleActive, true);
-  tick(); tick();
+  for (let light = 1; light <= 5; light++) { tick(); assert.equal(game.startLights, light); assert.equal(game.liveRaceLap, 0); }
+  tick();
+  assert.equal(game.startLights, 0);
+  assert.equal(game.liveRaceLap, 1, 'lights out: the cars leave at once');
+  tick();
   assert.equal(game.liveRaceLap, 2);
   game.autoRace();
   assert.equal(tick(), 0, 'paused: nothing is running');
@@ -27,6 +33,10 @@ test('the race starts by itself, plays on and can be paused', () => {
 
 test('speed changes the time per lap and is remembered', () => {
   const game = startedRace(11);
+  game.setRacePlaybackSpeed(8); tick();
+  assert.equal(game.startLights, 1, 'the speed does not restart the lights');
+  game.setRacePlaybackSpeed(1);
+  for (let i = 0; i < 5; i++) tick();
   assert.deepEqual(timerDelays(), [6000]);
   game.setRacePlaybackSpeed(4);
   assert.deepEqual(timerDelays(), [1500]);
@@ -34,8 +44,7 @@ test('speed changes the time per lap and is remembered', () => {
 });
 
 test('the race waits while you are on another page or reviewing pit options', () => {
-  const game = startedRace(11);
-  tick();
+  const game = lightsOut(startedRace(11));
   game.activeTab = 'inbox'; tick();
   assert.equal(game.liveRaceLap, 1);
   game.activeTab = 'race'; game.strategyPlannerOpen = true; tick();
@@ -45,8 +54,8 @@ test('the race waits while you are on another page or reviewing pit options', ()
 });
 
 test('a decision stops the race and answering it starts the race again, unless it was paused', () => {
-  const game = startedRace(11);
-  tick(); tick(); tick();
+  const game = lightsOut(startedRace(11));
+  tick(); tick();
   game.openRaceDecision('vsc', 'test');
   assert.equal(tick(), 0);
   game.applyRaceDecision('stay');
@@ -68,6 +77,26 @@ test('skipping stops at your next decision or at the flag, never further', () =>
   }
   assert.ok(skips <= 12, `a race takes a few clicks, not one per lap (${skips})`);
   assert.equal(game.raceFastForwarding, false);
+});
+
+test('the race wire says what stopped every car that is out', () => {
+  let checked = 0;
+  for (let seed = 20; seed < 26; seed++) {
+    const game = startedRace(seed);
+    playTo(game, game.pendingRace.totalLaps);
+    const out = lapNow(game).entries.filter(entry => entry.status === 'DNF');
+    assert.deepEqual(game.liveOutList().map(car => car.name).sort(), out.map(entry => entry.name).sort());
+    for (const car of game.liveOutList()) {
+      assert.notEqual(car.cause, 'Retired', car.name);
+      const later = lapNow(game).events.filter(event => event.includes(`${car.name} locks up`) || event.includes(`${car.name} has only`) || event.includes(`after ${car.name} ran wide`));
+      assert.ok(later.every(event => Number(event.match(/lap (\d+)/)[1]) <= car.lap), `${car.name} is out, so he is no longer in the news`);
+      game.liveRaceLap = car.lap;
+      assert.ok(game.liveWire().some(item => item.text === car.text), car.text);
+      game.liveRaceLap = game.pendingRace.totalLaps;
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
 });
 
 test('finishing early races the remaining laps from the positions on screen', () => {

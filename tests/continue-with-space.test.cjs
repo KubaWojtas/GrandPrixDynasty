@@ -44,8 +44,8 @@ test('Space is left alone while typing or on another button', () => {
   assert.equal(game.careerCalendarDateIso, start);
 });
 
-test('Space does nothing with a window or menu open', () => {
-  for (const open of [{ commandPaletteOpen: true }, { notificationCenterOpen: true }, { profilePanelOpen: true }, { settingsPanelOpen: true }, { dockFlyoutSection: 'team' }, { showRaceSummary: true }]) {
+test('Space does nothing with a window open', () => {
+  for (const open of [{ commandPaletteOpen: true }, { notificationCenterOpen: true }, { profilePanelOpen: true }, { settingsPanelOpen: true }, { showRaceSummary: true }]) {
     const game = game10(), start = game.careerCalendarDateIso;
     Object.assign(game, open);
     game.handleCommandPaletteShortcut(press());
@@ -78,7 +78,24 @@ test('Space on the dock button continues once', () => {
   assert.equal(runs, 1);
 });
 
-test('both dock buttons show the Space key for Continue only', () => {
-  assert.equal(appTemplate().match(/<kbd class="dock-next-key" \*ngIf="continuesTime\(step\)" aria-hidden="true">Space<\/kbd>/g)?.length, 2);
+test('Space continues after a mouse click on a button, and with the dock menu open', () => {
+  const game = game10(), start = game.careerCalendarDateIso, event = press(['button']);
+  const button = {};
+  event.target.closest = selector => selector.split(',').includes('button') ? button : null;
+  game.rememberMousePress(event);
+  game.dockFlyoutSection = 'team';
+  game.handleCommandPaletteShortcut(event);
+  assert.notEqual(game.careerCalendarDateIso, start);
+  assert.equal(game.dockFlyoutSection, '');
+  game.handleContinueKeyUp(event);
+  assert.equal(event.prevented, 2, 'the browser does not press the button when the key is let go');
+  const day = game.careerCalendarDateIso;
+  game.handleCommandPaletteShortcut({ ...press(), key: 'Tab' });
+  game.handleCommandPaletteShortcut(event);
+  assert.equal(game.careerCalendarDateIso, day, 'a button reached with the keyboard keeps Space');
+});
+
+test('the dock buttons tell screen readers about Space, without a label on screen', () => {
+  assert.doesNotMatch(appTemplate(), />Space</);
   assert.equal(appTemplate().match(/\[attr\.aria-keyshortcuts\]="continuesTime\(step\) \? 'Space' : null"/g)?.length, 2);
 });

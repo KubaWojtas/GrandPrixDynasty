@@ -39,7 +39,7 @@ test('race decisions, radio and the post-race window use the calm look', () => {
   assert.match(race, /class="ui-table compact-timing-table"/);
   assert.doesNotMatch(race, /class="panel-inset|class="decision-option|class="team-radio-panel/);
   const summary = html.slice(html.indexOf('<section class="race-summary-modal race-sum"'));
-  for (const call of ['openRaceDebrief()', 'backToRaceResults()', 'openRaceResults()', 'dismissRaceSummary()', "applyCareerDebriefChoice(raceSummary,'reliability')"]) assert.ok(summary.includes(call), call);
+  for (const call of ['openRaceDebrief()', 'backToRaceResults()', 'dismissRaceSummary()', "applyCareerDebriefChoice(raceSummary,'reliability')"]) assert.ok(summary.includes(call), call);
   assert.doesNotMatch(summary.slice(0, summary.indexOf('</section>')), />[A-Z][A-Z ]{6,}</);
 });
 

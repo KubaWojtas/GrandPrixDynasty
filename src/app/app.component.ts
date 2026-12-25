@@ -186,7 +186,7 @@ import { FridayPracticeFeature } from './features/friday-practice.feature';
 import { emptyFridayPractice, type FridayPracticeState } from './domain/friday-practice';
 import { emptyTransferRules, type ContractOption, type MeetingPlace, type TransferRulesState } from './domain/transfer-rules';
 import { emptyAgentTalks, type AgentTalksState, type AnswerBy } from './domain/agent-talks';
-import { DockFeature } from './features/dock.feature';
+import { DockFeature, PRESSABLE } from './features/dock.feature';
 import { RaceCommentaryFeature } from './features/race-commentary.feature';
 import { WeekendGoalsFeature } from './features/weekend-goals.feature';
 import { HomeFeature } from './features/home.feature';
@@ -285,9 +285,20 @@ export class AppComponent {
     {key:'pitCrew',icon:'⚡',department:'RACE OPERATIONS',name:'Pit crew training centre',description:'Repeated drills improve wheel-gun work, release timing and the team’s pit-stop execution.'}
   ];
 
-  /** Some browsers press a focused button when Space is let go, so the dock button is guarded here too. */
+  /** The button last pressed with the mouse. It keeps the focus, but Space still continues the career. */
+  mousePressed: Element | null = null;
+  @HostListener('window:pointerdown', ['$event'])
+  rememberMousePress(event: Event): void { this.mousePressed = (event.target as HTMLElement | null)?.closest?.(PRESSABLE) ?? null; }
+
+  /** True while a press of Space that was dealt with here is still held down. */
+  spaceTaken = false;
+  /** Some browsers press a focused button when Space is let go, so that is guarded here too. */
   @HostListener('window:keyup', ['$event'])
-  handleContinueKeyUp(event: KeyboardEvent): void { if (event.key === ' ' && this.onDockButton(event)) event.preventDefault(); }
+  handleContinueKeyUp(event: KeyboardEvent): void {
+    if (event.key !== ' ') return;
+    if (this.spaceTaken || this.onDockButton(event)) event.preventDefault();
+    this.spaceTaken = false;
+  }
 
   @HostListener('window:keydown', ['$event'])
   handleCommandPaletteShortcut(event: KeyboardEvent): void {
@@ -386,7 +397,6 @@ export class AppComponent {
       {id:'drivers',label:'Drivers',description:'Morale, relationships, training and comparisons',category:'Screen',icon:'♙',tab:'team',hqTab:'team'},
       {id:'staff',label:'Staff & leadership',description:'Ambitions, retention, reviews and succession',category:'Screen',icon:'★',tab:'staff'},
       {id:'market',label:'Driver market',description:'Scout, negotiate and recruit drivers',category:'Screen',icon:'⇄',tab:'market'},
-      {id:'race',label:'Race weekend',description:'Qualifying, strategy and race control',category:'Screen',icon:'🏁',tab:'race'},
       {id:'standings',label:'Championship standings',description:'Driver and constructor tables',category:'Screen',icon:'🏆',tab:'standings'},
       {id:'analysis',label:'Season analysis',description:'Performance trends and season review',category:'Screen',icon:'▥',tab:'analysis'},
       {id:'calendar',label:'Season calendar',description:'Race dates, paddock agenda and operations',category:'Screen',icon:'▦',tab:'calendar'},
@@ -1657,6 +1667,8 @@ export class AppComponent {
   readonly dryTyres: lapPace.DryCompound[] = ['Soft', 'Medium', 'Hard'];
   handledRaceDecisionKeys: string[] = [];
   autoRaceHandle: ReturnType<typeof setInterval> | null = null;
+  /** How many of the five red start lights are on. */
+  startLights = 0;
   /** Playback speed of the race: 1 is about a second per lap. */
   racePlaybackSpeed: RacePlaybackSpeed = 1;
   readonly racePlaybackSpeeds = [0.5, 1, 2, 4, 8] as const;
@@ -2340,6 +2352,7 @@ export class AppComponent {
     if (this.pendingRaceDecision) return 'Your decision is needed.';
     if (this.liveRaceLap >= (this.pendingRace?.totalLaps ?? 0)) return '';
     if (!this.autoRaceHandleActive) return this.liveRaceLap === 0 ? 'Ready for lights out.' : 'Paused.';
+    if (this.liveRaceLap === 0 && !this.racePlaybackHold) return 'The start lights are coming on.';
     return this.racePlaybackHold || 'Racing. The race stops when you have a decision to make.';
   }
   /** Overtakes completed up to the lap being shown, so the live header never reveals the final count. */

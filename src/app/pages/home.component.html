@@ -33,7 +33,7 @@
               </section>
             </div>
             <div class="pw-col">
-              <section class="ui-card home-weekend" *ngIf="!g.seasonComplete" aria-label="This weekend's goal"><div class="ui-head"><h2>{{ g.nextRace.name }} Grand Prix</h2><button type="button" class="ui-link" (click)="g.navigateDock('season','race')">Race weekend</button></div><small>{{ g.nextCircuitTraits.slice(0,2).join(' · ') || g.nextCircuitProfile.shortName }}</small>
+              <section class="ui-card home-weekend" *ngIf="!g.seasonComplete" aria-label="This weekend's goal"><div class="ui-head"><h2>{{ g.nextRace.name }} Grand Prix</h2></div><small>{{ g.nextCircuitTraits.slice(0,2).join(' · ') || g.nextCircuitProfile.shortName }}</small>
                 <div class="ui-row" *ngIf="g.currentWeekendGoal() as goal"><div><b>Goal: {{ goal.title }}</b><small>{{ goal.detail }}</small><small>Reward: {{ g.formatGoalReward(goal) }}</small></div></div>
                 <small *ngIf="g.weekendGoalSeasonScore() as score"><ng-container *ngIf="score.total">{{ score.met }} of {{ score.total }} goals met this season</ng-container></small>
               </section>

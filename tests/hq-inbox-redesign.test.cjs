@@ -20,7 +20,6 @@ test('The race debrief is on the results page; reports in older saves stay reada
   assert.match(app, /raceDebriefLines\(race: Race\): string\[\]/);
   assert.match(app, /careerMail:this\.careerMail/);
   assert.match(app, /mailFilter='race'/);
-  assert.match(app, /See the full results/);
   assert.match(app, /class="inbox-read" aria-label="Message preview"/);
   assert.match(app, /\*ngIf="mail\.reportText"/);
 });

@@ -1,6 +1,5 @@
 <ng-container *ngIf="g.isRaceThisSeason(race)"><h3 class="drivers-sub">Race debrief</h3>
             <p class="inbox-line" *ngFor="let line of g.raceDebriefLines(race)">{{ line }}</p>
             <h3 class="drivers-sub">What does the team take from this race?</h3>
-            <small>One answer per Grand Prix.</small>
-            <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(race,'development')" [disabled]="g.hasCareerDebriefChoice(race)">Learn on the technical side</button><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(race,'driver')" [disabled]="g.hasCareerDebriefChoice(race)">Back the drivers</button><button type="button" class="ui-btn" (click)="g.applyCareerDebriefChoice(race,'reliability')" [disabled]="g.hasCareerDebriefChoice(race)">Work on reliability</button></div>
+            <div class="pw-choice career-debrief-actions" role="group" aria-label="What the team takes from this race" *ngIf="!g.hasCareerDebriefChoice(race)"><button type="button" (click)="g.applyCareerDebriefChoice(race,'development')">The car</button><button type="button" (click)="g.applyCareerDebriefChoice(race,'driver')">The drivers</button><button type="button" (click)="g.applyCareerDebriefChoice(race,'reliability')">Reliability</button></div>
             <small *ngIf="g.careerDebriefChoiceFor(race) as choice">You chose: {{ choice.label }}.</small></ng-container>

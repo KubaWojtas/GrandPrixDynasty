@@ -21,7 +21,7 @@ test('each section icon opens a page menu with badges above the dock', () => {
 });
 
 test('page menus cover every tab of the section', () => {
-  for (const label of ["'Drivers'", "'Staff'", "'Academy & market'", "'Contracts'", "'Development'", "'Facilities'", "'Cash flow'", "'Sponsors'", "'Race weekend'", "'Standings'", "'Career history'"]) assert.ok(dock.includes(label), label);
+  for (const label of ["'Drivers'", "'Staff'", "'Academy & market'", "'Contracts'", "'Development'", "'Facilities'", "'Cash flow'", "'Sponsors'", "'Standings'", "'Career history'"]) assert.ok(dock.includes(label), label);
 });
 
 test('the dock has a next-step button that follows the stage of the career', () => {

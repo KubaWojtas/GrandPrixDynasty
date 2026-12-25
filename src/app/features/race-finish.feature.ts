@@ -25,6 +25,8 @@ const TEAMMATE_CONTACT_DEFIANT = 0.25;
  */
 /** How long one lap takes on screen at 1× playback, in milliseconds: six seconds, slow enough to follow the cars. */
 export const RACE_LAP_MS = 6000;
+/** Time between two start lights, and from the fifth light to lights out. */
+const START_LIGHT_MS = 700;
 
 export class RaceFinishFeature {
   openRaceDecision(this: AppComponent, kind: 'safety-car' | 'vsc' | 'rain' | 'damage' | 'team-orders' | 'strategy', event: string): void {
@@ -156,6 +158,7 @@ export class RaceFinishFeature {
   autoRace(this: AppComponent): void {
     if (this.autoRaceHandle) { this.stopAutoRace(); return; }
     if (!this.pendingRace || this.pendingRaceDecision) return;
+    if (this.liveRaceLap === 0) { this.runStartLights(); return; }
     this.autoRaceHandle = setInterval(() => {
       // Never keep an auto-play timer running while a race-control
       // decision is waiting for the player; resume only after an explicit action.
@@ -166,6 +169,19 @@ export class RaceFinishFeature {
       if (!this.racePlaybackHold) this.nextRaceLap();
     }, RACE_LAP_MS / this.racePlaybackSpeed);
   }
+  /** Your race is ready and the cars wait on the grid: the headline shows the start lights. */
+  onStartLine(this: AppComponent): boolean { return this.activeTab === 'race' && this.liveRaceActive && this.liveRaceLap === 0; }
+  /** Five red lights come on one by one and go out together. Then the cars leave the grid at once. */
+  runStartLights(this: AppComponent): void {
+    this.autoRaceHandle = setInterval(() => {
+      if (!this.liveRaceActive || !this.pendingRace) { this.stopAutoRace(); return; }
+      if (this.racePlaybackHold) return;
+      if (this.startLights < 5) { this.startLights++; return; }
+      this.nextRaceLap();
+      // Lap 1 can bring a decision, and that already stopped the clock.
+      if (this.autoRaceHandle) { this.stopAutoRace(); this.autoRace(); }
+    }, START_LIGHT_MS);
+  }
   /** Carries on after a decision, if the race was playing when it stopped. */
   resumeRacePlayback(this: AppComponent): void {
     if (this.raceFastForwarding || this.autoRaceHandle || !this.racePlaybackResumes || !this.pendingRace || this.liveRaceLap >= (this.pendingRace.totalLaps ?? 0)) return;
@@ -174,7 +190,8 @@ export class RaceFinishFeature {
   setRacePlaybackSpeed(this: AppComponent, speed: RacePlaybackSpeed): void {
     this.racePlaybackSpeed = speed;
     try { localStorage.setItem(PLAYBACK_SPEED_KEY, String(speed)); } catch { /* The speed still applies to this race. */ }
-    if (this.autoRaceHandle) { this.stopAutoRace(); this.autoRace(); }
+    // The start lights keep their own pace; the speed counts from lap 1.
+    if (this.autoRaceHandle && this.liveRaceLap > 0) { this.stopAutoRace(); this.autoRace(); }
   }
   savedPlaybackSpeed(this: AppComponent): RacePlaybackSpeed {
     try { const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY)); return ([0.5, 2, 4, 8] as number[]).includes(speed) ? speed as RacePlaybackSpeed : 1; } catch { return 1; }
@@ -225,7 +242,7 @@ export class RaceFinishFeature {
       }
     }
   }
-  stopAutoRace(this: AppComponent): void { if (this.autoRaceHandle) { clearInterval(this.autoRaceHandle); this.autoRaceHandle = null; } }
+  stopAutoRace(this: AppComponent): void { this.startLights = 0; if (this.autoRaceHandle) { clearInterval(this.autoRaceHandle); this.autoRaceHandle = null; } }
   finishRace(this: AppComponent): void {
     if (!this.pendingRace || this.pendingRaceDecision) return;
     this.stopAutoRace();

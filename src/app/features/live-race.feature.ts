@@ -604,11 +604,12 @@ export class LiveRaceFeature {
       // Same compound wear as the race engine, so watching a race live and simulating it agree.
       const degradation = lapPace.compoundWear(tyreAge * paceWearFactor * tyreWearFactor * circuitWear, tyre);
       const tyreConditionPercent = tyreLife.tyreCondition(tyre, tyreAge, tyreWearFactor * circuitWear);
-      if (entry.fantasy && tyreConditionPercent < 40 && (prior.tyreConditionPercent ?? 100) >= 40) {
+      // A car that is out rolls the same dice, so nobody else's race changes, but it no longer makes the news.
+      if (entry.fantasy && !isDnf && tyreConditionPercent < 40 && (prior.tyreConditionPercent ?? 100) >= 40) {
         const event = `TYRE WARNING: ${entry.name}'s ${tyre.toLowerCase()} tyres are below 40% condition on lap ${lap}; staying out risks lock-ups, punctures and a large pace loss.`;
         this.logLiveRaceEvent(planned, race, event);
       }
-      if (entry.fantasy && tyreConditionPercent < 22 && random() < 0.62) {
+      if (entry.fantasy && tyreConditionPercent < 22 && random() < 0.62 && !isDnf) {
         const event = `TYRE CRITICAL: ${entry.name} has only ${tyreConditionPercent.toFixed(0)}% tyre condition on lap ${lap}; lock-ups, punctures and major time loss are now highly likely.`;
         this.logLiveRaceEvent(planned, race, event);
       }
@@ -712,7 +713,7 @@ export class LiveRaceFeature {
       }
       const elapsed = (prior.elapsedSeconds ?? 0) + (isDnf ? 0 : lapTime + pitLoss);
       elapsedByKey.set(key, elapsed);
-      if (lockup || spin) {
+      if (!isDnf && (lockup || spin)) {
         const event = spin
           ? `${entry.name} has a moment and runs wide on lap ${lap}, losing ${lockupPenalty.toFixed(2)}s.`
           : `${entry.name} locks up on lap ${lap} and loses ${lockupPenalty.toFixed(2)}s.`;
