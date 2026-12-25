@@ -13,23 +13,36 @@ function quietCareer() {
   return game;
 }
 const hold = (game, id, days, action) => { game.careerMail = [{ id, seasonYear: game.seasonYear, round: 1, dateLabel: 'x', category: 'staff', sender: 'Sporting director', subject: id, body: '', read: false, arrivesIso: later(game.careerCalendarDateIso, days), action }, ...game.careerMail]; };
+/** Presses Continue until something stops it. Returns the number of presses. */
+const untilStop = game => { let presses = 0; do { game.continueCareer(); presses++; } while (!game.calendarStop && presses < 60); return presses; };
 const decision = () => ({ kind: 'driver-demand', label: 'Answer', resolved: false });
 
 test('Continue stops on the day a decision arrives and opens it, once for each mail', () => {
   const game = quietCareer(), start = game.careerCalendarDateIso;
   hold(game, 'ask', 3, decision());
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.careerCalendarDateIso, later(start, 3));
   assert.deepEqual([game.activeTab, game.inboxView, game.expandedCareerMailId], ['inbox', 'inbox', 'ask']);
   assert.equal(game.selectedCareerMail.id, 'ask');
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.calendarDaysUntilRaceWeekend, 0, 'a decision may be left open');
+});
+
+test('one press is one day, and a quiet day leaves you on the page you are on', () => {
+  const game = quietCareer(), start = game.careerCalendarDateIso;
+  game.navigateDock('team', 'drivers');
+  game.continueCareer();
+  assert.equal(game.careerCalendarDateIso, later(start, 1));
+  assert.equal(game.activeTab, 'drivers');
+  assert.equal(untilStop(game), 9);
+  assert.equal(game.careerCalendarDateIso, game.nextCalendarRaceStartIso);
+  assert.equal(game.calendarStop.kind, 'arrived');
 });
 
 test('plain mail and news do not stop it', () => {
   const game = quietCareer();
   hold(game, 'plain', 2); game.addCareerMail('management', 'Paddock desk', 'Story', '');
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.calendarDaysUntilRaceWeekend, 0);
   assert.equal(game.calendarStop.kind, 'arrived');
   assert.equal(game.activeTab, 'calendar');
@@ -39,7 +52,7 @@ test('plain mail and news do not stop it', () => {
 test('a dispute stops it and opens the staff page', () => {
   const game = quietCareer(), day = later(game.careerCalendarDateIso, 2);
   game.processAgentReplies = () => { if (game.careerCalendarDateIso === day) game.departmentDisputes.unshift({ id: 'd', date: day, title: 'T', summary: '', resolved: false, choice: null, outcome: '' }); };
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.careerCalendarDateIso, day);
   assert.equal(game.calendarStop.kind, 'dispute');
   assert.equal(game.activeTab, 'staff');
@@ -49,7 +62,7 @@ test('an answer from an agent stops it and opens that mail', () => {
   const game = quietCareer(), day = later(game.careerCalendarDateIso, 2);
   game.processAgentReplies = () => { if (game.careerCalendarDateIso === day) game.talkMail(null, 'Talks ended', 'Body'); };
   game.processFacilityOwnerDecisions = () => { if (game.careerCalendarDateIso === day) game.addCareerMail('management', 'Office of the Owner', 'Other mail', ''); };
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.careerCalendarDateIso, day);
   assert.equal(game.selectedCareerMail.subject, 'Talks ended');
 });
@@ -57,7 +70,7 @@ test('an answer from an agent stops it and opens that mail', () => {
 test('an answer that came with the race does not stop the first day', () => {
   const game = quietCareer();
   game.agentReplyArrived = true;
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.calendarDaysUntilRaceWeekend, 0);
 });
 
@@ -68,7 +81,7 @@ test('the dock button is called Continue and moves time', () => {
   assert.deepEqual([step.key, step.label], ['travel', 'Continue']);
   assert.match(step.hint, /GP in 10 days/);
   game.runDockNextStep();
-  assert.equal(game.calendarDaysUntilRaceWeekend, 0);
+  assert.equal(game.calendarDaysUntilRaceWeekend, 9);
 });
 
 test('the winter uses the same button, and a day that stops still counts', () => {
@@ -80,10 +93,10 @@ test('the winter uses the same button, and a day that stops still counts', () =>
   assert.deepEqual([step.key, step.label, step.hint], ['offseason', 'Continue', '28 days to the new season']);
   for (const mail of game.careerMail) delete mail.arrivesIso;
   hold(game, 'winter', 4, decision());
-  game.continueCareer();
+  untilStop(game);
   assert.equal(game.offseasonDaysRemaining, 24);
   assert.equal(game.selectedCareerMail.id, 'winter');
-  for (let press = 0; press < 10 && game.seasonYear === year; press++) game.continueCareer();
+  for (let press = 0; press < 60 && game.seasonYear === year; press++) game.continueCareer();
   assert.equal(game.seasonYear, year + 1);
 });
 

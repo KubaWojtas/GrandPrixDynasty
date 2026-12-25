@@ -108,6 +108,39 @@ export class PowerUnitsFeature {
   engineChangeAdvised(this: AppComponent, asset: FantasyAsset): boolean { const state = this.powerUnitState(asset); return allocation.partChangeAdvised({ wear: state.engineWearPercent, replacements: state.engineReplacements, allocation: allocation.ENGINE_ALLOCATION, remainingRaces: this.seasonRaceCount - this.completedRaces.length, wearPerRace: allocation.ENGINE_WEAR_PER_RACE, comfort: 70, failed: state.engineBroken }); }
   gearboxChangeAdvised(this: AppComponent, asset: FantasyAsset): boolean { const state = this.powerUnitState(asset); return allocation.partChangeAdvised({ wear: state.gearboxWearPercent, replacements: state.gearboxReplacements || 0, allocation: allocation.GEARBOX_ALLOCATION, remainingRaces: this.seasonRaceCount - this.completedRaces.length, wearPerRace: allocation.GEARBOX_WEAR_PER_RACE, comfort: 76 }); }
 
+  /** Engines and gearboxes are changed on the car page. In the race weekend a failed engine is fitted on the weekend screen. */
+  openCarParts(this: AppComponent): void {
+    const weekend = this.weekendMode();
+    if (weekend) this.navigateDock('season', 'race');
+    else { this.navigateDock('car', 'development'); this.carViewTab = 'spec'; }
+    if (typeof document !== 'undefined') setTimeout(() => document.querySelector(weekend ? '.pw-engine-alert' : '.race-units')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  }
+  /** One mail for each worn part, and another if the engine then fails. */
+  carPartMailKey(this: AppComponent, asset: FantasyAsset, part: 'engine' | 'gearbox'): string {
+    const state = this.powerUnitState(asset);
+    return `car-part-${this.seasonYear}-${this.driverName(asset)}-${part}-${(part === 'engine' ? state.engineReplacements : state.gearboxReplacements) || 0}${part === 'engine' && state.engineBroken ? '-failed' : ''}`;
+  }
+  carPartMailRead(this: AppComponent, asset: FantasyAsset, part: 'engine' | 'gearbox'): boolean {
+    const key = this.carPartMailKey(asset, part);
+    return this.careerMail.some(mail => mail.eventKey === key && mail.read);
+  }
+  /** After a race: the race engineer writes when a part should be changed. */
+  sendCarPartMail(this: AppComponent): void {
+    if (this.seasonComplete) return;
+    for (const asset of this.fantasyDriverAssets) for (const part of ['engine', 'gearbox'] as const) {
+      if (!(part === 'engine' ? this.engineChangeAdvised(asset) : this.gearboxChangeAdvised(asset))) continue;
+      const eventKey = this.carPartMailKey(asset, part);
+      if (this.careerMail.some(mail => mail.eventKey === eventKey)) continue;
+      const state = this.powerUnitState(asset), name = this.driverName(asset), failed = part === 'engine' && state.engineBroken;
+      const health = 100 - Math.round(part === 'engine' ? state.engineWearPercent : state.gearboxWearPercent);
+      const penalty = part === 'engine' ? allocation.enginePenaltyFor(state.engineReplacements) : allocation.gearboxPenaltyFor(state.gearboxReplacements || 0);
+      const price = penalty ? `A new one costs ${penalty} grid places at the next race.` : 'A new one is still within the season allowance, so there is no grid penalty.';
+      this.addCareerMail('technical', 'Race engineer', failed ? `${name}'s engine has failed` : `${name}'s ${part} is worn`,
+        `${failed ? 'The engine cannot be used again. Fit a new one before qualifying.' : `The ${part} is at ${health}% health. You can change it now, or carry on with it at a higher risk of a breakdown.`} ${price} You change it on the car page.`);
+      this.careerMail[0].eventKey = eventKey;
+    }
+  }
+
   /** After a race, every AI car stores its wear and its team decides on new parts for the next round. */
   settleAiPowerUnits(this: AppComponent, completed: Race): void {
     const finalSnapshot = completed.liveSnapshots?.[completed.liveSnapshots.length - 1];

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { newCareer, saveForReal, reopen } = require('./helpers/real-game.cjs');
+const { newCareer, onRaceDay, saveForReal, reopen } = require('./helpers/real-game.cjs');
 
 const rating = (game, name) => {
   const team = game.constructors.find(item => item.name === name);
@@ -16,7 +16,7 @@ function finishParts(game) {
 }
 
 test('an upgrade reaches the car after analysis, factory and test, and changes the car rating only', () => {
-  const game = newCareer('Haas', 5);
+  const game = onRaceDay(newCareer('Haas', 5));
   const gain = game.managedCarLapTimeGain, before = rating(game, 'Haas');
   game.careerBudget = 30_000_000;
   game.buyUpgrade('engine');
@@ -42,7 +42,7 @@ test('one part per area at a time, however much money there is', () => {
 });
 
 test('a failed test costs weeks, and the part still comes', () => {
-  const game = newCareer('Haas', 5);
+  const game = onRaceDay(newCareer('Haas', 5));
   game.careerBudget = 30_000_000;
   game.buyUpgrade('aero');
   const weeks = game.developmentProjects[0].duration;

@@ -455,6 +455,7 @@ export class RaceFinishFeature {
     this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results=[]; this.q2Results=[]; this.q3Results=[];
     this.updateStoriesAfterRace();
     this.spreadNewMail(earlierMail, completed.round);
+    this.sendCarPartMail();
     this.save();
   }
 }

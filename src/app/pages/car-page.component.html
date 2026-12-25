@@ -28,6 +28,20 @@
                   <p class="ui-soft market-gap" *ngFor="let note of g.storyReliabilityNotes()">{{ note }}</p>
                   <p class="ui-soft market-gap">The rating decides qualifying and race pace together with your drivers. Rivals pay the same prices under the same cost cap and bring upgrades during the season too.</p>
                 </section>
+                <section class="ui-card race-units" *ngIf="g.draftComplete && !g.seasonComplete && g.qualifyingRound !== g.nextRound" aria-label="Engines and gearboxes"><div class="ui-head"><h2>Engines &amp; gearboxes</h2><small [class.money-warn]="g.powerUnitNeedsAttention">{{ g.powerUnitNeedsAttention ? 'Needs attention' : 'All fine' }}</small></div>
+                  <div class="race-unit" *ngFor="let asset of g.fantasyDriverAssets">
+                    <div class="market-line"><b>{{ asset.displayName || asset.name }}</b><small [class.money-warn]="g.powerUnitState(asset).engineBroken || g.powerUnitState(asset).engineWearPercent >= 80">{{ g.powerUnitState(asset).engineBroken ? 'Engine failed' : g.powerUnitState(asset).engineWearPercent >= 80 ? 'Worn out' : 'Running fine' }}</small></div>
+                    <div class="market-line"><small>Engine health</small><b>{{ 100 - g.powerUnitState(asset).engineWearPercent | number:'1.0-0' }}%</b></div>
+                    <span class="ui-bar"><span [style.width.%]="100 - g.powerUnitState(asset).engineWearPercent" [class.low]="g.powerUnitState(asset).engineWearPercent >= 80" [class.high]="g.powerUnitState(asset).engineWearPercent < 45"></span></span>
+                    <div class="market-line market-gap"><small>Gearbox health</small><b>{{ 100 - g.powerUnitState(asset).gearboxWearPercent | number:'1.0-0' }}%</b></div>
+                    <span class="ui-bar"><span [style.width.%]="100 - g.powerUnitState(asset).gearboxWearPercent" [class.low]="g.powerUnitState(asset).gearboxWearPercent >= 80" [class.high]="g.powerUnitState(asset).gearboxWearPercent < 45"></span></span>
+                    <small class="market-warn" *ngIf="g.powerUnitState(asset).engineBroken">The engine has failed. Fit a new one before qualifying.</small>
+                    <small class="market-warn" *ngIf="!g.powerUnitState(asset).engineBroken && g.powerUnitState(asset).engineWearPercent >= 80">Time for a new engine. Carrying on costs lap time and risks a breakdown.</small>
+                    <small>{{ g.engineAllocationLabel(asset) }} this season · {{ g.powerUnitState(asset).gridPenaltyNextRace ? g.powerUnitState(asset).gridPenaltyNextRace + ' grid places to serve after qualifying' : 'no grid penalty waiting' }}</small>
+                    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.replaceEngine(asset)" [disabled]="!g.canReplaceEngine(asset)">{{ g.powerUnitState(asset).engineBroken ? 'Replace failed engine' : 'New engine' }} · {{ g.enginePenaltyLabel(asset) | lowercase }}</button><button type="button" class="ui-btn" (click)="g.replaceGearbox(asset)" [disabled]="!g.canReplaceGearbox(asset)">New gearbox · {{ g.gearboxPenaltyLabel(asset) | lowercase }}</button></div>
+                  </div>
+                  <p class="ui-soft market-gap">Wear carries over between races; tyres start fresh each weekend. Every car gets four engines and four gearboxes a season. A fifth engine costs five grid places, a fifth gearbox three, served after qualifying.</p>
+                </section>
               </div>
               <div class="market-side">
                 <section class="ui-card" aria-label="Car performance"><div class="ui-head"><h2>What the car is good at</h2><small>Out of 99</small></div>

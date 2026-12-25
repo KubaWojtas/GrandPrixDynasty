@@ -11,7 +11,7 @@ const race = html.slice(html.indexOf(`<ng-container *ngIf="activeTab === 'race'"
 test('race weekend uses the calm cards and keeps every action', () => {
   assert.match(race, /class="ui-card race-hero"/);
   assert.match(race, /class="market-split race-week"/);
-  for (const call of ['runFullQualifying()', 'playCasualRace()', 'setWingLevel(option.key)', 'replaceEngine(asset)', 'replaceGearbox(asset)', 'upgradeFitnessProgram()', 'runReservePractice()', 'substituteReserveForRace()', 'openCalendarRace(i)']) assert.ok(race.includes(call), call);
+  for (const call of ['runFullQualifying()', 'playCasualRace()', 'setWingLevel(option.key)', 'upgradeFitnessProgram()', 'runReservePractice()', 'substituteReserveForRace()', 'openCalendarRace(i)']) assert.ok(race.includes(call), call);
   assert.doesNotMatch(race, /class="panel /);
 });
 

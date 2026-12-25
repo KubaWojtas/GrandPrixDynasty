@@ -45,6 +45,7 @@
                 <p class="inbox-body">{{ mail.body }}</p>
                 <div class="money-note warn" *ngIf="g.careerMailDeadlineLabel(mail) as deadline"><b>{{ deadline }}</b><small *ngIf="g.careerMailIgnoreOutcome(mail) as ignore">If you ignore it: {{ ignore }}</small></div>
 
+                <div class="ui-actions" *ngIf="mail.eventKey?.startsWith('car-part-')"><button type="button" class="ui-btn ui-btn-main" (click)="g.openCarParts()">Go to engines and gearboxes</button></div>
                 <ng-container *ngIf="mail.reportText">
                   <h3 class="drivers-sub" [attr.id]="'mail-details-' + mail.id">Race debrief</h3>
                   <p class="inbox-line" *ngFor="let line of g.careerMailReportLines(mail)">{{ line }}</p>

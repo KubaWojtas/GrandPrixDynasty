@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTs } = require('./helpers/load-ts.cjs');
-const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
+const { newCareer, onRaceDay, startNextRace } = require('./helpers/real-game.cjs');
 const commentary = loadTs('src/app/domain/race-commentary.ts');
 const total = rows => rows.reduce((sum, row) => sum + row.points, 0);
 const nameOf = asset => asset.displayName || asset.name;
@@ -70,7 +70,7 @@ test('a casual weekend lives through the days before the race', () => {
 });
 
 test('the message about a failed engine names the real grid penalty', () => {
-  const game = newCareer('Williams', 1);
+  const game = onRaceDay(newCareer('Williams', 1));
   game.acknowledgeAllRequiredBriefings();
   const asset = game.fantasyDriverAssets[0], state = game.powerUnitState(asset);
   state.engineBroken = true;
@@ -104,6 +104,8 @@ test('a driver sounds like their personality on the radio', () => {
 test('the next-step button never sends you back and forth between contracts and car wear', () => {
   const game = newCareer('Williams', 1);
   play(game, 1);
+  game.departmentDisputes = [];
+  Object.defineProperty(game, 'activeCalendarDecisionEvent', { value: null });
   game.acknowledgeAllRequiredBriefings();
   // Expiring contracts are only raised near the end of the season: two races left here.
   game.calendar = game.calendar.slice(0, 3);
@@ -115,7 +117,7 @@ test('the next-step button never sends you back and forth between contracts and 
     visited.push(key);
     if (key === 'travel') break;
     if (key === 'driver-contracts') game.navigateDock('team', 'contracts');
-    else if (key === 'service') game.activeTab = 'race';
+    else if (key === 'service') game.openCarParts();
     else break;
   }
   assert.deepEqual(visited, ['driver-contracts', 'service', 'travel']);

@@ -78,7 +78,7 @@ export class HomeFeature {
       if (!part) continue;
       const health = 100 - Math.round(part === 'engine' ? state.engineWearPercent : state.gearboxWearPercent);
       const penalty = part === 'engine' ? this.enginePenaltyLabel(driver) : this.gearboxPenaltyLabel(driver);
-      add(`part-${name}`, state.engineBroken ? `${name}'s engine has failed` : `${name}'s ${part} is worn (${health}% health)`, penalty === 'NO PENALTY' ? 'A fresh one is free, with no grid penalty' : `A fresh one costs ${parseInt(penalty.slice(1), 10)} places on the grid`, 'Check car', state.engineBroken, { section: 'season', tab: 'race', scrollTo: '.power-unit-panel' });
+      add(`part-${name}`, state.engineBroken ? `${name}'s engine has failed` : `${name}'s ${part} is worn (${health}% health)`, penalty === 'NO PENALTY' ? 'A fresh one is free, with no grid penalty' : `A fresh one costs ${parseInt(penalty.slice(1), 10)} places on the grid`, 'Check car', state.engineBroken, { section: 'car', tab: 'development', scrollTo: '.race-units' });
     }
     if (this.investorOfferStatus === 'pending') add('investor', `${this.investorName} wants to buy in`, `${this.shortMoney(this.investorOfferCapital)} for a majority of the team`, 'Respond', false, board);
     if (this.managerJobOffers.length) add('offers', `${this.managerJobOffers.length} team${this.managerJobOffers.length === 1 ? ' wants' : 's want'} to hire you`, this.managerJobOffers.map(offer => offer.team).join(', '), 'See offers', false, board);
@@ -95,6 +95,7 @@ export class HomeFeature {
   }
 
   openHomePlace(this: AppComponent, place: HomePlace): void {
+    if (place.scrollTo === '.race-units') { this.openCarParts(); return; }
     this.navigateDock(place.section, place.tab);
     if (place.scrollTo === '.reserve-substitution-controls') this.selectInjuredSeat();
     if (place.mailId) { this.clearInboxFilters(); this.openCareerMail(place.mailId); }

@@ -174,14 +174,15 @@ export class DockFeature {
     if (!weekend && decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
     const answer = this.agentAnswerWaiting();
     const choice = this.transferChoiceWaiting();
-    if (!weekend && choice) return { key: 'transfer-choice', label: 'Decide', hint: choice.subject, icon: '✉', urgent: false };
-    if (!weekend && answer && this.canManageTeamOrders) return { key: 'agent-answer', label: answer.kind === 'match' ? 'Match an offer?' : 'Answer an offer', hint: answer.kind === 'match' ? `A rival wants ${answer.target}` : `${answer.target} is waiting for your answer`, icon: '✉', urgent: false };
+    // Once you have opened the mail you may leave it unanswered, and Continue comes back.
+    if (!weekend && choice?.mailId && !this.mailWasRead(choice.mailId)) return { key: 'transfer-choice', label: 'Decide', hint: choice.subject, icon: '✉', urgent: false };
+    if (!weekend && answer && !this.mailWasRead(answer.mailId) && this.canManageTeamOrders) return { key: 'agent-answer', label: answer.kind === 'match' ? 'Match an offer?' : 'Answer an offer', hint: answer.kind === 'match' ? `A rival wants ${answer.target}` : `${answer.target} is waiting for your answer`, icon: '✉', urgent: false };
     if (this.canManageTeamOrders) {
       const lastChance = contractDecisionStage(this.racesLeftThisSeason()) === 'must-decide';
       // Before the last race it waits for an answer. Earlier it is a reminder: it steps aside on the contracts page
-      // and while an agent refuses to talk. It also steps aside on the race weekend screen: the car wear reminder leads
+      // and while an agent refuses to talk. It also steps aside on the car page: the car wear reminder leads
       // there, and the two would otherwise send the player back and forth.
-      const onContracts = this.activeTab === 'race' || (this.activeTab === 'team' && this.isContractsDestination());
+      const onContracts = this.activeTab === 'race' || this.activeTab === 'development' || (this.activeTab === 'team' && this.isContractsDestination());
       const undecided = this.undecidedDriverContracts().filter(driver => lastChance || !weekend && (!onContracts && !this.contractTalkOnCooldown({ kind: 'driver-contract', target: driver.displayName || driver.name })));
       if (undecided.length) return { key: 'driver-contracts', label: undecided.length > 1 ? 'Drivers leaving' : 'Driver leaving', hint: `Renew or release ${undecided.map(driver => (driver.displayName || driver.name).split(' ').slice(-1)[0]).join(' and ')}`, icon: '⚠', urgent: true };
     }
@@ -192,13 +193,13 @@ export class DockFeature {
       if (!this.strategyScreenOpen || this.activeTab !== 'race') return { key: 'strategy', label: 'Set strategy', hint: `Tyres and pit stops for ${this.nextRace.name} GP`, icon: '◐', urgent: false };
       return { key: 'start-race', label: 'Start race', hint: `${this.nextRace.name} GP · lights out`, icon: '🏁', urgent: true };
     }
-    const brokenEngine = this.fantasyDriverAssets.find(asset => this.powerUnitState(asset).engineBroken);
+    const brokenEngine = this.fantasyDriverAssets.find(asset => this.powerUnitState(asset).engineBroken && (weekend || !this.carPartMailRead(asset, 'engine')));
     if (brokenEngine) return { key: 'engine', label: 'Replace engine', hint: `${brokenEngine.displayName || brokenEngine.name}'s engine failed · ${this.enginePenaltyLabel(brokenEngine).toLowerCase()}`, icon: '⚙', urgent: true };
     // A gentle reminder before qualifying: a worn part can still be swapped for free within the season allocation.
-    // It points to the garage panel once; on the race weekend screen the flow moves on, so stretching a part stays a choice.
-    if (this.activeTab !== 'race' && !this.qualifyingStage) {
-      const freeEngine = (asset: FantasyAsset) => this.engineChangeAdvised(asset) && this.canReplaceEngine(asset) && this.enginePenaltyLabel(asset) === 'NO PENALTY';
-      const freeGearbox = (asset: FantasyAsset) => this.gearboxChangeAdvised(asset) && this.canReplaceGearbox(asset) && this.gearboxPenaltyLabel(asset) === 'NO PENALTY';
+    // It points to the car page once; there, or after you read the mail about it, the flow moves on, so stretching a part stays a choice.
+    if (!weekend && this.activeTab !== 'development' && !this.qualifyingStage) {
+      const freeEngine = (asset: FantasyAsset) => this.engineChangeAdvised(asset) && !this.carPartMailRead(asset, 'engine') && this.canReplaceEngine(asset) && this.enginePenaltyLabel(asset) === 'NO PENALTY';
+      const freeGearbox = (asset: FantasyAsset) => this.gearboxChangeAdvised(asset) && !this.carPartMailRead(asset, 'gearbox') && this.canReplaceGearbox(asset) && this.gearboxPenaltyLabel(asset) === 'NO PENALTY';
       const worn = this.fantasyDriverAssets.find(asset => freeEngine(asset) || freeGearbox(asset));
       // Name the part that can be swapped for free, not just the most worn one.
       if (worn) { const state = this.powerUnitState(worn); const part = freeEngine(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
@@ -216,15 +217,15 @@ export class DockFeature {
     setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   }
 
-  /** Moves time to the next thing that needs the player, and opens it. */
+  /** Moves time one day. Opens what that day brings; on a quiet day you stay on the page you are on. */
   continueCareer(this: AppComponent): void {
-    this.advanceCareerDays(this.seasonComplete ? this.offseasonDaysRemaining : this.calendarDaysUntilRaceWeekend, true);
+    this.advanceCareerDays(1, true);
     const stop = this.calendarStop;
     // An open dispute also holds time still, so it opens again on the next press.
     if (this.pendingDepartmentDispute) { this.openDepartmentDispute(); return; }
     if (stop?.kind === 'mail') { this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); this.openCareerMail(stop.mailId); }
-    else this.navigateDock('season', 'calendar');
-    if (typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
+    else if (stop) this.navigateDock('season', 'calendar');
+    if (stop && typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
 
   /** Continue is the only next step that moves time, and the only one Space may press. */
@@ -264,7 +265,7 @@ export class DockFeature {
       case 'file-briefings': this.acknowledgeAllRequiredBriefings(); break;
       case 'cover': this.openHomePlace({ section: 'season', tab: 'race', scrollTo: '.reserve-substitution-controls' }); return;
       case 'service':
-      case 'engine': this.navigateDock('season', 'race'); setTimeout(() => document.querySelector(this.failedEngineCars().length ? '.pw-engine-alert' : '.race-units')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); return;
+      case 'engine': this.openCarParts(); return;
       case 'driver-contracts': this.navigateDock('team', 'contracts'); break;
       case 'transfer-choice': { const choice = this.transferChoiceWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (choice?.mailId) this.openCareerMail(choice.mailId); break; }
       case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }

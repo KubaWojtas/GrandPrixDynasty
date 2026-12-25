@@ -271,7 +271,10 @@ export class SponsorContractsFeature {
   makeSponsorOffer(this: AppComponent, tier: 'title'|'secondary'): SponsorDeal {
     const sequence = this.sponsorOfferSequence++;
     const seed = this.hash(`${this.careerSaveId}|${this.seasonYear}|sponsor|${sequence}`);
-    const name = this.sponsorNamePool[seed % this.sponsorNamePool.length] + (sequence >= this.sponsorNamePool.length ? ` ${Math.floor(sequence / this.sponsorNamePool.length) + 1}` : '');
+    const suffix = sequence >= this.sponsorNamePool.length ? ` ${Math.floor(sequence / this.sponsorNamePool.length) + 1}` : '';
+    const names = this.sponsorNamePool.map((_, index) => this.sponsorNamePool[(seed + index) % this.sponsorNamePool.length] + suffix);
+    // A partner you already have does not come to the table a second time.
+    const name = names.find(option => ![...this.sponsorContracts, ...this.sponsorOffers].some(deal => deal.name === option)) ?? names[0];
     const targets: SponsorTarget[] = ['points','top5','podium'];
     const target = targets[(seed >>> 5) % targets.length];
     const termRaces = (seed >>> 8) % 2 === 0 ? 8 : 12;
@@ -285,6 +288,14 @@ export class SponsorContractsFeature {
     const basePayment = Math.round((title ? 850_000 + ((seed >>> 10) % 5) * 100_000 : 220_000 + ((seed >>> 10) % 5) * 55_000) * reputationMultiplier * fitMultiplier * competitionMultiplier / 10_000) * 10_000;
     const performanceBonus = Math.round((title ? 1_000_000 + ((seed >>> 14) % 5) * 250_000 : 300_000 + ((seed >>> 14) % 5) * 125_000) * reputationMultiplier * fitMultiplier / 10_000) * 10_000;
     return {id:`sponsor-${this.careerSaveId}-${sequence}`,name,tier,termRaces,remainingRaces:termRaces,basePayment,target,performanceBonus,negotiated:false,satisfaction:75,consecutiveMisses:0,brandPreference,marketFit,marketCompetition:competition.level,competingTeams:competition.teams};
+  }
+  /** The partners a team already has when you take charge. Their goal suits the car, so it is often met and pays half the usual bonus. One place stays free for you to fill. */
+  signStartingSponsors(this: AppComponent, teamRating: number): void {
+    const target: SponsorTarget = teamRating >= 88 ? 'podium' : teamRating >= 82 ? 'top5' : 'points';
+    for (const tier of ['title', 'secondary', 'secondary'] as const) {
+      const deal = this.makeSponsorOffer(tier);
+      this.sponsorContracts = [...this.sponsorContracts, { ...deal, target, performanceBonus: Math.round(deal.performanceBonus / 2), negotiated: true, startedYear: this.seasonYear, startedRound: this.nextRound }];
+    }
   }
   refreshSponsorOffers(this: AppComponent): void {
     const titleSlotAvailable = !this.hasTitleSponsor;

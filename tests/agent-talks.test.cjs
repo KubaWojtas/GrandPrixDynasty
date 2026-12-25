@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { newCareer, saveForReal, reopen } = require('./helpers/real-game.cjs');
+const { newCareer, onRaceDay, saveForReal, reopen } = require('./helpers/real-game.cjs');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const talks = loadTs('src/app/domain/agent-talks.ts');
@@ -281,6 +281,7 @@ test('answers show in the calendar and as the next step on Home', () => {
   waitForAnswer(game, driver.name);
   assert.equal(game.agentAnswerWaiting().target, driver.name);
   game.acknowledgeAllRequiredBriefings();
+  onRaceDay(game);
   // During a race weekend the answer waits until after the race; outside it, it is the next step.
   assert.equal(game.weekendMode(), true);
   assert.notEqual(game.buildDockNextStep().key, 'agent-answer');

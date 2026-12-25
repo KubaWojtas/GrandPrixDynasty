@@ -43,7 +43,7 @@ export class NavigationFeature {
   isNotificationSnoozed(this: AppComponent, id:string):boolean { const snooze=this.notificationSnoozes[id]; if(!snooze)return false; return snooze.untilYear>this.seasonYear || (snooze.untilYear===this.seasonYear && snooze.untilRound>this.nextRound); }
   snoozeNotification(this: AppComponent, item:{id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string}):void { if(item.priority==='urgent')return;const untilRound=this.nextRound<this.seasonRaceCount?this.nextRound+1:1,untilYear=this.nextRound<this.seasonRaceCount?this.seasonYear:this.seasonYear+1;this.notificationSnoozes[item.id]={untilYear,untilRound};this.notificationSnoozedHistory=[{...item,dateLabel:`Snoozed at ${this.seasonYear} · Round ${this.nextRound}`,historyType:'snoozed' as const},...this.notificationSnoozedHistory.filter(entry=>entry.id!==item.id)].slice(0,40);this.save(); }
   openHistoryMail(this: AppComponent, mailId:string):void { this.closeNotificationCenter();this.activeTab='inbox';this.clearInboxFilters();const mail=this.careerMail.find(item=>item.id===mailId);if(mail){mail.read=true;this.expandedCareerMailId=mail.id;}this.save(); }
-  openNotification(this: AppComponent, item:{id:string;tab:string;mailId?:string;driverName?:string}): void { this.closeNotificationCenter(); this.goToAlertTarget(item); }
+  openNotification(this: AppComponent, item:{id:string;tab:string;mailId?:string;driverName?:string}): void { this.closeNotificationCenter(); if (item.id.startsWith('power-')) { this.openCarParts(); return; } this.goToAlertTarget(item); }
 
   openCommandPalette(this: AppComponent): void {
     if (!this.careerStarted || this.weekendMode()) return;

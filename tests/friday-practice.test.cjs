@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { newCareer, saveForReal, reopen, startNextRace } = require('./helpers/real-game.cjs');
+const { newCareer, onRaceDay, saveForReal, reopen, startNextRace } = require('./helpers/real-game.cjs');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 // Practice (GPD-38): FP1, FP2 and FP3, a programme and a setup per car in each, told in words; rivals run programmes too.
@@ -277,7 +277,9 @@ test('a failed engine stops the weekend: no practice until a new one is in, and 
 
 test('weekend mode: from race week until the results the game stays on the race weekend, casual careers never enter it', () => {
   const game = newCareer('Williams', 33, 2026);
-  assert.equal(game.weekendMode(), true, 'the career starts in race week');
+  assert.equal(game.weekendMode(), false, 'the career starts two weeks before race week');
+  onRaceDay(game);
+  assert.equal(game.weekendMode(), true);
   assert.equal(game.dockNextStep().key, 'file-briefings', 'briefings are read on the weekend screen');
   game.navigateDock('team', 'contracts');
   game.holdWeekendScreen();

@@ -86,7 +86,7 @@ test('race control answers a crash more strongly than a breakdown, and not every
 });
 
 test('in real live races nobody gets new tyres without a stop, and wet races are not a puncture lottery', () => {
-  const game = newCareer('Williams', 3);
+  const game = newCareer('Williams', 4);
   let wetRaces = 0, neutralised = 0;
   for (let round = 0; round < 8; round++) {
     const race = playLiveRace(game);

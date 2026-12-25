@@ -78,6 +78,12 @@ function freshGame() {
   return new AppComponent();
 }
 
+/** Moves the date to the next race day without playing the days before it. */
+function onRaceDay(game) {
+  game.careerCalendarDateIso = game.calendarDateIsoForRound(game.nextRound);
+  return game;
+}
+
 /** Gets the next race ready and starts it: briefings, parts, calendar and qualifying. */
 function startNextRace(game, simulated) {
   for (const asset of game.fantasyDriverAssets) {
@@ -123,4 +129,4 @@ function saveForReal(game) {
 /** Opens the game again from what `saveForReal` stored, as reloading the page does. */
 const reopen = game => new game.constructor();
 
-module.exports = { saveForReal, reopen, newCareer, freshGame, startNextRace, playLiveRace, tick, timerDelays };
+module.exports = { saveForReal, reopen, newCareer, freshGame, onRaceDay, startNextRace, playLiveRace, tick, timerDelays };

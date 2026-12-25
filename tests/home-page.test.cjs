@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
+const { newCareer, onRaceDay, startNextRace } = require('./helpers/real-game.cjs');
 const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 const decision = (game, key) => game.homeDecisions().find(item => item.key === key);
@@ -49,7 +49,7 @@ test('a department dispute leads to the page with the choices', () => {
 });
 
 test('an injured driver is reported before qualifying, and choosing a reserve clears it', () => {
-  const game = newCareer('Williams', 5); game.acknowledgeAllRequiredBriefings();
+  const game = onRaceDay(newCareer('Williams', 5)); game.acknowledgeAllRequiredBriefings();
   const name = game.fantasyDriverAssets[1].displayName || game.fantasyDriverAssets[1].name;
   const healthy = game.driverHealthStatus.bind(game);
   game.driverHealthStatus = driver => driver === name ? { severity: 'major', roundsRemaining: 3 } : healthy(driver);
@@ -75,9 +75,10 @@ test('blocking decisions come first, and briefings count as one', () => {
 });
 
 test('the calendar says why it waits, and is quiet when it does not', () => {
-  const game = newCareer('Williams', 5);
+  const game = onRaceDay(newCareer('Williams', 5));
   assert.match(game.calendarWaitReason(), /^It is race day/);
   raceOnce(game);
+  Object.defineProperty(game, 'activeCalendarDecisionEvent', { value: null });
   assert.equal(game.calendarCanAdvance, true); assert.equal(game.calendarWaitReason(), '');
   game.qualifyingRound = game.nextRound;
   assert.equal(game.calendarWaitReason(), 'Qualifying is done. Run the race first.');
