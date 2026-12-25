@@ -18,7 +18,7 @@ An Angular 19 Formula 1 team manager game. The app shell (`src/app/app.component
 
 ## Design source (Penpot)
 
-The approved "pit wall" designs are in Penpot (file "Nieuw bestand 1": Home concept, Race weekend concept, Team concept). Start UI work from them through the penpot MCP. The style: a dark hero per page (red caps kicker, large Barlow Condensed headline, chips, red call to action, key facts or the track on the right), then a section bar or the weekend flow, then dark rounded panels with small caps headings, and the bottom dock, which always stays. Build from the shared `ui-` classes and `--ui-` tokens in `src/styles.css`, text 13px or larger.
+The approved "pit wall" designs are in Penpot (file "Nieuw bestand 1": Home concept, Race weekend concept, Team concept). Start UI work from them through the penpot MCP. The style: a dark hero per page (red caps kicker, large Barlow Condensed headline, chips, outlined extra actions, key facts or the track on the right), then a section bar or the weekend flow, then dark rounded panels with small caps headings, and the bottom dock, which always stays and holds the only next-step button. Build from the shared `ui-` classes and `--ui-` tokens in `src/styles.css`, text 13px or larger.
 
 ## Working rules
 

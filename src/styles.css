@@ -1752,12 +1752,8 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-flow .ui-tabs{border:0;gap:8px}
 .race-flow .ui-tabs button{padding:9px 16px;border:1px solid transparent;border-radius:10px}
 .race-flow .ui-tabs button[aria-selected=true]{border-color:#7d333d;background:#2a1a20}
-.page-hero-cta{display:inline-flex;align-items:center;gap:14px;margin-top:22px;padding:14px 22px;border:0;border-radius:10px;background:var(--ui-accent);color:#fff;font:600 16px/1.2 Inter,Arial,sans-serif;box-shadow:0 10px 34px rgba(245,59,69,.42);cursor:pointer}
-.page-hero-cta:hover{background:#ff4650}.page-hero-cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.page-hero-cta span{font-size:18px}
 .app-shell>.main>.topbar:not(.page-hero-race){padding-bottom:30px}
 .app-shell>.main>.topbar:not(.page-hero-race) .page-hero-body{margin-top:22px}
-.app-shell>.main>.topbar:not(.page-hero-race) .page-hero-cta{margin-top:18px;padding:12px 20px;font-size:15px}
 
 /* Header right side: numbers, driver cards, staff and contract countdowns */
 .page-hero-main{display:flex;align-items:flex-start;justify-content:space-between;gap:32px}
@@ -1928,7 +1924,6 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .page-hero-chips b{font-weight:700}
 .page-hero-chips .tone-good{color:var(--ui-good)}.page-hero-chips .tone-warn{color:var(--ui-warn)}.page-hero-chips .tone-accent{color:var(--pw-kicker)}
 .page-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px}
-.page-hero-actions .page-hero-cta{margin-top:0!important}
 .page-hero-ghost{padding:12px 18px;border:1px solid #3a4250;border-radius:10px;background:rgba(9,11,16,.6);color:var(--ui-text);font:600 15px/1.2 Inter,Arial,sans-serif;cursor:pointer}
 .page-hero-ghost:hover{border-color:#5b6472;background:var(--ui-raised)}
 .app-shell>.main>.topbar.page-hero-green h1{color:var(--ui-good)}
@@ -2485,7 +2480,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-linkbtn:hover{color:var(--ui-text);border-color:#3a4252}
 .pw-lc .pw-pitbtn{margin-left:auto;padding:8px 14px}
 .pw-mode-label{display:block;margin:4px 0 6px;color:var(--ui-soft);font-size:12px;font-weight:700}
-.pw-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px;padding:4px;border:1px solid #232a36;border-radius:10px;background:#0b0e14}
+.pw-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px;padding:4px;border:1px solid #232a36;border-radius:10px;background:#0b0e14}
 .pw-seg button{padding:8px 6px;border:0;border-radius:7px;background:none;color:var(--ui-soft);font:700 13px Inter,sans-serif;cursor:pointer}
 .pw-seg button[aria-pressed="true"]{background:var(--ui-accent);color:#fff}
 /* Live race: the old race box gives way; its decisions and pit options open as pop-ups. */
@@ -2510,12 +2505,13 @@ gpd-pit-wall:has(.pw-livestage)~.race-live .race-call{border-color:var(--ui-acce
 .pw-track-legend i.rivals{background:conic-gradient(#3671c6 0 25%,#ff8000 0 50%,#27f4d2 0 75%,#e8002d 0)}
 .pw-track-legend i.yellow{width:12px;height:4px;border-radius:2px;background:#f5c842}
 .pw-lc{flex-wrap:wrap}
-.pw-lc-modes{display:grid;gap:6px;width:100%}
+.pw-lc-modes{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%}
 .pw-lc-modes .pw-seg{margin:0}
 .pw-lc-modes .pw-seg button{padding:6px 4px;font-size:12px}
 body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-wire{display:none!important}
 .pw-lc>div:not(.pw-lc-modes){flex:1;min-width:0}
-.side-track{flex:0 1 640px;min-width:420px;margin-top:6px}
+.side-track{flex:0 1 640px;min-width:min(420px,100%);margin-top:6px}
+@media(max-width:760px){.side-track{flex-basis:auto;width:100%}}
 .pw-track-hero{width:100%}
 .pw-track-hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
 .pw-track-hero-head .pw-track-flag{margin:0}
@@ -2547,8 +2543,10 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .start-lights{display:flex;align-items:center;gap:.12em;height:1lh}
 .start-lights i{width:.6em;height:.6em;border:2px solid #323947;border-radius:50%;background:#1b202a}
 .start-lights i.on{border-color:#ff5a63;background:#ff2a36;box-shadow:0 0 .22em rgba(255,42,54,.7)}
-.pw-wire-out{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;color:var(--ui-soft);font-size:13px;line-height:1.5}
-.pw-wire-out b{color:var(--ui-text)}
+@media(max-width:900px){.pw-wire-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.app-shell .pw-panels.pw-livestage,.pw-wire-list{grid-template-columns:minmax(0,1fr)}.app-shell .pw-panels.pw-livestage>*,.app-shell .pw-livestage>.pw-livemid>*{grid-column:1/-1}}
+/* The race controls wait for lights out; they keep their place, so nothing jumps. */
+.page-hero-actions.starting{visibility:hidden}
 .career-debrief-actions{margin:8px 0}
 
 /* Home screen: the first thing a player sees. The track is drawn upright and turned, with pole position as its pivot. */

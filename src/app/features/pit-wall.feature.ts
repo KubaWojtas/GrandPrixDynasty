@@ -691,7 +691,7 @@ export class PitWallFeature {
       // Snapshots repeat recent events, so each one counts once, at the lap it first shows up.
       if (seen.has(event)) return;
       seen.add(event);
-      // Retirements come from the list below, so none is missed.
+      // Every retirement has its own box, from liveOutList.
       if (/ retires on lap \d+/.test(event)) return;
       const text = event.toLowerCase(), kind = this.raceEventClass(event);
       const big = ['event-red-flag', 'event-safety-car', 'event-yellow-flag', 'event-weather', 'event-incident'].includes(kind) || /spin|crash/.test(text);
@@ -705,8 +705,7 @@ export class PitWallFeature {
       if (tone !== 'own' && list.some(item => item.lap === lap && item.label === label)) return;
       list.push({ lap, label, text: event, tone });
     }));
-    for (const out of this.liveOutList()) list.push({ lap: out.lap, label: 'Out of the race', text: out.text, tone: 'bad' });
-    return stable(this, 'pw-wire', list.sort((a, b) => a.lap - b.lap).slice(-4).reverse());
+    return stable(this, 'pw-wire', list.slice(-4).reverse());
   }
 
   /** Live race: every car that is out so far, with the lap and what stopped it. */

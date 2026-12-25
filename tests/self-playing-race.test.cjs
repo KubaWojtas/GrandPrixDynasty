@@ -91,7 +91,7 @@ test('the race wire says what stopped every car that is out', () => {
       const later = lapNow(game).events.filter(event => event.includes(`${car.name} locks up`) || event.includes(`${car.name} has only`) || event.includes(`after ${car.name} ran wide`));
       assert.ok(later.every(event => Number(event.match(/lap (\d+)/)[1]) <= car.lap), `${car.name} is out, so he is no longer in the news`);
       game.liveRaceLap = car.lap;
-      assert.ok(game.liveWire().some(item => item.text === car.text), car.text);
+      assert.ok(game.liveOutList().some(item => item.text === car.text && item.lap === car.lap), car.text);
       game.liveRaceLap = game.pendingRace.totalLaps;
       checked++;
     }
