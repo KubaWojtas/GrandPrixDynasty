@@ -708,7 +708,7 @@ export class AppComponent {
   /** The mail with the last answer from an agent. */
   agentReplyMailId = '';
   /** Why the calendar last stopped: what the Continue button opens. */
-  calendarStop: { kind: 'dispute' } | { kind: 'mail'; mailId: string } | { kind: 'arrived' } | null = null;
+  calendarStop: { kind: 'dispute' } | { kind: 'mail'; mailId: string } | { kind: 'arrived' } | { kind: 'news'; note: string } | null = null;
   /** Gardening leave, announcements, rumours, choices by mail and the rookie rule (GPD-23). */
   transferRules: TransferRulesState = emptyTransferRules();
   /** This weekend's Friday practice: the plan per car and the engineer's report (GPD-38). */
@@ -1105,11 +1105,11 @@ export class AppComponent {
     return parts.join(' · ');
   }
   inboxCategoryLabel(key:string): string { return INBOX_CATEGORIES.find(item=>item.key===key)?.label ?? 'Team office'; }
-  inboxCategoryIcon(mail:CareerMail): string { if(mail.action&&mail.action.kind==='required-briefing'&&!mail.action.resolved)return '⚠'; if(mail.digestItems&&mail.digestItems.length>1)return '☰'; return INBOX_CATEGORIES.find(item=>item.key===mail.category)?.icon ?? '✉'; }
+  inboxCategoryIcon(mail:CareerMail): string { if(mail.digestItems&&mail.digestItems.length>1)return '☰'; return INBOX_CATEGORIES.find(item=>item.key===mail.category)?.icon ?? '✉'; }
   readonly inboxCategories = INBOX_CATEGORIES;
   get unreadMailCount(): number { return this.inboxMail.filter(mail=>!mail.read).length; }
-  /** Decisions you have not opened yet, and briefings not filed: those must be done before qualifying. */
-  get actionableMailCount(): number { return this.inboxMail.filter(mail=>!!mail.action&&!mail.action.resolved&&(!mail.read||mail.action.kind==='required-briefing')).length; }
+  /** Decisions you have not opened yet. */
+  get actionableMailCount(): number { return this.inboxMail.filter(mail=>!!mail.action&&!mail.action.resolved&&!mail.read).length; }
   mailWasRead(mailId: string): boolean { return !!this.careerMail.find(mail => mail.id === mailId)?.read; }
   get inboxSenders(): string[] { return [...new Set(this.inboxMail.map(mail=>mail.sender).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
   get filteredCareerMail(): CareerMail[] { const query=this.mailSearchQuery.trim().toLocaleLowerCase(); return this.inboxMail.filter(mail=>{ const openDecision=!!mail.action&&!mail.action.resolved; if(this.mailSeasonFilter===0?(mail.seasonYear!==this.seasonYear&&!openDecision):mail.seasonYear!==this.mailSeasonFilter)return false; const quick=this.mailFilter==='all'||(this.mailFilter==='unread'?!mail.read:this.mailFilter==='medical'?mail.category==='medical':this.mailFilter==='race'?mail.category==='race':this.mailFilter==='completed'?(!!mail.action&&!!mail.action.resolved):this.mailFilter==='awaiting'?(!!mail.action&&!mail.action.resolved&&mail.action.driverResponse==='waiting'):!!mail.action&&!mail.action.resolved); if(!quick)return false; if(this.mailSenderFilter!=='all'&&mail.sender!==this.mailSenderFilter)return false; if(this.mailCategoryFilter!=='all'&&mail.category!==this.mailCategoryFilter)return false; if(!query)return true; const haystack=[mail.sender,mail.subject,mail.body,mail.category,mail.action?.label,mail.action?.result,mail.reportText,...(mail.digestItems??[]).map(item=>`${item.sender} ${item.subject} ${item.body}`)].filter(Boolean).join(' ').toLocaleLowerCase(); return haystack.includes(query); }); }
@@ -1204,8 +1204,6 @@ export class AppComponent {
   get teamOverviewPrincipalName(): string { return this.fantasyRoster.find(asset => asset.type === 'TEAM PRINCIPAL')?.name || 'Team Principal'; }
   get teamOverviewStaffCount(): number { return Object.keys(this.staffRoster).length; }
   get expiringTeamContractCount(): number { return this.fantasyDriverAssets.filter(driver => this.contractState(driver).racesRemaining <= this.seasonRaceCount).length + this.staffRoleCards.filter(role => { const staff=this.staffRoster[role.key]; return !!staff && staff.racesRemaining <= 6; }).length; }
-  get unresolvedPreRaceBriefings(): CareerMail[] { return this.careerMail.filter(mail => mail.seasonYear === this.seasonYear && mail.round === this.nextRound && mail.action?.kind === 'required-briefing' && !mail.action.resolved); }
-  get hasUnresolvedPreRaceBriefings(): boolean { return this.unresolvedPreRaceBriefings.length > 0; }
   get currentRivalEmergencyCovers():RivalEmergencyCoverRecord[]{return this.rivalEmergencyCoverLog.filter(item=>item.year===this.seasonYear&&item.roundsRemaining>0);}
   get paddockDriverRivalries():PaddockDriverRelationship[] { return Object.values(this.paddockDriverRelationships).filter(pair=>pair.tension>=SERIOUS_TENSION||(pair.alliance??'neutral')!=='neutral').sort((a,b)=>b.tension-a.tension||b.battles-a.battles||b.events-a.events).slice(0,8); }
   get facilityTalkCard() { return this.facilityCards.find(card => card.key === this.facilityTalk?.key); }
@@ -1650,7 +1648,10 @@ export class AppComponent {
   strategyPlannerOpen = false;
   selectedStrategyDriver = '';
   strategyChartStartingTyre: 'Soft' | 'Medium' | 'Hard' = 'Soft';
-  strategyChartFocus: 'one' | 'two' = 'one';
+  private chosenStops: 'one' | 'two' = 'one';
+  /** The number of stops in our plan. Where one stop is not allowed it is always two; your own choice returns at the next race. */
+  get strategyChartFocus(): 'one' | 'two' { return this.oneStopAllowed ? this.chosenStops : 'two'; }
+  set strategyChartFocus(stops: 'one' | 'two') { this.chosenStops = stops; }
   customStrategyPitLapOne = 0;
   customStrategyPitLapTwoA = 0;
   customStrategyPitLapTwoB = 0;
@@ -1944,8 +1945,10 @@ export class AppComponent {
   set strategyPitLapOne(value: number) { this.claimStrategyPlan(); this.customStrategyPitLapOne = this.clampStrategyLap(Number(value) || 2, 2, Math.max(2, this.strategyRaceLaps - 2)); }
   get strategyPitLapTwoA(): number {
     const fallback = Math.round(this.strategyRaceLaps * 0.29);
-    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapTwoA) || fallback, 2, Math.max(2, this.strategyRaceLaps - 4));
+    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapTwoA) || fallback, Math.max(2, this.strategyRaceLaps - 2 * this.strategyMaxStint), Math.min(this.strategyMaxStint, Math.max(2, this.strategyRaceLaps - 4)));
   }
+  /** The most laps one set of tyres may do in the next race; no limit at most circuits. */
+  get strategyMaxStint(): number { return this.nextCircuitProfile.maxStint ?? Number.POSITIVE_INFINITY; }
   set strategyPitLapTwoA(value: number) {
     this.claimStrategyPlan();
     this.customStrategyPitLapTwoA = this.clampStrategyLap(Number(value) || 2, 2, Math.max(2, this.strategyRaceLaps - 4));
@@ -1953,8 +1956,8 @@ export class AppComponent {
   }
   get strategyPitLapTwoB(): number {
     const fallback = Math.round(this.strategyRaceLaps * 0.65);
-    const min = Math.min(this.strategyRaceLaps - 1, this.strategyPitLapTwoA + 2);
-    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapTwoB) || fallback, min, Math.max(min, this.strategyRaceLaps - 1));
+    const min = Math.max(this.strategyRaceLaps - this.strategyMaxStint, Math.min(this.strategyRaceLaps - 1, this.strategyPitLapTwoA + 2));
+    return this.clampStrategyLap(this.strategyCustomLap(this.customStrategyPitLapTwoB) || fallback, min, Math.max(min, Math.min(this.strategyPitLapTwoA + this.strategyMaxStint, this.strategyRaceLaps - 1)));
   }
   set strategyPitLapTwoB(value: number) {
     this.claimStrategyPlan();

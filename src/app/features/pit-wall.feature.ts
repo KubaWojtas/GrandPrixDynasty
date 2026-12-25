@@ -14,7 +14,7 @@ export type PwDeskItem = { id: string; subject: string; sender: string; initials
 export type PwChip = { label: string; value: string; tone?: PwTone; gap?: string; tyre?: string; health?: number; ring?: string };
 export type PwAction = { key: string; label: string };
 export type PwFact = { label: string; value: string; tone?: PwTone };
-export type RaceStage = 'briefings' | 'practice' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
+export type RaceStage = 'practice' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
 export type FlowStep = { label: string; note: string; state: 'done' | 'now' | 'next' };
 export type StripRound = { label: string; result: string; bar: number; state: 'done' | 'dnf' | 'next' | 'later'; tone: PwTone };
 export type PwDriverCard = { seat: string; name: string; rating: number; morale: number; moraleTone: PwTone; form: string; formDot: { x: number; y: number } | null; formNote: string; tags: { label: string; tone: PwTone }[] };
@@ -25,7 +25,6 @@ export type PwDriverPanel = { name: string; seat: string; rating: number; skills
 export type PwGridCar = { position: number; name: string; color: string; own: boolean };
 export type PwStint = { tyre: string; laps: number; width: number };
 export type PwTiming = { position: number; name: string; color: string; gap: string; tyre: string; own: boolean; health: number; ring: string };
-export type PwBriefing = { id: string; sender: string; subject: string; body: string };
 /** `staffId` is set for staff, so their name opens the staff profile. */
 export type PwContractRow = { name: string; role: string; ends: string; salary: string; status: string; tone: PwTone; staffId?: string };
 export type PwPaceRow = { name: string; gap: number; width: number; color: string; own: boolean };
@@ -70,7 +69,6 @@ export class PitWallFeature {
     if (this.showRaceSummary) return 'results';
     if (this.liveRaceActive) return 'live';
     if (this.qualifyingRound === this.nextRound && this.qualifyingResults.length) return this.strategyScreenOpen ? 'plan' : this.qualifyingResultPending() ? 'qualifying' : 'grid';
-    if (this.hasUnresolvedPreRaceBriefings) return 'briefings';
     // Friday comes before qualifying once the team is at the track (GPD-38).
     if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return 'practice';
     return 'qualifying';
@@ -107,19 +105,18 @@ export class PitWallFeature {
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
     if (stage === 'practice' || stage === 'qualifying') return 'circuit-track';
-    return stage === 'briefings' ? 'briefings' : stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
+    return stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
   }
 
-  /** The seven steps of the weekend, with a short note under each. */
+  /** The six steps of the weekend, with a short note under each. */
   weekendFlow(this: AppComponent): FlowStep[] {
     const stage = this.raceStage();
-    const order: RaceStage[] = ['briefings', 'practice', 'qualifying', 'grid', 'plan', 'live', 'results'];
+    const order: RaceStage[] = ['practice', 'qualifying', 'grid', 'plan', 'live', 'results'];
     const friday = this.fridayPracticeView();
     const at = Math.max(0, order.indexOf(stage));
     const grid = this.ownGridPositions();
     const gridNote = grid.length ? grid.map(p => `P${p}`).join(' · ') : '';
     const notes: [string, string, string][] = [
-      ['Briefings', 'Read', `${this.unresolvedPreRaceBriefings.length} to read`],
       ['Practice', friday?.ran ? (friday.engineerChose ? "Engineer's choice" : 'Done') : 'Not run', friday?.session ? `FP${friday.session} done` : 'FP1 · FP2 · FP3'],
       ['Qualifying', gridNote || 'Done', this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1 to Q3'],
       ['Grid', gridNote || 'Set', 'After Q3'],
@@ -131,8 +128,8 @@ export class PitWallFeature {
     const practiceWaiting = !friday?.ran && at === order.indexOf('qualifying') && !this.qualifyingStage;
     return stable(this, 'pw-flow', notes.map(([label, done, next], i) => ({
       label,
-      state: i === 1 && practiceWaiting ? 'next' : i < at ? 'done' : i === at ? 'now' : 'next',
-      note: i === 1 && practiceWaiting ? next : i < at ? done : i === at ? (stage === 'live' && i === 5 ? `Now · lap ${this.liveRaceLap}` : stage === 'briefings' ? `Now · ${this.unresolvedPreRaceBriefings.length} to read` : stage === 'practice' ? `Now · ${this.nextPracticeSession().short}` : 'Now') : next,
+      state: i === 0 && practiceWaiting ? 'next' : i < at ? 'done' : i === at ? 'now' : 'next',
+      note: i === 0 && practiceWaiting ? next : i < at ? done : i === at ? (stage === 'live' && i === 4 ? `Now · lap ${this.liveRaceLap}` : stage === 'practice' ? `Now · ${this.nextPracticeSession().short}` : 'Now') : next,
     } as FlowStep)));
   }
 
@@ -149,7 +146,6 @@ export class PitWallFeature {
     const kicker = (day: string) => `Round ${this.nextRound} · ${race} Grand Prix · ${day}`;
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
-      if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return { kicker: kicker('Race week'), title: 'Briefings', sub: `${n} report${n === 1 ? '' : 's'} from your team must be read before qualifying`, green: false }; }
       if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: this.practiceSessionWeather(), green: false }; }
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: this.qualifyingRound === this.nextRound ? `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}` : `${this.sessionWet('q') ? 'Wet track · ' : ''}${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
@@ -186,7 +182,6 @@ export class PitWallFeature {
       const stage = this.raceStage();
       // Practice shows the track in the header instead of chips.
       if (stage === 'practice') return [];
-      if (stage === 'briefings') { const n = this.unresolvedPreRaceBriefings.length; return [{ label: 'To read', value: String(n), tone: 'warn' }, { label: 'Unlocks', value: 'Qualifying' }]; }
       if (stage === 'qualifying') return [
         ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
         { label: 'Car', value: String(Math.round(this.effectiveConstructorRating)) },
@@ -206,7 +201,6 @@ export class PitWallFeature {
     if (tab === 'inbox') return [
       { label: 'Decisions', value: String(this.actionableMailCount), tone: (this.actionableMailCount ? 'accent' : 'good') as PwTone },
       { label: 'Unread', value: String(this.unreadMailCount) },
-      ...(this.unresolvedPreRaceBriefings.length ? [{ label: 'Before qualifying', value: String(this.unresolvedPreRaceBriefings.length), tone: 'warn' as PwTone }] : []),
     ];
     if (tab === 'drivers') {
       const pair = drivers.length >= 2 ? this.teammateRelationship() : null;
@@ -248,9 +242,6 @@ export class PitWallFeature {
   heroActions(this: AppComponent): PwAction[] {
     const tab = this.activeTab, hq = this.careerHqTab;
     const list: PwAction[] = [];
-    if (tab === 'career' && hq === 'overview' && !this.seasonComplete) {
-      if (this.unresolvedPreRaceBriefings.length) list.push({ key: 'briefings', label: `Briefings · ${this.unresolvedPreRaceBriefings.length}` });
-    }
     if (tab === 'race') {
       const stage = this.raceStage();
       if (stage === 'live' && !this.liveRaceOver) {
@@ -262,7 +253,6 @@ export class PitWallFeature {
       if (stage === 'qualifying' && !this.qualifyingStage && !this.weekendMode()) list.push({ key: 'setup', label: 'Wing & engines' });
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
-      if (stage === 'briefings' && !this.weekendMode()) list.push({ key: 'briefings', label: 'Open the inbox' });
       if (stage === 'practice' && !this.failedEngineCars().length) { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
       if (stage === 'qualifying' && this.qualifyingRound !== this.nextRound) list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
     }
@@ -276,8 +266,7 @@ export class PitWallFeature {
   }
 
   runHeroAction(this: AppComponent, key: string): void {
-    if (key === 'briefings') this.navigateDock('inbox', 'inbox');
-    else if (key === 'plan') this.openStrategyScreen();
+    if (key === 'plan') this.openStrategyScreen();
     else if (key === 'grid') this.strategyScreenOpen = false;
     else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
     else if (key === 'playpause') { if (!this.pendingRaceDecision) this.autoRace(); }
@@ -438,11 +427,6 @@ export class PitWallFeature {
 
   openDriverContractProfile(this: AppComponent, name: string): void { this.openDriverProfile(name); this.driverProfileTab = 'contract'; }
   openDriverTalks(this: AppComponent, name: string): void { this.openDriverPage(name); this.driversTab = 'talks'; }
-
-  /** Race header, right side: the briefings still to read. */
-  raceBriefings(this: AppComponent): PwBriefing[] {
-    return stable(this, 'pw-briefings', this.unresolvedPreRaceBriefings.slice(0, 3).map(mail => ({ id: mail.id, sender: mail.sender, subject: mail.subject, body: mail.body.length > 260 ? mail.body.slice(0, 257).trimEnd() + '…' : mail.body })));
-  }
 
   /** Race header, right side: the front of the grid and your cars. */
   raceStartLine(this: AppComponent): PwGridCar[] {
@@ -617,9 +601,9 @@ export class PitWallFeature {
         grid: result ? this.raceGridPositionForResult(result) : 0,
         options: [
           { key: 'conservative', label: 'Careful · 1 stop', tyres: seq(start, 'one'), lost: one, quickest: one <= two },
-          { key: 'balanced', label: `Our plan · ${ours === 'two' ? '2 stops' : '1 stop'}`, tyres: seq(start, ours), lost: ours === 'two' ? two : one, quickest: (ours === 'two' ? two : one) <= Math.min(one, two) },
-          { key: 'aggressive', label: 'Attacking · 2 stops', tyres: seq(start, 'two'), lost: two, quickest: two < one },
-        ],
+          { key: 'balanced', label: `Our plan · ${ours === 'two' ? '2 stops' : '1 stop'}`, tyres: seq(start, ours), lost: ours === 'two' ? two : one, quickest: (ours === 'two' ? two : one) <= (this.oneStopAllowed ? Math.min(one, two) : two) },
+          { key: 'aggressive', label: 'Attacking · 2 stops', tyres: seq(start, 'two'), lost: two, quickest: two < one || !this.oneStopAllowed },
+        ].filter(option => this.oneStopAllowed || option.key !== 'conservative'),
       } as PwDriverPlan;
     }));
   }
@@ -871,16 +855,15 @@ export class PitWallFeature {
   /** Inbox header: open decisions with the time left to answer, most urgent first. */
   inboxDesk(this: AppComponent): PwDeskItem[] {
     const open = this.inboxMail.filter(mail => !!mail.action && !mail.action.resolved);
-    const rank = (mail: CareerMail) => mail.action?.kind === 'required-briefing' ? 0 : (mail.respondByRound ?? 999);
+    const rank = (mail: CareerMail) => mail.respondByRound ?? 999;
     return stable(this, 'pw-inbox-desk', open.sort((a, b) => rank(a) - rank(b)).slice(0, 3).map(mail => ({
       id: mail.id, subject: mail.subject, sender: mail.sender, initials: this.mailInitials(mail), tone: this.mailTone(mail),
-      when: this.mailWhen(mail), urgent: mail.action?.kind === 'required-briefing' || (mail.respondByRound ?? 999) <= this.nextRound,
+      when: this.mailWhen(mail), urgent: (mail.respondByRound ?? 999) <= this.nextRound,
     })));
   }
 
   /** How long a decision stays open, in a few words. */
   mailWhen(this: AppComponent, mail: CareerMail): string {
-    if (mail.action?.kind === 'required-briefing') return 'Before qualifying';
     if (!mail.respondByRound) return 'Open';
     const races = mail.respondByRound - this.nextRound + 1;
     return races <= 1 ? 'This race' : `${races} races`;
@@ -894,7 +877,7 @@ export class PitWallFeature {
 
   /** Colour of a message badge, by what kind of message it is. */
   mailTone(this: AppComponent, mail: CareerMail): string {
-    if (mail.action && !mail.action.resolved && mail.action.kind !== 'required-briefing') return 'accent';
+    if (mail.action && !mail.action.resolved) return 'accent';
     const tones: Record<string, string> = { board: 'warn', medical: 'good', race: 'blue', drivers: 'good', paddock: 'purple', commercial: 'warn', technical: 'blue', staff: 'soft' };
     return tones[mail.category] ?? 'soft';
   }
@@ -902,7 +885,7 @@ export class PitWallFeature {
   /** Small labels on a message row and at the top of an open message. */
   mailTags(this: AppComponent, mail: CareerMail): PwChip[] {
     const tags: PwChip[] = [];
-    if (mail.action && !mail.action.resolved) tags.push({ label: '', value: mail.action.kind === 'required-briefing' ? 'Before qualifying' : `Answer: ${this.mailWhen(mail).toLowerCase()}`, tone: mail.action.kind === 'required-briefing' ? 'warn' : 'accent' });
+    if (mail.action && !mail.action.resolved) tags.push({ label: '', value: `Answer: ${this.mailWhen(mail).toLowerCase()}`, tone: 'accent' });
     else if (mail.category === 'medical') tags.push({ label: '', value: 'Medical', tone: 'good' });
     else if (mail.category === 'race' && mail.reportText) tags.push({ label: '', value: 'Race report', tone: 'blue' as PwTone });
     else if (mail.category === 'paddock') tags.push({ label: '', value: 'Paddock', tone: 'purple' as PwTone });

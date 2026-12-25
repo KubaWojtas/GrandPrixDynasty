@@ -5,6 +5,7 @@ import * as circuits from '../domain/circuits';
 import { mistakeFactor } from '../domain/driver-mindset';
 import * as lapPace from '../domain/lap-pace';
 import * as pitWall from '../domain/pit-wall';
+import * as raceRules from '../domain/race-rules';
 import * as raceEnvironment from '../domain/race-environment';
 import * as raceRisk from '../domain/race-risk';
 import type {
@@ -26,7 +27,6 @@ const SIMULATED_GEARBOX_WEAR_PER_LAP = 0.22;
 export class RaceSimulationFeature {
   // The old UI label 'YOUR FANTASY ENTRIES' is rebranded to 'YOUR TEAM CARS' in career mode.
   simulateRace(this: AppComponent, fastForward = false): void {
-    if (this.hasUnresolvedPreRaceBriefings) { this.activeTab='inbox'; this.toast='Complete the required management briefings in Inbox before starting the race.'; setTimeout(()=>this.toast='',3500); return; }
     if (this.liveRaceActive || this.pendingRace || this.seasonComplete || !this.draftComplete || this.qualifyingRound !== this.nextRound) return;
     if (this.fantasyDriverAssets.some(asset => this.powerUnitState(asset).engineBroken)) { this.toast = 'A failed engine must be replaced before the next race weekend.'; setTimeout(() => this.toast = '', 3500); return; }
     this.teamOrderDecisionMade = false;
@@ -37,8 +37,10 @@ export class RaceSimulationFeature {
     // Stable seed: same race, roster and grid produce the same race weekend outcome.
     const random = this.hashRandom(`race-engine-stage3-${round}-${race.name}${this.raceSeasonSeedSuffix}`);
     const laps = this.circuitRaceLaps(race.name);
-    const baseLap = this.circuitLapSeconds(race.name);
     const circuit = this.circuitProfileForRace(race);
+    const tyreLimit = circuit.maxStint ?? Number.POSITIVE_INFINITY;
+    const hotRace = raceRules.heatHazard(this.trueWeekendForecast[2]?.temperature ?? 25);
+    const baseLap = this.circuitLapSeconds(race.name) + (hotRace ? raceRules.HEAT_HAZARD_LAP_COST : 0);
     type Compound = 'Soft'|'Medium'|'Hard'|'Intermediate'|'Wet';
     type RaceEntry = {
       driver: Driver; teamName: string; fantasy: boolean; driverRating: number;
@@ -121,6 +123,8 @@ export class RaceSimulationFeature {
     const {startsWet,rainLap,heavyRain,weather}=raceEnvironment.rollWeather(random,laps,sundayForecast.rainChance);
     raceEvents.push(raceEnvironment.weatherOpeningEvent(startsWet,rainLap,sundayForecast.rainChance));
     raceEvents.push(`TRACK: ${circuit.shortName}. ${circuit.character}`);
+    if (circuit.maxStint) raceEvents.push(`RULES: one set of dry tyres may do at most ${circuit.maxStint} laps in this race.`);
+    if (hotRace) raceEvents.push('RULES: a heat hazard is declared. Every car carries a cooling system for the driver.');
     if (this.fantasyDriverAssets.length) raceEvents.push(this.playerTrackFitEvent());
 
     // One possible neutralisation per race. These events affect lap pace, overtaking and pit costs.
@@ -143,6 +147,7 @@ export class RaceSimulationFeature {
     for (const entry of entries) {
       const selectedStrategy = entry.fantasy ? (this.fantasyStrategyChoices[entry.driver.name] ?? 'balanced') : 'balanced';
       entry.plannedStops = selectedStrategy === 'aggressive' ? 2 : selectedStrategy === 'conservative' ? 1 : (entry.fantasy ? (this.strategyChartFocus === 'two' ? 2 : 1) : aiStopCount(entry));
+      if (!startsWet) entry.plannedStops = Math.max(entry.plannedStops, raceRules.minimumStops(laps, circuit.maxStint));
       const chosenStartTyre = entry.fantasy ? (this.fantasyStartingTyres[entry.driver.name] ?? this.strategyChartStartingTyre) as Compound : (selectedStrategy === 'aggressive' ? 'Soft' : selectedStrategy === 'conservative' ? 'Hard' : 'Medium');
       entry.tyre = startsWet ? (heavyRain ? 'Wet' : 'Intermediate') : chosenStartTyre;
       entry.pitLaps = entry.plannedStops === 1
@@ -170,6 +175,7 @@ export class RaceSimulationFeature {
           raceEvents.push(`${entry.driver.name} extends the opening stint to attempt an overcut in clean air.`);
         }
       }
+      if (!startsWet) entry.pitLaps = raceRules.stopsWithinLimit(entry.pitLaps, laps, tyreLimit);
       entry.pitLaps = entry.pitLaps.filter((pitLap, index, all) => pitLap < laps - 2 && (index === 0 || pitLap > all[index - 1] + 5));
       entry.plannedStops = entry.pitLaps.length;
       // Fit each dry stint with the compound that suits its length. The player's chosen start tyre is kept;
@@ -257,6 +263,11 @@ export class RaceSimulationFeature {
             entry.pitLaps[nextStopIndex] = pitDecision.stopLap;
             raceEvents.push(pitWall.pitWallEvent(pitDecision.kind, entry.driver.name, neutralisationType));
           }
+        }
+        // A set of dry tyres at its lap limit has to come off, whatever the plan or the pit wall says.
+        const lastStop = Math.max(0, ...entry.pitLaps.filter(stop => stop < lap));
+        if (lap < laps && !['Intermediate','Wet'].includes(entry.tyre) && lap - lastStop >= tyreLimit && !entry.pitLaps.includes(lap)) {
+          entry.pitLaps = [...entry.pitLaps.slice(0, entry.pitStops), lap, ...entry.pitLaps.slice(entry.pitStops + 1)];
         }
         if (entry.pitLaps.includes(lap)) {
           const underNeutralisation = isNeutralised;

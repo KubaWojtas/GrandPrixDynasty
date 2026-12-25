@@ -7,7 +7,6 @@ const later = (iso, days) => { const date = new Date(`${iso}T12:00:00Z`); date.s
 /** A career ten days before race week, with nothing else happening. */
 function quietCareer() {
   const game = newCareer('Williams', 11);
-  game.acknowledgeAllRequiredBriefings();
   for (const task of ['processAgentReplies', 'processTransferRules', 'maybeGenerateDepartmentDispute']) game[task] = () => {};
   game.careerCalendarDateIso = later(game.nextCalendarRaceStartIso, -10);
   return game;
@@ -28,25 +27,30 @@ test('Continue stops on the day a decision arrives and opens it, once for each m
   assert.equal(game.calendarDaysUntilRaceWeekend, 0, 'a decision may be left open');
 });
 
-test('one press is one day, and a quiet day leaves you on the page you are on', () => {
+test('quiet days pass together, a week at most, and leave you on the page you are on', () => {
   const game = quietCareer(), start = game.careerCalendarDateIso;
   game.navigateDock('team', 'drivers');
   game.continueCareer();
-  assert.equal(game.careerCalendarDateIso, later(start, 1));
+  assert.equal(game.careerCalendarDateIso, later(start, 7));
   assert.equal(game.activeTab, 'drivers');
-  assert.equal(untilStop(game), 9);
-  assert.equal(game.careerCalendarDateIso, game.nextCalendarRaceStartIso);
+  assert.equal(game.toast, 'A week later. Nothing needed you.');
+  assert.equal(untilStop(game), 1);
+  assert.equal(game.careerCalendarDateIso, game.nextCalendarRaceStartIso, 'it never goes past the start of race week');
   assert.equal(game.calendarStop.kind, 'arrived');
 });
 
-test('plain mail and news do not stop it', () => {
-  const game = quietCareer();
-  hold(game, 'plain', 2); game.addCareerMail('management', 'Paddock desk', 'Story', '');
-  untilStop(game);
-  assert.equal(game.calendarDaysUntilRaceWeekend, 0);
-  assert.equal(game.calendarStop.kind, 'arrived');
-  assert.equal(game.activeTab, 'calendar');
-  assert.ok(game.inboxMail.some(mail => mail.id === 'plain'));
+test('plain mail stops it on its day without leaving the page; news does not', () => {
+  const game = quietCareer(), start = game.careerCalendarDateIso;
+  game.navigateDock('team', 'drivers');
+  hold(game, 'plain', 1); hold(game, 'second', 4);
+  game.processFacilityOwnerDecisions = () => { if (game.careerCalendarDateIso === later(start, 2)) game.addCareerMail('management', 'Paddock desk', 'Story', ''); };
+  game.continueCareer();
+  assert.equal(game.careerCalendarDateIso, later(start, 1));
+  assert.equal(game.toast, '1 day later. New mail: plain.');
+  game.continueCareer();
+  assert.equal(game.careerCalendarDateIso, later(start, 4));
+  assert.equal(game.toast, '3 days later. New mail: second.');
+  assert.equal(game.activeTab, 'drivers');
 });
 
 test('a dispute stops it and opens the staff page', () => {
@@ -81,7 +85,7 @@ test('the dock button is called Continue and moves time', () => {
   assert.deepEqual([step.key, step.label], ['travel', 'Continue']);
   assert.match(step.hint, /GP in 10 days/);
   game.runDockNextStep();
-  assert.equal(game.calendarDaysUntilRaceWeekend, 9);
+  assert.equal(game.calendarDaysUntilRaceWeekend, 3);
 });
 
 test('the winter uses the same button, and a day that stops still counts', () => {

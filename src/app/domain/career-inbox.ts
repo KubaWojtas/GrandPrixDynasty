@@ -53,7 +53,6 @@ export function isNewsMail(mail: { category: string; sender: string; action?: un
 
 /** Decisions that never expire on their own: they lock the weekend or run their own negotiation clock. */
 export function decisionExpires(actionKind: string, driverResponse?: string): boolean {
-  if (actionKind === 'required-briefing') return false;
   // An agent's answer runs on its own clock of days (features/agent-talks.feature.ts).
   if (actionKind === 'agent-reply' || actionKind === 'transfer-choice') return false;
   if (actionKind === 'rival-driver-offer' && driverResponse) return false;
@@ -160,5 +159,5 @@ export function spreadArrivalDays(count: number, days: number, perDay = MAILS_PE
 
 /** Messages about the race and medical news come on race day, and answers with a deadline in days would lose time by waiting. */
 export function arrivesAtOnce(mail: { category: string; sender: string; action?: { kind: string } }): boolean {
-  return isNewsMail(mail) || mail.category === 'race' || mail.category === 'medical' || ['agent-reply', 'transfer-choice', 'required-briefing'].includes(mail.action?.kind ?? '');
+  return isNewsMail(mail) || mail.category === 'race' || mail.category === 'medical' || ['agent-reply', 'transfer-choice'].includes(mail.action?.kind ?? '');
 }

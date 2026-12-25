@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AppComponent } from '../app.component';
 
@@ -13,7 +13,11 @@ import type { AppComponent } from '../app.component';
   imports: [CommonModule, FormsModule],
   templateUrl: './command-palette.component.html'
 })
-export class CommandPaletteComponent {
+export class CommandPaletteComponent implements AfterViewInit {
+  @ViewChild('commandSearch') private search?: ElementRef<HTMLInputElement>;
   /** The game: state, numbers and actions. */
   @Input({ required: true }) g!: AppComponent;
+
+  /** Straight away and not in a timer: a phone only opens its keyboard while it is still handling the tap. */
+  ngAfterViewInit(): void { this.search?.nativeElement.focus(); }
 }

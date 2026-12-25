@@ -100,6 +100,7 @@ export class WeekendAndStatsFeature {
     } else {
       let bestA = 2, bestB = 4, bestLoss = Infinity;
       for (let first = 2; first <= laps - 4; first++) for (let second = first + 2; second <= laps - 1; second++) {
+        if (Math.max(first, second - first, laps - second) > this.strategyMaxStint) continue;
         const loss = cost[0][first] + cost[1][second - first] + cost[2][laps - second];
         if (loss < bestLoss) { bestA = first; bestB = second; bestLoss = loss; }
       }

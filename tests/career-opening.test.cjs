@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
+const { newCareer, startNextRace, saveForReal, reopen } = require('./helpers/real-game.cjs');
 const partMails = game => game.careerMail.filter(mail => mail.eventKey?.startsWith('car-part-'));
 
 test('a new career opens two weeks before the first race week', () => {
@@ -8,7 +8,6 @@ test('a new career opens two weeks before the first race week', () => {
     const game = newCareer('Williams', 1, year);
     assert.equal(game.calendarDaysUntilRaceWeekend, 14);
     assert.equal(game.weekendMode(), false);
-    game.acknowledgeAllRequiredBriefings();
     assert.equal(game.dockNextStep().key, 'travel');
   }
 });
@@ -24,24 +23,43 @@ test('every team starts with a title sponsor and two partners, and one place is 
   }
 });
 
-test('opening a decision lowers the counter, but it can still be answered; a briefing counts until it is filed', () => {
+test('opening a decision lowers the counter, but it can still be answered', () => {
   const game = newCareer('Williams', 1);
   const before = game.actionableMailCount;
-  const mail = game.inboxMail.find(item => item.action && item.action.kind !== 'required-briefing');
+  const mail = game.inboxMail.find(item => item.action);
   game.openCareerMail(mail.id);
   assert.equal(mail.read, true);
   assert.equal(game.actionableMailCount, before - 1);
   assert.ok(game.inboxDecisionMail.includes(mail));
-  const briefing = game.unresolvedPreRaceBriefings[0];
-  game.openCareerMail(briefing.id);
-  assert.equal(game.actionableMailCount, before - 1);
-  game.acknowledgeRequiredBriefing(briefing.id);
-  assert.equal(game.actionableMailCount, before - 2);
+});
+
+test('a new career opens with mails that explain each part of the game, to read or skip', () => {
+  const game = newCareer('Williams', 1);
+  const guide = game.unreadGuideMails();
+  assert.deepEqual(game.inboxMail.slice(0, 6), guide);
+  assert.deepEqual(guide.map(mail => mail.guide.label), ['Home', 'Inbox', 'Team', 'Car', 'Finances', 'Season']);
+  assert.ok(guide.every(mail => !mail.action), 'they ask for nothing');
+  assert.equal(game.dockNextStep().key, 'travel', 'they do not hold Continue');
+  game.openCareerMail(guide[0].id);
+  assert.equal(game.unreadGuideMails().length, 5);
+  for (const { guide: place } of guide) { game.openGuidePlace(place); assert.equal(game.activeDockSection, place.section); }
+  saveForReal(game);
+  const again = reopen(game);
+  assert.deepEqual(again.unreadGuideMails().map(mail => mail.guide), guide.slice(1).map(mail => mail.guide), 'they survive a reload');
+  game.skipGuideMails();
+  assert.equal(game.unreadGuideMails().length, 0);
+});
+
+test('an older save loses the briefings that had to be filed', () => {
+  const game = newCareer('Williams', 1);
+  game.careerMail[0].action = { kind: 'required-briefing', label: 'File', resolved: false };
+  saveForReal(game);
+  const again = reopen(game);
+  assert.equal(again.careerMail.length, game.careerMail.length - 1);
 });
 
 test('an answer from a driver that you opened and left alone no longer holds Continue', () => {
   const game = newCareer('Williams', 1);
-  game.acknowledgeAllRequiredBriefings();
   game.addCareerActionMail('answer', 'Agent', 'An answer', 'Text', { kind: 'agent-reply', targetId: 'x', label: 'Answer' });
   game.agentAnswerWaiting = () => ({ mailId: 'event-answer', target: 'Someone', kind: 'driver' });
   assert.equal(game.dockNextStep().key, 'agent-answer');
@@ -55,7 +73,6 @@ test('a worn or failed engine sends one mail each, and is changed on the car pag
   if (game.pendingRace) game.finishRace();
   game.departmentDisputes = [];
   Object.defineProperty(game, 'activeCalendarDecisionEvent', { value: null });
-  game.acknowledgeAllRequiredBriefings();
   game.careerMail = game.careerMail.filter(mail => !partMails(game).includes(mail));
   const [first] = game.fantasyDriverAssets, state = game.powerUnitState(first);
   for (const asset of game.fantasyDriverAssets) Object.assign(game.powerUnitState(asset), { engineWearPercent: 5, gearboxWearPercent: 5, engineBroken: false });

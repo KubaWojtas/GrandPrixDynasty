@@ -280,7 +280,6 @@ test('answers show in the calendar and as the next step on Home', () => {
   assert.ok(game.importantCalendarEvents.some(event => event.title === `Answer from ${driver.name}`));
   waitForAnswer(game, driver.name);
   assert.equal(game.agentAnswerWaiting().target, driver.name);
-  game.acknowledgeAllRequiredBriefings();
   onRaceDay(game);
   // During a race weekend the answer waits until after the race; outside it, it is the next step.
   assert.equal(game.weekendMode(), true);

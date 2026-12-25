@@ -1,7 +1,6 @@
 
-          <section class="ui-card staff-decisions inbox-briefings" *ngIf="g.hasUnresolvedPreRaceBriefings" aria-label="Required briefings"><div class="ui-head"><h2>Read before qualifying</h2><small>{{ g.unresolvedPreRaceBriefings.length }} left</small></div>
-            <p class="ui-soft">The race weekend is locked until you have read {{ g.unresolvedPreRaceBriefings.length === 1 ? 'this briefing' : 'these ' + g.unresolvedPreRaceBriefings.length + ' briefings' }}.</p>
-            <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.acknowledgeAllRequiredBriefings()">Mark all {{ g.unresolvedPreRaceBriefings.length }} as read</button></div>
+          <section class="ui-card inbox-guide" *ngIf="g.unreadGuideMails() as guide" [hidden]="!guide.length" aria-label="Get to know the game"><div><h2>Get to know the game</h2><p class="ui-soft">{{ guide.length === 1 ? 'One short mail' : guide.length + ' short mails' }} left about the pages of the game. Read them or skip them.</p></div>
+            <div class="ui-actions"><button type="button" class="ui-btn" *ngIf="guide.length" (click)="g.openCareerMail(guide[0].id)">Read the next one</button><button type="button" class="ui-link" (click)="g.skipGuideMails()">Skip them all</button></div>
           </section>
 
           <div class="ui-tabs inbox-views" role="tablist" aria-label="Inbox and news">
@@ -32,8 +31,8 @@
             <nav class="ui-card inbox-list" aria-label="Inbox messages">
               <ng-container *ngIf="g.inboxDecisionMail.length"><h2 class="inbox-group">Needs your decision</h2><ng-container *ngFor="let mail of g.inboxDecisionMail"><ng-container *ngTemplateOutlet="mailRow; context: { $implicit: mail }"></ng-container></ng-container></ng-container>
               <ng-container *ngIf="g.inboxUpdateMail.length"><h2 class="inbox-group">Updates</h2><ng-container *ngFor="let mail of g.inboxUpdateMail"><ng-container *ngTemplateOutlet="mailRow; context: { $implicit: mail }"></ng-container></ng-container></ng-container>
-              <ng-template #mailRow let-mail><button type="button" class="ui-row inbox-row" (click)="g.openCareerMail(mail.id)" [class.on]="g.selectedCareerMail?.id === mail.id" [class.unread]="!mail.read" [class.urgent]="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved" [attr.aria-current]="g.selectedCareerMail?.id === mail.id ? 'true' : null">
-                <span [class]="'pw-mail-avatar tone-' + g.mailTone(mail)" aria-hidden="true">{{ g.mailInitials(mail) }}</span><span class="inbox-row-copy"><span class="inbox-row-top"><em>{{ mail.sender }}</em><time>{{ mail.dateLabel }}</time><i class="inbox-unread-dot" *ngIf="!mail.read"></i></span><b>{{ mail.subject }}</b><small class="inbox-snippet">{{ mail.body }}</small><small class="inbox-flag" *ngIf="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved">Read before the race</small><small class="inbox-flag" *ngIf="g.careerMailDeadlineLabel(mail) as deadline">{{ deadline }}</small><small class="inbox-lapsed" *ngIf="mail.action?.expired">Lapsed, no answer given</small></span>
+              <ng-template #mailRow let-mail><button type="button" class="ui-row inbox-row" (click)="g.openCareerMail(mail.id)" [class.on]="g.selectedCareerMail?.id === mail.id" [class.unread]="!mail.read" [attr.aria-current]="g.selectedCareerMail?.id === mail.id ? 'true' : null">
+                <span [class]="'pw-mail-avatar tone-' + g.mailTone(mail)" aria-hidden="true">{{ g.mailInitials(mail) }}</span><span class="inbox-row-copy"><span class="inbox-row-top"><em>{{ mail.sender }}</em><time>{{ mail.dateLabel }}</time><i class="inbox-unread-dot" *ngIf="!mail.read"></i></span><b>{{ mail.subject }}</b><small class="inbox-snippet">{{ mail.body }}</small><small class="inbox-flag" *ngIf="g.careerMailDeadlineLabel(mail) as deadline">{{ deadline }}</small><small class="inbox-lapsed" *ngIf="mail.action?.expired">Lapsed, no answer given</small></span>
               </button></ng-template>
             </nav>
 
@@ -45,6 +44,7 @@
                 <p class="inbox-body">{{ mail.body }}</p>
                 <div class="money-note warn" *ngIf="g.careerMailDeadlineLabel(mail) as deadline"><b>{{ deadline }}</b><small *ngIf="g.careerMailIgnoreOutcome(mail) as ignore">If you ignore it: {{ ignore }}</small></div>
 
+                <div class="ui-actions" *ngIf="mail.guide as place"><button type="button" class="ui-btn" *ngIf="place.section !== 'inbox'" (click)="g.openGuidePlace(place)">Go to {{ place.label }}</button></div>
                 <div class="ui-actions" *ngIf="mail.eventKey?.startsWith('car-part-')"><button type="button" class="ui-btn ui-btn-main" (click)="g.openCarParts()">Go to engines and gearboxes</button></div>
                 <ng-container *ngIf="mail.reportText">
                   <h3 class="drivers-sub" [attr.id]="'mail-details-' + mail.id">Race debrief</h3>
@@ -52,8 +52,6 @@
                 </ng-container>
 
                 <gpd-agent-talks *ngIf="mail.action && !mail.action.resolved" view="reply" [g]="g" [mailId]="mail.id"></gpd-agent-talks>
-                <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'required-briefing' && !mail.action.resolved"><small>Needed before the race. Mark it read once you have gone through it.</small>
-                  <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.acknowledgeRequiredBriefing(mail.id)">Read, file it</button></div></div>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'rival-driver-approach' && !mail.action.resolved">
                   <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.respondToRivalDriverApproach(mail.id,true)">Talk about staying</button><button type="button" class="ui-btn" (click)="g.respondPubliclyToRivalApproach(mail.id)">Back the driver in public</button><button type="button" class="ui-link" (click)="g.respondToRivalDriverApproach(mail.id,false)">Let them look around</button></div></div>
                 <div class="inbox-actions" *ngIf="mail.action && mail.action.kind === 'rival-driver-offer' && !mail.action.resolved && mail.action.driverResponse === 'waiting'"><small>Talks are paused until after the next race; the agent decides then.</small></div>

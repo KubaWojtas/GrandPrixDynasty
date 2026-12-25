@@ -26,7 +26,7 @@ export const QUALIFYING_FAILURE_CHANCE = 0.02;
 
 export class QualifyingAndDraftFeature {
 
-  circuitRaceLaps(this: AppComponent, name: string): number { return circuits.circuitRaceLaps(name); }
+  circuitRaceLaps(this: AppComponent, name: string): number { return this.circuitProfileForRace({ name }).laps; }
   simulateFullSeason(this: AppComponent): void {
     if (!this.draftComplete || this.seasonComplete) return;
     const racesToSimulate = this.seasonRaceCount - this.completedRaces.length;
@@ -114,7 +114,6 @@ export class QualifyingAndDraftFeature {
   }
   /** Everything that has to be in order before a qualifying session runs. Shows the player what is missing. */
   qualifyingReady(this: AppComponent): boolean {
-    if (this.hasUnresolvedPreRaceBriefings) { this.activeTab='inbox'; this.toast='Complete the three required management briefings in Inbox before qualifying for the next race.'; setTimeout(()=>this.toast='',4200); return false; }
     if (!this.draftComplete || this.seasonComplete || this.qualifyingRound === this.nextRound) return false;
     // Qualifying is in race week. Until then the same button lives through the days in between.
     if (this.careerStarted && !this.qualifyingStage && this.calendarDaysUntilRaceWeekend > 0) { this.navigateDock('season', 'calendar'); this.advanceToNextCalendarEvent(); this.toast = this.calendarAdvanceNotice; setTimeout(() => this.toast = '', 4200); return false; }
@@ -129,7 +128,6 @@ export class QualifyingAndDraftFeature {
   runQualifying(this: AppComponent): void {
     const medicallyUnavailable=this.fantasyDriverAssets.map(asset=>asset.displayName||asset.name).find(name=>this.isDriverMedicallyUnavailable(name));
     if(medicallyUnavailable){this.activeTab='race';this.toast=`${medicallyUnavailable} is medically unavailable. Activate an eligible reserve or sign an emergency replacement before qualifying.`;setTimeout(()=>this.toast='',4500);return;}
-    if (this.hasUnresolvedPreRaceBriefings) { this.activeTab='inbox'; this.toast='Complete the required management briefings in Inbox before qualifying.'; setTimeout(()=>this.toast='',3500); return; }
     if (!this.draftComplete || this.seasonComplete || this.qualifyingRound === this.nextRound) return;
     if (this.blockedByDriverContracts()) return;
     const race = this.nextRace;

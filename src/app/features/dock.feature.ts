@@ -18,6 +18,9 @@ export function stable<T>(owner: object, key: string, value: T): T {
   return value;
 }
 
+/** The most days one press of Continue lets pass. */
+const QUIET_DAYS = 7;
+
 /** Everything a press of Space activates in the browser. */
 export const PRESSABLE = 'a,button,summary,[role="button"]';
 
@@ -166,11 +169,7 @@ export class DockFeature {
       if (this.offseasonActive) return { key: 'offseason', label: 'Continue', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
       return { key: 'awards', label: 'Season awards', hint: 'Review the season and start the next year', icon: '🏆', urgent: true };
     }
-    // In the race weekend the briefings are read on the weekend screen, and everything else waits until after the race.
-    if (this.weekendMode() && this.hasUnresolvedPreRaceBriefings) return { key: 'file-briefings', label: 'File briefings', hint: `Read them here, then file all ${this.unresolvedPreRaceBriefings.length}`, icon: '✓', urgent: true };
     const weekend = this.weekendMode();
-    if (this.hasUnresolvedPreRaceBriefings && this.activeTab === 'inbox') return { key: 'file-briefings', label: 'File briefings', hint: `Acknowledge all ${this.unresolvedPreRaceBriefings.length} and unlock the weekend`, icon: '✓', urgent: true };
-    if (this.hasUnresolvedPreRaceBriefings) return { key: 'briefings', label: 'Read briefings', hint: `${this.unresolvedPreRaceBriefings.length} required before qualifying`, icon: '⚠', urgent: true };
     if (!weekend && this.pendingDepartmentDispute) return { key: 'dispute', label: 'Settle dispute', hint: 'A department dispute blocks the calendar', icon: '⚑', urgent: true };
     const decision = this.activeCalendarDecisionEvent;
     if (!weekend && decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
@@ -219,15 +218,23 @@ export class DockFeature {
     setTimeout(() => document.querySelector('.department-dispute-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   }
 
-  /** Moves time one day. Opens what that day brings; on a quiet day you stay on the page you are on. */
+  /** Moves time to the next day on which something happens, at most a week. Opens what needs you; otherwise you stay on the page you are on. */
   continueCareer(this: AppComponent): void {
-    this.advanceCareerDays(1, true);
+    const from = this.careerCalendarDateIso;
+    this.advanceCareerDays(QUIET_DAYS, true);
     const stop = this.calendarStop;
+    const days = Math.round((Date.parse(this.careerCalendarDateIso) - Date.parse(from)) / 86400000);
+    if (days > 0) this.showContinueNote(`${days === 1 ? '1 day' : days === 7 ? 'A week' : `${days} days`} later. ${stop?.kind === 'news' ? stop.note : stop ? this.calendarAdvanceNotice : 'Nothing needed you.'}`);
     // An open dispute also holds time still, so it opens again on the next press.
     if (this.pendingDepartmentDispute) { this.openDepartmentDispute(); return; }
     if (stop?.kind === 'mail') { this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); this.openCareerMail(stop.mailId); }
-    else if (stop) this.navigateDock('season', 'calendar');
-    if (stop && typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
+    else if (stop?.kind === 'arrived') this.navigateDock('season', 'calendar');
+    if (stop && stop.kind !== 'news' && typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }
+
+  showContinueNote(this: AppComponent, note: string): void {
+    this.toast = note;
+    setTimeout(() => { if (this.toast === note) this.toast = ''; }, 3500);
   }
 
   /** Continue is the only next step that moves time, and the only one Space may press. */
@@ -269,8 +276,6 @@ export class DockFeature {
       case 'live-race': this.navigateDock('season', 'race'); break;
       case 'race-results': this.finishRace(); break;
       case 'awards': this.navigateDock('hq', 'career'); this.openSeasonAwardsBeforeRollover(); break;
-      case 'briefings': this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (this.unresolvedPreRaceBriefings[0]) this.openCareerMail(this.unresolvedPreRaceBriefings[0].id); break;
-      case 'file-briefings': this.acknowledgeAllRequiredBriefings(); break;
       case 'cover': this.openHomePlace({ section: 'season', tab: 'race', scrollTo: '.reserve-substitution-controls' }); return;
       case 'service':
       case 'engine': this.openCarParts(); return;

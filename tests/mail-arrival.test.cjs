@@ -29,7 +29,7 @@ test('a whole season: race mail is spread, arrives before race week and never co
     spread += held.length;
     for (const mail of held) {
       assert.ok(!['race', 'medical'].includes(mail.category), mail.subject);
-      assert.ok(!['agent-reply', 'transfer-choice', 'required-briefing'].includes(mail.action?.kind), mail.subject);
+      assert.ok(!['agent-reply', 'transfer-choice'].includes(mail.action?.kind), mail.subject);
     }
     if (game.seasonComplete) break;
     const days = Math.round((Date.parse(game.nextCalendarRaceStartIso) - Date.parse(game.calendarDateIsoForRound(round))) / 86400000) - 1;
@@ -45,8 +45,8 @@ test('a whole season: race mail is spread, arrives before race week and never co
   assert.ok(spread > 10, `${spread} mails were spread`);
   assert.equal(new Set(game.careerMail.map(mail => mail.id)).size, game.careerMail.length);
   // The same races as before mail was spread: showing mail later changes nothing on track.
-  const [A, V, N, R] = ['Kimi Antonelli', 'Max Verstappen', 'Lando Norris', 'George Russell'];
-  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, V, N, A, R, A, V, A, V, V, A, A, V, V, V, A, V, V, A, V, A, V, A]);
+  const [A, V, N, R, H] = ['Kimi Antonelli', 'Max Verstappen', 'Lando Norris', 'George Russell', 'Lewis Hamilton'];
+  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, V, V, R, V, A, N, A, A, V, A, V, V, R, V, V, H, V, A, V, V, V, V]);
   // The last race: the rest arrives in the winter.
   hold(game, 'winter', nextDay(nextDay(game.calendarDateIsoForRound(game.seasonRaceCount))));
   game.beginCareerOffseason();
@@ -84,7 +84,7 @@ test('waiting mail survives a reload and arrives once; a broken date counts as a
 test('answers that run on their own days are not held back', () => {
   const game = newCareer('Williams', 11);
   const old = new Set(game.careerMail.map(mail => mail.id));
-  for (const kind of ['agent-reply', 'transfer-choice', 'required-briefing', 'driver-demand']) { hold(game, kind, undefined, { action: { kind, label: 'x' } }); delete game.careerMail[0].arrivesIso; }
+  for (const kind of ['agent-reply', 'transfer-choice', 'driver-demand']) { hold(game, kind, undefined, { action: { kind, label: 'x' } }); delete game.careerMail[0].arrivesIso; }
   // A week before race week, so there are days to spread over.
   game.careerCalendarDateIso = '2026-02-20';
   game.spreadNewMail(old, 0);
@@ -99,7 +99,7 @@ test('the new season does not open with a pile of mail', () => {
   const year = game.seasonYear;
   for (let press = 0; press < 60 && game.seasonYear === year; press++) { if (game.pendingDepartmentDispute) game.resolveDepartmentDispute('balanced'); game.advanceCareerDays(28); }
   assert.equal(game.seasonYear, year + 1);
-  const own = game.inboxMail.filter(mail => mail.seasonYear === year + 1 && mail.dateLabel === game.careerMailDateLabelNow() && mail.action?.kind !== 'required-briefing');
+  const own = game.inboxMail.filter(mail => mail.seasonYear === year + 1 && mail.dateLabel === game.careerMailDateLabelNow());
   assert.ok(own.length <= 4, `${own.length} mails on the first day: ${own.map(mail => mail.subject).join('; ')}`);
   assert.ok(waiting(game).length > 3);
   while (game.calendarDaysUntilRaceWeekend > 1) game.simulateCalendarDaysTo(nextDay(game.careerCalendarDateIso));

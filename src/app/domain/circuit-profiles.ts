@@ -26,6 +26,8 @@ export type CircuitProfile = {
   safetyCar: number;
   /** Base time lost in the pit lane, in seconds. */
   pitLoss: number;
+  /** The most laps one set of dry tyres may do in this season's race; not set when there is no limit. */
+  maxStint?: number;
   /** One line describing what the circuit rewards. */
   character: string;
 };

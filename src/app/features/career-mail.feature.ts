@@ -1,3 +1,4 @@
+import { GUIDE_MAILS, type GuidePlace } from '../domain/guide-mails';
 import type {
   Driver,
   Race,
@@ -55,8 +56,6 @@ export class CareerMailFeature {
   }
   /** Lets the player flag a message as unread again, or read without opening it. */
   toggleCareerMailRead(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id); if(!mail)return; mail.read=!mail.read; this.save(); }
-  /** Files every outstanding pre-race briefing at once. */
-  acknowledgeAllRequiredBriefings(this: AppComponent): void { for(const mail of [...this.unresolvedPreRaceBriefings])this.acknowledgeRequiredBriefing(mail.id); }
   /** In-game date for new mail. */
   careerMailDateLabelNow(this: AppComponent): string { return careerMailDateLabel(this.careerCalendarDateIso); }
   /** Decisions left unanswered past their deadline lapse, with the consequence written into the mail. */
@@ -80,7 +79,6 @@ export class CareerMailFeature {
   careerMailDeadlineLabel(this: AppComponent, mail:CareerMail): string {
     const action=mail.action;
     if(!action||action.resolved)return '';
-    if(action.kind==='required-briefing')return '';
     if(action.kind==='transfer-choice'){const choice=this.transferRules.choices.find(item=>item.id===action.targetId);return choice?.dueIso?`Decide by ${this.agentTalkDateLabel(choice.dueIso)}`:'Needs your decision';}
     if(!decisionExpires(action.kind,action.driverResponse))return 'Negotiation in progress';
     const deadline=mail.respondByRound??respondByRound(mail.round,this.seasonRaceCount);
@@ -93,18 +91,16 @@ export class CareerMailFeature {
   ignoredMailKind(this: AppComponent, mail:CareerMail): string { const story=this.storylines.running.find(item=>item.mailId===mail.id); return story?.kind==='staff-talent'&&story.answers.length?'staff-trial':story?.kind==='sponsor-scandal'&&story.answers.length?'sponsor-scandal-back':story&&(story.kind in OWNER_STORIES||story.kind in STAFF_STORIES||story.kind in SPONSOR_STORIES||story.kind in ACADEMY_STORIES||story.kind in RARE_STORIES)?story.kind:story&&mail.category==='technical'?`car-${story.kind}`:mail.action?.kind??''; }
   driverContractStatus(this: AppComponent, driver: FantasyAsset): string { const contract=this.contractState(driver); if (this.departureAccepted(driver)) return 'LEAVING'; return contract.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : contract.racesRemaining <= this.seasonRaceCount ? 'RENEWAL WINDOW' : 'SECURED'; }
   staffContractStatus(this: AppComponent, staff: TeamStaff): string { return staff.racesRemaining <= 0 ? 'EXPIRED / ROLLING' : staff.racesRemaining <= 6 ? 'RENEWAL WINDOW' : 'SECURED'; }
-  acknowledgeRequiredBriefing(this: AppComponent, mailId:string): void { const mail=this.careerMail.find(item=>item.id===mailId); if(!mail||mail.action?.kind!=='required-briefing'||mail.action.resolved)return;mail.read=true;mail.action.resolved=true;mail.action.result='Briefing acknowledged and filed. You may proceed once all required pre-race messages are complete.';this.save();this.toast='Required briefing acknowledged.';setTimeout(()=>this.toast='',2500); }
-  createRequiredPreRaceBriefings(this: AppComponent): void {
-    const year=this.seasonYear;
-    const briefings=[
-      {key:'employment-terms',sender:'Board of directors',subject:'Employment terms agreed',body:`Your team principal appointment is confirmed for ${this.managerContractYears} year(s), with an annual salary of €${this.managerAnnualSalary.toLocaleString('en-GB')} and a contract through ${this.managerContractEndYear}. Your role is subject to the agreed sporting objective and the board’s season review.`},
-      {key:'board-governance',sender:'Board of directors',subject:'BOARD GOVERNANCE & JOB SECURITY',body:`Before Round ${this.nextRound}, review the governance framework. Board confidence is currently ${this.boardConfidence}%. Results against the season objective, financial discipline and how you respond to formal reviews will affect job security. Acknowledging this briefing confirms that you understand the process; it does not waive your right to challenge a decision.`},
-      {key:'ownership-politics',sender:'Ownership office',subject:'OWNERSHIP & INVESTOR POLITICS',body:`Before Round ${this.nextRound}, review the ownership context. The current ownership model is ${this.investorOwnershipModel.replace('-', ' ')} under ${this.investorName}. Investor pressure is ${this.investorPressure}/100 and the current mandate is ${this.investorMandate}. Ownership priorities may shape investment, leadership stability and the resources available to the team.`}
-    ];
-    for(const briefing of briefings)this.addCareerActionMail(`required-pre-race-${year}-${this.nextRound}-${briefing.key}`,briefing.sender,briefing.subject,briefing.body,{kind:'required-briefing',label:'Acknowledge and file'},this.nextRound);
+  /** Puts the mails that explain the game on top of a new career's inbox, the first one to read first. */
+  sendGuideMails(this: AppComponent): void {
+    this.careerMail=[...GUIDE_MAILS.map(({key,subject,body,place}):CareerMail=>({id:`guide-${key}`,seasonYear:this.seasonYear,round:0,dateLabel:this.careerMailDateLabelNow(),category:'staff',sender:'Team office',subject,body,read:false,guide:place})),...this.careerMail];
   }
-  addCareerActionMail(this: AppComponent, eventKey:string,sender:string,subject:string,body:string,action:CareerMailAction,round=this.nextRound): void { if(this.careerMail.some(mail=>mail.eventKey===eventKey))return; this.mailSequence++; const deadline=action.kind==='required-briefing'?undefined:respondByRound(Math.max(round,this.nextRound),this.seasonRaceCount); this.careerMail=trimCareerMail([{id:`event-${eventKey}`,eventKey,seasonYear:this.seasonYear,round,dateLabel:this.careerMailDateLabelNow(),category:classifyCareerMail('management',sender,subject,action.kind),sender,subject,body,read:false,action:{...action,resolved:false},respondByRound:deadline},...this.careerMail],this.seasonYear); }
-  isInteractiveMarketAction(this: AppComponent, kind:string):boolean { return ['agent-reply','transfer-choice','rival-driver-approach','rival-driver-offer','driver-demand','star-retention-choice','agent-media-response','driver-media-response','driver-discipline','driver-release-request','required-briefing','story'].includes(kind); }
+  /** The mails about the game you have not read or skipped yet. */
+  unreadGuideMails(this: AppComponent): CareerMail[] { return this.careerMail.filter(mail=>mail.guide&&!mail.read); }
+  skipGuideMails(this: AppComponent): void { for(const mail of this.unreadGuideMails())mail.read=true; this.save(); }
+  openGuidePlace(this: AppComponent, place: GuidePlace): void { this.openHomePlace(place); }
+  addCareerActionMail(this: AppComponent, eventKey:string,sender:string,subject:string,body:string,action:CareerMailAction,round=this.nextRound): void { if(this.careerMail.some(mail=>mail.eventKey===eventKey))return; this.mailSequence++; const deadline=respondByRound(Math.max(round,this.nextRound),this.seasonRaceCount); this.careerMail=trimCareerMail([{id:`event-${eventKey}`,eventKey,seasonYear:this.seasonYear,round,dateLabel:this.careerMailDateLabelNow(),category:classifyCareerMail('management',sender,subject,action.kind),sender,subject,body,read:false,action:{...action,resolved:false},respondByRound:deadline},...this.careerMail],this.seasonYear); }
+  isInteractiveMarketAction(this: AppComponent, kind:string):boolean { return ['agent-reply','transfer-choice','rival-driver-approach','rival-driver-offer','driver-demand','star-retention-choice','agent-media-response','driver-media-response','driver-discipline','driver-release-request','story'].includes(kind); }
   respondPubliclyToRivalApproach(this: AppComponent, mailId:string):void {const mail=this.careerMail.find(item=>item.id===mailId),action=mail?.action;if(!mail||!action||action.kind!=='rival-driver-approach'||action.resolved)return;const name=action.targetId||'',relation=this.driverRelation(name),agent=this.driverAgentProfile(name);mail.read=true;relation.loyalty=Math.min(100,relation.loyalty+5);relation.motivation=Math.min(100,relation.motivation+2);agent.rivalInterest=Math.max(0,agent.rivalInterest-10);agent.publicLeakRisk=Math.max(0,agent.publicLeakRisk-6);action.resolved=true;action.result='You publicly backed the driver and said the team intends to offer a credible future. Trust improved, but the agent still expects formal terms.';this.driverRelationsNews=[`${name}: public reassurance improved trust, but the representative is still weighing rival interest.`,...this.driverRelationsNews].slice(0,12);this.recordDriverMemory(name,'driver-backed','You publicly backed the driver and reaffirmed the team’s commitment to their future.','positive');this.recordAgentOutcome(name,action.result,'public-response');this.save();}
   respondToDriverDemand(this: AppComponent, mailId:string,choice:'talks'|'promise'|'defer'):void {
     const mail=this.careerMail.find(item=>item.id===mailId), action=mail?.action;

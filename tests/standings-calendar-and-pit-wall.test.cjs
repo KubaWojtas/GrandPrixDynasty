@@ -39,7 +39,6 @@ test('points, wins and podiums come along when a driver joins your team', () => 
 test('qualifying waits for race week, and asking for it early moves the calendar', () => {
   const game = newCareer('Williams', 1);
   play(game, 1);
-  game.acknowledgeAllRequiredBriefings();
   const before = game.careerCalendarDateIso;
   assert.ok(game.calendarDaysUntilRaceWeekend > 0);
   game.runFullQualifying();
@@ -62,7 +61,6 @@ test('qualifying waits for race week, and asking for it early moves the calendar
 test('a casual weekend lives through the days before the race', () => {
   const game = newCareer('Williams', 1);
   play(game, 1);
-  game.acknowledgeAllRequiredBriefings();
   game.gameMode = 'casual';
   const raceWeek = game.nextCalendarRaceStartIso;
   game.playCasualRace();
@@ -71,7 +69,6 @@ test('a casual weekend lives through the days before the race', () => {
 
 test('the message about a failed engine names the real grid penalty', () => {
   const game = onRaceDay(newCareer('Williams', 1));
-  game.acknowledgeAllRequiredBriefings();
   const asset = game.fantasyDriverAssets[0], state = game.powerUnitState(asset);
   state.engineBroken = true;
   game.runFullQualifying();
@@ -106,7 +103,6 @@ test('the next-step button never sends you back and forth between contracts and 
   play(game, 1);
   game.departmentDisputes = [];
   Object.defineProperty(game, 'activeCalendarDecisionEvent', { value: null });
-  game.acknowledgeAllRequiredBriefings();
   // Expiring contracts are only raised near the end of the season: two races left here.
   game.calendar = game.calendar.slice(0, 3);
   for (const asset of game.fantasyDriverAssets) { game.contractState(asset).racesRemaining = 1; Object.assign(game.powerUnitState(asset), { gearboxWearPercent: 100, gearboxReplacements: 0 }); }

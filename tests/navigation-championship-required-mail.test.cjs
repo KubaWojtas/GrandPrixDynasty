@@ -22,17 +22,9 @@ test('Removes real-driver duplicates when the same driver occupies a fantasy sea
   assert.match(html, /\*ngFor="let row of driverStandings; let i=index"/);
 });
 
-test('Creates three required briefings and blocks qualifying and race start until acknowledged', () => {
-  assert.match(models, /'required-briefing'/);
-  assert.match(app, /subject:'Employment terms agreed'/);
-  assert.match(app, /subject:'BOARD GOVERNANCE & JOB SECURITY'/);
-  assert.match(app, /subject:'OWNERSHIP & INVESTOR POLITICS'/);
-  assert.match(app, /get hasUnresolvedPreRaceBriefings/);
+test('no mail stands between you and qualifying or the race', () => {
+  assert.doesNotMatch(app, /PreRaceBriefings|RequiredBriefing/);
   assert.match(app, /runFullQualifying\(\): void \{[^}]*\}\s*if \(!this\.qualifyingReady\(\)\) return;/);
-  assert.match(app, /qualifyingReady\(\): boolean \{[^}]*?\s*if \(this\.hasUnresolvedPreRaceBriefings\)/);
-  assert.match(app, /simulateRace\(fastForward = false\): void \{\s*if \(this\.hasUnresolvedPreRaceBriefings\)/);
-  assert.match(html, /acknowledgeRequiredBriefing\(mail\.id\)/);
-  assert.match(html, /<h2>Read before qualifying<\/h2>/);
 });
 
 test('Team overview styling exists', () => {

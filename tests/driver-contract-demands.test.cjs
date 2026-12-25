@@ -27,7 +27,7 @@ test('star retention competes directly with car development for the same strateg
 });
 
 test('new market decisions persist through the existing inbox action schema', () => {
-  assert.match(app, /'driver-demand','star-retention-choice','agent-media-response','driver-media-response','driver-discipline','driver-release-request','required-briefing','story'\].includes\(mail\.action\.kind\)/);
+  assert.match(app, /'driver-demand','star-retention-choice','agent-media-response','driver-media-response','driver-discipline','driver-release-request','story'\].includes\(mail\.action\.kind\)/);
   assert.match(app, /eventKey===`driver-demand-\$\{this\.seasonYear\}-\$\{name\}`/);
   assert.match(app, /eventKey===`star-retention-choice-\$\{this\.seasonYear\}-\$\{asset\.displayName\|\|asset\.name\}`/);
 });

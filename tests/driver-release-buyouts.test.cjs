@@ -34,7 +34,7 @@ test('retention talks reuse the existing contract negotiation flow', () => {
 
 test('release request is actionable in the inbox and survives save loading', () => {
   assert.match(models, /'driver-release-request'/);
-  assert.match(component, /'driver-release-request','required-briefing'/);
+  assert.match(component, /'driver-release-request','story'/);
   assert.match(component, /releaseBuyout:Number\.isFinite\(mail\.action\.releaseBuyout\)/);
   assert.match(html, /resolveDriverReleaseRequest\(mail\.id,'approve'\)" \[disabled\]="careerBudget < \(mail\.action\.releaseBuyout \|\| 0\)">Let them go/);
   assert.match(html, /resolveDriverReleaseRequest\(mail\.id,'reject'\)">Say no/);

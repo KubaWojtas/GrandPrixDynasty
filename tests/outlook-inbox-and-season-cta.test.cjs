@@ -27,14 +27,5 @@ test('Outlook inbox uses a compact selectable left list and a full reading pane'
   assert.match(ts, /openCareerMail\(id:string\): void \{ const mail=this\.careerMail\.find\(item=>item\.id===id\);if\(mail\)\{mail\.read=true;this\.expandedCareerMailId=id;/);
 });
 
-test('required pre-race briefings are unmistakably urgent and actionable', () => {
-  assert.match(html, /Read before the race/);
-  assert.match(html, /\[class\.urgent\]="mail\.action && mail\.action\.kind === 'required-briefing'/);
-  assert.match(html, /acknowledgeRequiredBriefing\(mail\.id\)/);
-  assert.match(css, /\.inbox-row\.urgent \.inbox-flag\{color:var\(--ui-accent\)\}/);
-  assert.match(css, /\.inbox-row\.unread/);
-  assert.match(html, /class="ui-card staff-decisions inbox-briefings" \*ngIf="hasUnresolvedPreRaceBriefings"/);
-});
-
 test('Inbox layout remains usable on narrow screens', () => {
 });

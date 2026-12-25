@@ -38,7 +38,6 @@ test('the board page holds the offers, and is not the hidden part of Home', () =
 
 test('a department dispute leads to the page with the choices', () => {
   const game = newCareer('Williams', 5);
-  game.acknowledgeAllRequiredBriefings();
   game.departmentDisputes = [{ id: 'd', date: '2026-03-01', title: 'What comes first?', resolved: false }];
   game.gameMode = 'casual'; // outside a race weekend: during one the dispute waits until after the race
   assert.match(game.calendarWaitReason(), /department heads disagree/);
@@ -49,7 +48,7 @@ test('a department dispute leads to the page with the choices', () => {
 });
 
 test('an injured driver is reported before qualifying, and choosing a reserve clears it', () => {
-  const game = onRaceDay(newCareer('Williams', 5)); game.acknowledgeAllRequiredBriefings();
+  const game = onRaceDay(newCareer('Williams', 5));
   const name = game.fantasyDriverAssets[1].displayName || game.fantasyDriverAssets[1].name;
   const healthy = game.driverHealthStatus.bind(game);
   game.driverHealthStatus = driver => driver === name ? { severity: 'major', roundsRemaining: 3 } : healthy(driver);
@@ -63,15 +62,15 @@ test('an injured driver is reported before qualifying, and choosing a reserve cl
   assert.notEqual(game.dockNextStep().key, 'cover');
 });
 
-test('blocking decisions come first, and briefings count as one', () => {
+test('blocking decisions come first, and the mails about the game are one item after them', () => {
   const game = newCareer('Williams', 5);
   game.investorOfferStatus = 'pending';
-  game.careerMail = [1, 2].map(id => ({ id: `b${id}`, seasonYear: 2026, round: 1, dateLabel: '', category: 'management', sender: 'Team', subject: 'Briefing', body: '', read: false, action: { kind: 'required-briefing', label: '', resolved: false } }));
   const list = game.homeDecisions();
-  assert.match(list[0].title, /^2 briefings to read$/);
-  assert.equal(list.filter(item => item.title === 'Briefing').length, 0);
-  assert.ok(list.findIndex(item => item.key === 'investor') > 0);
+  assert.deepEqual(list.slice(0, 2).map(item => item.key), ['investor', 'guide']);
+  assert.deepEqual(list.filter(item => item.key === 'guide').map(item => [item.urgent, item.detail]), [[false, '6 short mails about the pages. Read or skip them']]);
   assert.equal(game.homeDecisions(), list, 'the list stays the same object while nothing changes');
+  game.skipGuideMails();
+  assert.ok(!game.homeDecisions().some(item => item.key === 'guide'));
 });
 
 test('the calendar says why it waits, and is quiet when it does not', () => {

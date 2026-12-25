@@ -6,7 +6,6 @@ const { newCareer } = require('./helpers/real-game.cjs');
 /** A career in which the dock button shows Continue, ten days before race week. */
 function game10() {
   const game = newCareer('Williams', 11);
-  game.acknowledgeAllRequiredBriefings();
   for (const asset of game.fantasyDriverAssets) game.contractState(asset).racesRemaining = 90;
   for (const task of ['processAgentReplies', 'processTransferRules', 'maybeGenerateDepartmentDispute']) game[task] = () => {};
   const date = new Date(`${game.nextCalendarRaceStartIso}T12:00:00Z`); date.setUTCDate(date.getUTCDate() - 10);

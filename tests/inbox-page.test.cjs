@@ -16,7 +16,7 @@ test('the inbox is a list and a reading pane in calm cards', () => {
 });
 
 test('every mail decision is still reachable', () => {
-  for (const call of ['acknowledgeAllRequiredBriefings()', 'acknowledgeRequiredBriefing(mail.id)', "respondToRivalDriverApproach(mail.id,false)", 'respondPubliclyToRivalApproach(mail.id)', "resolveRivalDriverOffer(mail.id,'counter')", 'waitForTransferRace(mail.id)', "resolveRivalTransferDriverTerms(mail.id,'walk')", 'counterRivalTransferDriverTerms(mail.id)', "respondToDriverMedia(mail.id,'criticise')", "resolveDriverDiscipline(mail.id,'drop')", "respondToAgentMedia(mail.id,'deny')", "respondToDriverDemand(mail.id,'defer')", "resolveDriverReleaseRequest(mail.id,'retain')", "resolveStarRetentionChoice(mail.id,'car')", 'executeCareerMailAction(mail.id)', 'toggleCareerMailRead(mail.id)', 'markInboxRead()', 'clearInboxFilters()']) {
+  for (const call of ['skipGuideMails()', 'openGuidePlace(place)', "respondToRivalDriverApproach(mail.id,false)", 'respondPubliclyToRivalApproach(mail.id)', "resolveRivalDriverOffer(mail.id,'counter')", 'waitForTransferRace(mail.id)', "resolveRivalTransferDriverTerms(mail.id,'walk')", 'counterRivalTransferDriverTerms(mail.id)', "respondToDriverMedia(mail.id,'criticise')", "resolveDriverDiscipline(mail.id,'drop')", "respondToAgentMedia(mail.id,'deny')", "respondToDriverDemand(mail.id,'defer')", "resolveDriverReleaseRequest(mail.id,'retain')", "resolveStarRetentionChoice(mail.id,'car')", 'executeCareerMailAction(mail.id)', 'toggleCareerMailRead(mail.id)', 'markInboxRead()', 'clearInboxFilters()']) {
     assert.ok(inbox.includes(call), call);
   }
 });

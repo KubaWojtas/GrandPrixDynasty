@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import * as circuitProfiles from '../domain/circuit-profiles';
+import { heatHazard, minimumStops, seasonCircuit } from '../domain/race-rules';
 import type { CarCharacter, CircuitProfile, WingLevel } from '../domain/circuit-profiles';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
@@ -14,10 +15,21 @@ export type WingLevelChoice = 'auto' | WingLevel;
  */
 @Component({ template: '' })
 export class CircuitSetupFeature {
-  /** The profile of a race, from its name and circuit. */
+  /** The profile of a race as it is run this season, from its name and circuit. */
   circuitProfileForRace(this: AppComponent, race: { name: string; circuit?: string }): CircuitProfile {
-    return circuitProfiles.circuitProfile(race.name, race.circuit ?? '');
+    return seasonCircuit(circuitProfiles.circuitProfile(race.name, race.circuit ?? ''), this.seasonYear);
   }
+
+  /** The special rules of the next race, in plain words. */
+  raceRuleNotes(this: AppComponent): string[] {
+    const { maxStint, laps } = this.nextCircuitProfile, notes: string[] = [];
+    if (maxStint) notes.push(`Tyre limit: one set of dry tyres may do at most ${maxStint} laps here. A dry race of ${laps} laps needs at least two stops. The team calls a car in when its set reaches the limit.`);
+    const sunday = this.weekendForecast[2];
+    if (sunday && heatHazard(sunday.temperature)) notes.push(`Heat hazard: ${sunday.temperature}°C is expected on Sunday. Every car carries a cooling system for the driver and is a little slower.`);
+    return notes;
+  }
+  /** False where the tyre limit makes a race with one stop impossible. */
+  get oneStopAllowed(): boolean { const self = this as unknown as AppComponent; return minimumStops(self.strategyRaceLaps, self.nextCircuitProfile.maxStint) < 2; }
 
   /**
    * A team's car character. In a career it follows from how strong the engine is compared with the aerodynamics, so

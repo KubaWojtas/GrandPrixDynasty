@@ -42,7 +42,7 @@ test('five seasons: a calm rival grid, with top leaders staying put', () => {
   const leaders = Object.fromEntries(game.constructors.filter(team => team.name !== 'Williams').map(team => [game.rivalTeamLeader(team), team.name]));
   let before = where(), moved = 0;
   for (let season = 0; season < 5; season++) {
-    for (let guard = 0; !game.seasonComplete && guard < 40; guard++) { try { startNextRace(game, true); if (game.liveRaceActive) game.finishRace(); } catch { game.acknowledgeAllRequiredBriefings(); } }
+    for (let guard = 0; !game.seasonComplete && guard < 40; guard++) { try { startNextRace(game, true); if (game.liveRaceActive) game.finishRace(); } catch { } }
     game.beginCareerOffseason();
     const year = game.seasonYear;
     for (let guard = 0; game.seasonYear === year && guard < 60; guard++) { if (game.pendingDepartmentDispute) game.resolveDepartmentDispute('balanced'); game.advanceToNextCalendarEvent(); }

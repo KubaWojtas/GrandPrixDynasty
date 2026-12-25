@@ -78,7 +78,6 @@ function manage(game, style, log) {
 
 /** Clears what stopped the season simulation with the actions a player has. Returns false when there is none. */
 function clearBlocker(game) {
-  if (game.hasUnresolvedPreRaceBriefings) { game.acknowledgeAllRequiredBriefings(); return true; }
   const out = game.fantasyDriverAssets.findIndex(asset => game.isDriverMedicallyUnavailable(nameOf(asset)));
   if (out >= 0) {
     game.selectedReserveSubstitutionSeat = out; game.driverUnavailableConfirmed = true; game.selectedReserveSubstitutionId = '';
@@ -177,7 +176,7 @@ function playCareer(index, seasons) {
   let totals;
   const commit = game.commitRace, days = game.simulateCalendarDaysTo;
   game.commitRace = function (race) { const snapshots = race.liveSnapshots; commit.call(this, race); addRace(totals, { ...race, liveSnapshots: race.liveSnapshots ?? snapshots }, problem, stories, this); };
-  game.simulateCalendarDaysTo = function (date) { this.acknowledgeAllRequiredBriefings(); manage(this, style, log); days.call(this, date); this.acknowledgeAllRequiredBriefings(); };
+  game.simulateCalendarDaysTo = function (date) { manage(this, style, log); days.call(this, date); };
   try {
     for (let played = 0; played < seasons && !career.ended; played++) {
       totals = { races: 0, poleLeads: 0, lapOneMoves: 0, wonFrom: {}, retired: 0, safetyCar: 0, wet: 0, passes: 0, stops: 0, margin: 0, winners: {}, teamWins: {} };

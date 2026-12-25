@@ -90,10 +90,8 @@ function startNextRace(game, simulated) {
     if (game.powerUnitState(asset).engineBroken || game.engineChangeAdvised(asset)) game.replaceEngineForSeasonSimulation(asset);
     if (game.gearboxChangeAdvised(asset)) game.replaceGearboxForSeasonSimulation(asset);
   }
-  game.acknowledgeAllRequiredBriefings();
   const date = game.calendarDateIsoForRound(game.nextRound);
   if (date) game.simulateCalendarDaysTo(date);
-  game.acknowledgeAllRequiredBriefings();
   for (let session = 0; game.qualifyingRound !== game.nextRound && session < 6; session++) game.runQualifying();
   if (game.qualifyingRound !== game.nextRound) throw new Error(`qualifying did not finish: ${game.toast}`);
   game.simulateRace(simulated);

@@ -33,10 +33,8 @@ test('the fastest cars rarely go out in the first part of qualifying', () => {
   let fast = 0, out = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const game = newCareer('Haas', seed);
-    game.acknowledgeAllRequiredBriefings();
     const date = game.calendarDateIsoForRound(game.nextRound);
     if (date) game.simulateCalendarDaysTo(date);
-    game.acknowledgeAllRequiredBriefings();
     game.runQualifying();
     const best = [...game.qualifyingPool].sort((a, b) => b.pace - a.pace).slice(0, 3);
     assert.equal(game.qualifyingPool.length, 22);

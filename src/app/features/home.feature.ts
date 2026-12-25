@@ -58,10 +58,6 @@ export class HomeFeature {
       add('job', 'You need a new team', offers ? `${offers} team${offers === 1 ? ' wants' : 's want'} to talk to you` : 'Look for a new opening', 'See offers', true, board);
       return list;
     }
-    if (this.hasUnresolvedPreRaceBriefings) {
-      const briefings = this.unresolvedPreRaceBriefings;
-      add('briefings', `${briefings.length} briefing${briefings.length === 1 ? '' : 's'} to read`, `Needed before qualifying for the ${this.nextRace.name} Grand Prix`, 'Read', true, { section: 'inbox', tab: 'inbox', mailId: briefings[0]?.id });
-    }
     if (this.pendingDepartmentDispute) add('dispute', this.pendingDepartmentDispute.title, 'The calendar waits until you choose', 'Decide', true, { section: 'team', tab: 'staff', scrollTo: '.department-dispute-panel' });
     const injured = this.driverNeedingCover();
     if (injured) add('cover', `${injured} cannot race at the ${this.nextRace.name} Grand Prix`, 'Choose a reserve before qualifying', 'Find cover', this.calendarDaysUntilRaceWeekend === 0, { section: 'season', tab: 'race', scrollTo: '.reserve-substitution-controls' });
@@ -82,10 +78,11 @@ export class HomeFeature {
     }
     if (this.investorOfferStatus === 'pending') add('investor', `${this.investorName} wants to buy in`, `${this.shortMoney(this.investorOfferCapital)} for a majority of the team`, 'Respond', false, board);
     if (this.managerJobOffers.length) add('offers', `${this.managerJobOffers.length} team${this.managerJobOffers.length === 1 ? ' wants' : 's want'} to hire you`, this.managerJobOffers.map(offer => offer.team).join(', '), 'See offers', false, board);
-    const briefingIds = new Set(this.unresolvedPreRaceBriefings.map(mail => `mail-${mail.id}`));
+    const guide = this.unreadGuideMails();
+    if (guide.length) add('guide', 'Get to know the game', `${guide.length} short mail${guide.length === 1 ? '' : 's'} about the pages. Read or skip them`, 'Read', false, { section: 'inbox', tab: 'inbox', mailId: guide[0].id });
     for (const item of this.notificationCenterItems) {
       // Contracts and car parts have their own rows above; a part that is nearly finished is in the list of dates.
-      if (item.priority === 'info' || briefingIds.has(item.id) || /^(contract|power|project)-/.test(item.id)) continue;
+      if (item.priority === 'info' || /^(contract|power|project)-/.test(item.id)) continue;
       const place = item.id.startsWith('sponsor-') ? { section: 'business' as const, tab: 'sponsors' } : ALERT_PLACES[item.tab] ?? { section: 'team' as const, tab: 'team' };
       const mail = item.mailId ? this.careerMail.find(entry => entry.id === item.mailId) : undefined;
       const detail = mail ? `${mail.sender}${mail.respondByRound ? `, answer before round ${mail.respondByRound}` : mail.round ? `, round ${mail.round}` : ''}` : item.detail;

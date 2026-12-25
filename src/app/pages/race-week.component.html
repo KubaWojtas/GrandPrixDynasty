@@ -11,6 +11,7 @@
 
             <section class="ui-card race-circuit" *ngIf="!g.weekendMode() && g.draftComplete && !g.seasonComplete" aria-labelledby="circuit-profile-title"><div class="ui-head"><h2 id="circuit-profile-title">What matters at {{ g.nextCircuitProfile.shortName }}</h2><small>{{ g.nextCircuitTraits.join(' · ') | lowercase }}</small></div>
               <p class="ui-soft">{{ g.nextCircuitProfile.character }}</p>
+              <div class="money-note warn race-rule" *ngFor="let rule of g.raceRuleNotes()"><small>{{ rule }}</small></div>
               <div class="race-meters">
                 <div *ngFor="let meter of g.nextCircuitMeters"><div class="market-line"><small>{{ meter.label }}</small><b>{{ meter.text }}</b></div><span class="ui-bar"><span [style.width.%]="meter.value"></span></span></div>
               </div>

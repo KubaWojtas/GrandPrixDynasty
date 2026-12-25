@@ -16,7 +16,7 @@ import type { AppComponent } from '../app.component';
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class PowerUnitsFeature {
-  strategyChoice(this: AppComponent, asset: FantasyAsset): string { return this.fantasyStrategyChoices[asset.displayName ?? asset.name] ?? 'balanced'; }
+  strategyChoice(this: AppComponent, asset: FantasyAsset): string { const choice = this.fantasyStrategyChoices[asset.displayName ?? asset.name] ?? 'balanced'; return choice === 'conservative' && !this.oneStopAllowed ? 'balanced' : choice; }
   /** Until the player picks a tyre, each car starts on the compound of the engineer's plan. */
   startingTyreChoice(this: AppComponent, asset: FantasyAsset): string { return this.fantasyStartingTyres[asset.displayName ?? asset.name] ?? this.strategyChartStartingTyre; }
   setStartingTyre(this: AppComponent, asset: FantasyAsset, tyre: string): void {

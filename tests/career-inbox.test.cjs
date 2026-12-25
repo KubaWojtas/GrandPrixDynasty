@@ -26,7 +26,6 @@ test('messages are filed under meaningful categories instead of a single managem
 test('decisions get a deadline two race weekends out, capped at the final round', () => {
   assert.equal(inbox.respondByRound(3, 23), 5);
   assert.equal(inbox.respondByRound(22, 23), 23);
-  assert.equal(inbox.decisionExpires('required-briefing'), false);
   assert.equal(inbox.decisionExpires('rival-driver-offer', 'waiting'), false);
   assert.equal(inbox.decisionExpires('driver-demand'), true);
   assert.ok(inbox.ignoredDecisionOutcome('driver-demand').loyalty < 0);
@@ -75,6 +74,5 @@ test('paddock news is no longer bundled into a digest', () => {
 test('the inbox has a season archive, a filter notice and a per-mail read toggle', () => {
   assert.match(html, /\[\(ngModel\)\]="mailSeasonFilter"/);
   assert.match(html, /toggleCareerMailRead\(mail\.id\)/);
-  assert.match(html, /acknowledgeAllRequiredBriefings\(\)/);
   assert.match(source, /get inboxFilterSummary\(\): string/);
 });

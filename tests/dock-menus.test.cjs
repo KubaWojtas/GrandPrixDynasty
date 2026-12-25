@@ -26,7 +26,7 @@ test('page menus cover every tab of the section', () => {
 
 test('the dock has a next-step button that follows the stage of the career', () => {
   assert.match(html, /class="dock-next-step"[^>]*\(click\)="runDockNextStep\(\)"/);
-  for (const key of ['briefings', 'strategy', 'start-race', 'qualifying', 'travel', 'awards', 'offseason', 'live-race']) assert.ok(dock.includes(`'${key}'`), key);
+  for (const key of ['strategy', 'start-race', 'qualifying', 'travel', 'awards', 'offseason', 'live-race']) assert.ok(dock.includes(`'${key}'`), key);
   assert.match(dock, /case 'start-race': this\.navigateDock\('season', 'race'\); this\.strategyScreenOpen = false; this\.simulateRace\(\)/);
 });
 

@@ -8,10 +8,8 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 const practice = loadTs('src/app/domain/friday-practice.ts');
 
 function toRaceWeek(game) {
-  game.acknowledgeAllRequiredBriefings();
   const date = game.calendarDateIsoForRound(game.nextRound);
   if (date) game.simulateCalendarDaysTo(date);
-  game.acknowledgeAllRequiredBriefings();
 }
 
 test('each programme brings its own gain, and good feedback makes setup work better', () => {
@@ -116,7 +114,7 @@ test('practice is its own step of the weekend, before qualifying', () => {
   toRaceWeek(game);
   game.activeTab = 'race';
   assert.equal(game.raceStage(), 'practice');
-  assert.deepEqual(game.weekendFlow().map(step => step.label), ['Briefings', 'Practice', 'Qualifying', 'Grid', 'Race plan', 'Race', 'Results']);
+  assert.deepEqual(game.weekendFlow().map(step => step.label), ['Practice', 'Qualifying', 'Grid', 'Race plan', 'Race', 'Results']);
   assert.equal(game.raceHeroTitle().title, 'Practice 1');
   assert.deepEqual(game.heroChips(), [], 'the header shows the track, not chips');
   assert.equal(game.heroSideKind(), 'circuit-track', 'the track on the right of the header');
@@ -125,7 +123,7 @@ test('practice is its own step of the weekend, before qualifying', () => {
   game.runHeroAction('engineer');
   assert.equal(game.fridayPracticeView().engineerChose, true);
   assert.equal(game.raceStage(), 'qualifying');
-  assert.equal(game.weekendFlow()[1].state, 'done');
+  assert.equal(game.weekendFlow()[0].state, 'done');
 });
 
 const carSetup = loadTs('src/app/domain/car-setup.ts');
@@ -280,7 +278,6 @@ test('weekend mode: from race week until the results the game stays on the race 
   assert.equal(game.weekendMode(), false, 'the career starts two weeks before race week');
   onRaceDay(game);
   assert.equal(game.weekendMode(), true);
-  assert.equal(game.dockNextStep().key, 'file-briefings', 'briefings are read on the weekend screen');
   game.navigateDock('team', 'contracts');
   game.holdWeekendScreen();
   assert.equal(game.activeTab, 'race', 'other pages wait until after the race');

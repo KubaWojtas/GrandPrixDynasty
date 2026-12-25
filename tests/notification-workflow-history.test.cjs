@@ -32,9 +32,6 @@ test('Inbox uses an Outlook-style selectable message list and reading pane', () 
   assert.match(app, /openCareerMail\(id:string\): void \{ const mail=this\.careerMail\.find\(item=>item\.id===id\);if\(mail\)\{mail\.read=true;this\.expandedCareerMailId=id;/);
 });
 
-test('urgent pre-race briefings are red and clearly marked in the message list', () => {
-  assert.match(app, /Read before the race/);
-  assert.match(app, /\[class\.urgent\]="mail\.action && mail\.action\.kind === 'required-briefing'/);
-  assert.match(css, /\.inbox-row\.urgent \.inbox-flag\{color:var\(--ui-accent\)\}/);
+test('unread mail is marked in the message list', () => {
   assert.match(css, /\.inbox-row\.unread/);
 });

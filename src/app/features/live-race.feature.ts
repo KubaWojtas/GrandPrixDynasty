@@ -464,7 +464,7 @@ export class LiveRaceFeature {
     const stint = livePitPlan.newStintLength(laps, car, lap, car.pitStops, next, race.totalLaps ?? lap);
     // A dry race needs two compounds, so the first stop always fits a different one.
     const tyre = chosenTyre ?? (rainTyre ? (/heavy/i.test(race.weather ?? '') ? 'Wet' : 'Intermediate')
-      : lapPace.bestCompoundForStint(stint, car.pitStops === 0 ? [car.tyre as lapPace.DryCompound] : [], this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race)));
+      : lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), car.pitStops === 0 ? [car.tyre as lapPace.DryCompound] : [], this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race)));
     const cancelled = livePitPlan.stopNow(laps, car, lap, car.pitStops, tyre, next);
     if (cancelled.length) race.raceEvents = (race.raceEvents ?? []).filter(event => !cancelled.includes(event));
     return tyre;
@@ -540,8 +540,20 @@ export class LiveRaceFeature {
     const liveNeutralisation = neutralised && /after a live/i.test(deployment ?? '') ? (virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR') : '';
     for (const car of previous.entries) {
       const scheduled = scheduledByKey.get(`${car.fantasy ? 'F' : 'R'}:${car.name}`);
-      if (car.fantasy || car.status === 'DNF' || !scheduled || scheduled.status === 'DNF' || scheduled.pitStops > car.pitStops) continue;
+      if (car.status === 'DNF' || !scheduled || scheduled.status === 'DNF' || scheduled.pitStops > car.pitStops) continue;
       const next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, rainActive ? 'Intermediate' : car.tyre);
+      // Laps this set may still do, this lap included.
+      const allowed = tyreLife.isRainTyre(car.tyre) ? Number.POSITIVE_INFINITY : (liveCircuit.maxStint ?? Number.POSITIVE_INFINITY) - car.tyreAge;
+      if (allowed <= 1 && lap < totalLaps) {
+        const tyre = this.stopOutsidePlan(race, car, lap);
+        this.logLiveRaceEvent(planned, race, `PIT WALL: ${car.name} has to stop on lap ${lap}: this set of tyres has done the ${liveCircuit.maxStint} laps it may do.`);
+        this.logLiveRaceEvent(planned, race, `${car.name} pits on lap ${lap} for fresh tyres (${tyre}).`);
+        continue;
+      }
+      if (car.fantasy) {
+        if (allowed === 4 && next.lap >= lap + 3 && lap + 3 < totalLaps) this.logLiveRaceEvent(planned, race, `TYRE LIMIT: ${car.name} has to stop by lap ${lap + 3}. A set may do ${liveCircuit.maxStint} laps here.`);
+        continue;
+      }
       const pitCost = 22.8 + pitWall.trackPositionCost(raceRisk.passingEase(liveCircuit.overtaking));
       const newNose = !neutralised && carDamage.repairWorthIt({ secondsPerLap: carDamage.repairablePace(car.damage), repairSeconds: carDamage.repairSeconds(car.damage), lapsToPlannedStop: next.lap - lap, lapsRemaining: totalLaps - lap, stopCost: pitCost });
       const reason = newNose ? 'damage' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});

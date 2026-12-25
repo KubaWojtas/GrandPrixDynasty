@@ -46,8 +46,8 @@ export class PageHeroFeature {
     if (tab === 'analysis') return hero('Season', 'Season performance analysis', 'Statistics', 'How the season has gone, race by race');
     if (tab === 'calendar') return hero('Season', 'Season calendar & travel', 'Calendar', this.nextRaceSentence());
     if (tab === 'inbox') {
-      const calls = this.actionableMailCount, brief = this.unresolvedPreRaceBriefings.length, unread = this.unreadMailCount;
-      const parts = [brief ? `${brief} briefing${brief === 1 ? '' : 's'} to file` : '', calls - brief > 0 ? `${calls - brief} decision${calls - brief === 1 ? '' : 's'} to answer` : '', unread ? `${unread} unread` : ''].filter(Boolean);
+      const calls = this.actionableMailCount, unread = this.unreadMailCount;
+      const parts = [calls ? `${calls} decision${calls === 1 ? '' : 's'} to answer` : '', unread ? `${unread} unread` : ''].filter(Boolean);
       return hero('Inbox', 'Team office', calls ? `${calls} call${calls === 1 ? '' : 's'} to make` : 'All clear', parts.length ? parts.join(' · ') : 'Nothing waits for you. New mail arrives as the season goes on');
     }
     const race = this.raceHeroTitle();
@@ -139,16 +139,14 @@ export class PageHeroFeature {
     return null;
   }
 
-  /** The race weekend from briefings to results, with where the player is now. */
+  /** The race weekend from qualifying to results, with where the player is now. */
   raceSteps(this: AppComponent): RaceStep[] {
-    const briefed = !this.hasUnresolvedPreRaceBriefings;
     const qualified = this.qualifyingRound === this.nextRound && this.qualifyingResults.length > 0;
     const racing = this.liveRaceActive, results = this.showRaceSummary;
     const ownGrid = [...this.fantasyQualifyingResults, ...this.qualifyingResults].filter(row => row.fantasy).map(row => row.position);
     const bestGrid = ownGrid.length ? Math.min(...ownGrid) : 0;
-    const at = results ? 4 : racing ? 3 : qualified ? 2 : briefed ? 1 : 0;
+    const at = results ? 3 : racing ? 2 : qualified ? 1 : 0;
     const steps = [
-      ['Briefings', briefed ? 'Read' : 'Read them first'],
       ['Qualifying', qualified ? (bestGrid ? `P${bestGrid} best` : 'Done') : this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'],
       ['Grid & race plan', this.strategyScreenOpen ? 'Plan open' : qualified ? 'Set your plan' : 'After qualifying'],
       ['Race', racing ? `Lap ${this.liveRaceLap}` : 'Sunday'],
