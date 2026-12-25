@@ -77,7 +77,7 @@ test('rival staff salaries round to the nearest 100k', () => {
 });
 
 test('the component has a single salary table: it no longer duplicates the tier values', () => {
-  assert.match(component, /from '\.\/domain\/pricing'/);
+  assert.match(component, /from '\.\.\/domain\/pricing'/);
   assert.doesNotMatch(component, /rating\s*>=\s*92\s*\?\s*14_000_000/, 'the driver salary tier table must live only in domain/pricing.ts');
   assert.match(component, /marketSalary\(rating: number\): number \{ return pricing\.salaryForRating\(rating\); \}/);
   assert.match(component, /initialDriverSalary\(driver: FantasyAsset\): number \{ return pricing\.salaryForRating\(driver\.rating\); \}/);

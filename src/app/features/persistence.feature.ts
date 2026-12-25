@@ -7,13 +7,11 @@ import * as finance from '../domain/finance';
 import * as saveLoad from '../domain/save-load';
 import { restoreSaved } from '../domain/save-restore';
 import type {
-  Driver,
   Race,
   CalendarWindowActivity,
   StaffRole,
   CommercialSpecialistRole,
-  TechnicalRegulation,
-} from '../app.models';
+  TechnicalRegulation } from '../app.models';
 import { restoredPlan } from '../domain/part-development';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
@@ -227,7 +225,7 @@ export class PersistenceFeature {
         if(this.careerStarted&&!this.selectedDriverRelationName)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||'';
         // Migrate saves created by the broken Contracts route, which previously wrote an invalid top-level tab.
         if((this.activeTab as string)==='contracts'){this.activeTab='team';this.activeDockSection='team';this.careerHqTab='contracts';}
-        if(this.activeTab==='team'){this.activeDockSection='team';if(this.careerHqTab!=='contracts')this.careerHqTab='teamOverview';}else if(this.activeTab==='drivers'){this.activeDockSection='team';this.careerHqTab='drivers';}else if(this.activeTab==='staff'){this.activeDockSection='team';this.careerHqTab='staff';}else if(this.activeTab==='market'){this.activeDockSection='team';this.careerHqTab='teamOverview';}else if(this.activeTab==='development'){this.activeDockSection='car';this.careerHqTab='development';}else if(this.activeTab==='history'){this.activeDockSection=this.careerHqTab==='regulations'?'season':'business';if(!['finances','cashFlow','commitments','sponsors','transactions','reports','seasonFinance','regulations','world'].includes(this.careerHqTab))this.careerHqTab='finances';} else if(this.activeTab==='career' && this.careerHqTab==='world'){this.activeDockSection='season';}else if(['calendar','race','standings','analysis'].includes(this.activeTab)){this.activeDockSection='season';}else if(this.activeTab==='inbox'){this.activeDockSection='inbox';}
+        if(this.activeTab==='team'){this.activeDockSection='team';if(this.careerHqTab!=='contracts')this.careerHqTab='teamOverview';}else if(this.activeTab==='drivers'){this.activeDockSection='team';this.careerHqTab='drivers';}else if(this.activeTab==='staff'){this.activeDockSection='team';this.careerHqTab='staff';}else if(this.activeTab==='market'){this.activeDockSection='team';this.careerHqTab='teamOverview';}else if(this.activeTab==='development'){this.activeDockSection='car';this.careerHqTab='development';}else if(this.activeTab==='history'){this.activeDockSection=this.careerHqTab==='regulations'?'season':'business';if(!['finances','cashFlow','commitments','sponsors','transactions','seasonFinance','regulations','world'].includes(this.careerHqTab))this.careerHqTab='finances';} else if(this.activeTab==='career' && this.careerHqTab==='world'){this.activeDockSection='season';}else if(['calendar','race','standings','analysis'].includes(this.activeTab)){this.activeDockSection='season';}else if(this.activeTab==='inbox'){this.activeDockSection='inbox';}
         if(this.careerStarted)this.ensureSeasonRival(false);
   }
 
@@ -405,4 +403,5 @@ export class PersistenceFeature {
           this.historicalEngineVersions = parsed.historicalEngineVersions ?? this.historicalEngineVersions;
           this.historicalCatalogLoaded = parsed.historicalCatalogLoaded ?? (this.historicalConstructorSeasons.length > 40 && this.historicalDriverVersions.length > 80);
   }
+
 }

@@ -20,7 +20,6 @@ test('Makes the Car subsection active state follow the selected subsection', () 
 
 test('Keeps the Car facilities subsection focused on facilities rather than Team-only panels', () => {
   assert.match(html, /class="facilities" \[hidden\]="careerHqTab !== 'team'"/);
-  assert.match(html, /\[hidden\]="careerHqTab !== 'team' \|\| activeDockSection === 'car'"/);
 });
 
 test('Places Inbox immediately after HQ in the main dock', () => {

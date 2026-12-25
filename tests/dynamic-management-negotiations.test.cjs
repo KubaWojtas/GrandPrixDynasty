@@ -17,7 +17,6 @@ test('driver contract inbox counteroffers now open a multi-step contract negotia
 test('sponsor renewal inbox actions open a multi-step negotiation for revised clauses', () => {
   assert.match(app, /kind:'sponsor-renewal'/);
   assert.match(app, /beginSponsorRenewal\(deal\)/);
-  assert.match(app, /chooseSponsorPackage\(/);
   assert.match(app, /finishSponsorNegotiation\(accept:boolean\)/);
   assert.match(app, /current\.termRaces=current\.termRaces>0\?current\.termRaces:this\.sponsorCommitmentYears\*this\.seasonRaceCount;current\.remainingRaces=current\.termRaces/);
 });

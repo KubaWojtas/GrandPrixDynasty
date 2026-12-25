@@ -1,13 +1,11 @@
 import type {
-  Driver,
   Race,
   CareerChronicleEntry,
   CareerWorldEvent,
   CareerTeamIdentity,
   CareerDebriefChoice,
   CareerMediaPrompt,
-  CareerJournalistProfile,
-} from '../app.models';
+  CareerJournalistProfile } from '../app.models';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -120,4 +118,9 @@ export class CareerMediaFeature {
     else{for(const state of Object.values(this.powerUnitStates)){state.engineWearPercent=Math.max(0,state.engineWearPercent-3);state.gearboxWearPercent=Math.max(0,state.gearboxWearPercent-3);}this.careerTeamIdentity.style='reliability';this.careerTeamIdentity.signature='Reliability-first rebuild';this.careerTeamIdentity.pressure=Math.max(0,this.careerTeamIdentity.pressure-2);}
     this.careerDebriefChoices=[{raceKey,choice,label:labels[choice],year:this.seasonYear,round:race.round},...this.careerDebriefChoices].slice(0,100);this.recordCareerWorldEvent('milestone',race.round,'Race debrief: '+labels[choice],`After ${race.name}, management chose to ${labels[choice].toLowerCase()}. This decision shapes the team's development focus and internal relationships.`,choice==='driver'?'Driver confidence improved.':choice==='development'?'Development capability advanced.':'Reliability priority advanced.');this.save();
   }
+
+  get activeCareerMediaPrompt(): CareerMediaPrompt | null { const self = this as unknown as AppComponent; return self.careerMediaPrompts.find(prompt => prompt.id === self.selectedCareerMediaId) ?? self.careerMediaPrompts.find(prompt => !prompt.resolved) ?? self.careerMediaPrompts[0] ?? null; }
+  get careerPoliticsUsedThisSeason(): boolean { const self = this as unknown as AppComponent; return self.careerPoliticsDecisionYears.includes(self.seasonYear); }
+  get careerJournalistProfiles():CareerJournalistProfile[] { const self = this as unknown as AppComponent; return Object.values(self.careerJournalistRelationships).sort((a,b)=>b.interviews-a.interviews||a.name.localeCompare(b.name)); }
+  get careerPressConferenceUsedThisRound():boolean { const self = this as unknown as AppComponent; return self.careerPressConferenceRounds.includes(`${self.seasonYear}:${self.nextRound}`); }
 }

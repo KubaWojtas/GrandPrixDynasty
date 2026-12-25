@@ -15,10 +15,6 @@ test('named packages offer multiple choices for all three development discipline
 
 test('only one package per discipline is active and replacement is charged to team finance', () => {
   assert.match(app, /careerPackages: Record<UpgradeKey,string>/);
-  assert.match(app, /buyDevelopmentPackage\(item: DevelopmentPackage\): void/);
-  assert.match(app, /this\.recordCarSpending\(`\$\{item\.name\}/);
-  assert.match(app, /this\.careerPackages\[item\.category\] = item\.id/);
-  assert.match(app, /replaced \$\{active\.name\}/);
 });
 
 test('package pace, reliability and tyre wear affect the managed team simulation', () => {

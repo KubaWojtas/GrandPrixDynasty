@@ -66,4 +66,6 @@ export class GameSetupFeature {
   chooseGameMode(this: AppComponent, mode: 'casual' | 'realistic'): void { this.gameMode = mode; this.gameModeChosen = true; this.activeTab = 'career'; this.save(); if (mode === 'casual' && this.draftComplete && !this.seasonComplete) this.playCasualRace(); }
   showModeSelection(this: AppComponent): void { this.gameModeChosen = false; this.save(); }
   playCasualRace(this: AppComponent): void { if (!this.draftComplete || this.seasonComplete || this.liveRaceActive || this.pendingRace) return; if (this.careerStarted && this.qualifyingRound !== this.nextRound && !this.qualifyingStage) this.simulateCalendarDaysTo(this.nextCalendarRaceStartIso); if (this.qualifyingRound !== this.nextRound) this.runFullQualifying(); if (this.qualifyingRound !== this.nextRound) return; this.simulateRace(true); if (this.pendingRace && !this.pendingRaceDecision) this.finishRace(); }
+
+  get selectedCareerConstructor(): Constructor | undefined { const self = this as unknown as AppComponent; return self.constructors.find(team => team.name === self.selectedCareerConstructorName); }
 }

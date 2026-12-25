@@ -8,7 +8,7 @@ const ts = require('./helpers/component-source.cjs').readComponent(path.join(roo
 const html = appTemplate();
 
 test('Career HQ tab type includes legacy driver and staff panel states', () => {
-  assert.match(ts, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance' \| 'finances' \| 'cashFlow' \| 'commitments' \| 'sponsors' \| 'transactions' \| 'reports' \| 'regulations' \| 'drivers' \| 'staff' \| 'contracts' = 'overview'/);
+  assert.match(ts, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance' \| 'finances' \| 'cashFlow' \| 'commitments' \| 'sponsors' \| 'transactions' \| 'regulations' \| 'drivers' \| 'staff' \| 'contracts' = 'overview'/);
 });
 
 test('Driver personality evolution exposes the last event year used by the template', () => {

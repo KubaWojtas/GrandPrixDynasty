@@ -93,4 +93,55 @@ export class CircuitSetupFeature {
     const verdict = fit < -0.03 ? 'suits' : fit > 0.03 ? 'does not suit' : 'is a neutral fit for';
     return `SETUP: ${this.teamName || 'Your team'} runs ${wing}. The car ${verdict} ${profile.shortName} (${this.formatLapDelta(fit)} from track fit).`;
   }
+
+  /** What the next circuit rewards: top speed, downforce, tyre wear, overtaking, Safety Car risk. */
+  get nextCircuitProfile(): CircuitProfile { const self = this as unknown as AppComponent; return self.circuitProfileForRace(self.nextRace); }
+  get nextCircuitTraits(): string[] { const self = this as unknown as AppComponent; return circuitProfiles.circuitTraits(self.nextCircuitProfile); }
+  /** Meter values (0–100) and words for the circuit profile panel. */
+  get nextCircuitMeters(): {label:string; value:number; text:string}[] {
+    const self = this as unknown as AppComponent;
+    const p = self.nextCircuitProfile;
+    const level = (value: number) => value >= 67 ? 'High' : value >= 34 ? 'Medium' : 'Low';
+    const scale = (value: number, min: number, max: number) => Math.round(Math.max(4, Math.min(100, ((value - min) / (max - min)) * 100)));
+    const wear = scale(p.tyreWear, 0.6, 1.9), passing = scale(p.overtaking, 0.2, 1.4), safetyCar = scale(p.safetyCar, 0.6, 1.9);
+    return [
+      {label:'Top speed', value:Math.max(4, p.power), text:level(p.power)},
+      {label:'Downforce', value:Math.max(4, p.downforce), text:level(p.downforce)},
+      {label:'Tyre wear', value:wear, text:level(wear)},
+      {label:'Overtaking', value:passing, text:passing >= 67 ? 'Easy' : passing >= 34 ? 'Average' : 'Hard'},
+      {label:'Safety Car risk', value:safetyCar, text:level(safetyCar)},
+    ];
+  }
+  get playerCarCharacter(): CarCharacter { const self = this as unknown as AppComponent; return self.teamCarCharacter(self.playerCarTeamName); }
+  get recommendedPlayerWingLevel(): WingLevel { const self = this as unknown as AppComponent; return circuitProfiles.recommendedWingLevel(self.playerCarCharacter, self.nextCircuitProfile, self.weekendForecast[2]?.rainChance ?? 0); }
+  get effectiveWingLevel(): WingLevel { const self = this as unknown as AppComponent; return self.wingLevelChoice === 'auto' ? self.recommendedPlayerWingLevel : self.wingLevelChoice; }
+  /** Parc fermé: the wing level is fixed from the start of qualifying until the race is over. */
+  get wingLevelLocked(): boolean { const self = this as unknown as AppComponent; return self.liveRaceActive || self.qualifyingStage > 0 || self.qualifyingRound === self.nextRound; }
+  get playerTrackFitSeconds(): number { const self = this as unknown as AppComponent; return circuitProfiles.trackFitSeconds(self.playerCarCharacter, self.nextCircuitProfile, self.effectiveWingLevel); }
+  get playerCarFitSummary(): string {
+    const self = this as unknown as AppComponent;
+    const car = self.playerCarCharacter;
+    const engine = car.engineSupplier ? `${car.engineSupplier} power unit` : 'Power unit';
+    return `${engine}: ${self.carEdgeWord(car.powerEdge)} top speed. Aero: ${self.carEdgeWord(car.downforceEdge)} downforce.${self.nextEngineNote()}`;
+  }
+  /** The rival car that suits this circuit best with its engineer's wing level. */
+  get bestSuitedRivalCar(): {team:string; fit:number} | null {
+    const self = this as unknown as AppComponent;
+    const rivals = self.constructors.filter(team => !(self.careerStarted && team.name === self.selectedCareerConstructorName));
+    return rivals.map(team => ({team:team.name, fit:self.trackFitFor(team.name, false)})).sort((a,b) => a.fit - b.fit)[0] ?? null;
+  }
+  /** Wing-level buttons, each with its expected lap-time effect against medium downforce. */
+  get wingLevelOptions(): {key:WingLevelChoice; label:string; detail:string}[] {
+    const self = this as unknown as AppComponent;
+    const car = self.playerCarCharacter, profile = self.nextCircuitProfile, rain = self.weekendForecast[2]?.rainChance ?? 0;
+    const medium = circuitProfiles.wingLevelCost(car, profile, 'medium', rain);
+    const recommended = self.recommendedPlayerWingLevel;
+    const option = (key: WingLevel) => ({key, label:circuitProfiles.WING_SETUPS[key].label, detail:key === 'medium' ? 'Reference' : self.formatLapDelta(circuitProfiles.wingLevelCost(car, profile, key, rain) - medium) + ' vs medium'});
+    return [{key:'auto', label:'Engineer’s choice', detail:circuitProfiles.WING_SETUPS[recommended].label}, option('low'), option('medium'), option('high')];
+  }
+  get wingLevelSummary(): string {
+    const self = this as unknown as AppComponent;
+    const setup = circuitProfiles.WING_SETUPS[self.effectiveWingLevel];
+    return `${setup.label}: ${setup.summary}`;
+  }
 }

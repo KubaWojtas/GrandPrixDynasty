@@ -234,4 +234,7 @@ export class CarSeasonFeature {
     this.addCareerMail('management', 'Office of the Owner', `${this.seasonYear} profit share`,
       `The team made good money this year. The owners leave €${(carDesign.OWNER_CASH_LIMIT / 1_000_000).toFixed(0)}m in the account and take most of what is above it: €${(share / 1_000_000).toFixed(1)}m. Money you want to use for the team is best invested before the season ends.`);
   }
+
+  /** The car-rating points of this season's upgrades and packages. */
+  get seasonCarGain(): number { const self = this as unknown as AppComponent; return self.effectiveConstructorRating - carDesign.carRating(self.carDesignOf(self.selectedCareerConstructorName), carDesign.noLevels()); }
 }

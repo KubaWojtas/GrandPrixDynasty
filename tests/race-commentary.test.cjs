@@ -63,7 +63,7 @@ test('race-control calls are only about your cars and come once per neutralisati
 });
 
 test('text glitches are fixed', () => {
-  const app = read('src/app/app.component.ts');
+  const app = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
   assert.match(app, /Math\.round\(car\.tyreConditionPercent\)/);
   assert.doesNotMatch(app, /consider \$\{best\.title\.toLowerCase\(\)\}/);
   assert.match(read('src/app/features/paddock-relationships.feature.ts'), /\/grand prix\$\/i\.test\(race\.name\)/);

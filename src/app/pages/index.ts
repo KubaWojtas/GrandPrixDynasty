@@ -18,7 +18,6 @@ import { HomeComponent } from './home.component';
 import { DriversPageComponent } from './drivers-page.component';
 import { StaffPageComponent } from './staff-page.component';
 import { FacilitiesComponent } from './facilities.component';
-import { PrincipalBriefingsComponent } from './principal-briefings.component';
 import { BoardPageComponent } from './board-page.component';
 import { HqPanelsComponent } from './hq-panels.component';
 import { MarketPageComponent } from './market-page.component';
@@ -60,7 +59,6 @@ export const APP_PAGES = [
   DriversPageComponent,
   StaffPageComponent,
   FacilitiesComponent,
-  PrincipalBriefingsComponent,
   BoardPageComponent,
   HqPanelsComponent,
   MarketPageComponent,

@@ -108,11 +108,6 @@ export function generosity(agreed: ContractTerms, demand: number, preferredYears
   return agreed.salary / (demand * lengthPremium(agreed.years, preferredYears)) - 1;
 }
 
-/** Total salary over the contract. */
-export function contractValue(terms: ContractTerms): number {
-  return terms.salary * terms.years;
-}
-
 /**
  * Contract length a driver wants: security-minded drivers want long deals, flexible ones short deals.
  * 1 to 5 years.

@@ -10,7 +10,6 @@ const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 test('Adds a ranked retention-battle view for the current driver line-up', () => {
   assert.match(app, /get driverRetentionBattle\(\)/);
   assert.match(app, /driverRetentionFor\(name\) as item/);
-  assert.match(app, /driverRetentionBattle\.filter\(item => item\.status === 'URGENT'\)/);
 });
 
 test('retention risk combines contract length, loyalty, morale, rival interest and ambition', () => {

@@ -27,7 +27,7 @@ test('finance destination tabs are contained in one valid nav element', () => {
 
 test('command palette hqTab union includes all financial destinations', () => {
   const models = read('src/app/app.models.ts');
-  for (const tab of ['cashFlow','commitments','transactions','reports']) {
+  for (const tab of ['cashFlow','commitments','transactions']) {
     assert.match(models, new RegExp(`hqTab\\?:[^;]*['"]${tab}['"]`));
   }
 });

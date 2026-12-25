@@ -39,4 +39,31 @@ export class NewsFeature {
   }
 
   trackNews(this: AppComponent, _index: number, item: PaddockNewsItem): string { return item.key; }
+
+  /** True when a story came in since the player last opened the News page. */
+  get hasFreshNews(): boolean { const self = this as unknown as AppComponent; const newest=self.paddockNews()[0]; return !!newest&&newest.key!==self.newsSeenKey; }
+  get careerHqNewsFeed(): {kind:'development'|'confirmed'|'rumour';tag:string;headline:string;detail:string;source:string;when:string}[] {
+    const self = this as unknown as AppComponent;
+    const items:{kind:'development'|'confirmed'|'rumour';tag:string;headline:string;detail:string;source:string;when:string;order:number}[]=[];
+    for(const project of self.developmentProjects){
+      const pack=self.projectPackage(project);if(!pack)continue;
+      items.push({kind:'development',tag:'R&D UPDATE',headline:`${pack.name}: ${Math.round(self.projectProgressPercent(project))}% complete`,detail:`${self.partStatus(project)}. ${project.onlyOne ? 'Both cars have it after the next race.' : `The part can be on the car in about ${self.developmentDaysRemaining(project)} days if it passes its test.`}`,source:'Team engineering',when:`${self.seasonYear} · Round ${self.nextRound}`,order:1000+project.progress});
+    }
+    for(const report of self.developmentReports.slice(0,2))items.push({kind:'development',tag:'UPGRADE INSTALLED',headline:`${report.packageName} reaches the car`,detail:`${report.statLabel||'Car capability'} changed from ${Math.round(report.beforeStat??0)} to ${Math.round(report.afterStat??0)}. ${report.replacedPackage?`It replaces ${report.replacedPackage}.`:'A new technical package has been installed.'}`,source:'Technical department',when:`${report.year} · Round ${report.round}`,order:900+report.year*30+report.round});
+    for(const news of self.academyNews.slice(0,2))items.push({kind:'confirmed',tag:'DRIVER ACADEMY',headline:news.message,detail:'An update from the junior and reserve driver programme.',source:'Academy desk',when:`${news.year} · Round ${news.round}`,order:800+news.year*30+news.round});
+    for(const story of self.driverMarketNews.slice(0,2))items.push({kind:'confirmed',tag:'DRIVER MARKET',headline:story,detail:'A confirmed development in the simulated driver market.',source:'Paddock wire',when:`${self.seasonYear} · Round ${self.nextRound}`,order:700});
+    const teams=self.constructors.filter(team=>team.name!==self.selectedCareerConstructorName);
+    const prospects=[...self.academyProspects,...self.academyRoster,...self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent').map(driver=>({name:driver.name})),...self.constructors.flatMap(team=>team.drivers).filter(driver=>!self.fantasyDriverAssets.some(asset=>(asset.displayName||asset.name)===driver.name)).map(driver=>({name:driver.name}))];
+    if(teams.length&&prospects.length){
+      const seed=self.hash(`${self.careerSaveId}|hq-press-rumour|${self.seasonYear}|${self.nextRound}`);
+      const team=teams[seed%teams.length];const prospect=prospects[Math.floor(seed/Math.max(1,teams.length))%prospects.length];
+      items.push({kind:'rumour',tag:'JOURNALIST RUMOUR',headline:`${team.name} linked with ${prospect.name} in youth-driver move`,detail:`Paddock reporters believe ${team.name} could be monitoring the young driver’s progress. There is no confirmed agreement, and this story does not change any contract or team roster.`,source:'The Paddock Ledger · speculative',when:`${self.seasonYear} · Round ${self.nextRound}`,order:600});
+    }
+    if(teams.length){
+      const seed=self.hash(`${self.careerSaveId}|hq-media-rival|${self.seasonYear}|${self.nextRound}`);const rival=teams[(seed>>>3)%teams.length];
+      const profile=self.rivalTeamProfiles[rival.name]??self.defaultRivalProfile(rival.name,self.seasonYear);
+      items.push({kind:'rumour',tag:'MEDIA SPECULATION',headline:`Questions raised over ${rival.name}’s next upgrade direction`,detail:`Journalists are debating whether the team will prioritise ${profile.focus==='aero'?'aerodynamics':profile.focus==='chassis'?'chassis performance':profile.focus==='engine'?'engine power':'reliability'} before the next development cycle. This is paddock speculation, not an official team announcement.`,source:'Grand Prix Journal · opinion',when:`${self.seasonYear} · Round ${self.nextRound}`,order:500});
+    }
+    return items.sort((a,b)=>b.order-a.order).slice(0,6).map(({order,...item})=>item);
+  }
 }

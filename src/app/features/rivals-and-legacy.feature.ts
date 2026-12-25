@@ -1,11 +1,10 @@
+import type { DriverCareerProfile, RivalPaddockCard, ManagerObjective } from '../app.models';
 import type {
-  Driver,
   UpgradeKey,
   CareerSeasonRecord,
   RivalTeamProfile,
   DriverMemoryEvent,
-  DriverPersonalityState,
-} from '../app.models';
+  DriverPersonalityState } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 
@@ -316,16 +315,6 @@ export class RivalsAndLegacyFeature {
     if(state.ambitionFlexibility>=72&&state.pressureResilience>=55)return 'The Future Champion';
     return this.driverCharacterMix(name)[0].personality;
   }
-  driverPersonalityHint(this: AppComponent, name:string): string {
-    const hints:Record<string,string>={'The Perfectionist':'expects precise feedback and high standards','The Team Player':'values trust and shared success','The Ambitious Star':'wants results, status and a clear path forward','The Hothead':'reacts strongly to pressure and perceived unfairness','The Veteran':'values respect, stability and influence','The Future Champion':'accepts setbacks when the long-term plan is convincing'};
-    const state=this.driverPersonalityState(name),side=this.driverCharacterMix(name).find((item,index)=>index<2&&item.share>=0.25&&item.personality!==this.driverPersonality(name)),base=`${hints[this.driverPersonality(name)]??'has individual priorities'}${side?`, with some ${side.personality.slice(4).toLowerCase()} in them`:''}`;
-    if(state.teamwork>=70)return `${base}; recent experiences have made them more collaborative`;
-    if(state.trust<35)return `${base}; trust has become difficult to earn back`;
-    if(state.pressureResilience<35)return `${base}; pressure and perceived unfairness now hit harder`;
-    if(state.ambitionFlexibility<35)return `${base}; sporting progress matters more than reassurance`;
-    if(state.changes>=3)return `${base}; their outlook has shifted through repeated experiences`;
-    return base;
-  }
   evolveDriverPersonality(this: AppComponent, name:string,kind:DriverMemoryEvent['kind'],impact:DriverMemoryEvent['impact']):void {
     const state=this.driverPersonalityStates[name]??{...this.driverPersonalityState(name)};
     const positive=impact==='positive',negative=impact==='negative';
@@ -347,15 +336,136 @@ export class RivalsAndLegacyFeature {
     const philosophies=['Aggressive developer','Reliability-first operation','Regulation specialist','Driver-led team','Budget-conscious builder'];
     return philosophies[this.hash(`rival-philosophy|${teamName}`)%philosophies.length];
   }
-  rivalTeamPhilosophyDetail(this: AppComponent, teamName:string): string {
-    const details:Record<string,string>={'Aggressive developer':'pushes performance gains and accepts greater development risk','Reliability-first operation':'prioritises durable components and steady points','Regulation specialist':'invests early when technical rules are changing','Driver-led team':'builds its plan around driver feedback and confidence','Budget-conscious builder':'targets affordable upgrades and protects cash reserves'};
-    return details[this.rivalTeamPhilosophy(teamName)]??'balances performance and budget';
+
+  get retiredDriverLegends(): DriverCareerProfile[] { const self = this as unknown as AppComponent; return Object.values(self.driverCareerProfiles).filter(profile=>profile.retired).sort((a,b)=>(b.legacyTrust??0)-(a.legacyTrust??0)||b.seasons-a.seasons).slice(0,8); }
+  get totalRivalDevelopment(): number { const self = this as unknown as AppComponent; return self.rivalPaddockCards.reduce((sum, team) => sum + team.development, 0); }
+  /** The rival car bars zoom in on the range the grid actually covers, so a one-point gap is visible. */
+  get rivalBarRange(): { min: number; max: number } { const self = this as unknown as AppComponent; const ratings = [...self.rivalPaddockCards.map(rival => rival.rating), self.effectiveConstructorRating]; return { min: Math.floor(Math.min(...ratings) - 2), max: Math.ceil(Math.max(...ratings) + 0.5) }; }
+  rivalBarPercent(this: AppComponent, rating: number): number { const range = this.rivalBarRange; return Math.max(0, Math.min(100, (rating - range.min) / Math.max(1, range.max - range.min) * 100)); }
+  rivalGapLabel(this: AppComponent, rating: number): string { const gap = Math.round((rating - this.effectiveConstructorRating) * 10) / 10; return gap === 0 ? 'level with you' : gap > 0 ? `${gap.toFixed(1)} ahead of you` : `${Math.abs(gap).toFixed(1)} behind you`; }
+  get rivalPaddockCards(): RivalPaddockCard[] {
+    const self = this as unknown as AppComponent;
+    return self.constructors.filter(team => team.name !== self.selectedCareerConstructorName).map(team => {
+      const profile = self.rivalTeamProfiles[team.name] ?? self.defaultRivalProfile(team.name, self.seasonYear);
+      const focusLevel = profile[profile.focus];
+      const regulationStatus = self.currentRegulation.year <= self.startSeason || profile.adaptedYear === self.currentRegulation.year ? 'Adapted' : 'Studying new rules';
+      return {name:team.name,color:team.color,rating:self.rivalRating(team.name,team.rating),development:self.rivalRating(team.name,team.rating)-carDesign.carRating(self.carDesignOf(team.name),carDesign.noLevels()),focus:profile.focus,focusLevel,regulationStatus,budget:profile.budget,lastDecision:profile.lastDecision};
+    }).sort((a,b)=>b.rating-a.rating || a.name.localeCompare(b.name));
   }
-  trackBriefing(this: AppComponent, _index:number,item:{id:string}): string { return item.id; }
-  openTeamPrincipalBriefing(this: AppComponent, item:{tab:string;hqTab?:'overview'|'team'|'development'|'seasonFinance'}): void {
-    this.activeTab=item.tab as typeof this.activeTab;
-    if(item.tab==='career' && item.hqTab) this.careerHqTab=item.hqTab;
-    this.expandedDockGroup='';
-    this.save();
+  get rivalTeamIntelligence(): {name:string;color:string;rating:number;development:number;developmentLabel:string;focus:UpgradeKey;focusLevel:number;regulationStatus:string;budget:number;lastDecision:string;drivers:string[];championshipPosition:number|null;points:number;previousPosition:number|null;boardStyle:string;boardExpectation:string;opportunity:string;risk:string}[] {
+    const self = this as unknown as AppComponent;
+    const previous=self.careerSeasonHistory.slice().sort((a,b)=>b.year-a.year)[0];
+    const standings=self.constructorStandings.slice().sort((a,b)=>b.points-a.points);
+    return self.rivalPaddockCards.map(team=>{
+      const constructor=self.constructors.find(item=>item.name===team.name);
+      const standingIndex=standings.findIndex(item=>item.name===team.name);
+      const priorIndex=(previous?.constructorStandings??[]).slice().sort((a,b)=>b.points-a.points).findIndex(item=>item.name===team.name);
+      const profile=self.rivalTeamProfiles[team.name]??self.defaultRivalProfile(team.name,self.seasonYear);
+      const boardSeed=self.hash(`${self.careerSaveId}|${team.name}|board-personality`)%3;
+      const boardStyle=['Patient builder','Demanding board','Commercial first'][boardSeed];
+      const boardExpectation:ManagerObjective=team.rating>=90?'title':team.rating>=84?'top3':team.rating>=76?'top6':'top10';
+      const development=Number((team.development||0).toFixed(1));
+      const developmentLabel=development>=6?'Aggressive upgrades':development>=3?'Steady investment':development>0?'Early development':'Limited visible progress';
+      const gap=team.rating-self.effectiveConstructorRating;
+      const opportunity=team.budget>=18_000_000&&team.rating<86?'Strong resource base with room to turn investment into results.':gap>=5?'A faster car gives you a credible platform to fight near the front.':development>=4?'An active development trajectory could reward a long-term rebuild.':team.rating>=self.effectiveConstructorRating-3?'A competitive move with limited immediate performance risk.':'A rebuilding opportunity that may need patience and technical investment.';
+      const risk=boardStyle==='Demanding board'&&team.rating<88?'High expectations may leave little time for a rebuild.':team.regulationStatus==='Studying new rules'?'Regulation adaptation is still in progress; early-season pace may be uncertain.':team.budget<10_000_000?'A comparatively tight development budget could restrict upgrades.':boardStyle==='Commercial first'?'Commercial stability may matter as much as pure championship results.':'Check whether the sporting objective matches the current car and resources.';
+      return {name:team.name,color:team.color,rating:team.rating,development,developmentLabel,focus:team.focus,focusLevel:team.focusLevel,regulationStatus:team.regulationStatus,budget:team.budget,lastDecision:team.lastDecision,drivers:(constructor?.drivers??[]).map(driver=>driver.name),championshipPosition:standingIndex>=0?standingIndex+1:null,points:standingIndex>=0?standings[standingIndex].points:0,previousPosition:priorIndex>=0?priorIndex+1:null,boardStyle,boardExpectation:self.managerObjectiveLabel(boardExpectation),opportunity,risk};
+    }).sort((a,b)=>(a.championshipPosition??99)-(b.championshipPosition??99)||b.rating-a.rating||a.name.localeCompare(b.name));
+  }
+  get rivalCompetitiveOrder(): {rank:number;name:string;color:string;rating:number;focus:string;regulationStatus:string;momentum:string;budget:number;lastDecision:string;positionChange:number|null}[] {
+    const self = this as unknown as AppComponent;
+    const prior=self.careerSeasonHistory.slice().sort((a,b)=>b.year-a.year)[0];
+    const priorRows=(prior?.constructorStandings??[]).slice().sort((a,b)=>b.points-a.points);
+    const currentRows=self.constructorStandings.slice().sort((a,b)=>b.points-a.points);
+    const order=self.rivalPaddockCards.slice().sort((a,b)=>{const ai=currentRows.findIndex(row=>row.name===a.name),bi=currentRows.findIndex(row=>row.name===b.name);if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return b.rating-a.rating||a.name.localeCompare(b.name);});
+    return order.map((team,index)=>{
+      const oldIndex=priorRows.findIndex(row=>row.name===team.name);
+      const currentIndex=currentRows.findIndex(row=>row.name===team.name);
+      const profile=self.rivalTeamProfiles[team.name]??self.defaultRivalProfile(team.name,self.seasonYear);
+      const priorRating=self.constructors.find(item=>item.name===team.name)?.rating??team.rating;
+      const delta=team.rating-priorRating;
+      const momentum=delta>=1.25?'Gaining ground':delta<=-0.5?'Losing ground':'Holding position';
+      return {rank:index+1,name:team.name,color:team.color,rating:Math.round(team.rating*10)/10,focus:self.packageCategoryLabel(team.focus),regulationStatus:team.regulationStatus,momentum,budget:team.budget,lastDecision:team.lastDecision,positionChange:oldIndex>=0&&currentIndex>=0?oldIndex-currentIndex:null};
+    });
+  }
+  get hallOfFameSeasons(): CareerSeasonRecord[] {
+    const self = this as unknown as AppComponent;
+    const archived=self.careerSeasonHistory.filter(record=>record&&Number.isFinite(record.year));
+    if(self.completedRaces.length && self.seasonComplete && !archived.some(record=>record.year===self.seasonYear)) archived.push({year:self.seasonYear,racesCompleted:self.completedRaces.length,teamPoints:self.fantasyTotal,budgetAtFinish:self.careerBudget,finalPosition:self.finalFantasyStanding?.position??null,constructorStandings:self.championshipStandings.map(row=>({name:row.name,points:row.points})),driverStandings:self.driverStandings.map(row=>({name:row.name,team:row.team,points:row.points})),raceResults:self.completedRaces.map(race=>({round:race.round,name:race.name,winner:race.winner,winnerTeam:[...(race.results??[]),...(race.fantasyResults??[])].find(result=>result.name===race.winner)?.team,teamPoints:race.fantasyPoints,fastestLapDriver:[...(race.results??[]),...(race.fantasyResults??[])].find(result=>result.fastestLap)?.name,qualifyingResults:[...(race.qualifying??[]),...(race.fantasyQualifying??[])].map(result=>({name:result.name,position:result.position})),driverResults:[...(race.results??[]),...(race.fantasyResults??[])].map(result=>({name:result.name,position:result.position,points:result.points,status:result.status,fastestLap:!!result.fastestLap}))}))});
+    return archived.sort((a,b)=>a.year-b.year);
+  }
+  get hallOfFameConstructorChampions(): {name:string;titles:number;years:number[]}[] { const self = this as unknown as AppComponent; return self.tallyChampions(season=>season.constructorStandings); }
+  get hallOfFameDriverChampions(): {name:string;titles:number;years:number[]}[] { const self = this as unknown as AppComponent; return self.tallyChampions(season=>season.driverStandings); }
+  get hallOfFameRaceWinners(): {name:string;wins:number;lastWinYear:number}[] {
+    const self = this as unknown as AppComponent;
+    const counts=new Map<string,{name:string;wins:number;lastWinYear:number}>();
+    const seasons=self.hallOfFameSeasons;
+    for(const season of seasons){for(const race of season.raceResults??[]){const name=(race.winner??'').replace(/\s*\(Your Team\)$/,'').trim();if(!name||name==='—')continue;const entry=counts.get(name)??{name,wins:0,lastWinYear:season.year};entry.wins++;entry.lastWinYear=Math.max(entry.lastWinYear,season.year);counts.set(name,entry);}}
+    if(!seasons.some(season=>season.year===self.seasonYear)){for(const race of self.completedRaces){const name=(race.winner??'').replace(/\s*\(Your Team\)$/,'').trim();if(!name||name==='—')continue;const entry=counts.get(name)??{name,wins:0,lastWinYear:self.seasonYear};entry.wins++;entry.lastWinYear=Math.max(entry.lastWinYear,self.seasonYear);counts.set(name,entry);}}
+    return [...counts.values()].sort((a,b)=>b.wins-a.wins||b.lastWinYear-a.lastWinYear||a.name.localeCompare(b.name));
+  }
+  get hallOfFameDriverPodiums(): {name:string;podiums:number}[] {
+    const self = this as unknown as AppComponent;
+    const counts=new Map<string,number>();
+    for(const season of self.hallOfFameSeasons) for(const race of season.raceResults??[]) for(const result of race.driverResults??[]) if(result.position>=1&&result.position<=3) counts.set(result.name,(counts.get(result.name)??0)+1);
+    return [...counts.entries()].map(([name,podiums])=>({name,podiums})).sort((a,b)=>b.podiums-a.podiums||a.name.localeCompare(b.name));
+  }
+  get hallOfFamePoles(): {name:string;poles:number}[] {
+    const self = this as unknown as AppComponent;
+    const counts=new Map<string,number>();
+    for(const season of self.hallOfFameSeasons) for(const race of season.raceResults??[]) { const pole=race.qualifyingResults?.find(result=>result.position===1); if(pole?.name) counts.set(pole.name,(counts.get(pole.name)??0)+1); }
+    return [...counts.entries()].map(([name,poles])=>({name,poles})).sort((a,b)=>b.poles-a.poles||a.name.localeCompare(b.name));
+  }
+  get hallOfFameFastestLaps(): {name:string;fastestLaps:number}[] {
+    const self = this as unknown as AppComponent;
+    const counts=new Map<string,number>();
+    for(const season of self.hallOfFameSeasons) for(const race of season.raceResults??[]) { const name=race.fastestLapDriver??race.driverResults?.find(result=>result.fastestLap)?.name; if(name) counts.set(name,(counts.get(name)??0)+1); }
+    return [...counts.entries()].map(([name,fastestLaps])=>({name,fastestLaps})).sort((a,b)=>b.fastestLaps-a.fastestLaps||a.name.localeCompare(b.name));
+  }
+  get hallOfFameConstructorWins(): {name:string;wins:number}[] {
+    const self = this as unknown as AppComponent;
+    const counts=new Map<string,number>();
+    for(const season of self.hallOfFameSeasons) for(const race of season.raceResults??[]) { const team=race.winnerTeam; if(team) counts.set(team,(counts.get(team)??0)+1); }
+    return [...counts.entries()].map(([name,wins])=>({name,wins})).sort((a,b)=>b.wins-a.wins||a.name.localeCompare(b.name));
+  }
+  get hallOfFameDriverRivalries(): {driverA:string;driverB:string;score:number;battles:number;events:number;tension:number;respect:number;teams:string;latestStory:string;years:number[]}[] {
+    const self = this as unknown as AppComponent;
+    return Object.values(self.paddockDriverRelationships).map(pair => {
+      const history=pair.history||[];
+      const years=[...new Set(history.map(item=>item.year))].sort((a,b)=>a-b);
+      const score=Math.round(pair.battles*5+pair.events*2+pair.tension*0.35+pair.respect*0.15);
+      return {driverA:pair.driverA,driverB:pair.driverB,score,battles:pair.battles,events:pair.events,tension:pair.tension,respect:pair.respect,teams:`${pair.teamA} / ${pair.teamB}`,latestStory:pair.latestStory,years};
+    }).filter(pair=>pair.battles>=2||pair.events>=3).sort((a,b)=>b.score-a.score||b.battles-a.battles).slice(0,8);
+  }
+  get hallOfFameBestTeamSeason(): {year:number;points:number;positionLabel:string}|null {
+    const self = this as unknown as AppComponent;
+    const best=self.hallOfFameSeasons.filter(record=>record.racesCompleted>0).sort((a,b)=>b.teamPoints-a.teamPoints||a.year-b.year)[0];
+    return best?{year:best.year,points:best.teamPoints,positionLabel:best.finalPosition?`P${best.finalPosition}`:'unclassified'}:null;
+  }
+  get rivalTeamStrategyProfiles(): {name:string;philosophy:string;technicalPlan:string;financialApproach:string;driverApproach:string;academyApproach:string;reaction:string;commercialReputation:number;sponsorPortfolio:string;sponsorValue:number}[] {
+    const self = this as unknown as AppComponent;
+    return self.constructors.filter(team=>team.name!==self.selectedCareerConstructorName).map(team=>{
+      const philosophy=self.rivalTeamPhilosophy(team.name);
+      const profile=self.rivalTeamProfiles[team.name]??self.defaultRivalProfile(team.name,self.seasonYear);
+      const previous=self.careerSeasonHistory.filter(season=>season.year<self.seasonYear).sort((a,b)=>b.year-a.year)[0];
+      const position=(previous?.constructorStandings??[]).sort((a,b)=>b.points-a.points).findIndex(row=>row.name===team.name)+1;
+      const plans:Record<string,{technicalPlan:string;financialApproach:string;driverApproach:string;academyApproach:string}>={
+        'Aggressive developer':{technicalPlan:'High-upside aero and chassis packages',financialApproach:'Spend assertively to chase performance',driverApproach:'Attract proven pace and accept higher salary risk',academyApproach:'Promote only when a prospect is immediately competitive'},
+        'Reliability-first operation':{technicalPlan:'Durability, mechanical consistency and low failure risk',financialApproach:'Protect resources for dependable operations',driverApproach:'Prefer consistent, low-error drivers',academyApproach:'Develop prospects gradually through reserve roles'},
+        'Regulation specialist':{technicalPlan:'Prepare early for major technical rule changes',financialApproach:'Reserve capital for adaptation windows',driverApproach:'Prioritise feedback and technical understanding',academyApproach:'Use academy talent when it fits the new technical era'},
+        'Driver-led team':{technicalPlan:'Shape chassis direction around driver feedback',financialApproach:'Invest where it improves driver confidence and performance',driverApproach:'Build around a clear lead driver',academyApproach:'Develop a long-term successor for the lead seat'},
+        'Budget-conscious builder':{technicalPlan:'Target efficient upgrades with measurable returns',financialApproach:'Preserve cash and avoid expensive development races',driverApproach:'Seek value contracts and emerging talent',academyApproach:'Give academy graduates a realistic route to the grid'}
+      };
+      const plan=plans[philosophy];
+      const reaction=position===0?'No archived championship position yet':position<=3?'Defend a front-running position':position>=7?'Board expects a recovery campaign':'Maintain steady progress';
+      const sponsors=self.rivalSponsorPortfolios[team.name]??[];const commercialReputation=self.rivalSponsorReputation[team.name]??50;return {name:team.name,philosophy,technicalPlan:plan.technicalPlan,financialApproach:plan.financialApproach,driverApproach:plan.driverApproach,academyApproach:plan.academyApproach,reaction:`${reaction} · Current R&D focus: ${self.packageCategoryLabel(profile.focus)}`,commercialReputation,sponsorPortfolio:sponsors.map(deal=>`${deal.brand} (${deal.category})`).join(' · ')||'No active commercial partners',sponsorValue:sponsors.reduce((sum,deal)=>sum+deal.annualValue,0)};
+    }).sort((a,b)=>a.name.localeCompare(b.name));
+  }
+  get effectiveConstructorRating(): number { const self = this as unknown as AppComponent; return self.managedTeamRating(self.selectedCareerConstructor?.rating ?? 0); }
+  get rivalConstructor(): {name:string;points:number} | null {
+    const self = this as unknown as AppComponent;
+    const rows = self.constructorStandings;
+    if (!rows.length) return null;
+    return [...rows].sort((a,b) => Math.abs(a.points - self.fantasyTotal) - Math.abs(b.points - self.fantasyTotal))[0] ?? null;
   }
 }

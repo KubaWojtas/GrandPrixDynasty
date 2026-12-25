@@ -1,12 +1,11 @@
+import type { ContractCalendarEntry, DepartmentDispute, CalendarDecisionEvent, CalendarDecisionType } from '../app.models';
 import * as driverMarket from '../domain/driver-market';
 import type {
   Driver,
-  Race,
   DevelopmentProject,
   CareerMarketDriver,
   FiveDayAgendaItem,
-  CalendarWindowActivity,
-} from '../app.models';
+  CalendarWindowActivity } from '../app.models';
 import { weeksUntilFitted } from '../domain/part-development';
 import type { AppComponent } from '../app.component';
 
@@ -320,4 +319,98 @@ export class CalendarFeature {
   driverTrainingStatus(this: AppComponent, name:string): string { return this.driverTrainingUsed[this.driverTrainingKey(name)] ? `Completed this window · ${this.driverTrainingUsed[this.driverTrainingKey(name)]}` : 'One training decision per driver in each window'; }
   driverTrainingDescription(this: AppComponent, name:string): string { const status=this.driverHealthStatus(name); return status ? `${status.condition==='injury'?'Injury':'Illness'} recovery: ${status.roundsRemaining} race weekend(s) remaining. A recovery week helps clear the medical issue.` : this.driverConditioningValue(name)>=3?'Conditioning is at maximum. Use a recovery week if fatigue or injury becomes an issue.':'Fit for duty. Conditioning improves resilience but costs budget and requires at least 10 days.'; }
   trainDriver(this: AppComponent, name:string, programme:'recovery'|'conditioning'): void { if(!this.canTrainDriver(name)){this.toast='Training decisions are only available once between race weekends.';setTimeout(()=>this.toast='',3000);return;} if(programme==='conditioning'&&(this.calendarTrainingDays<10||this.careerBudget<150_000||this.driverConditioningValue(name)>=3)){this.toast='Intensive conditioning needs at least 10 available days, €150,000 and room to improve.';setTimeout(()=>this.toast='',3200);return;} const key=this.driverTrainingKey(name); if(programme==='recovery'){const status=this.driverHealthStatuses[name];if(status){status.roundsRemaining=Math.max(0,status.roundsRemaining-1);status.lapPenalty=Math.max(0,status.lapPenalty-0.08);if(status.roundsRemaining===0||status.lapPenalty===0){delete this.driverHealthStatuses[name];this.driverHealthNews=[`${name} completed a recovery block and is cleared for full race duties.`,...this.driverHealthNews].slice(0,10);}else this.driverHealthNews=[`${name} completed a recovery block; remaining recovery estimate reduced to ${status.roundsRemaining} weekend(s).`,...this.driverHealthNews].slice(0,10);}else this.driverMorale[name]=Math.min(100,this.driverMoraleValue(name)+2);this.driverTrainingUsed[key]='Recovery week';}else{this.recordFinance(`Driver conditioning programme · ${name}`,150_000,'expense');this.driverConditioning[name]=Math.min(3,this.driverConditioningValue(name)+1);this.driverTrainingUsed[key]='Intensive conditioning';}this.save();this.toast=`${name}: ${programme==='recovery'?'recovery week completed':'conditioning improved'}.`;setTimeout(()=>this.toast='',3200);}
+
+  get calendarPlanGapsValid(): boolean { const self = this as unknown as AppComponent; const dates=self.calendar.map((_,index)=>self.calendarDateIsoForRound(index+1,self.seasonYear+1)).filter((value):value is string=>!!value); return dates.length===self.calendar.length&&dates.every((date,index)=>index===0||new Date(date+'T12:00:00Z').getTime()-new Date(dates[index-1]+'T12:00:00Z').getTime()>=7*86400000); }
+  get contractCalendarEntries(): ContractCalendarEntry[] {
+    const self = this as unknown as AppComponent;
+    const entries: ContractCalendarEntry[]=[];
+    for(const asset of self.fantasyDriverAssets){
+      const name=asset.displayName||asset.name;const contract=self.contractState(asset);const endYear=contract.contractEndYear||self.seasonYear;
+      const dateIso=self.calendarDateIsoForRound(self.seasonRaceCount,endYear)||`${endYear}-12-31`;
+      entries.push({dateIso,dateLabel:self.calendarDateForRound(self.seasonRaceCount,endYear),driverName:name,title:`${name} · contract expiry`,detail:endYear<self.seasonYear?'Contract year has passed':endYear===self.seasonYear?'Renewal or departure decision due this season':`${Math.max(0,endYear-self.seasonYear)} season(s) secured`,status:endYear<=self.seasonYear?'deadline':'secured'});
+    }
+    for(const driver of self.careerDriverMarket.filter(item=>item.currentTeam!=='Free Agent'&&item.racesRemaining>0&&!self.fantasyDriverAssets.some(asset=>(asset.displayName||asset.name)===item.name)).slice(0,30)){
+      const seasonsLeft=Math.max(1,Math.ceil(driver.racesRemaining/Math.max(1,self.seasonRaceCount)));const deadlineYear=self.seasonYear+seasonsLeft-1;const dateIso=self.calendarDateIsoForRound(self.seasonRaceCount,deadlineYear)||`${deadlineYear}-12-31`;const isWindow=driver.racesRemaining<=self.seasonRaceCount;
+      entries.push({dateIso,dateLabel:self.calendarDateForRound(self.seasonRaceCount,deadlineYear),driverName:driver.name,title:`${driver.name} · ${isWindow?'pre-contract window':'transfer deadline'}`,detail:isWindow?`Final contracted season at ${driver.currentTeam}. Agree a pre-contract now for arrival next season; window closes at season rollover.`:`${driver.currentTeam} contract has approximately ${seasonsLeft} season(s) remaining. Monitor renewal timing and rival interest.`,status:isWindow?'deadline':'secured'});
+    }
+    for(const agreement of self.preContractAgreements){
+      const dateIso=self.calendarDateIsoForRound(1,agreement.effectiveYear)||`${agreement.effectiveYear}-03-01`;
+      entries.push({dateIso,dateLabel:self.calendarDateForRound(1,agreement.effectiveYear),driverName:agreement.driverName,title:`${agreement.driverName} · pre-contract`,detail:agreement.result||`Agreed to join in ${agreement.effectiveYear}; salary €${agreement.annualSalary.toLocaleString('en-GB')}/year`,status:agreement.status==='pending'?'pre-contract':agreement.status});
+    }
+    return entries.sort((a,b)=>a.dateIso.localeCompare(b.dateIso)).slice(0,32);
+  }
+  get fiveDayAgenda(): FiveDayAgendaItem[] {
+    const self = this as unknown as AppComponent;
+    const raceIso=self.calendarDateIsoForRound(self.nextRound)||`${self.seasonYear}-12-06`;
+    const sponsorEventDue=self.sponsorContracts.length>0 && self.nextRound%3===0;
+    const engineeringDay: [FiveDayAgendaItem['kind'],string,string]=sponsorEventDue
+      ? ['sponsor','Sponsor media & hospitality','A contracted partner expects a team appearance this weekend. Attend the event to protect partner confidence and avoid a satisfaction penalty.']
+      : ['engineering','Engineering day & driver debriefs','Review setup feedback, simulator work, fitness and any open technical concerns.'];
+    const templates:[FiveDayAgendaItem['kind'],string,string][]=[
+      ['travel','Freight arrival & travel checks','Confirm garage access, parts delivery and driver travel before the next Grand Prix.'],
+      engineeringDay,
+      ['paddock',self.driverRivalry>=60?'Garage tension & teammate conflict watch':'Paddock meetings & driver relations',self.driverRivalry>=60?'The rivalry is elevated. Review team orders and speak to both drivers before it spills into public criticism.':'Review agent messages, driver morale, sponsor commitments and any unresolved paddock decisions.'],
+      ['qualifying','Setup lock & qualifying preparation','Finalise the weekend setup, tyre plan and qualifying priorities before the competitive sessions.'],
+      ['race',`${self.nextRace.name} Grand Prix · race day`,'Race-day operations, strategy calls, team orders, incidents and post-race debrief.']
+    ];
+    return templates.map((item,index)=>{const date=new Date(`${raceIso}T12:00:00Z`);date.setUTCDate(date.getUTCDate()-(4-index));const iso=`${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`;return {dateIso:iso,dayLabel:date.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'}),dateLabel:date.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),kind:item[0],title:item[1],detail:item[2]};});
+  }
+  get careerCalendarDateLabel(): string { const self = this as unknown as AppComponent; const date=new Date(`${self.careerCalendarDateIso}T12:00:00Z`); return date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}); }
+  get nextCalendarRaceStartIso(): string { const self = this as unknown as AppComponent; const race=self.calendarDateIsoForRound(self.nextRound); if(!race)return self.careerCalendarDateIso; const date=new Date(`${race}T12:00:00Z`);date.setUTCDate(date.getUTCDate()-2);return date.toISOString().slice(0,10); }
+  get calendarDaysUntilRaceWeekend(): number { const self = this as unknown as AppComponent; return Math.max(0,Math.round((new Date(`${self.nextCalendarRaceStartIso}T12:00:00Z`).getTime()-new Date(`${self.careerCalendarDateIso}T12:00:00Z`).getTime())/86400000)); }
+  /** The calendar has reached the next Grand Prix's race day: time waits until that race has been run. */
+  get calendarRaceDayReached(): boolean { const self = this as unknown as AppComponent; if(self.seasonComplete)return false; const raceDay=self.calendarDateIsoForRound(self.nextRound); return !!raceDay && self.careerCalendarDateIso>=raceDay; }
+  get calendarCanAdvance(): boolean { const self = this as unknown as AppComponent; const decision=self.activeCalendarDecisionEvent; return !self.calendarRaceDayReached && !self.pendingDepartmentDispute && self.careerStarted && !self.liveRaceActive && !self.pendingRace && !self.qualifyingStage && self.qualifyingRound!==self.nextRound && (!decision || decision.resolved) && (self.seasonComplete ? self.offseasonActive : true); }
+  get importantCalendarEvents(): {dateIso:string;dateLabel:string;title:string;detail:string;kind:'development'|'contract'|'facility'|'milestone';daysAway:number}[] {
+    const self = this as unknown as AppComponent;
+    const today=new Date(`${self.careerCalendarDateIso}T12:00:00Z`);const events:{dateIso:string;dateLabel:string;title:string;detail:string;kind:'development'|'contract'|'facility'|'milestone';daysAway:number}[]=[];
+    const add=(dateIso:string,title:string,detail:string,kind:'development'|'contract'|'facility'|'milestone')=>{const date=new Date(`${dateIso}T12:00:00Z`);if(Number.isNaN(date.getTime()))return;const daysAway=Math.round((date.getTime()-today.getTime())/86400000);if(daysAway < -1 || daysAway > 730)return;events.push({dateIso,dateLabel:date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}),title,detail,kind,daysAway});};
+    for(const project of self.developmentProjects){const packageName=self.projectPackage(project)?.name||'Car upgrade';const daysUntilDelivery=self.developmentDaysRemaining(project);const due=new Date(today);due.setUTCDate(due.getUTCDate()+daysUntilDelivery);add(due.toISOString().slice(0,10),`${packageName} · R&D delivery`,`Estimated completion in ${daysUntilDelivery} days. The part goes on the car when it passes its test.`,'development');}
+    for(const asset of self.fantasyDriverAssets){const name=asset.displayName||asset.name;const contract=self.contractState(asset);const endYear=contract.contractEndYear||self.seasonYear;const dateIso=self.calendarDateIsoForRound(self.seasonRaceCount,endYear)||`${endYear}-12-31`;add(dateIso,`${name} · contract expires`,endYear<=self.seasonYear?'Contract renewal or departure decision is due by the end of this season.':`Contract currently runs through the ${endYear} season.`,'contract');}
+    if(self.managerContractEndYear>=self.seasonYear){add(`${self.managerContractEndYear}-12-31`,'Your management contract ends',`Your current team principal agreement runs through ${self.managerContractEndYear}. Review your objectives and future terms before expiry.`,'contract');}
+    for(const key of ['simulator','windTunnel','pitCrew'] as const){const project=self.facilityConstruction[key];if(project){const due=new Date(today);due.setUTCDate(due.getUTCDate()+project.daysRemaining);const facility=self.facilityCards.find(item=>item.key===key)!;add(due.toISOString().slice(0,10),`${facility.name} · construction complete`,`Level ${project.targetLevel} facility is expected to be ready in ${project.daysRemaining} days.`,'facility');}}for(const key of ['simulator','windTunnel','pitCrew'] as const){const proposal=self.facilityProposals[key];if(proposal?.status==='pending'){const due=new Date(today);due.setUTCDate(due.getUTCDate()+(proposal.decisionDaysRemaining??3));const facility=self.facilityCards.find(item=>item.key===key)!;add(due.toISOString().slice(0,10),`Owner decision · ${facility.name}`,`The owner is expected to decide on the level ${proposal.targetLevel} investment proposal.`,'facility');}}
+    for(const report of self.developmentReports.slice(0,3)){const dateIso=self.calendarDateIsoForRound(report.round,report.year);if(dateIso&&dateIso<=self.careerCalendarDateIso)add(dateIso,`${report.packageName} · upgrade installed`,`Completed technical upgrade. ${report.statLabel} changed from ${(report.beforeStat??0).toFixed(1)} to ${(report.afterStat??0).toFixed(1)}.`,'development');}
+    for(const item of self.agentTalkCalendarEvents())add(item.date,item.title,item.detail,'contract');
+    return events.sort((a,b)=>a.dateIso.localeCompare(b.dateIso)||a.title.localeCompare(b.title)).slice(0,10);
+  }
+  get settledDepartmentDisputes(): DepartmentDispute[] { const self = this as unknown as AppComponent; return self.departmentDisputes.filter(item=>item.resolved).slice(0,3); }
+  get pendingDepartmentDispute(): DepartmentDispute | null { const self = this as unknown as AppComponent; return self.departmentDisputes.find(item=>!item.resolved) || null; }
+  get activeCalendarDecisionEvent():CalendarDecisionEvent|null {
+    const self = this as unknown as AppComponent;
+    // These decisions belong to a race weekend. After the last race nobody can answer them, and an open one would stop the winter.
+    if(self.seasonComplete)return null;
+    const key=self.calendarDecisionKey();
+    const saved=self.calendarEventDecisions[key];
+    let type:CalendarDecisionType|null=saved?.type??null;
+    if(!type){
+      // Each dilemma comes up at most once a season: once decided, it stays decided until next year.
+      const decidedRecently=(candidate:CalendarDecisionType)=>Object.entries(self.calendarEventDecisions).some(([decisionKey,record])=>{const [year,round]=decisionKey.split(':').map(Number);return record.type===candidate&&year===self.seasonYear&&round<self.nextRound;});
+      if(self.nextRound%3===1&&self.driverRivalry>=45&&!decidedRecently('driver-conflict'))type='driver-conflict';
+      else if(self.nextRound%3===2&&self.sponsorContracts.length>0&&Math.min(...self.sponsorContracts.map(deal=>deal.satisfaction??75))<70&&!decidedRecently('sponsor-pressure'))type='sponsor-pressure';
+      else if(self.nextRound%3===0&&self.developmentProjects.some(project=>!project.tested)&&!decidedRecently('technical-correlation'))type='technical-correlation';
+    }
+    if(!type)return null;
+    if(type==='driver-conflict')return {type,title:'Team orders divide the garage',detail:'Both drivers want clarity on status. Your response will shape morale, rivalry and how the team is perceived.',choiceA:'back-lead',labelA:'Back the points leader',choiceB:'equal-status',labelB:'Reaffirm equal status',resolved:!!saved,result:saved?.result||''};
+    if(type==='sponsor-pressure')return {type,title:'Sponsor questions its visibility',detail:'A partner is concerned that recent results and appearances have not delivered enough visibility. You can invest in the relationship or protect the budget.',choiceA:'invest-partner',labelA:'Fund a partner activation · €250k',choiceB:'defer-partner',labelB:'Defer and protect the budget',resolved:!!saved,result:saved?.result||''};
+    return {type,title:'Engineering correlation concern',detail:'The design office is uncertain whether the latest development estimate matches track behaviour. A deeper review costs money; deferring risks a weaker upgrade estimate.',choiceA:'deep-review',labelA:'Commission a technical review · €300k',choiceB:'defer-review',labelB:'Defer review and accept uncertainty',resolved:!!saved,result:saved?.result||''};
+  }
+  get paddockWatchItems(): {title:string;detail:string;kind:string}[] {
+    const self = this as unknown as AppComponent;
+    const items:{title:string;detail:string;kind:string}[]=[];
+    for(const mail of self.inboxMail.filter(m=>m.action&&!m.action.resolved).slice(0,4))items.push({title:mail.subject,detail:mail.body,kind:mail.action?.kind==='rival-driver-approach'||mail.action?.kind==='rival-driver-offer'?'TRANSFER BATTLE':'DECISION'});
+    if(self.driverRivalry>=45)items.push({title:'Teammate rivalry',detail:`Garage rivalry is ${self.driverRivalry}/100. ${self.driverRivalry>=70?'High tension: consider a team-order policy or a driver conversation.':'Keep an eye on qualifying gaps and team-order expectations.'}`,kind:'GARAGE TENSION'});
+    for(const entry of self.contractCalendarEntries.filter(e=>e.status==='deadline').slice(0,2))items.push({title:entry.title,detail:entry.detail,kind:'CONTRACT DEADLINE'});
+    for(const agreement of self.preContractAgreements.filter(a=>a.status==='pending').slice(0,2))items.push({title:`Pre-contract: ${agreement.driverName}`,detail:`Joining in ${agreement.effectiveYear} · ${agreement.years}-year term · ${agreement.annualSalary.toLocaleString('en-GB')} EUR/year`,kind:'SIGNED FOR NEXT SEASON'});
+    return items.slice(0,8);
+  }
+  get travelDaysRequired(): number { const self = this as unknown as AppComponent; if(self.nextRound<=1)return 4; const previous=self.calendar[self.nextRound-2]; const next=self.calendar[self.nextRound-1]; if(!previous||!next)return 4; return self.raceRegion(previous.country)===self.raceRegion(next.country)?1:4; }
+  get calendarTrainingDays(): number { const self = this as unknown as AppComponent; const next=self.calendarDateIsoForRound(self.nextRound); const previous=self.calendarDateIsoForRound(self.nextRound-1); if(!next)return self.nextRound===1?24:0; if(!previous)return Math.max(0,28-self.travelDaysRequired); const days=Math.round((new Date(next+'T12:00:00Z').getTime()-new Date(previous+'T12:00:00Z').getTime())/86400000); return Math.max(0,days-3-self.travelDaysRequired); }
+  get calendarTrainingWindowLabel(): string { const self = this as unknown as AppComponent; return self.calendarTrainingDays<7?'Travel and recovery take priority':self.calendarTrainingDays>=21?'Extended break · ideal for conditioning':'Standard between-race window'; }
+  get travelRestrictionLabel(): string { const self = this as unknown as AppComponent; return self.nextRound<=1?'Pre-season travel and car preparation':self.travelDaysRequired>=4?'Intercontinental freight & travel buffer · 4 days':'Regional travel & freight buffer · 1 day'; }
+  get careerCalendarPreview(): {name:string;country:string;circuit:string}[] { const self = this as unknown as AppComponent; return self.calendar.slice(Math.max(0, self.completedRaces.length - 1), Math.min(self.seasonRaceCount, self.completedRaces.length + 4)); }
+  get seasonRaceCount(): number { const self = this as unknown as AppComponent; return self.calendar.length; }
+  get nextRound(): number { const self = this as unknown as AppComponent; return Math.min(self.completedRaces.length + 1, self.seasonRaceCount); }
+  get seasonComplete(): boolean { const self = this as unknown as AppComponent; return self.completedRaces.length >= self.seasonRaceCount; }
+  /** The next Grand Prix; once the season is complete, the final one (so screens never read an empty slot). */
+  get nextRace(): {name:string;country:string;circuit:string} { const self = this as unknown as AppComponent; return self.calendar[Math.max(0,Math.min(self.completedRaces.length,self.calendar.length-1))]; }
 }

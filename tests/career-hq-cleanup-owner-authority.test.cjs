@@ -8,10 +8,7 @@ const html = appTemplate();
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Career HQ focus view hides secondary briefings, board detail and rival dossier by default', () => {
-  assert.match(html, /career-focus-mode/);
   assert.doesNotMatch(html, /career-focus-toolbar|career-focus-hint/);
-  assert.match(css, /career-focus-mode \.team-principal-briefings/);
-  assert.match(css, /career-focus-mode \.rival-intelligence-panel/);
 });
 
 test('Team sale controls are not exposed to the team principal', () => {

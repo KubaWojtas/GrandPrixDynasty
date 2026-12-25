@@ -608,14 +608,6 @@ export class PitWallFeature {
     }));
   }
 
-  /** Race plan: lock the plan and go racing, the same as the dock's Start race. */
-  lockPlanAndStart(this: AppComponent): void { this.navigateDock('season', 'race'); this.strategyScreenOpen = false; this.simulateRace(); }
-
-  /** Scrolls an element of the old screen into view once Angular has drawn it. */
-  pwScrollTo(this: AppComponent, selector: string): void {
-    setTimeout(() => document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  }
-
   /** Live race: every running car with its gap to the leader in seconds (lapped cars sit at the end). */
   liveGaps(this: AppComponent): { entry: NonNullable<AppComponent['liveRaceLapSnapshot']>['entries'][number]; gap: number }[] {
     const entries = [...(this.liveRaceLapSnapshot?.entries ?? [])].filter(e => !/dnf|retired|out/i.test(e.status || '')).sort((a, b) => a.position - b.position);

@@ -8,7 +8,6 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('rival intelligence is inside existing Team HQ and does not add a navigation tab', () => {
-  assert.match(app, /class="panel rival-intelligence-panel" \[hidden\]="careerHqTab !== 'team' \|\| activeDockSection === 'car'"/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
   assert.match(app, /get rivalPaddockCards\(\): RivalPaddockCard\[\]/);
 });
@@ -33,9 +32,4 @@ test('rival technical profiles and paddock briefings persist across local saves 
   assert.match(app, /rivalPaddockNews:this\.rivalPaddockNews/);
   assert.match(app, /this\.rivalTeamProfiles = parsed\.rivalTeamProfiles/);
   assert.match(app, /this\.ensureRivalProfiles\(this\.seasonYear\)/);
-});
-
-test('rival intelligence UI is responsive', () => {
-  assert.match(styles, /\.rival-intelligence-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(styles, /@media\(max-width:760px\)\{\.rival-intelligence-grid\{grid-template-columns:1fr/);
 });

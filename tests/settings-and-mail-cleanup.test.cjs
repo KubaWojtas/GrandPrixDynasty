@@ -35,7 +35,7 @@ test('Places full-season simulation in settings and guards it during active race
 });
 
 test('Persists difficulty and summary preferences without immediately simulating a race', () => {
-  const method = ts.slice(ts.indexOf('setCareerDifficulty(mode:'), ts.indexOf('openInboxAlert(', ts.indexOf('setCareerDifficulty(mode:')));
+  const method = ts.slice(ts.indexOf('setCareerDifficulty(mode:'), ts.indexOf('closeNotificationCenter(', ts.indexOf('setCareerDifficulty(mode:')));
   assert.match(method, /this\.gameMode = mode/);
   assert.match(method, /this\.gameModeChosen = true/);
   assert.match(method, /this\.save\(\)/);

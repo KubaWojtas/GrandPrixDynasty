@@ -1,3 +1,4 @@
+import { startingGridSnapshot } from '../domain/starting-grid';
 import * as circuitProfiles from '../domain/circuit-profiles';
 import * as carDamage from '../domain/car-damage';
 import * as mindset from '../domain/driver-mindset';
@@ -128,33 +129,6 @@ export class LiveRaceFeature {
     const parse = (value: string): number => { const match = value.match(/([0-9]+(?:\.[0-9]+)?)/); return match ? Number(match[1]) : 0; };
     return Math.abs(parse(referenceGap) - parse(targetGap));
   }
-  circuitMarkerTransform(this: AppComponent, entry: { position: number; name: string; elapsedSeconds?: number | null; lapSeconds?: number | null; status?: string }): string {
-    const points = this.circuitPoints;
-    // Use each car's simulated elapsed time to derive a continuous position around the lap.
-    // The small position offset keeps cars visually separated when their times are close.
-    const lapDuration = Math.max(65, Number(entry.lapSeconds ?? this.circuitLapSeconds(this.nextRace.name)));
-    const elapsed = Math.max(0, Number(entry.elapsedSeconds ?? (this.liveRaceLap * lapDuration)));
-    // Convert the car's simulated elapsed time into distance travelled around the
-    // closed racing line. Segment lengths are weighted so long straights take more
-    // time than short corners; equal-time-per-waypoint movement looked robotic.
-    const segmentLengths = points.map((point, i) => {
-      const next = points[(i + 1) % points.length];
-      return Math.hypot(next[0] - point[0], next[1] - point[1]);
-    });
-    const totalLength = segmentLengths.reduce((sum, length) => sum + length, 0);
-    const progress = (((elapsed / lapDuration) + (Math.max(1, entry.position) - 1) * 0.0018) % 1 + 1) % 1;
-    let distance = progress * totalLength;
-    let index = 0;
-    while (index < segmentLengths.length - 1 && distance > segmentLengths[index]) {
-      distance -= segmentLengths[index];
-      index++;
-    }
-    const next = (index + 1) % points.length;
-    const t = segmentLengths[index] > 0 ? Math.max(0, Math.min(1, distance / segmentLengths[index])) : 0;
-    const x = points[index][0] + (points[next][0] - points[index][0]) * t;
-    const y = points[index][1] + (points[next][1] - points[index][1]) * t;
-    return `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
-  }
   raceEventClass(this: AppComponent, event: string): string {
     const text = event.toLowerCase();
     if (/red flag/.test(text)) return 'event-red-flag';
@@ -185,7 +159,6 @@ export class LiveRaceFeature {
     return labels[kind] ?? 'RACE COMMENTARY';
   }
   tyreClass(this: AppComponent, tyre: string): string { return tyre.toLowerCase().replace(/[^a-z]/g, ''); }
-  tyreConditionClass(this: AppComponent, condition: number): string { return condition >= 65 ? 'tyre-good' : condition >= 35 ? 'tyre-worn' : 'tyre-critical'; }
   tyreLetter(this: AppComponent, tyre: string): string { return ({Soft:'S',Medium:'M',Hard:'H',Intermediate:'I',Wet:'W'} as Record<string,string>)[tyre] ?? tyre.slice(0,1); }
   nextRaceLap(this: AppComponent): void {
     if (!this.pendingRace || !this.liveRaceActive || this.pendingRaceDecision) return;
@@ -339,11 +312,6 @@ export class LiveRaceFeature {
     return previous ? previous.position - entry.position : 0;
   }
 
-  positionChangeClass(this: AppComponent, entry: RaceLapSnapshot['entries'][number]): string {
-    const delta = this.positionDelta(entry);
-    return delta > 0 ? 'position-gained' : delta < 0 ? 'position-lost' : '';
-  }
-
   /** Interval to the next classified car, separate from the gap to the leader. */
   gapToNext(this: AppComponent, entry: RaceLapSnapshot['entries'][number], entries: RaceLapSnapshot['entries']): string {
     if (entry.status === 'DNF') return 'DNF';
@@ -351,13 +319,6 @@ export class LiveRaceFeature {
     if (!ahead) return '—';
     if (entry.elapsedSeconds == null || ahead.elapsedSeconds == null) return '—';
     return `${Math.max(0, entry.elapsedSeconds - ahead.elapsedSeconds).toFixed(3)}s`;
-  }
-  intervalClass(this: AppComponent, entry: RaceLapSnapshot['entries'][number], entries: RaceLapSnapshot['entries']): string {
-    if (entry.status === 'DNF') return 'interval-dnf';
-    const ahead = entries.find(other => other.status !== 'DNF' && other.position === entry.position - 1);
-    if (!ahead || entry.elapsedSeconds == null || ahead.elapsedSeconds == null) return 'interval-none';
-    const gap = Math.max(0, entry.elapsedSeconds - ahead.elapsedSeconds);
-    return gap <= 0.8 ? 'interval-close' : gap <= 1.5 ? 'interval-near' : gap <= 3 ? 'interval-chasing' : 'interval-clear';
   }
 
   generateTeamRadio(this: AppComponent, snapshot: RaceLapSnapshot): void {
@@ -875,4 +836,209 @@ export class LiveRaceFeature {
     return live ? contacts.filter(({ ahead, behind, contact }) => this.applyContact(live.planned, live.race, ahead, behind, contact)).length > 0 : false;
   }
 
+  get strategyPlannerDrivers(): RaceLapSnapshot['entries'] {
+    const self = this as unknown as AppComponent;
+    return (self.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a, b) => a.position - b.position);
+  }
+  get selectedStrategyEntry(): RaceLapSnapshot['entries'][number] | undefined {
+    const self = this as unknown as AppComponent;
+    const drivers = self.strategyPlannerDrivers;
+    return drivers.find(entry => entry.name === self.selectedStrategyDriver) ?? drivers[0];
+  }
+  get strategyLapsRemaining(): number { const self = this as unknown as AppComponent; return Math.max(0, (self.pendingRace?.totalLaps ?? self.liveRaceLap) - self.liveRaceLap); }
+  get strategyPlannerOptions(): StrategyPlanOption[] {
+    const self = this as unknown as AppComponent;
+    const car = self.selectedStrategyEntry;
+    if (!car || !self.pendingRace) return [];
+    const remaining = self.strategyLapsRemaining;
+    const snapshot = self.liveRaceLapSnapshot;
+    const events = snapshot?.events.join(' ') ?? '';
+    const neutralisation = self.neutralisationOnLap(self.pendingRace, self.liveRaceLap);
+    const neutralised = !!neutralisation;
+    const wet = self.rainOnLap(self.pendingRace, self.liveRaceLap);
+    const pitLoss = neutralised ? (neutralisation === 'SAFETY CAR' ? 13.5 : 16) : 22.8;
+    const tyreGainPerLap = Math.max(0, Math.min(1.05, (car.tyreAge - 3) * 0.075 + Math.min(0.5, carDamage.repairablePace(car.damage))));
+    const benefit = tyreGainPerLap * remaining;
+    const rival = snapshot?.entries.find(entry => entry.position === car.position - 1 && entry.status !== 'DNF');
+    const gap = rival ? self.gapSeconds(rival.gap, car.gap) : 0;
+    const undercutChance = car.tyreAge >= 5 && remaining >= 4;
+    const pitNet = pitLoss - benefit;
+    const pitDelta = pitNet < -4 ? 1 : pitNet > 12 ? -1 : 0;
+    const options: StrategyPlanOption[] = [
+      { key:'pit', title:'Pit now', subtitle:`Estimated pit loss ${pitLoss.toFixed(1)}s`, netSeconds:pitNet, positionDelta:pitDelta, risk:neutralised ? 'Low' : pitNet < 0 ? 'Medium' : 'High', reason:carDamage.repairablePace(car.damage) ? 'A new front wing makes this stop worth more than fresh tyres alone.' : benefit > pitLoss ? 'Fresh tyres may repay the pit loss over the remaining laps.' : 'The remaining distance may be too short to recover the full pit-lane loss.', actionLabel:'BOX THIS LAP' },
+      { key:'stay', title:'Stay out', subtitle:'Keep current track position', netSeconds:Math.max(0, tyreGainPerLap * Math.min(3, remaining)), positionDelta:0, risk:car.tyreAge >= 9 || car.damage?.length ? 'High' : 'Low', reason:car.tyreAge >= 8 ? 'Avoid the immediate stop, but degradation could grow if the stint is stretched.' : 'Preserves track position and delays the pit loss; reassess after another lap.', actionLabel:'STAY OUT' },
+      { key:'undercut', title:'Try the undercut', subtitle:'Pit now and attack on fresh tyres', netSeconds:pitNet - (undercutChance ? Math.min(2.5, remaining * 0.45) : 0), positionDelta:undercutChance && gap < 3 ? 1 : pitDelta, risk:undercutChance && gap < 3 ? 'Medium' : 'High', reason:undercutChance ? 'Tyre age and the gap to the car ahead create a possible undercut window.' : 'The tyre-age or race-distance window is weak, so the undercut is speculative.', actionLabel:'ATTEMPT UNDERCUT' },
+      { key:'overcut', title:'Try the overcut', subtitle:'Stay out and push before stopping', netSeconds:Math.max(-1.5, tyreGainPerLap * Math.min(2, remaining) - (car.tyreAge >= 9 ? 2.5 : 0)), positionDelta:car.tyreAge < 8 && remaining > 3 ? 1 : 0, risk:car.tyreAge >= 9 ? 'High' : 'Medium', reason:'Works best if the current tyres still have pace and you can run in clear air while the rival pits.', actionLabel:'ATTEMPT OVERCUT' }
+    ];
+    if (wet) options.push({ key:'weather-pit', title:'Switch to intermediates', subtitle:'Weather-driven stop', netSeconds:pitLoss - (remaining > 3 ? 5 : 1), positionDelta:remaining > 3 ? 0 : -1, risk:/heavy rain|storm/i.test(events) ? 'Low' : 'Medium', reason:'The conditions suggest slicks may lose grip. The benefit depends on how wet the circuit becomes.', actionLabel:'BOX FOR INTERS' });
+    return options;
+  }
+  get strategyImpactComparison(): { baselineTitle: string; bestTitle: string; bestNet: number; difference: number; explanation: string } | null {
+    const self = this as unknown as AppComponent;
+    const options = self.strategyPlannerOptions;
+    const stay = options.find(option => option.key === 'stay');
+    if (!stay || options.length < 2) return null;
+    const baselineSeconds = self.projectRemainingRaceSeconds('stay');
+    const projections = options.map(option => ({ option, seconds: self.projectRemainingRaceSeconds(option.key) }));
+    const ranked = projections.sort((a, b) => a.seconds - b.seconds);
+    const best = ranked[0];
+    if (!best) return null;
+    const difference = best.seconds - baselineSeconds;
+    const explanation = best.option.key === 'stay'
+      ? 'The lap-by-lap projection favours staying out under the current snapshot. This is not a full race replay and cannot guarantee finishing positions. Reassess after another lap or if weather or neutralisation changes.'
+      : difference < 0
+        ? `${best.option.title} projects ${Math.abs(difference).toFixed(1)} seconds faster than staying out over the remaining laps, while accounting for likely rival pit windows and rejoin traffic.`
+        : `${best.option.title} is the fastest projected alternative after modelling tyre wear, pit loss, rival pit windows and rejoin traffic, but it does not beat staying out in this snapshot.`;
+    return { baselineTitle: stay.title, bestTitle: best.option.title, bestNet: best.seconds - baselineSeconds, difference, explanation };
+  }
+  /** Compare every car on a common race-time baseline with per-car tyre wear and likely stops. */
+  get projectedFinishingOrder(): { name: string; currentPosition: number; projectedPosition: number; change: number; projectedGap: number; isSelected: boolean }[] {
+    const self = this as unknown as AppComponent;
+    const snapshot = self.liveRaceLapSnapshot;
+    const selected = self.selectedStrategyEntry;
+    if (!snapshot?.entries?.length || !selected) return [];
+    const laps = Math.max(0, self.strategyLapsRemaining);
+    const neutralisation = self.pendingRace ? self.neutralisationOnLap(self.pendingRace, self.liveRaceLap) : '';
+    const neutralised = !!neutralisation;
+    const wet = !!self.pendingRace && self.rainOnLap(self.pendingRace, self.liveRaceLap);
+    const selectedOption = self.strategyImpactComparison
+      ? self.strategyPlannerOptions.find(option => option.title === self.strategyImpactComparison?.bestTitle)?.key ?? 'stay'
+      : 'stay';
+    const pitLoss = neutralised ? (neutralisation === 'SAFETY CAR' ? 13.5 : 16) : 22.8;
+    const rows = snapshot.entries.filter(entry => entry.status !== 'DNF').map(entry => {
+      const isSelected = entry.name === selected.name;
+      const baseLap = Math.max(70, entry.baseLapSeconds ?? entry.lapSeconds ?? 90);
+      let age = Math.max(0, entry.tyreAge ?? 0);
+      let condition = Math.max(0, Math.min(100, entry.tyreConditionPercent ?? (100 - age * 5)));
+      let total = Math.max(0, self.gapSeconds('0', entry.gap));
+      let pitStops = Math.max(0, entry.pitStops ?? 0);
+      const targetStops = laps >= 10 && pitStops === 0 ? 1 : pitStops;
+      for (let lap = 1; lap <= laps; lap++) {
+        const selectedPit = isSelected && ['pit', 'undercut', 'weather-pit'].includes(selectedOption) && lap === 1;
+        const selectedOvercut = isSelected && selectedOption === 'overcut' && lap === Math.min(2, laps);
+        // Rivals with old tyres and sufficient distance remaining are assigned a plausible single stop.
+        const rivalLikelyPit = !isSelected && pitStops < targetStops && age + 1 >= 8 && laps - lap >= 3;
+        const shouldPit = selectedPit || selectedOvercut || rivalLikelyPit;
+        if (shouldPit) {
+          total += pitLoss;
+          pitStops += 1;
+          age = 0;
+          condition = 100;
+        }
+        const wearRate = wet ? 3.8 : 2.8;
+        const adjustedWearRate = wearRate * (entry.fantasy && self.careerStarted ? self.developmentPackageWearMultiplier : 1);
+        const degradation = Math.max(0, 100 - condition) * 0.025 + age * 0.045;
+        const warmup = shouldPit ? 0.28 : 0;
+        // Traffic is estimated from current proximity; it is deliberately bounded to avoid fake precision.
+        const nearestPositionGap = Math.min(...snapshot.entries.filter(other => other.name !== entry.name && other.status !== 'DNF').map(other => Math.abs(other.position - entry.position)), 99);
+        const traffic = nearestPositionGap <= 1 ? 0.18 : nearestPositionGap === 2 ? 0.07 : 0;
+        const cleanAir = isSelected && selectedOption === 'overcut' && lap === 1 ? -0.2 : 0;
+        total += baseLap + degradation + warmup + traffic + cleanAir;
+        age += 1;
+        condition = Math.max(0, condition - adjustedWearRate);
+      }
+      return { name: entry.name, currentPosition: entry.position, projectedTime: total, isSelected };
+    }).sort((a, b) => a.projectedTime - b.projectedTime || a.currentPosition - b.currentPosition);
+    const leaderTime = rows[0]?.projectedTime ?? 0;
+    return rows.map((row, index) => ({
+      name: row.name,
+      currentPosition: row.currentPosition,
+      projectedPosition: index + 1,
+      change: row.currentPosition - (index + 1),
+      projectedGap: Math.max(0, row.projectedTime - leaderTime),
+      isSelected: row.isSelected
+    }));
+  }
+  get recommendedStrategyKey(): StrategyPlanOption['key'] {
+    const self = this as unknown as AppComponent;
+    const options = self.strategyPlannerOptions;
+    if (!options.length) return 'stay';
+    return [...options].sort((a, b) => (a.netSeconds + (a.risk === 'High' ? 2 : a.risk === 'Medium' ? 0.5 : 0)) - (b.netSeconds + (b.risk === 'High' ? 2 : b.risk === 'Medium' ? 0.5 : 0)))[0]?.key ?? 'stay';
+  }
+  /** The lap being shown; before lights out, the starting grid. */
+  get liveRaceLapSnapshot(): RaceLapSnapshot | undefined {
+    const self = this as unknown as AppComponent;
+    const firstLap = self.pendingRace?.liveSnapshots?.[0];
+    if (self.liveRaceLap < 1) return firstLap && startingGridSnapshot(firstLap);
+    return self.pendingRace?.liveSnapshots?.[self.liveRaceLap - 1];
+  }
+  get liveRaceProgress(): number { const self = this as unknown as AppComponent; return self.pendingRace?.totalLaps ? self.liveRaceLap / self.pendingRace.totalLaps * 100 : 0; }
+  get livePitWallBrief(): { title: string; detail: string } {
+    const self = this as unknown as AppComponent;
+    const cars = self.strategyPlannerDrivers;
+    const car = cars.find(entry => entry.name === self.selectedStrategyDriver) ?? cars[0];
+    if (!car) return { title: 'No active fantasy cars', detail: 'Your engineer will provide a strategy read when a drafted driver is running.' };
+    const remaining = self.strategyLapsRemaining;
+    if (self.pendingRace && self.liveRaceLap > 0 && !remaining) return { title: 'Chequered flag', detail: 'The race is over. Confirm the results to continue.' };
+    const options = self.strategyPlannerOptions;
+    const best = [...options].sort((a,b) => (a.netSeconds + (a.risk === 'High' ? 2 : a.risk === 'Medium' ? 0.5 : 0)) - (b.netSeconds + (b.risk === 'High' ? 2 : b.risk === 'Medium' ? 0.5 : 0)))[0];
+    const tyreState = car.tyreConditionPercent == null ? `${car.tyreAge}-lap-old ${car.tyre} tyres` : `${Math.round(car.tyreConditionPercent)}% estimated tyre condition on ${car.tyre}`;
+    if (self.pendingRaceDecision) return { title: `${self.pendingRaceDecision.title} · decision required`, detail: `${tyreState}. Resolve the race-control prompt before advancing to the next lap.` };
+    if (remaining <= 3 && best?.key !== 'weather-pit') return { title: `${car.name}: bring it home`, detail: `${tyreState}. ${remaining} lap${remaining === 1 ? '' : 's'} to go: a stop no longer pays off.` };
+    if (best && best.key !== 'stay') return { title: `${car.name}: ${best.title}`, detail: `${tyreState}. Engineer estimate: ${best.netSeconds > 0 ? '+' : ''}${best.netSeconds.toFixed(1)}s net time impact, ${best.risk.toLowerCase()} risk. Open pit options to compare alternatives.` };
+    return { title: `${car.name}: stay out for now`, detail: `${tyreState}. Current estimates favour preserving track position; reassess if tyre wear, weather or a Safety Car changes.` };
+  }
+  get liveEngineerRecommendation(): { level: 'urgent' | 'opportunity' | 'monitor'; title: string; detail: string; action: string } | null {
+    const self = this as unknown as AppComponent;
+    const snapshot = self.liveRaceLapSnapshot;
+    if (!snapshot || self.liveRaceLap < 2) return null;
+    const cars = snapshot.entries.filter(entry => entry.fantasy && entry.status !== 'DNF');
+    if (self.pendingRace && self.neutralisationOnLap(self.pendingRace, snapshot.lap)) {
+      return { level: 'opportunity', title: 'Safety Car: pit window open', detail: 'The pit-stop time loss is usually lower under neutralisation. Compare a stop now against staying out before committing.', action: 'COMPARE PIT OPTIONS' };
+    }
+    if (self.pendingRace && self.rainOnLap(self.pendingRace, snapshot.lap) && cars.some(car => car.tyre !== 'Intermediate' && car.tyre !== 'Wet')) {
+      return { level: 'urgent', title: 'Weather watch: review tyre choice', detail: 'Conditions may be changing. Check the forecast and compare an immediate switch to intermediates or wets with staying on slicks.', action: 'REVIEW STRATEGY' };
+    }
+    const worn = cars.find(car => (car.tyreConditionPercent ?? 100) <= 42 && (self.pendingRace?.totalLaps ?? 0) - snapshot.lap >= 3);
+    if (worn) {
+      return { level: 'urgent', title: `${worn.name}: tyre degradation warning`, detail: `Tyre condition is down to ${Math.round(worn.tyreConditionPercent ?? 0)}% with ${Math.max(0, (self.pendingRace?.totalLaps ?? snapshot.lap) - snapshot.lap)} laps remaining. A stop may prevent further pace loss; check traffic and pit loss.`, action: 'COMPARE PIT OPTIONS' };
+    }
+    const undercut = snapshot.entries.filter(car => car.fantasy && car.status !== 'DNF' && car.position > 1 && car.tyreAge >= 5).find(car => {
+      const ahead = snapshot.entries.find(entry => entry.status !== 'DNF' && entry.position === car.position - 1);
+      return !!ahead && car.elapsedSeconds != null && ahead.elapsedSeconds != null && car.elapsedSeconds - ahead.elapsedSeconds >= 0 && car.elapsedSeconds - ahead.elapsedSeconds <= 2.5 && ahead.tyreAge >= car.tyreAge - 3;
+    });
+    if (undercut) {
+      const ahead = snapshot.entries.find(entry => entry.status !== 'DNF' && entry.position === undercut.position - 1)!;
+      const gap = (undercut.elapsedSeconds ?? 0) - (ahead.elapsedSeconds ?? 0);
+      return { level: 'opportunity', title: `${undercut.name}: undercut opportunity`, detail: `${ahead.name} is only ${gap.toFixed(1)}s ahead and your tyres are ${undercut.tyreAge} laps old. Pitting now could gain time on fresh tyres, but traffic on rejoin is the key risk.`, action: 'COMPARE UNDERCUT' };
+    }
+    return { level: 'monitor', title: 'No clear strategic advantage yet', detail: 'The engineer is monitoring tyre life, gaps, weather and neutralisations. Reassess next lap as the picture changes.', action: 'REVIEW PIT OPTIONS' };
+  }
+  /** The last lap is done and the result waits to be saved. */
+  get liveRaceOver(): boolean {
+    const self = this as unknown as AppComponent;
+    if (!self.liveRaceActive || !self.pendingRace) return false;
+    // Older saved races have no lap count: fall back to the circuit, never to zero.
+    const totalLaps = self.pendingRace.totalLaps || self.circuitRaceLaps(self.pendingRace.name);
+    return totalLaps > 0 && self.liveRaceLap >= totalLaps;
+  }
+  get liveFantasyPositions(): string {
+    const self = this as unknown as AppComponent;
+    const entries = self.liveRaceLapSnapshot?.entries.filter(entry => entry.fantasy) ?? [];
+    return entries.length ? entries.map(entry => `P${entry.position}`).join(' · ') : '—';
+  }
+  get autoRaceHandleActive(): boolean { const self = this as unknown as AppComponent; return self.autoRaceHandle !== null; }
+  /** The weather right now. Rain that is still to come is only shown as the forecast chance, never as a lap. */
+  get liveWeatherLabel(): string {
+    const self = this as unknown as AppComponent;
+    const race = self.pendingRace;
+    if (!race) return 'Dry';
+    if (self.rainOnLap(race, Math.max(1, self.liveRaceLap))) return /heavy/i.test(race.weather ?? '') ? 'Heavy rain' : 'Rain';
+    return `Dry · ${race.forecastUsed?.[2]?.rainChance ?? 0}% chance of rain`;
+  }
+  /** Overtakes completed up to the lap being shown, so the live header never reveals the final count. */
+  /** Your own cars in the current live lap, shown above the timing tower so they never scroll out of view. */
+  get liveOwnCars() { const self = this as unknown as AppComponent; return (self.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy); }
+  get liveOvertakesSoFar(): number { const self = this as unknown as AppComponent; return (self.liveRaceLapSnapshot?.events ?? []).filter(event => /completes an aggressive overtake|overtakes .+ on lap \d+ after gaining time/i.test(event)).length; }
+  get liveRaceEvents(): string[] {
+    const self = this as unknown as AppComponent;
+    // The newest race event should be visible immediately without scrolling.
+    return [...(self.liveRaceLapSnapshot?.events ?? [])].reverse();
+  }
+  get liveRaceControlEvent(): string | null {
+    const self = this as unknown as AppComponent;
+    const events = self.liveRaceLapSnapshot?.events ?? [];
+    const important = events.filter(event => /red flag|safety car|virtual safety car|\bvsc\b|yellow flag|yellow flags|rain starts|rain arrives|track clear|weather|intermediate tyres|wet conditions/i.test(event));
+    return important.length ? important[important.length - 1] : null;
+  }
 }

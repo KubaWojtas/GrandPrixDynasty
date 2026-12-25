@@ -5,7 +5,6 @@ import { AVERAGE_SKILL } from '../domain/lap-pace';
 import { DRIVER_TYPES, driverTypeFor, skillToDevelop, typicalSkills, type DriverSkills, type DriverType } from '../domain/driver-types';
 import * as pricing from '../domain/pricing';
 import type {
-  Driver,
   Race,
   FantasyAsset,
   CareerMarketDriver,
@@ -16,8 +15,7 @@ import type {
   AcademyDriver,
   RivalAcademyProspect,
   RivalAcademyOffer,
-  StaffRole,
-} from '../app.models';
+  StaffRole } from '../app.models';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -152,8 +150,6 @@ export class DriverDevelopmentFeature {
   processFacilityWearAndMaintenance(this: AppComponent):void { if(this.facilityMaintenanceLastYear>=this.seasonYear)return;this.facilityMaintenanceLastYear=this.seasonYear;for(const key of ['simulator','windTunnel','pitCrew'] as const){if(this.facilities[key]<=0)continue;const wear=4+this.facilities[key]*2;this.facilityCondition[key]=Math.max(45,(this.facilityCondition[key]??100)-wear);const maintenanceCost=Math.round(this.facilityCost(key)*0.035);if(this.careerBudget>=maintenanceCost){this.recordFinance(`${this.facilityCards.find(f=>f.key===key)!.name} · annual maintenance`,maintenanceCost,'expense');this.facilityCondition[key]=Math.min(100,this.facilityCondition[key]+Math.round(wear*.75));}else{this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`Facility maintenance deferred`,detail:`${this.facilityCards.find(f=>f.key===key)!.name} condition has fallen to ${this.facilityCondition[key]}%. Performance benefits are reduced until maintenance is funded.`,kind:'event'});}}}
   facilityConditionLabel(this: AppComponent, key:'simulator'|'windTunnel'|'pitCrew'):string { return `${Math.round(this.facilityCondition[key]??100)}% condition`; }
   driverCareerStage(this: AppComponent, name:string): string { const p=this.driverCareerProfile(name); if(p.retired)return 'RETIRED';const current=this.fantasyDriverAssets.find(a=>(a.displayName||a.name)===name)?.rating??this.careerDriverMarket.find(d=>d.name===name)?.rating??0;const peak=p.careerPeakRating??current;if(p.age<23)return 'Developing talent';if(p.age<28)return 'Rapid development';if(current>=peak-1&&p.age<36)return 'Peak performance';if(p.age>=36&&current>=peak-3)return 'Veteran contender';if(current<peak-4)return 'Late-career decline';return p.age<34?'Established driver':'Veteran experience'; }
-  driverCareerFormLabel(this: AppComponent, name:string):string {const form=this.driverCareerProfile(name).careerForm??0;return form>=18?'Excellent form':form>=6?'Improving':form<=-18?'Poor form':form<=-6?'Under pressure':'Steady form';}
-  driverCareerTrajectory(this: AppComponent, name:string):string {const p=this.driverCareerProfile(name);if(p.retired)return p.retirementReason||'Retired from racing';const plateau=p.developmentPlateau??0;if(plateau>=65)return 'Development has plateaued';if((p.careerForm??0)>=18)return 'Building momentum';if((p.careerForm??0)<=-18)return 'Confidence and results are under pressure';if((p.careerYearsAtPeak??0)>=2)return 'Sustaining peak performance';return 'Career progressing normally';}
   driverDevelopmentOutlook(this: AppComponent, name:string): string { const p=this.driverCareerProfile(name); if(p.retired)return p.retirementReason||'Retired from full-time racing.'; if(p.age>=38)return 'Late-career decline is possible; evaluate succession plans.'; if(p.age<=25&&this.driverRatingForName(name)<p.potential)return 'Growth window open · further development is possible'; if(this.driverRatingForName(name)>=p.potential)return 'Growth has slowed; consistency and experience remain valuable.'; return 'Experience is improving racecraft; pace growth is slower near peak age.'; }
   driverRatingForName(this: AppComponent, name:string): number { const asset=this.fantasyDriverAssets.find(item=>(item.displayName||item.name)===name); const market=this.careerDriverMarket.find(item=>item.name===name); return asset?.rating ?? market?.rating ?? 60; }
   appointRetiredDriverRole(this: AppComponent, name:string, role:'ambassador'|'mentor'): void { const profile=this.driverCareerProfiles[name]; if(!profile?.retired||profile.legacyRole===role)return; profile.legacyRole=role; profile.legacyTeam=this.selectedCareerConstructorName; if(role==='mentor'){profile.mentorInfluence=Math.max(10,profile.mentorInfluence??0); for(const junior of this.academyRoster){const career=this.driverCareerProfile(junior.name);career.mentorInfluence=Math.min(30,(career.mentorInfluence??0)+5);}} this.driverDevelopmentNews=[`${name} returns to ${this.selectedCareerConstructorName} as ${role==='mentor'?'a driver mentor':'a team ambassador'}.`,...this.driverDevelopmentNews].slice(0,12); this.careerChronicle.unshift({year:this.seasonYear,category:'legacy',title:`${name} returns to the team`,detail:`Appointed as ${role}. Their racing legacy remains part of the team's identity.`} as any); this.careerChronicle=this.careerChronicle.slice(0,100); this.save(); }

@@ -16,8 +16,6 @@ test('Sponsor offers include guaranteed payments, performance targets, terms and
   assert.match(app, /type SponsorTarget = 'points' \| 'top5' \| 'podium'/);
   assert.match(app, /type SponsorDeal =/);
   assert.match(app, /\(click\)="negotiateSponsor\(offer\)"/);
-  assert.match(app, /chooseSponsorPackage\(/);
-  assert.match(app, /baseFactor:1\.12,bonusFactor:0\.82/);
   assert.match(app, /finishSponsorNegotiation\(accept:boolean\)/);
   assert.match(app, /compromise terms/);
   assert.match(app, /Paid after every Grand Prix/);

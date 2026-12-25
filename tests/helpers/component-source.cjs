@@ -47,7 +47,10 @@ function readFeatures(componentFile) {
   return order
     .map(name => fs.readFileSync(path.join(dir, name), 'utf8')
       .replace(/\(this: AppComponent, /g, '(')
-      .replace(/\(this: AppComponent\)/g, '()'))
+      .replace(/\(this: AppComponent\)/g, '()')
+      // A getter cannot declare `this`, so it starts with `const self = this as …` instead.
+      .replace(/const self = this as unknown as AppComponent;\s*/g, '')
+      .replace(/\bself\b(?=[.)\],; ])/g, 'this'))
     .join('\n');
 }
 

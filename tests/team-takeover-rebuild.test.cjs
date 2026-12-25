@@ -39,7 +39,6 @@ test('previous employer archive captures season result and operational state', (
 
 test('Career HQ shows current team resources and previous appointments', () => {
   assert.match(app, /class="ui-card manager-employer-panel" aria-label="Your team"/);
-  assert.match(app, /Operating budget/i);
   assert.match(app, /Earlier teams/);
   assert.match(app, /managerEmployerHistory/);
 });

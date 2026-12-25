@@ -5,10 +5,8 @@ import * as pitWall from '../domain/pit-wall';
 import * as raceEngineer from '../domain/race-engineer';
 import { isRainTyre } from '../domain/tyre-life';
 import type {
-  Driver,
   Result,
-  Race,
-} from '../app.models';
+  Race } from '../app.models';
 import type { AppComponent, RacePlaybackSpeed } from '../app.component';
 
 /** Playback speed is a preference of this browser, not part of a career. */
@@ -474,5 +472,39 @@ export class RaceFinishFeature {
     this.spreadNewMail(earlierMail, completed.round);
     this.sendCarPartMail();
     this.save();
+  }
+
+  get raceSummaryTopThree(): Result[] {
+    const self = this as unknown as AppComponent;
+    if (!self.lastRaceSummary) return [];
+    return [...(self.lastRaceSummary.results ?? []), ...(self.lastRaceSummary.fantasyResults ?? [])]
+      .filter(result => result.position > 0 && !/retired|dnf|disqualified/i.test(result.status ?? ''))
+      .sort((a, b) => a.position - b.position).slice(0, 3);
+  }
+  get racePodiumPenalties(): string[] { const self = this as unknown as AppComponent; return (self.lastRaceSummary?.raceEvents ?? []).filter(event => event.startsWith('STEWARDS: ')).map(event => event.slice(10)); }
+  get latestRace(): Race | undefined { const self = this as unknown as AppComponent; return self.completedRaces[self.completedRaces.length - 1]; }
+  // Merge real and fantasy entries into one visible table and give every displayed row
+  // a unique rank. The source positions/points remain independent for their respective
+  // championships; the displayed rank is the row's order in this combined view.
+  get latestRaceDisplayResults(): Result[] {
+    const self = this as unknown as AppComponent;
+    if (!self.latestRace) return [];
+    return [...self.latestRace.results, ...(self.latestRace.fantasyResults ?? [])].sort((a, b) => a.position - b.position);
+  }
+  /** Why a playing race is waiting, or '' when it is not. It never runs on while you are looking at something else. */
+  get racePlaybackHold(): string {
+    const self = this as unknown as AppComponent;
+    if (self.activeTab !== 'race') return 'The race waits while you are on another page.';
+    if (self.strategyPlannerOpen) return 'The race waits while you review your pit options.';
+    if (self.settingsPanelOpen || self.profilePanelOpen || self.notificationCenterOpen || self.commandPaletteOpen) return 'The race waits while a panel is open.';
+    return typeof document !== 'undefined' && document.hidden ? 'The race waits until you come back.' : '';
+  }
+  get racePlaybackStatus(): string {
+    const self = this as unknown as AppComponent;
+    if (self.pendingRaceDecision) return 'Your decision is needed.';
+    if (self.liveRaceLap >= (self.pendingRace?.totalLaps ?? 0)) return '';
+    if (!self.autoRaceHandleActive) return self.liveRaceLap === 0 ? 'Ready for lights out.' : 'Paused.';
+    if (self.liveRaceLap === 0 && !self.racePlaybackHold) return 'The start lights are coming on.';
+    return self.racePlaybackHold || 'Racing. The race stops when you have a decision to make.';
   }
 }

@@ -25,10 +25,7 @@ test('Turns driver contract renewal into a negotiated choice of terms', () => {
 });
 
 test('Makes sponsor negotiations multi-step and supports compromise', () => {
-  assert.match(app, /chooseSponsorPackage\(/);
   assert.match(app, /finishSponsorNegotiation\(accept:boolean\)/);
-  assert.match(app, /Higher guaranteed income/);
-  assert.match(app, /Performance-heavy structure/);
   assert.match(app, /compromise terms/);
   assert.match(app, /negotiation complete/);
 });

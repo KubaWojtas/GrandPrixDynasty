@@ -5,7 +5,7 @@ const fs = require('node:fs');
 
 const html = appTemplate();
 const css = fs.readFileSync('src/styles.css', 'utf8');
-const component = fs.readFileSync('src/app/app.component.ts', 'utf8');
+const component = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
 const feature = fs.readFileSync('src/app/features/season-page.feature.ts', 'utf8');
 
 function section(name) {

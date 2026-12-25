@@ -26,7 +26,6 @@ test('Hall of Fame aggregates archived and current season data without overwriti
 
 test('Driver personality is stable and affects relationship decisions', () => {
   assert.match(component, /driverPersonality\(name:string\)/);
-  assert.match(component, /driverPersonalityHint\(name:string\)/);
   assert.match(component, /personality==='The Team Player'/);
   assert.match(component, /personality==='The Hothead'/);
   assert.match(component, /<small>\{\{ driverPersonality\(name\) \}\}/);
@@ -34,7 +33,6 @@ test('Driver personality is stable and affects relationship decisions', () => {
 
 test('Rival development considers team philosophy and previous championship position', () => {
   assert.match(component, /rivalTeamPhilosophy\(teamName:string\)/);
-  assert.match(component, /rivalTeamPhilosophyDetail\(teamName:string\)/);
   assert.match(component, /carDesign\.rivalDevelopmentIncome\(priorPosition\|\|6\)/);
   assert.match(component, /const focusOptions:UpgradeKey\[\]/);
   assert.match(component, /rival-development/);

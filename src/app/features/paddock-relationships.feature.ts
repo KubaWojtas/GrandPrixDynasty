@@ -1,16 +1,16 @@
+import type { FantasyAsset } from '../app.models';
+import { SERIOUS_TENSION } from '../domain/driver-relationships';
 import { moraleAfterRace } from '../domain/driver-mindset';
 import { prospectLicencePoints } from '../domain/super-licence';
 import * as complaints from '../domain/driver-complaints';
 import type {
-  Driver,
   Race,
   TeammateRelationship,
   PaddockDriverRelationship,
   AcademyProspect,
   DriverInjuryRecord,
   RivalEmergencyCoverRecord,
-  DriverHealthStatus,
-} from '../app.models';
+  DriverHealthStatus } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { raceLabel } from '../domain/driver-biography';
 import * as injuries from '../domain/driver-injuries';
@@ -278,4 +278,11 @@ export class PaddockRelationshipsFeature {
     this.processPaddockRelationshipsAfterRace(race);
     const summary=names.map(name=>`${name} ${this.driverMorale[name]}/100`).join(' · '); this.driverMoraleNews=[`${race.name}: ${summary}. Internal rivalry ${this.driverRivalry}/100.`,...this.driverMoraleNews].slice(0,10);
   }
+
+  get paddockActionsAvailable(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage; }
+  get regularRaceSeatAssets(): FantasyAsset[] { const self = this as unknown as AppComponent; const assets=[...self.fantasyDriverAssets]; const cover=self.raceDaySubstitution; if(cover && cover.seat>=0 && cover.seat<2) assets[cover.seat]=cover.originalAsset; return assets.slice(0,2); }
+  get activeDriverHealthStatuses(): DriverHealthStatus[] { const self = this as unknown as AppComponent; return self.regularRaceSeatAssets.map(asset=>self.driverHealthStatus(asset.displayName||asset.name)).filter((status):status is DriverHealthStatus=>!!status); }
+  get canUpgradeFitnessProgram(): boolean { const self = this as unknown as AppComponent; const cost=self.fitnessProgramLevel===0?1_250_000:2_000_000; return self.careerStarted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound!==self.nextRound && !self.qualifyingStage && self.fitnessProgramLevel<2 && self.careerBudget>=cost; }
+  get currentRivalEmergencyCovers():RivalEmergencyCoverRecord[]{ const self = this as unknown as AppComponent; return self.rivalEmergencyCoverLog.filter(item=>item.year===self.seasonYear&&item.roundsRemaining>0);}
+  get paddockDriverRivalries():PaddockDriverRelationship[] { const self = this as unknown as AppComponent; return Object.values(self.paddockDriverRelationships).filter(pair=>pair.tension>=SERIOUS_TENSION||(pair.alliance??'neutral')!=='neutral').sort((a,b)=>b.tension-a.tension||b.battles-a.battles||b.events-a.events).slice(0,8); }
 }

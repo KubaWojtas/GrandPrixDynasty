@@ -139,22 +139,6 @@ export class PageHeroFeature {
     return null;
   }
 
-  /** The race weekend from qualifying to results, with where the player is now. */
-  raceSteps(this: AppComponent): RaceStep[] {
-    const qualified = this.qualifyingRound === this.nextRound && this.qualifyingResults.length > 0;
-    const racing = this.liveRaceActive, results = this.showRaceSummary;
-    const ownGrid = [...this.fantasyQualifyingResults, ...this.qualifyingResults].filter(row => row.fantasy).map(row => row.position);
-    const bestGrid = ownGrid.length ? Math.min(...ownGrid) : 0;
-    const at = results ? 3 : racing ? 2 : qualified ? 1 : 0;
-    const steps = [
-      ['Qualifying', qualified ? (bestGrid ? `P${bestGrid} best` : 'Done') : this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'],
-      ['Grid & race plan', this.strategyScreenOpen ? 'Plan open' : qualified ? 'Set your plan' : 'After qualifying'],
-      ['Race', racing ? `Lap ${this.liveRaceLap}` : 'Sunday'],
-      ['Results', results ? 'Done' : 'After the flag'],
-    ];
-    return stable(this, 'race-steps', steps.map(([label, note], index) => ({ label, note, state: index < at ? 'done' : index === at ? 'now' : 'next' } as RaceStep)));
-  }
-
   /** How far a contract runs, as a share of the next three seasons. */
   contractTrackPercent(this: AppComponent, racesRemaining: number): number {
     return Math.max(8, Math.min(100, Math.round(racesRemaining / (this.seasonRaceCount * 3) * 100)));

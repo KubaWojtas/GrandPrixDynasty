@@ -12,7 +12,7 @@
       <div class="dock-flyout" *ngIf="dockFlyoutSection" [style.left.px]="dockFlyoutX" role="menu" [attr.aria-label]="dockSectionTitle(dockFlyoutSection) + ' pages'" (mouseenter)="cancelDockFlyoutClose()" (mouseleave)="scheduleDockFlyoutClose()" gpdDockFlyout [g]="this" [section]="dockFlyoutSection"></div>
       <ng-container *ngIf="!dockFlyoutSection && !showRaceSummary && dockNextStep() as step"><button type="button" class="dock-next-step dock-next-step-floating" [class.urgent]="step.urgent" (click)="runDockNextStep()" [attr.aria-label]="'Next step: ' + step.label" [attr.aria-keyshortcuts]="continuesTime(step) ? 'Space' : null"><span class="dock-next-icon">{{ step.icon }}</span><span class="dock-next-copy"><small>NEXT STEP</small><b>{{ step.label }}</b><em>{{ step.hint }}</em></span></button></ng-container>
       <div class="sidebar-bottom"><div class="season-tag">SEASON <b>{{ seasonYear }}</b></div><div class="save-state"><i></i> {{ saveStatus }}</div></div>
-    <main class="main" [class.career-focus-mode]="careerFocusMode && activeTab === 'career' && careerHqTab === 'overview'">
+    <main class="main">
       <header class="topbar" [class.page-hero-race]="pageHero().race" [class.page-hero-green]="pageHero().green" [class.page-hero-live]="liveRaceActive && activeTab === 'race'" gpdPageHeader [g]="this"></header>
       <nav class="destination-tabs" data-section="Team" *ngIf="activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market')" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
       <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
@@ -30,7 +30,6 @@
         <section class="drivers" *ngIf="careerHqTab === 'drivers' && driversPageDriver() as driver" aria-label="Drivers" gpdDriversPage [g]="this" [driver]="driver"></section>
         <section class="staff-page staff-management-panel" *ngIf="careerHqTab === 'staff'" aria-label="Staff" gpdStaffPage [g]="this"></section>
         <section class="facilities" [hidden]="careerHqTab !== 'team'" aria-label="Facilities" gpdFacilities [g]="this"></section>
-        <section class="team-principal-briefings panel" *ngIf="activeTab === 'career' && careerHqTab === 'overview'" aria-label="Personalised team principal briefings" gpdPrincipalBriefings [g]="this"></section>
         <section class="season board-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy'" aria-label="Board and your job" gpdBoardPage [g]="this"></section>
         <div class="career-dashboard-grid" gpdHqPanels [g]="this"></div>
       </ng-container>

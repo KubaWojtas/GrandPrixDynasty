@@ -107,7 +107,6 @@ test('when he leaves, it is final for this season', () => {
   game.beginDriverContractNegotiation(driver, true);
   assert.equal(game.negotiationFlow, null);
   const pay = game.driverContracts[name].annualSalary;
-  game.renewDriverContract(driver);
   assert.equal(game.driverContracts[name].annualSalary, pay);
   assert.match(game.agentTalkBlock(name), /leave/);
 });

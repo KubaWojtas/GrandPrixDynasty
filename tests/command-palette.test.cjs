@@ -1,6 +1,7 @@
 const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { newCareer } = require('./helpers/real-game.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -34,4 +35,10 @@ test('command palette has responsive animated styling and reduced-motion support
   assert.match(css, /\.command-palette-backdrop/);
   assert.match(css, /@keyframes command-panel-in/);
   assert.match(css, /prefers-reduced-motion:reduce\).*command-palette-backdrop/);
+});
+
+test('searching for Drivers opens the Drivers page', () => {
+  const game = newCareer('Williams', 1);
+  game.executeCommand(game.commandPaletteItems.find(item => item.id === 'drivers'));
+  assert.deepEqual([game.activeDockSection, game.activeTab, game.careerHqTab], ['team', 'drivers', 'drivers']);
 });

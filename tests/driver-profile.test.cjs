@@ -7,7 +7,7 @@ const { loadTs } = require('./helpers/load-ts.cjs');
 const profile = loadTs('src/app/domain/driver-profile.ts');
 const html = appTemplate();
 const feature = fs.readFileSync('src/app/features/driver-profile.feature.ts', 'utf8');
-const app = fs.readFileSync('src/app/app.component.ts', 'utf8');
+const app = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
 
 const races = [
   { round: 1, name: 'Australian GP', results: [{ name: 'Ana', team: 'Alpha', position: 1, points: 25, status: 'Finished' }], qualifying: [{ name: 'Ana', position: 3, points: 0 }] },

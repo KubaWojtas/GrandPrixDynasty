@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const html = appTemplate();
 const css = fs.readFileSync('src/styles.css', 'utf8');
 const feature = fs.readFileSync('src/app/features/sponsors-page.feature.ts', 'utf8');
-const component = fs.readFileSync('src/app/app.component.ts', 'utf8');
+const component = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
 
 function section(name) {
   const dock = css.indexOf('\n/* Dock: readable labels');
@@ -17,7 +17,7 @@ function section(name) {
 }
 
 test('the money tabs use calm cards with plain amounts', () => {
-  for (const tab of ['finances', 'cashFlow', 'commitments', 'transactions', 'reports']) {
+  for (const tab of ['finances', 'cashFlow', 'commitments', 'transactions']) {
     assert.match(html, new RegExp(`<section class="money hq-finance-panel[^"]*" \\[hidden\\]="careerHqTab !== '${tab}'"`));
   }
   assert.doesNotMatch(html, /class="panel hq-finance-panel/);

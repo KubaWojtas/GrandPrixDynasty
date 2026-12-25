@@ -5,7 +5,7 @@ const fs = require('node:fs');
 
 const read = path => fs.readFileSync(path, 'utf8');
 const html = appTemplate();
-const app = read('src/app/app.component.ts');
+const app = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
 const contracts = read('src/app/features/contracts-and-finance.feature.ts');
 
 test('a paid release is final and the leaving card offers no way back', () => {
@@ -17,7 +17,6 @@ test('a paid release is final and the leaving card offers no way back', () => {
 
 test('a driver you let go raises no renewal alerts', () => {
   assert.match(app, /contract\.racesRemaining<=this\.seasonRaceCount && !this\.departureAccepted\(driver\)\) items\.push\(\{id:`contract-/);
-  assert.match(app, /get hasExpiringDriverContracts\(\): boolean \{ return this\.fantasyDriverAssets\.some\(driver => this\.contractState\(driver\)\.racesRemaining <= this\.seasonRaceCount && !this\.departureAccepted\(driver\)\); \}/);
   assert.match(read('src/app/features/career-mail.feature.ts'), /if \(this\.departureAccepted\(driver\)\) return 'LEAVING';/);
 });
 

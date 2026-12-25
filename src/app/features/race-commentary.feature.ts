@@ -1,3 +1,4 @@
+import { type PodiumStory, podiumStory } from '../domain/podium';
 import type { AppComponent } from '../app.component';
 import { evaluateWeekendGoal } from '../domain/weekend-goals';
 import { commentaryForEvent, commentaryHash, personaFor, personaLabel, radioLine, type CommentaryLine, type DriverPersona } from '../domain/race-commentary';
@@ -90,11 +91,9 @@ export class RaceCommentaryFeature {
   driverVoice(this: AppComponent, name: string): DriverPersona { return personaFor(this.driverPersonality(name), name); }
   driverRadioPersona(this: AppComponent, name: string): string { return personaLabel(this.driverVoice(name)); }
 
-  commentaryIcon(this: AppComponent, line: CommentaryLine): string {
-    return { overtake: '⇄', battle: '⚔', incident: '⚠', retirement: '✖', pit: '🔧', flag: '🏁', weather: '☂', penalty: '⚖', radio: '🎙', position: '▲', lead: '★', info: '•' }[line.tone];
-  }
-
   trackCommentary(this: AppComponent, _index: number, line: CommentaryLine): string { return line.id; }
+
+  get racePodiumStory(): PodiumStory | null { const self = this as unknown as AppComponent; const race = self.lastRaceSummary; return race ? podiumStory(race.name, [...(race.results ?? []), ...(race.fantasyResults ?? [])], name => self.driverVoice(name)) : null; }
 }
 
 function pick<T>(options: T[], key: string): T { return options[commentaryHash(key) % options.length]; }

@@ -24,8 +24,6 @@ test('Presents ownership succession as an owner-only decision', () => {
 });
 
 test('Allows the player to negotiate a team sale before the season starts', () => {
-  assert.match(source, /get canOpenOwnershipSaleNegotiations\(\): boolean/);
-  assert.match(source, /openOwnershipSaleNegotiations\(\): void/);
   assert.match(source, /this\.completedRaces\.length===0/);
   assert.match(source, /this\.ownershipSaleStatus='pending'/);
 });

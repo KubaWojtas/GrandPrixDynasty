@@ -1,12 +1,10 @@
 import { firstValueFrom } from 'rxjs';
 import type {
-  Driver,
   Constructor,
   HistoricalDriverVersion,
   HistoricalConstructorSeason,
   HistoricalPrincipalVersion,
-  HistoricalEngineVersion,
-} from '../app.models';
+  HistoricalEngineVersion } from '../app.models';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -247,5 +245,31 @@ export class HistoricalDataFeature {
   }
   isHistoricalDriverAlreadyPicked(this: AppComponent, driver: HistoricalDriverVersion): boolean {
     return this.fantasyRoster.some(asset => asset.type.startsWith('DRIVER') && asset.name === driver.name && asset.season === driver.season && asset.constructorName === driver.constructorName);
+  }
+
+  get historicalConstructorsForSelectedSeason(): HistoricalConstructorSeason[] {
+    const self = this as unknown as AppComponent;
+    return self.historicalConstructorSeasons.filter(team => team.season === self.selectedHistoricalSeason).sort((a,b) => a.name.localeCompare(b.name));
+  }
+  get historicalDriversForSelectedConstructor(): HistoricalDriverVersion[] {
+    const self = this as unknown as AppComponent;
+    return self.historicalDriverVersions.filter(driver => driver.season === self.selectedHistoricalSeason && driver.constructorName === self.selectedHistoricalConstructorName).sort((a,b) => b.rating-a.rating || a.name.localeCompare(b.name));
+  }
+  get historicalPrincipalOptions(): HistoricalPrincipalVersion[] {
+    const self = this as unknown as AppComponent;
+    return self.historicalPrincipalVersions.filter(item => item.season === self.selectedPrincipalSeason).sort((a,b) => b.rating-a.rating || a.name.localeCompare(b.name));
+  }
+  get historicalEngineOptions(): HistoricalEngineVersion[] {
+    const self = this as unknown as AppComponent;
+    return self.historicalEngineVersions.filter(item => item.season === self.selectedEngineSeason).sort((a,b) => b.rating-a.rating || a.name.localeCompare(b.name));
+  }
+  get historicalDriversForOffer(): HistoricalDriverVersion[] {
+    const self = this as unknown as AppComponent;
+    if (!self.currentDriverOffer) return [];
+    const picked = new Set(self.fantasyRoster.filter(asset => asset.type.startsWith('DRIVER')).map(asset => `${asset.name}|${asset.season}|${asset.constructorName}`));
+    return self.historicalDriverVersions
+      .filter(driver => driver.season === self.currentDriverOffer!.season && driver.constructorName === self.currentDriverOffer!.name && !picked.has(`${driver.name}|${driver.season}|${driver.constructorName}`))
+      .sort((a,b) => b.rating-a.rating || a.name.localeCompare(b.name))
+      .slice(0, 2);
   }
 }

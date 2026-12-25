@@ -103,7 +103,7 @@ test('net change is income minus expenses and the prize floor is fixed', () => {
 });
 
 test('the component delegates to the finance module instead of re-implementing the rules', () => {
-  assert.match(component, /import \* as finance from '\.\/domain\/finance'/);
+  assert.match(component, /import \* as finance from '\.\.\/domain\/finance'/);
   assert.match(component, /driverMarketBuyout\(driver: CareerMarketDriver\): number \{ return finance\.driverMarketBuyout\(driver,this\.seasonRaceCount\); \}/);
   assert.doesNotMatch(component, /annualSalary \* 0\.35/);
   assert.doesNotMatch(component, /1_350_000/, 'the operating-cost base must live only in domain/finance.ts');

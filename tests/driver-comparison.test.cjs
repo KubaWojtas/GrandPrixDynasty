@@ -15,9 +15,7 @@ test('driver comparison includes race seats, market drivers and academy talent',
 
 test('comparison exposes ten real driver attributes and head-to-head differences', () => {
   assert.match(app, /driverComparisonAttribute\(name:string,key:DriverAttributeKey\)/);
-  assert.match(app, /driverComparisonDelta\(key:DriverAttributeKey\)/);
   assert.match(app, /driverComparisonStrengths\(name:string\)/);
-  assert.match(app, /driverComparisonWeaknesses\(name:string\)/);
   assert.match(app, /class="drivers-compare-row" \*ngFor="let stat of driverAttributeDefinitions"/);
   for (const key of ['qualifying','racePace','consistency','racecraft','tyreManagement','wetWeather','starts','defending','feedback','composure']) assert.match(app, new RegExp(`key:'${key}'`));
 });
@@ -26,8 +24,6 @@ test('potential visibility respects scouting state and development history is re
   assert.match(app, /driverComparisonPotentialLabel\(name:string\)/);
   assert.match(app, /Unknown · scouting required/);
   assert.match(app, /potentialLow\}–\$\{report\.potentialHigh\} \(scout estimate\)/);
-  assert.match(app, /driverComparisonDevelopment\(name:string\)/);
-  assert.match(app, /profile\.history\.slice\(0,5\)/);
 });
 
 test('comparison selections persist with career saves', () => {

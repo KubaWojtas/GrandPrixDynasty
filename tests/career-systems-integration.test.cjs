@@ -44,7 +44,6 @@ test('Routes team-sale transition funding through the shared finance ledger', ()
 
 test('Prevents investor briefing and sale negotiations from creating competing pending deals', () => {
   assert.match(source, /get canHoldInvestorBriefing\(\): boolean \{[^}]*this\.ownershipSaleStatus!=='pending'/);
-  assert.match(source, /get canOpenOwnershipSaleNegotiations\(\): boolean \{[^}]*this\.investorOfferStatus!=='pending'/);
   assert.match(methodBody('resolveInvestorOffer(decision:'), /this\.ownershipSaleStatus==='pending'\)return/);
   assert.match(methodBody('resolveOwnershipSale(decision:'), /this\.investorOfferStatus==='pending'\)return/);
 });

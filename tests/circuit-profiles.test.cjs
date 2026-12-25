@@ -11,7 +11,7 @@ const environment = loadTs('src/app/domain/race-environment.ts');
 const lapPace = loadTs('src/app/domain/lap-pace.ts');
 const ts = require('./helpers/component-source.cjs').readComponentSource(path.join(__dirname, '../src/app/app.component.ts'));
 const html = appTemplate();
-const component = fs.readFileSync(path.join(__dirname, '../src/app/app.component.ts'), 'utf8');
+const component = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
 const seasons = loadTs('src/app/domain/start-seasons.ts');
 const calendars = seasons.START_SEASON_YEARS.map(year => seasons.startSeason(year).races.map(race => ({ name: `${race.title}`, circuit: race.venue })));
 

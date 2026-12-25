@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { careerSeedSuffix } from '../domain/career-seed';
+import type { ForecastDay } from '../app.models';
 import { applyTimePenalties, classifyRace } from '../domain/classification';
 import * as circuitProfiles from '../domain/circuit-profiles';
 import * as circuits from '../domain/circuits';
@@ -444,5 +445,27 @@ export class RaceSimulationFeature {
     setTimeout(() => this.toast = '', 3600);
     this.racePlaybackSpeed = this.savedPlaybackSpeed();
     this.autoRace();
+  }
+
+  /**
+   * Added to race-weekend random seeds (weather, qualifying, race) so each season has its own weather and race luck.
+   * Empty in 2026, the first career season, so races already run there keep their seeds.
+   */
+  get raceSeasonSeedSuffix(): string { const self = this as unknown as AppComponent; return `${careerSeedSuffix(self.careerSaveId)}${self.seasonYear > 2026 ? `-${self.seasonYear}` : ''}`; }
+  /** The real weather of the weekend: the chance of rain each day. */
+  get trueWeekendForecast(): ForecastDay[] {
+    const self = this as unknown as AppComponent;
+    // A repeatable in-game forecast for this round. The calendar has no exact race dates,
+    // so this intentionally avoids presenting the values as a live real-world forecast.
+    const base = self.raceTemperatures[Math.max(0, Math.min(self.nextRound - 1, self.raceTemperatures.length - 1))] ?? 24;
+    const random = self.hashRandom(`weather-${self.nextRound}-${self.nextRace.name}-f1draft${self.raceSeasonSeedSuffix}`);
+    const dayNames = ['Friday', 'Saturday', 'Sunday'];
+    return dayNames.map((day, index) => {
+      const rainChance = Math.round(random() * 75);
+      const temperature = base + Math.round((random() - 0.5) * 6) - (rainChance >= 55 ? 2 : 0);
+      const condition = rainChance >= 55 ? 'Rain showers' : rainChance >= 32 ? 'Partly cloudy' : rainChance >= 17 ? 'Cloudy' : 'Sunny';
+      const icon = rainChance >= 55 ? '🌧️' : rainChance >= 32 ? '⛅' : rainChance >= 17 ? '☁️' : '☀️';
+      return {day, icon, condition, temperature, rainChance};
+    });
   }
 }

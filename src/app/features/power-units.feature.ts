@@ -59,10 +59,6 @@ export class PowerUnitsFeature {
     }
     return order.findIndex(item => item.fantasy === result.fantasy && item.name === result.name) + 1;
   }
-  startingGridPenalty(this: AppComponent, asset: FantasyAsset): string {
-    const name = asset.displayName || asset.name;
-    return this.appliedGridPenaltyEvents.find(event => event.includes(name)) ?? (this.pendingRace?.raceEvents ?? []).find(event => event.includes('GRID PENALTY') && event.includes(name)) ?? 'Qualifying position';
-  }
   migrateLegacyQualifyingPenalties(this: AppComponent): void {
     // An earlier version stored the penalised order as if it were the qualifying classification. Repair
     // a saved pre-race weekend by restoring those drivers to their original qualifying places.
@@ -177,4 +173,6 @@ export class PowerUnitsFeature {
       entry.gearboxWearPercent = Math.min(100, state.gearboxWearPercent + (entry.gearboxWearPercent ?? snapshot.lap * PLANNED_GEARBOX_WEAR_PER_LAP));
     }
   }
+
+  get powerUnitNeedsAttention(): boolean { const self = this as unknown as AppComponent; return self.fantasyDriverAssets.some(asset => { const state = self.powerUnitState(asset); return state.engineBroken || state.engineWearPercent >= 80; }); }
 }

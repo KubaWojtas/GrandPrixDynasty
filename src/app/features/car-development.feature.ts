@@ -1,12 +1,10 @@
-import { Component } from '@angular/core';
+import type { CarArea } from '../domain/car-design';
 import type {
-  Driver,
   UpgradeKey,
   DevelopmentPackage,
   DevelopmentProject,
   QueuedDevelopmentProject,
-  CareerRebuildPhilosophy,
-} from '../app.models';
+  CareerRebuildPhilosophy } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 import * as ownerTalks from '../domain/owner-talks';
@@ -21,7 +19,6 @@ export class CarDevelopmentFeature {
   facilityCost(this: AppComponent, key: 'simulator'|'windTunnel'|'pitCrew'): number { const costs: Record<'simulator'|'windTunnel'|'pitCrew',number[]> = {simulator:[2_200_000,3_400_000,4_800_000],windTunnel:[2_800_000,4_200_000,5_800_000],pitCrew:[1_400_000,2_400_000,3_800_000]}; return costs[key][Math.min(2,this.facilities[key])]; }
   facilityEffect(this: AppComponent, key: 'simulator'|'windTunnel'|'pitCrew'): string { return key === 'simulator' ? `−${(this.facilities.simulator * 0.008 * ((this.facilityCondition.simulator??100)/100)).toFixed(3)} sec/lap from simulator correlation` : key === 'windTunnel' ? `${this.facilities.windTunnel * 12 * ((this.facilityCondition.windTunnel??100)/100)}% less R&D outcome variation` : `${this.facilities.pitCrew * 4 * ((this.facilityCondition.pitCrew??100)/100)}% lower pit-lane time for your cars`; }
   facilityConstructionDays(this: AppComponent, key:'simulator'|'windTunnel'|'pitCrew'):number { const base={simulator:35,windTunnel:56,pitCrew:28}[key]; return base+this.facilities[key]*14; }
-  facilityConstructionStatus(this: AppComponent, key:'simulator'|'windTunnel'|'pitCrew'):string { const project=this.facilityConstruction[key]; return project?`Under construction · ${project.daysRemaining} days remaining`:`Level ${this.facilities[key]}/3`; }
   /** Why the owner will not talk about this building now, or an empty text when a meeting is possible. */
   facilityTalkProblem(this: AppComponent, key: 'simulator'|'windTunnel'|'pitCrew'): string {
     if (!this.careerStarted) return 'Start a career before asking for a building.';
@@ -92,7 +89,6 @@ export class CarDevelopmentFeature {
     if(decision==='approve'){if(this.careerBudget<proposal.cost){this.toast='The team no longer has enough available budget. The owner cannot authorise this project yet.';return;}const days=this.facilityConstructionDays(key);this.recordFinance(`${facility.name} construction · level ${proposal.targetLevel}`,proposal.cost,'expense');this.facilityConstruction[key]={targetLevel:proposal.targetLevel,daysRemaining:days,startedOn:this.careerCalendarDateIso};proposal.status='approved';proposal.ownerNote=note||'Approved: capital released and construction commissioned.';this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${facility.name} construction begins`,detail:`The owner approved the level ${proposal.targetLevel} project. Construction is expected to take ${days} days.`,kind:'event'});this.toast=`Owner approved ${facility.name}. Construction starts now and is expected to take ${days} days.`;}else{proposal.status=decision==='reject'?'rejected':'deferred';proposal.ownerNote=note||(decision==='reject'?'The owner rejected the business case. Rework the proposal or prioritise another investment.':'The owner deferred the decision pending a stronger financial position or revised timing.');this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`Owner ${decision === 'reject'?'rejected':'deferred'} · ${facility.name}`,detail:proposal.ownerNote,kind:'event'});this.toast=proposal.ownerNote;}
     this.facilityProposalHistory.unshift({facility:facility.name,targetLevel:proposal.targetLevel,cost:proposal.cost,year:this.seasonYear,decision:decision==='approve'?'approved':decision==='reject'?'rejected':'deferred',note:proposal.ownerNote});this.facilityProposalHistory=this.facilityProposalHistory.slice(0,20);this.addCareerMail('management','Office of the Owner',`${facility.name} proposal ${proposal.status}`,proposal.ownerNote);this.save();
   }
-  facilityProposalStatus(this: AppComponent, key:'simulator'|'windTunnel'|'pitCrew'):string {const proposal=this.facilityProposals[key];return proposal?.status==='pending'?'Awaiting owner decision':proposal?.status==='approved'?'Approved · construction commissioned':proposal?.status==='rejected'?'Previously rejected':proposal?.status==='deferred'?'Decision deferred':'No proposal submitted';}
   /** The work for the next level of an area, in the same form as a named package. */
   upgradeItem(this: AppComponent, key: UpgradeKey): DevelopmentPackage {
     const names: Record<UpgradeKey,string> = {engine:'Power-unit performance part',aero:'Aerodynamics part',chassis:'Chassis & suspension part',reliability:'Power-unit reliability part'};
@@ -257,5 +253,31 @@ export class CarDevelopmentFeature {
     this.toast = `${name} passed its test and is on the car${previous ? `, replacing ${previous.name}` : ''}.`;
   }
   packageCategoryLabel(this: AppComponent, key: UpgradeKey): string { return key === 'engine' ? 'POWER UNIT' : key === 'aero' ? 'AERODYNAMICS' : key === 'chassis' ? 'CHASSIS' : 'RELIABILITY'; }
-  buyDevelopmentPackage(this: AppComponent, item: DevelopmentPackage): void { const active = this.selectedDevelopmentPackage(item.category); if (active?.id === item.id) return; if (!this.canSpendOnCar(item.cost)) { this.toast = this.carSpendingProblem(item.cost); setTimeout(() => this.toast = '', 3500); return; } this.recordCarSpending(`${item.name}${active ? ` · replaced ${active.name}` : ''}`, item.cost); this.careerPackages[item.category] = item.id; this.save(); this.toast = `${item.name} installed. ${active ? 'Previous package replaced.' : 'Package ready for the next race.'}`; setTimeout(() => this.toast = '', 4000); }
+
+  get facilityTalkCard() { const self = this as unknown as AppComponent; return self.facilityCards.find(card => card.key === self.facilityTalk?.key); }
+  get totalFacilityLevels(): number { const self = this as unknown as AppComponent; return self.facilities.simulator + self.facilities.windTunnel + self.facilities.pitCrew; }
+  get totalUpgradeLevels(): number { const self = this as unknown as AppComponent; return self.careerUpgrades.engine + self.careerUpgrades.aero + self.careerUpgrades.chassis + self.careerUpgrades.reliability; }
+  /** Live car profile derived from installed upgrades and R&D packages. */
+  get carPerformanceStats(): {key:string;label:string;value:number;detail:string}[] {
+    const self = this as unknown as AppComponent;
+    const points = self.installedPackagePoints();
+    const clamp = (value:number) => Math.max(35,Math.min(99,Math.round(value)));
+    const area = (key:CarArea) => clamp(carDesign.areaStrength(self.carDesignOf(self.selectedCareerConstructorName),self.careerUpgrades,key,self.regulationEfficiency(key))+points[key]/carDesign.AREA_WEIGHT[key]);
+    const detail = (key:CarArea, baseline:string) => `Level ${self.careerUpgrades[key]}/5 · ${self.selectedDevelopmentPackage(key)?.name ?? baseline}`;
+    return [
+      {key:'aero',label:'Aerodynamics',value:area('aero'),detail:detail('aero','Baseline aero package')},
+      {key:'chassis',label:'Chassis & grip',value:area('chassis'),detail:detail('chassis','Baseline chassis')},
+      {key:'power',label:'Power unit',value:area('engine'),detail:detail('engine','Baseline engine')},
+      {key:'tyres',label:'Tyre management',value:clamp(area('chassis')+(1-self.developmentPackageWearMultiplier)*35+self.facilities.simulator),detail:`${Math.round((self.developmentPackageWearMultiplier-1)*100)}% tyre wear package effect`},
+      {key:'reliability',label:'Reliability',value:clamp(self.effectiveReliability),detail:`Reliability programme level ${self.careerUpgrades.reliability}/5`}
+    ];
+  }
+  get developmentPackagePoints(): number { const self = this as unknown as AppComponent; const points = self.installedPackagePoints(); return points.engine + points.aero + points.chassis; }
+  get developmentPackageWearMultiplier(): number { const self = this as unknown as AppComponent; return (Object.keys(self.careerPackages) as UpgradeKey[]).reduce((multiplier,key) => multiplier * (self.selectedDevelopmentPackage(key)?.tyreWearMultiplier ?? 1), 1); }
+  get developmentPackageReliabilityBonus(): number { const self = this as unknown as AppComponent; return (Object.keys(self.careerPackages) as UpgradeKey[]).reduce((sum,key) => sum + (self.selectedDevelopmentPackage(key)?.reliabilityBonus ?? 0) * (self.careerPackageQuality[key] ?? 1) * self.regulationEfficiency(key), 0); }
+  get queuedDevelopmentCommitment(): number { const self = this as unknown as AppComponent; return self.developmentQueue.reduce((sum, queued) => sum + (self.developmentPackages.find(item => item.id === queued.packageId)?.cost ?? 0), 0); }
+  get canChooseCareerRebuildPhilosophy(): boolean { const self = this as unknown as AppComponent; return self.canManageTeamOrders && self.careerRebuildPhilosophyYear !== self.seasonYear; }
+  get canSetDevelopmentPriority(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && !self.seasonComplete && self.developmentPriorityYear !== self.seasonYear && self.paddockActionsAvailable && self.careerBudget >= 500_000; }
+  get managedCarLapTimeGain(): number { const self = this as unknown as AppComponent; return self.facilities.simulator * 0.008 * ((self.facilityCondition.simulator??100)/100) + Math.max(0,self.staffEffectiveRating('raceEngineer')-60)*0.0006; }
+  get effectiveReliability(): number { const self = this as unknown as AppComponent; return self.managedTeamReliability(self.selectedCareerConstructor?.reliability ?? 0); }
 }

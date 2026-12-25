@@ -304,4 +304,17 @@ export class QualifyingAndDraftFeature {
   pickPrincipal(this: AppComponent, p: {name:string;rating:number;team:string}): void { this.fantasyRoster=[...this.fantasyRoster,{type:'TEAM PRINCIPAL',name:p.name,detail:`${p.team} · Team Principal`,rating:p.rating}]; this.draftStep=3; this.draftMessage=`${p.name} selected.`; this.save(); }
   pickEngine(this: AppComponent, e: {name:string;rating:number;team:string}): void { this.fantasyRoster=[...this.fantasyRoster,{type:'ENGINE SUPPLIER',name:e.name,detail:`${e.team} · Engine supplier`,rating:e.rating}]; this.draftStep=4; this.draftMessage=`${e.name} selected. Draft complete!`; this.save(); }
   removePick(this: AppComponent, index: number): void { if (this.completedRaces.length) { this.draftMessage='Your roster cannot be changed after the season has started. Start a new draft after the season ends.'; return; } this.fantasyRoster=this.fantasyRoster.slice(0,index); this.draftStep=index; this.qualifyingResults=[]; this.fantasyQualifyingResults=[]; this.qualifyingRound=0; this.qualifyingStage=0; this.qualifyingPool=[]; this.qualifyingSessionResults=[]; this.q1Results=[]; this.q2Results=[]; this.q3Results=[]; this.draftMessage=`Pick ${index+1} and any later picks cleared. Continue drafting from this slot.`; if (index < 2) this.generateRandomDriverOffer(); else if (index === 2) this.generatePrincipalOptions(); else this.generateEngineOptions(); this.save(); }
+
+  /** Whether a session is wet: rolled once per session from the real chance of rain that day. */
+  sessionWet(this: AppComponent, session: 'fp1' | 'fp2' | 'fp3' | 'q'): boolean {
+    const day = session === 'fp1' || session === 'fp2' ? 0 : 1;
+    const chance = this.trueWeekendForecast[day]?.rainChance ?? 0;
+    return this.hashRandom(`session-weather-${this.seasonYear}-${this.nextRound}-${session}`)() < chance / 100;
+  }
+  get currentQualifyingSessionResults(): Result[] { const self = this as unknown as AppComponent; return [...self.qualifyingSessionResults].sort((a,b)=>a.position-b.position); }
+  get qualifyingFantasyDisplayResults(): Result[] { const self = this as unknown as AppComponent; return self.qualifyingDisplayResults.filter(result => result.fantasy); }
+  get qualifyingDisplayResults(): Result[] {
+    const self = this as unknown as AppComponent;
+    return self.mergeQualifyingResults(self.qualifyingResults, self.fantasyQualifyingResults);
+  }
 }

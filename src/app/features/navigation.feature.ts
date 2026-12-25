@@ -1,4 +1,4 @@
-import * as pricing from '../domain/pricing';
+import type { StaffRole } from '../app.models';
 import type {
   CommandPaletteItem,
 } from '../app.models';
@@ -9,34 +9,14 @@ import type { AppComponent } from '../app.component';
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class NavigationFeature {
-  toggleDockGroup(this: AppComponent, group: 'team' | 'people' | 'championship'): void {
-    this.expandedDockGroup = this.expandedDockGroup === group ? '' : group;
-  }
 
   openProfilePanel(this: AppComponent): void { this.profilePanelOpen = true; this.expandedDockGroup = ''; this.settingsPanelOpen = false; }
   closeProfilePanel(this: AppComponent): void { this.profilePanelOpen = false; }
   openSettingsPanel(this: AppComponent): void { this.settingsPanelOpen = true; this.expandedDockGroup = ''; this.profilePanelOpen = false; }
   closeSettingsPanel(this: AppComponent): void { this.settingsPanelOpen = false; }
   setCareerDifficulty(this: AppComponent, mode: 'casual' | 'realistic'): void { this.gameMode = mode; this.gameModeChosen = true; this.save(); this.toast = mode === 'casual' ? 'Casual career settings applied. Your current save is unchanged.' : 'Realistic career settings applied. Your current save is unchanged.'; setTimeout(() => this.toast = '', 3000); }
-  openInboxAlert(this: AppComponent, item: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;driverName?:string}): void {
-    this.closeProfilePanel();
-    this.goToAlertTarget(item);
-  }
-  /** Opens the tab an alert points at and, for mail alerts, reveals that message with the inbox filters cleared. */
-  goToAlertTarget(this: AppComponent, item:{tab:string;mailId?:string}): void {
-    this.expandedDockGroup = ''; this.activeTab = item.tab as typeof this.activeTab;
-    if (item.tab === 'team') this.careerHqTab = 'team';
-    if (item.tab === 'development') this.careerHqTab = 'development';
-    if (item.mailId) { const mail = this.careerMail.find(entry => entry.id === item.mailId); if (mail) { mail.read = true; this.expandedCareerMailId = mail.id; this.clearInboxFilters(); } }
-    this.save();
-  }
-  toggleNotificationCenter(this: AppComponent): void { this.notificationCenterOpen = !this.notificationCenterOpen; if (this.notificationCenterOpen) { this.expandedDockGroup = ''; this.notificationCenterView = 'active'; } }
   closeNotificationCenter(this: AppComponent): void { this.notificationCenterOpen = false; }
-  notificationCategoryGroup(this: AppComponent, category:string): 'decision'|'technical'|'contracts'|'sponsors'|'messages' { const value=category.toLowerCase(); if(value.includes('decision'))return 'decision';if(value.includes('technical')||value.includes('r&d')||value.includes('power unit'))return 'technical';if(value.includes('contract')||value.includes('staff'))return 'contracts';if(value.includes('sponsor'))return 'sponsors';return 'messages'; }
   isNotificationSnoozed(this: AppComponent, id:string):boolean { const snooze=this.notificationSnoozes[id]; if(!snooze)return false; return snooze.untilYear>this.seasonYear || (snooze.untilYear===this.seasonYear && snooze.untilRound>this.nextRound); }
-  snoozeNotification(this: AppComponent, item:{id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string}):void { if(item.priority==='urgent')return;const untilRound=this.nextRound<this.seasonRaceCount?this.nextRound+1:1,untilYear=this.nextRound<this.seasonRaceCount?this.seasonYear:this.seasonYear+1;this.notificationSnoozes[item.id]={untilYear,untilRound};this.notificationSnoozedHistory=[{...item,dateLabel:`Snoozed at ${this.seasonYear} · Round ${this.nextRound}`,historyType:'snoozed' as const},...this.notificationSnoozedHistory.filter(entry=>entry.id!==item.id)].slice(0,40);this.save(); }
-  openHistoryMail(this: AppComponent, mailId:string):void { this.closeNotificationCenter();this.activeTab='inbox';this.clearInboxFilters();const mail=this.careerMail.find(item=>item.id===mailId);if(mail){mail.read=true;this.expandedCareerMailId=mail.id;}this.save(); }
-  openNotification(this: AppComponent, item:{id:string;tab:string;mailId?:string;driverName?:string}): void { this.closeNotificationCenter(); if (item.id.startsWith('power-')) { this.openCarParts(); return; } this.goToAlertTarget(item); }
 
   openCommandPalette(this: AppComponent): void {
     if (!this.careerStarted || this.weekendMode()) return;
@@ -70,10 +50,10 @@ export class NavigationFeature {
     if(item.tab==='history') this.activeDockSection='business';
     if(item.hqTab) {
       this.careerHqTab=item.hqTab;
-      if(['finances','cashFlow','commitments','sponsors','transactions','reports','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
+      if(['finances','cashFlow','commitments','sponsors','transactions','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
       if(item.hqTab==='seasonFinance' || item.hqTab==='legacy' || item.hqTab==='regulations') this.activeDockSection='season';
       if(['teamOverview','drivers','staff','contracts'].includes(item.hqTab)) this.activeDockSection='team';
-      if(item.hqTab==='team') this.activeDockSection=item.id==='facilities'?'car':'team';
+      if(item.hqTab==='team') this.activeDockSection='car';
       if(item.hqTab==='development') this.activeDockSection='car';
     }
     if(item.driverName) this.selectedDriverRelationName=item.driverName;
@@ -105,8 +85,7 @@ export class NavigationFeature {
       else if (tab === 'commitments') this.careerHqTab = 'commitments';
       else if (tab === 'sponsors') this.careerHqTab = 'sponsors';
       else if (tab === 'transactions') this.careerHqTab = 'transactions';
-      else if (tab === 'reports') this.careerHqTab = 'reports';
-      else if (tab === 'history') this.careerHqTab = 'reports';
+      else if (tab === 'history') this.careerHqTab = 'finances';
     }
     if (section === 'season' && tab === 'history') this.careerHqTab = 'regulations';
     if (section === 'season' && tab === 'world') { this.activeTab = 'career'; this.careerHqTab = 'world'; }
@@ -115,10 +94,52 @@ export class NavigationFeature {
     this.expandedDockGroup = '';
   }
 
-  openDockDestination(this: AppComponent, tab: string, hqTab?: 'team' | 'contracts' | 'development' | 'seasonFinance' | 'finances' | 'cashFlow' | 'commitments' | 'sponsors' | 'transactions' | 'reports' | 'regulations'): void {
-    this.activeTab = tab as typeof this.activeTab;
-    if (hqTab) this.careerHqTab = hqTab;
-    this.expandedDockGroup = '';
+  get notificationCenterItems(): {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;driverName?:string}[] {
+    const self = this as unknown as AppComponent;
+    const items:{id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;driverName?:string}[]=[];
+    for (const mail of self.inboxMail) if (!mail.read || (mail.action && !mail.action.resolved)) { if(mail.action?.resolved)continue; if(!mail.action && mail.category!=='medical' && mail.category!=='race')continue; items.push({id:`mail-${mail.id}`,title:mail.subject,detail:`${mail.sender} · ${mail.seasonYear}${mail.round ? ` · Round ${mail.round}` : ''}${mail.action && !mail.action.resolved ? ' · Decision required' : ''}`,category:mail.action && !mail.action.resolved ? 'Decision' : mail.category==='medical' ? 'Medical' : mail.category==='race' ? 'Race report' : 'Message',icon:mail.category==='medical'?'✚':mail.category==='race'?'🏁':mail.action&&!mail.action.resolved?'⚑':'✉',priority:mail.action&&!mail.action.resolved ? 'urgent' : mail.category==='medical' ? 'warning' : 'info',tab:'inbox',mailId:mail.id}); }
+    for (const driver of self.fantasyDriverAssets) { const name=driver.displayName||driver.name; const contract=self.contractState(driver); if (contract.racesRemaining>0 && contract.racesRemaining<=self.seasonRaceCount && !self.departureAccepted(driver)) items.push({id:`contract-${name}`,title:`Contract decision: ${name}`,detail:`${self.contractYearsRemaining(driver)} contracted season(s) remaining. Review renewal terms before the season ends.`,category:'Driver contract',icon:'↻',priority:contract.racesRemaining<=Math.max(2,Math.ceil(self.seasonRaceCount/4))?'urgent':'warning',tab:'team',driverName:name}); const state=self.powerUnitState(driver); if(state.engineBroken||state.engineWearPercent>=80)items.push({id:`power-${name}`,title:`Power unit: ${name}`,detail:state.engineBroken?'Engine failure recorded. A replacement may be required before the next race.':`Engine health is down to ${100 - Math.round(state.engineWearPercent)}%; review replacement risk before qualifying.`,category:'Technical warning',icon:'⚙',priority:state.engineBroken?'urgent':'warning',tab:'team',driverName:name}); }
+    for (const move of self.staffCareerMoves) items.push({id:`staff-move-${move.id}`,title:`Outside offer: ${move.staffName}`,detail:`A rival is interested in your ${move.role==='technicalDirector'?'Technical Director':move.role==='raceEngineer'?'Race Engineer':'Sporting Director'}. Respond before round ${move.expiresRound}.`,category:'Staff retention',icon:'★',priority:move.expiresRound<=self.nextRound+1?'urgent':'warning',tab:'staff'});
+    for (const deal of self.sponsorContracts) { if (deal.visibilityRequirement==='showcase' && deal.visibilityReviewYear!==self.seasonYear) items.push({id:`sponsor-${deal.id}`,title:`Sponsor commitment: ${deal.name}`,detail:'Annual visibility showcase is due before the commercial review.',category:'Sponsor deadline',icon:'◇',priority:'warning',tab:'team'}); else if ((deal.satisfaction??75)<=35) items.push({id:`sponsor-satisfaction-${deal.id}`,title:`Sponsor relationship at risk: ${deal.name}`,detail:`Partner satisfaction is ${deal.satisfaction}/100. Review commercial commitments.`,category:'Sponsor deadline',icon:'◇',priority:'urgent',tab:'team'}); }
+    for (const project of self.developmentProjects) if (project.duration-project.progress<=1) items.push({id:`project-${project.id}`,title:`R&D delivery approaching`,detail:`${self.projectPackage(project)?.name ?? 'Development project'} is due within one completed race weekend.`,category:'Technical warning',icon:'⚙',priority:'warning',tab:'development'});
+    const rank={urgent:0,warning:1,info:2}; return items.filter(item=>!self.isNotificationSnoozed(item.id)).sort((a,b)=>rank[a.priority]-rank[b.priority] || (a.mailId ? -1:0) - (b.mailId ? -1:0)).slice(0,40);
   }
-  changeCalendarMonth(this: AppComponent, delta: number): void { this.calendarMonthOffset = Math.max(-24, Math.min(36, this.calendarMonthOffset + delta)); }
+  get commandPaletteItems(): CommandPaletteItem[] {
+    const self = this as unknown as AppComponent;
+    const items: CommandPaletteItem[] = [
+      {id:'hq',label:'Home',description:'Decisions, calendar, news and standings',category:'Screen',icon:'⌂',tab:'career',hqTab:'overview'},
+      {id:'team',label:'Team management',description:'Drivers, staff, contracts and team operations',category:'Screen',icon:'♟',tab:'team',hqTab:'teamOverview'},
+      {id:'facilities',label:'Facilities',description:'Factory, wind tunnel, simulator and owner investment proposals',category:'Screen',icon:'⌂',tab:'team',hqTab:'team'},
+      {id:'development',label:'Car development',description:'Upgrade packages and active R&D projects',category:'Screen',icon:'⚙',tab:'development',hqTab:'development'},
+      {id:'finance',label:'Finances overview',description:'Cash, income and spending this season, and career totals',category:'Screen',icon:'€',tab:'history',hqTab:'finances'},
+      {id:'finance-cashflow',label:'Cash-flow outlook',description:'Forecast next-race income and costs',category:'Screen',icon:'↗',tab:'history',hqTab:'cashFlow'},
+      {id:'finance-commitments',label:'Financial commitments',description:'Upcoming operating costs and reserve target',category:'Screen',icon:'◷',tab:'history',hqTab:'commitments'},
+      {id:'finance-transactions',label:'Transaction ledger',description:'Recent income and expenses',category:'Screen',icon:'▤',tab:'history',hqTab:'transactions'},
+      {id:'sponsors',label:'Sponsors & partnerships',description:'Partner contracts, offers, targets and commercial operations',category:'Screen',icon:'◎',tab:'history',hqTab:'sponsors'},
+      {id:'world',label:'F1 World',description:'Media, paddock politics, rival teams and sponsor reactions',category:'Screen',icon:'🌐',tab:'career',hqTab:'seasonFinance'},
+      {id:'career-legacy',label:'Board & your job',description:'Season goal, your contract, job offers and owners',category:'Screen',icon:'★',tab:'career',hqTab:'legacy'},
+      {id:'regulations',label:'Regulations & technical cycles',description:'Season rule changes, adaptation and rival technical direction',category:'Screen',icon:'⚖',tab:'history',hqTab:'regulations'},
+      {id:'drivers',label:'Drivers',description:'Morale, relationships, training and comparisons',category:'Screen',icon:'♙',tab:'drivers',hqTab:'drivers'},
+      {id:'staff',label:'Staff & leadership',description:'Ambitions, retention, reviews and succession',category:'Screen',icon:'★',tab:'staff'},
+      {id:'market',label:'Driver market',description:'Scout, negotiate and recruit drivers',category:'Screen',icon:'⇄',tab:'market'},
+      {id:'standings',label:'Championship standings',description:'Driver and constructor tables',category:'Screen',icon:'🏆',tab:'standings'},
+      {id:'analysis',label:'Season analysis',description:'Performance trends and season review',category:'Screen',icon:'▥',tab:'analysis'},
+      {id:'calendar',label:'Season calendar',description:'Race dates, paddock agenda and operations',category:'Screen',icon:'▦',tab:'calendar'},
+      {id:'inbox',label:'Team inbox',description:'Messages, offers and pending decisions',category:'Screen',icon:'✉',tab:'inbox'},
+    ];
+    // Every driver the team knows of opens their profile: your drivers, the market and the academy.
+    for (const driver of self.driverComparisonOptions()) items.push({id:`driver-${driver.name}`,label:driver.name,description:`Driver profile · ${driver.rating} rating · ${driver.team}`,category:'Driver',icon:'♙',action:'driver-profile',driverName:driver.name});
+    for (const role of ['technicalDirector','raceEngineer','sportingDirector'] as StaffRole[]) { const staff=self.staffRoster[role]; if(staff) items.push({id:`staff-${role}`,label:staff.name,description:`${self.staffRoleLabel(role)} · staff profile and career status`,category:'Staff',icon:'★',tab:'staff'}); }
+    for (const project of self.developmentProjects) { const pack=self.projectPackage(project); if(pack) items.push({id:`upgrade-${project.id}`,label:pack.name,description:`Active ${project.category} project · ${project.progress}/${project.duration} progress`,category:'Upgrade',icon:'⚙',tab:'development',hqTab:'development'}); }
+    if (!self.seasonComplete && !self.liveRaceActive && self.qualifyingRound !== self.nextRound && !self.qualifyingStage) items.push({id:'action-qualifying',label:'Run qualifying',description:'Start the next qualifying session',category:'Action',icon:'▶',action:'qualifying'});
+    if (!self.seasonComplete && self.qualifyingRound === self.nextRound && self.qualifyingResults.length && !self.liveRaceActive) items.push({id:'action-strategy',label:'Open race strategy',description:'Review the grid and plan tyre stops',category:'Action',icon:'⚑',action:'strategy'});
+    if (!self.seasonComplete && !self.liveRaceActive && self.qualifyingRound !== self.nextRound && !self.qualifyingStage) items.push({id:'action-simulate',label:'Simulate full season',description:'Run the season simulation to its conclusion',category:'Action',icon:'⏭',action:'simulate-season'});
+    return items;
+  }
+  get filteredCommandItems(): CommandPaletteItem[] {
+    const self = this as unknown as AppComponent;
+    const query=self.commandPaletteQuery.trim().toLocaleLowerCase();
+    const items=self.commandPaletteItems.filter(item=>!query || `${item.label} ${item.description} ${item.category} ${item.id}`.toLocaleLowerCase().includes(query));
+    return items.slice(0,12);
+  }
 }

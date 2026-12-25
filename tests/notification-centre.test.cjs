@@ -30,12 +30,10 @@ test('notification centre surfaces contract, power-unit, staff and sponsor risks
 test('notification priorities are sorted and list size is bounded', () => {
   assert.match(app, /const rank=\{urgent:0,warning:1,info:2\}/);
   assert.match(app, /\.slice\(0,40\)/);
-  assert.match(app, /get urgentNotificationCount\(\)/);
 });
 
 test('the existing mail workflow can open messages directly from the Inbox', () => {
   assert.match(app, /openCareerMail\(mail\.id\)/);
-  assert.match(app, /this\.expandedCareerMailId=mail\.id/);
 });
 
 test('notification centre includes responsive and reduced-motion styles', () => {

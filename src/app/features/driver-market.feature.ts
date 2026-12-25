@@ -454,10 +454,7 @@ export class DriverMarketFeature {
   setDriverComparisonName(this: AppComponent, seat:0|1,name:string): void { if(!this.driverComparisonOptions().some(item=>item.name===name))return;if(seat===0)this.selectedComparisonDriverA=name;else this.selectedComparisonDriverB=name;this.save(); }
   driverComparisonInfo(this: AppComponent, name:string): {name:string;rating:number;team:string;potential:number;age:number;role:string}|null { return this.driverComparisonOptions().find(item=>item.name===name)||null; }
   driverComparisonAttribute(this: AppComponent, name:string,key:DriverAttributeKey): number { const info=this.driverComparisonInfo(name);return this.driverAttributeValue(name,key,info?.rating||60); }
-  driverComparisonDelta(this: AppComponent, key:DriverAttributeKey): number { return this.driverComparisonAttribute(this.driverComparisonName(0),key)-this.driverComparisonAttribute(this.driverComparisonName(1),key); }
   driverComparisonStrengths(this: AppComponent, name:string): string[] { const info=this.driverComparisonInfo(name);if(!info)return [];return this.driverAttributeDefinitions.map(stat=>({label:stat.label,value:this.driverComparisonAttribute(name,stat.key)})).sort((a,b)=>b.value-a.value).slice(0,3).map(item=>item.label); }
-  driverComparisonWeaknesses(this: AppComponent, name:string): string[] { const info=this.driverComparisonInfo(name);if(!info)return [];return this.driverAttributeDefinitions.map(stat=>({label:stat.label,value:this.driverComparisonAttribute(name,stat.key)})).sort((a,b)=>a.value-b.value).slice(0,2).map(item=>item.label); }
-  driverComparisonDevelopment(this: AppComponent, name:string): {label:string;delta:number;year:number;round:number}[] { const profile=this.driverAttributeProfiles[name];if(!profile)return [];return profile.history.slice(0,5).map(item=>({label:this.driverAttributeDefinitions.find(stat=>stat.key===item.attribute)?.label||item.attribute,delta:item.delta,year:item.year,round:item.round})); }
   driverComparisonPotentialLabel(this: AppComponent, name:string): string { const market=this.careerDriverMarket.find(item=>item.name===name);const report=market?this.driverScoutReports[market.id]:undefined;if(report)return `${report.potentialLow}–${report.potentialHigh} (scout estimate)`;return 'Unknown · scouting required'; }
   canScoutFull(this: AppComponent, driver: CareerMarketDriver): boolean { return this.canScoutDriver(driver,'full'); }
   driverMarketBuyout(this: AppComponent, driver: CareerMarketDriver): number { return finance.driverMarketBuyout(driver,this.seasonRaceCount); }
@@ -795,4 +792,57 @@ export class DriverMarketFeature {
     const morale=this.driverMorale[driver.name]??65;
     return driver.rating+growth-agePenalty+(morale-65)*0.035;
   }
+
+  get driverMarketCandidates(): CareerMarketDriver[] {
+    const self = this as unknown as AppComponent;
+    const userNames = new Set(self.fantasyDriverAssets.map(driver => driver.displayName || driver.name));
+    return self.careerDriverMarket.filter(driver => !userNames.has(driver.name) && driver.currentTeam !== self.selectedCareerConstructorName && (self.driverMarketFilter === 'all' || (self.driverMarketFilter === 'free' ? driver.currentTeam === 'Free Agent' : driver.currentTeam !== 'Free Agent' && driver.racesRemaining <= self.seasonRaceCount))).sort((a,b) => Number(b.currentTeam === 'Free Agent') - Number(a.currentTeam === 'Free Agent') || Number(a.racesRemaining <= self.seasonRaceCount) - Number(b.racesRemaining <= 6) || b.rating - a.rating || a.name.localeCompare(b.name));
+  }
+  get marketExpiringCount():number { const self = this as unknown as AppComponent; return self.fantasyDriverAssets.filter(driver=>self.contractState(driver).racesRemaining<=self.seasonRaceCount).length; }
+  get marketRivalInterestCount():number { const self = this as unknown as AppComponent; return self.fantasyDriverAssets.filter(driver=>self.driverAgentProfile(driver.displayName||driver.name).rivalInterest>=25).length; }
+  get marketNegotiationDriver():CareerMarketDriver|null { const self = this as unknown as AppComponent; return self.careerDriverMarket.find(driver=>driver.id===self.marketNegotiationDriverId)||null; }
+  get offseasonTransferFreeAgents():CareerMarketDriver[] { const self = this as unknown as AppComponent; return self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!self.driverCareerProfile(driver.name).retired&&!self.driverAlreadyOnMyTeam(driver)).sort((a,b)=>b.rating-a.rating).slice(0,5); }
+  get offseasonTransferExpiringDrivers():CareerMarketDriver[] { const self = this as unknown as AppComponent; return self.careerDriverMarket.filter(driver=>driver.currentTeam!=='Free Agent'&&driver.racesRemaining>0&&driver.racesRemaining<=self.seasonRaceCount&&!self.driverAlreadyOnMyTeam(driver)).sort((a,b)=>b.rating-a.rating).slice(0,5); }
+  get offseasonTransferWindowSummary():string { const self = this as unknown as AppComponent; const free=self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!self.driverCareerProfile(driver.name).retired&&!self.driverAlreadyOnMyTeam(driver)).length;const expiring=self.careerDriverMarket.filter(driver=>driver.currentTeam!=='Free Agent'&&driver.racesRemaining>0&&driver.racesRemaining<=self.seasonRaceCount&&!self.driverAlreadyOnMyTeam(driver)).length;return `${free} free agent(s) available · ${expiring} contracts entering their final season`; }
+  get selectedScoutingDriver():CareerMarketDriver|null { const self = this as unknown as AppComponent; return self.careerDriverMarket.find(driver=>driver.id===self.selectedScoutingDriverId)||null; }
+  get driverScoutReportCount(): number { const self = this as unknown as AppComponent; return Object.keys(self.driverScoutReports).length; }
+  get rivalDriverRecruitmentWatch(): {team:string;driver:string;rating:number;age:number;morale:number;contractRaces:number;status:'HOT'|'WATCH'|'STABLE';risk:number;reason:string}[] {
+    const self = this as unknown as AppComponent;
+    const standings=self.constructorStandings.slice().sort((a,b)=>b.points-a.points);
+    const positionByTeam=new Map(standings.map((row,index)=>[row.name,index+1]));
+    const rows:{team:string;driver:string;rating:number;age:number;morale:number;contractRaces:number;status:'HOT'|'WATCH'|'STABLE';risk:number;reason:string}[]=[];
+    for(const team of self.constructors){
+      if(team.name===self.selectedCareerConstructorName)continue;
+      const average=team.drivers.reduce((sum,driver)=>sum+driver.rating,0)/Math.max(1,team.drivers.length);
+      const teamPosition=positionByTeam.get(team.name)??10;
+      for(const driver of team.drivers){
+        const profile=self.driverCareerProfile(driver.name);
+        if(profile.retired)continue;
+        const market=self.careerDriverMarket.find(item=>item.name===driver.name&&item.currentTeam===team.name);
+        const contract=self.driverContracts[driver.name];
+        const contractRaces=Math.max(0,market?.racesRemaining??contract?.racesRemaining??0);
+        const morale=Math.max(0,Math.min(100,self.driverMorale[driver.name]??65));
+        const contractPressure=contractRaces===0?30:contractRaces<=self.seasonRaceCount?24:contractRaces<=self.seasonRaceCount*2?12:0;
+        const agePressure=profile.age>=38?24:profile.age>=35?17:profile.age>=32?8:0;
+        const performancePressure=driver.rating<average-3?12:driver.rating<average?6:0;
+        const resultPressure=teamPosition>=8?12:teamPosition>=6?6:0;
+        const moralePressure=morale<35?18:morale<50?11:morale<60?5:0;
+        const risk=Math.min(100,contractPressure+agePressure+performancePressure+resultPressure+moralePressure);
+        const reason=contractRaces===0?'Contract has expired; a renewal or replacement decision is due.':contractRaces<=self.seasonRaceCount?'Contract ends this season, so negotiations may decide the seat.':morale<40?'Low morale could make the driver receptive to a fresh project.':profile.age>=35?'The team may consider succession planning for an experienced driver.':teamPosition>=8&&driver.rating<average?'Poor team results and a weaker seat make this line-up worth monitoring.':'No immediate trigger; this is a longer-term paddock watch.';
+        rows.push({team:team.name,driver:driver.name,rating:driver.rating,age:profile.age,morale,contractRaces,status:risk>=45?'HOT':risk>=22?'WATCH':'STABLE',risk,reason});
+      }
+    }
+    return rows.sort((a,b)=>b.risk-a.risk||a.contractRaces-b.contractRaces||a.driver.localeCompare(b.driver)).slice(0,10);
+  }
+  get rivalDriverMarketFreeAgents(): {name:string;rating:number;age:number;potentialLabel:string;salary:number;signingBonus:number;score:number}[] {
+    const self = this as unknown as AppComponent;
+    return self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!self.driverCareerProfile(driver.name).retired&&!self.driverAlreadyOnMyTeam(driver))
+      .map(driver=>{const profile=self.driverCareerProfile(driver.name);const score=self.aiDriverMarketScore(driver);return {name:driver.name,rating:driver.rating,age:profile.age,potentialLabel:profile.age<=24?'Young upside · scout first':profile.age>=35?'Experienced option':'Established market option',salary:driver.annualSalary,signingBonus:driver.signingBonus,score};})
+      .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)).slice(0,5);
+  }
+  get recentRivalDriverMarketStories(): string[] {
+    const self = this as unknown as AppComponent;
+    return self.driverMarketNews.filter(item=>/signed|silly season|moves to|moves to free agency|contract has expired|agreed to stay|retired|rival|line-up|lineup/i.test(item)).slice(0,5);
+  }
+  get eligibleEmergencyFreeAgents():CareerMarketDriver[] { const self = this as unknown as AppComponent; const seats=self.raceSeats();return self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!seats.has(driver.name)&&!self.isDriverMedicallyUnavailable(driver.name)&&driver.rating>=60&&!self.driverCareerProfile(driver.name).retired&&self.driverCareerProfile(driver.name).age>=18).sort((a,b)=>b.rating-a.rating).slice(0,6); }
 }

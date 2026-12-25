@@ -1,3 +1,4 @@
+import type { CarArea } from '../domain/car-design';
 import * as teamCosts from '../domain/team-costs';
 import type {
   UpgradeKey,
@@ -141,4 +142,34 @@ export class SeasonRolloverFeature {
     if(this.currentRegulation.major)this.carDesigns[this.selectedCareerConstructorName]=carDesign.rebuiltDesign(this.carDesignOf(this.selectedCareerConstructorName),this.currentRegulation.category as carDesign.CarArea,this.ownRebuildSuccess());
     this.currentRegulation.adapted=true; this.addCareerChronicle(this.seasonYear,'regulations',`Technical adaptation completed: ${this.currentRegulation.title}`,`${this.packageCategoryLabel(this.currentRegulation.category)} adaptation cost €${cost.toLocaleString('en-GB')}. Rebuilding philosophy expertise contributed to the adaptation programme.`); this.save(); this.toast=this.currentRegulation.major?`Rebuild finished: the car rating goes from ${ratingBefore.toFixed(1)} to ${this.effectiveConstructorRating.toFixed(1)}.`:`Design adaptation completed. ${this.packageCategoryLabel(this.currentRegulation.category)} effectiveness restored to ${Math.round(this.regulationEfficiency(this.currentRegulation.category)*100)}%.`; setTimeout(()=>this.toast='',4000);
   }
+
+  /** Three seasons of strategic choices build technical expertise instead of resetting every January. */
+  get regulationCycleForecast(): {year:number;title:string;category:UpgradeKey;description:string;status:'current'|'announced'|'projected';efficiency:number;major:boolean}[] {
+    const self = this as unknown as AppComponent;
+    const current={...self.currentRegulation};
+    const upcoming={...self.upcomingRegulation};
+    const projectedA=self.generateRegulation(self.seasonYear+2,upcoming.title);
+    const projectedB=self.generateRegulation(self.seasonYear+3,projectedA.title);
+    return [current,upcoming,projectedA,projectedB].map((rule,index)=>({year:rule.year,title:rule.title,category:rule.category,description:rule.description,status:(index===0?'current':index===1?'announced':'projected') as 'current'|'announced'|'projected',efficiency:rule.efficiency,major:!!rule.major}));
+  }
+  get regulationAdaptationCost(): number {
+    const self = this as unknown as AppComponent;
+    const facilitiesExpertise=self.recentTechnicalPlanCount('facilities');
+    const disciplineExpertise=self.currentRegulation.category==='reliability'?self.recentTechnicalPlanCount('reliability'):self.currentRegulation.category==='aero'||self.currentRegulation.category==='chassis'?self.recentTechnicalPlanCount('performance'):0;
+    const discount=Math.min(0.24,facilitiesExpertise*0.06+disciplineExpertise*0.04);
+    // A team that buys its engine pays less for new engine rules than the manufacturer.
+    const share=self.currentRegulation.major?carDesign.rebuildCost(self.selectedCareerConstructorName,self.currentRegulation.category as CarArea,self.engineSupplierOf(self.selectedCareerConstructorName))/carDesign.REBUILD_COST:1;
+    return Math.round(self.currentRegulation.adaptationCost*share*(1-discount)/50_000)*50_000;
+  }
+  get regulationExpertiseSummary(): string {
+    const self = this as unknown as AppComponent;
+    const facilities=self.recentTechnicalPlanCount('facilities');
+    const discipline=self.currentRegulation.category==='reliability'?self.recentTechnicalPlanCount('reliability'):self.recentTechnicalPlanCount('performance');
+    if(!facilities&&!discipline)return 'No recent technical-cycle investment is carrying over. Choose a rebuilding philosophy to build expertise for future rule changes.';
+    const parts:string[]=[];
+    if(facilities)parts.push(`Facilities expertise from ${facilities} recent season(s)`);
+    if(discipline)parts.push(`${self.currentRegulation.category==='reliability'?'Reliability':'Performance'} expertise from ${discipline} recent season(s)`);
+    return `${parts.join(' and ')} reduces this adaptation bill to ${self.regulationAdaptationCost.toLocaleString('en-GB')} EUR.`;
+  }
+  get canAdaptCurrentRegulation(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && self.currentRegulation.year > self.startSeason && !self.currentRegulation.adapted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage && self.careerBudget >= self.regulationAdaptationCost && self.costCapLeft >= self.regulationAdaptationCost; }
 }

@@ -41,7 +41,7 @@ test('AI wear is carried into every race, settled after it, penalised on the gri
 
 test('awkward race moments are gone', () => {
   assert.match(read('src/app/features/live-race.feature.ts'), /adjacent && gap <= 1\.2 && !recentTeamOrders && lap >= Math\.max\(8, Math\.round\(totalLaps \* 0\.3\)\)/);
-  assert.match(read('src/app/app.component.ts'), /decidedRecently\('driver-conflict'\)/);
+  assert.match(require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts'), /decidedRecently\('driver-conflict'\)/);
   assert.doesNotMatch(read('src/app/features/race-finish.feature.ts'), /fantasy drivers/);
   assert.match(read('src/app/features/race-finish.feature.ts'), /neutralisedPitCall\(this: AppComponent, kind: 'safety-car' \| 'vsc'\)/);
   assert.match(read('src/app/features/power-units.feature.ts'), /\?\? this\.strategyChartStartingTyre; \}/, 'default tyre follows the engineer plan');

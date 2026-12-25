@@ -1,16 +1,14 @@
 import { GUIDE_MAILS, type GuidePlace } from '../domain/guide-mails';
 import type {
-  Driver,
   Race,
   FantasyAsset,
   UpgradeKey,
   CareerMailAction,
   CareerMail,
-  TeamStaff,
-} from '../app.models';
+  TeamStaff } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { addDays, daysBetween } from '../domain/agent-talks';
-import { arrivesAtOnce, careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, respondByRound, spreadArrivalDays, trimCareerMail } from '../domain/career-inbox';
+import { arrivesAtOnce, careerMailDateLabel, classifyCareerMail, decisionAffectsDriver, decisionExpires, ignoredDecisionOutcome, respondByRound, spreadArrivalDays, trimCareerMail, isNewsMail, INBOX_CATEGORIES } from '../domain/career-inbox';
 import { OWNER_STORIES } from '../domain/owner-stories';
 import { ACADEMY_STORIES } from '../domain/academy-stories';
 import { RARE_STORIES } from '../domain/rare-stories';
@@ -362,4 +360,32 @@ export class CareerMailFeature {
   openCareerMail(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id);if(mail){mail.read=true;this.expandedCareerMailId=id;}this.save(); }
   continueSeasonFromCareerHq(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted)return;this.activeTab='career';if(this.careerDismissed){this.navigateDock('season','careerLegacy');this.toast='Your previous appointment has ended. Choose one of the offers below.';this.save();return;}this.startNewYear(); }
   markInboxRead(this: AppComponent): void { this.careerMail=this.careerMail.map(mail=>mail.arrivesIso?mail:({...mail,read:true}));this.save(); }
+
+  /** What the player sees in the inbox: no mail that is still on its way, and no paddock stories (those are on the News page). */
+  get inboxMail(): CareerMail[] { const self = this as unknown as AppComponent; return self.careerMail.filter(mail=>!mail.arrivesIso&&!isNewsMail(mail)); }
+  get selectedCareerMail(): CareerMail | null { const self = this as unknown as AppComponent; return self.filteredCareerMail.find(mail => mail.id === self.expandedCareerMailId) || self.filteredCareerMail[0] || null; }
+  /** Open decisions in the current inbox view, pinned above the other mail. */
+  get inboxDecisionMail(): CareerMail[] { const self = this as unknown as AppComponent; return self.filteredCareerMail.filter(mail=>!!mail.action&&!mail.action.resolved); }
+  /** Everything else in the current inbox view. */
+  get inboxUpdateMail(): CareerMail[] { const self = this as unknown as AppComponent; return self.filteredCareerMail.filter(mail=>!mail.action||!!mail.action.resolved); }
+  /** Seasons with filed correspondence, newest first. */
+  get inboxSeasons(): number[] { const self = this as unknown as AppComponent; return [...new Set(self.inboxMail.map(mail=>mail.seasonYear))].filter(year=>year!==self.seasonYear).sort((a,b)=>b-a); }
+  /** Plain description of any active inbox filter, empty when everything is shown. */
+  get inboxFilterSummary(): string {
+    const self = this as unknown as AppComponent;
+    const parts:string[]=[];
+    const quick:Record<string,string>={unread:'unread messages',medical:'medical messages',race:'race messages',opportunities:'open decisions',completed:'completed decisions',awaiting:'decisions waiting on a race'};
+    if(self.mailFilter!=='all')parts.push(quick[self.mailFilter]??self.mailFilter);
+    if(self.mailCategoryFilter!=='all')parts.push(self.inboxCategoryLabel(self.mailCategoryFilter).toLowerCase());
+    if(self.mailSenderFilter!=='all')parts.push(`from ${self.mailSenderFilter}`);
+    if(self.mailSeasonFilter)parts.push(`${self.mailSeasonFilter} archive`);
+    if(self.mailSearchQuery.trim())parts.push(`matching "${self.mailSearchQuery.trim()}"`);
+    return parts.join(' · ');
+  }
+  inboxCategoryLabel(this: AppComponent, key:string): string { return INBOX_CATEGORIES.find(item=>item.key===key)?.label ?? 'Team office'; }
+  get unreadMailCount(): number { const self = this as unknown as AppComponent; return self.inboxMail.filter(mail=>!mail.read).length; }
+  /** Decisions you have not opened yet. */
+  get actionableMailCount(): number { const self = this as unknown as AppComponent; return self.inboxMail.filter(mail=>!!mail.action&&!mail.action.resolved&&!mail.read).length; }
+  mailWasRead(this: AppComponent, mailId: string): boolean { return !!this.careerMail.find(mail => mail.id === mailId)?.read; }
+  get filteredCareerMail(): CareerMail[] { const self = this as unknown as AppComponent; const query=self.mailSearchQuery.trim().toLocaleLowerCase(); return self.inboxMail.filter(mail=>{ const openDecision=!!mail.action&&!mail.action.resolved; if(self.mailSeasonFilter===0?(mail.seasonYear!==self.seasonYear&&!openDecision):mail.seasonYear!==self.mailSeasonFilter)return false; const quick=self.mailFilter==='all'||(self.mailFilter==='unread'?!mail.read:self.mailFilter==='medical'?mail.category==='medical':self.mailFilter==='race'?mail.category==='race':self.mailFilter==='completed'?(!!mail.action&&!!mail.action.resolved):self.mailFilter==='awaiting'?(!!mail.action&&!mail.action.resolved&&mail.action.driverResponse==='waiting'):!!mail.action&&!mail.action.resolved); if(!quick)return false; if(self.mailSenderFilter!=='all'&&mail.sender!==self.mailSenderFilter)return false; if(self.mailCategoryFilter!=='all'&&mail.category!==self.mailCategoryFilter)return false; if(!query)return true; const haystack=[mail.sender,mail.subject,mail.body,mail.category,mail.action?.label,mail.action?.result,mail.reportText,...(mail.digestItems??[]).map(item=>`${item.sender} ${item.subject} ${item.body}`)].filter(Boolean).join(' ').toLocaleLowerCase(); return haystack.includes(query); }); }
 }

@@ -110,18 +110,12 @@ export class WeekendGoalsFeature {
     return stable(this, 'goal-score', { met: records.filter(record => record.met).length, total: records.length });
   }
 
-  /** Last five head-to-head results, oldest first. */
-  rivalRecentForm(this: AppComponent): ('you' | 'rival' | 'level')[] {
-    const form = [...this.completedRaces].sort((a, b) => a.round - b.round).map(race => {
-      const h2h = headToHead([{ results: race.results, fantasyResults: race.fantasyResults }], this.seasonRivalTeam);
-      return h2h.wins ? 'you' as const : h2h.losses ? 'rival' as const : 'level' as const;
-    }).slice(-5);
-    return stable(this, 'rival-form', form);
-  }
-
   rivalHeadToHeadNow(this: AppComponent): HeadToHead { return stable(this, 'h2h', this.rivalHeadToHead()); }
 
   formatGoalReward(this: AppComponent, goal: WeekendGoal): string {
     return `€${Math.round(goal.rewardBudget / 1000)}k · board +${goal.rewardBoard}${goal.missBoard < 0 ? ` (miss: ${goal.missBoard})` : ''}`;
   }
+
+  get seasonObjectiveTitle(): string { const self = this as unknown as AppComponent; return self.currentWeekendGoal()?.title ?? 'Score your first points'; }
+  get seasonObjectiveAdvice(): string { const self = this as unknown as AppComponent; const goal = self.currentWeekendGoal(); return goal ? `${goal.detail} Reward: ${self.formatGoalReward(goal)}.` : 'Score at least one point to get the season started.'; }
 }

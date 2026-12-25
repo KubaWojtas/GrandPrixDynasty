@@ -20,12 +20,10 @@ test('Provides independent Finances, Sponsors and Career History tabs', () => {
   assert.match(nav, /navigateDock\('business','cashFlow'\)/);
   assert.match(nav, /navigateDock\('business','commitments'\)/);
   assert.match(nav, /navigateDock\('business','transactions'\)/);
-  assert.match(nav, /navigateDock\('business','reports'\)/);
   assert.match(html, /hq-finance-panel" \[hidden\]="careerHqTab !== 'finances'"/);
   assert.match(html, /finance-single-view" \[hidden\]="careerHqTab !== 'cashFlow'"/);
   assert.match(html, /finance-single-view" \[hidden\]="careerHqTab !== 'commitments'"/);
   assert.match(html, /hq-finance-panel" \[hidden\]="careerHqTab !== 'transactions'"/);
-  assert.match(html, /finance-single-view" \[hidden\]="careerHqTab !== 'reports'"/);
   assert.match(html, /hq-sponsorship-panel" \[hidden\]="careerHqTab !== 'sponsors'"/);
 });
 

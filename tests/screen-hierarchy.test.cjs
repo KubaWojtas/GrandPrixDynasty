@@ -9,14 +9,12 @@ const html = appTemplate();
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Compact overview remains the baseline for the single-page Career HQ', () => {
-  assert.match(app, /careerFocusMode = true/);
   assert.doesNotMatch(html, /career-focus-toolbar|career-focus-hint/);
   assert.doesNotMatch(html, /careerFocusMode = !careerFocusMode/);
 });
 
 test('Applies compact spacing and denser metrics to shared management screens', () => {
   assert.match(css, /Screen hierarchy, compact information density and above-the-fold priorities/);
-  assert.match(css, /\.app-shell \.panel-head\{padding:13px 15px/);
 });
 
 test('Retains responsive layouts for the HQ and finance metrics', () => {

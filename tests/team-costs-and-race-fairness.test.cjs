@@ -80,7 +80,7 @@ test('the Bahrain Grand Prix held in Malaysia uses the Sepang track', () => {
 });
 
 test('the awards speak about your team, not a fantasy game, and use the real season length', () => {
-  const app = read('src/app/app.component.ts');
+  const app = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
   for (const old of ['Fantasy championship', 'Top drafted driver', 'Best fantasy weekend', 'Fantasy podiums', 'your fantasy entries', 'of 24']) assert.ok(!app.includes(old), old);
   assert.ok(!appTemplate().includes('of 24 rounds'));
 });

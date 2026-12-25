@@ -32,11 +32,6 @@ test('Requires a failed engine to be replaced and replacement adds a five-place 
 });
 
 test('Exposes pre-weekend component management and explains tyre resets', () => {
-  assert.match(app, /Power unit health/);
   assert.match(app, /Wear carries over between races; tyres start fresh each weekend\./);
-  assert.match(app, /'REPLACE FAILED ENGINE' : 'FIT NEW ENGINE' \}\} · \{\{ enginePenaltyLabel\(asset\) \}\}/);
   assert.match(app, /replaceGearbox\(asset: FantasyAsset\)/);
-  assert.match(app, /'REPLACE GEARBOX' : 'FIT NEW GEARBOX' \}\} · \{\{ gearboxPenaltyLabel\(asset\) \}\}/);
-  assert.match(css, /\.power-unit-grid/);
-  assert.match(css, /@media\(max-width:760px\)\{\.power-unit-grid\{grid-template-columns:1fr\}\}/);
 });

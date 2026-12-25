@@ -117,11 +117,6 @@ export function circuitProfile(raceName: string, circuit = ''): CircuitProfile {
   return profile;
 }
 
-/** Every known circuit profile, in no particular order. */
-export function allCircuitProfiles(): CircuitProfile[] {
-  return PROFILES.map(({ match: _match, ...profile }) => profile);
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Car character
 

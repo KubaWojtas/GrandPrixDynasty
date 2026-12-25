@@ -12,19 +12,6 @@ test('Removes the duplicate notification action centre from the interface', () =
   assert.doesNotMatch(app, /notification-center-backdrop/);
 });
 
-test('notification centre filters and snoozes non-urgent reminders', () => {
-  assert.match(app, /notificationPriorityFilter/);
-  assert.match(app, /notificationCategoryFilter/);
-  assert.match(app, /snoozeNotification\(item:\{id:string/);
-  assert.match(app, /if\(item\.priority==='urgent'\)return/);
-});
-
-test('resolved mail decisions are represented in history and can reopen their message', () => {
-  assert.match(app, /historyType:'resolved'/);
-  assert.match(app, /openHistoryMail\(mailId:string\)/);
-  assert.match(app, /this\.expandedCareerMailId=mail\.id/);
-});
-
 test('Inbox uses an Outlook-style selectable message list and reading pane', () => {
   assert.match(app, /class="ui-card inbox-list" aria-label="Inbox messages"/);
   assert.match(app, /class="inbox-read" aria-label="Message preview"/);

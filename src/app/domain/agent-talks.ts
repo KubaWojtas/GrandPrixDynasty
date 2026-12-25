@@ -97,9 +97,6 @@ export function rushPremium(answerBy: AnswerBy, star: boolean): number {
   return 0;
 }
 
-export const answerByLabel = (answerBy: AnswerBy): string =>
-  answerBy === '3days' ? 'within 3 days' : answerBy === 'week' ? 'within a week' : 'no date';
-
 /** "tomorrow", "in about 3 days": never an exact promise for longer waits. */
 export function replyWhenLabel(todayIso: string, replyIso: string): string {
   const days = daysBetween(todayIso, replyIso);

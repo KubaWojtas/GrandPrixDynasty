@@ -28,11 +28,3 @@ test('Inbox has a clear-filters action and shows filtered result counts', () => 
   assert.match(app, /inboxFilterSummary \? ' · ' \+ inboxFilterSummary : ''/);
   assert.match(app, /Show all messages/);
 });
-
-test('Deep links into Inbox reset search filters so target mail remains visible', () => {
-  assert.match(app, /openHistoryMail\(mailId:string\):void \{[^}]*clearInboxFilters\(\)/);
-  assert.match(app, /openNotification\([^]*?clearInboxFilters\(\)/);
-});
-
-test('Search controls have responsive styling', () => {
-});

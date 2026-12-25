@@ -28,14 +28,6 @@ export class HomeFeature {
     return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' as const } : {}), timeZone: 'UTC' });
   }
 
-  /** The next race as the header shows it: "Qatar GP, 5 days". */
-  nextRaceLabel(this: AppComponent): string {
-    if (this.offseasonActive) return `${this.seasonYear + 1} season, ${this.offseasonDaysRemaining} day${this.offseasonDaysRemaining === 1 ? '' : 's'}`;
-    if (this.seasonComplete) return 'Season finished';
-    const days = this.calendarDaysUntilRaceWeekend;
-    return `${this.nextRace.name} GP, ${days === 0 ? 'this weekend' : `${days} day${days === 1 ? '' : 's'}`}`;
-  }
-
   nextRaceSentence(this: AppComponent): string {
     if (this.seasonComplete && !this.offseasonActive) return 'The season is finished';
     const days = this.offseasonActive ? this.offseasonDaysRemaining : this.calendarDaysUntilRaceWeekend;
@@ -174,4 +166,5 @@ export class HomeFeature {
   }
 
   trackHomeKey(this: AppComponent, _index: number, item: { key: string }): string { return item.key; }
+
 }

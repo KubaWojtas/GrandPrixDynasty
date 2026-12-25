@@ -9,7 +9,6 @@ const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 test('Career HQ includes a collapsible rival-team intelligence dossier', () => {
   assert.match(app, /class="ui-card rival-intelligence-panel"/);
   assert.match(app, /openSections\['rivalTeams'\] = !openSections\['rivalTeams'\]/);
-  assert.match(app, /Rival team intelligence/);
   assert.match(app, /rivalTeamIntelligence/);
 });
 
@@ -45,7 +44,5 @@ test('the dossier is explicitly collapsible and describes estimates honestly', (
 
 test('rival intelligence styling adapts to mobile layouts and remains in the main stylesheet', () => {
   assert.match(css, /Rival-team intelligence and employment due diligence/);
-  assert.match(css, /\.rival-intelligence-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media\(max-width:760px\)\{\.rival-intelligence-grid\{grid-template-columns:1fr/);
   assert.match(css, /@media\(max-width:420px\)\{\.rival-intelligence-outlook\{grid-template-columns:1fr/);
 });

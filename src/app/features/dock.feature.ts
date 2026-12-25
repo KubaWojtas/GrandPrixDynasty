@@ -83,7 +83,6 @@ export class DockFeature {
         page('commitments', 'Commitments', '◷', 0, 'Salaries and fixed costs', this.careerHqTab === 'commitments'),
         page('sponsors', 'Sponsors', '◎', sponsorAlerts, sponsorAlerts ? `${sponsorAlerts} sponsor${sponsorAlerts === 1 ? '' : 's'} need attention` : `${this.sponsorContracts.length} active deal${this.sponsorContracts.length === 1 ? '' : 's'}`, this.careerHqTab === 'sponsors'),
         page('transactions', 'Transactions', '▤', 0, 'Every payment in and out', this.careerHqTab === 'transactions'),
-        page('reports', 'Reports', '▥', 0, 'Season finance reports', this.careerHqTab === 'reports'),
       ];
     }
     const boardCalls = Number(this.canResolveBoardGovernance) + Number(this.investorOfferStatus === 'pending') + Number(this.managerJobOffers.length > 0);

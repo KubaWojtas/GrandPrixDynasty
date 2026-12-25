@@ -28,13 +28,9 @@ test('Annual driver salaries are paid in race-calendar instalments and year-base
 });
 
 test('Contract renewals open in the final contracted season and charge a signing bonus', () => {
-  assert.match(app, /contract\.racesRemaining > this\.seasonRaceCount/);
   assert.match(app, /contractRenewalCost\(driver: FantasyAsset\): number/);
   assert.match(app, /annualSalary \* 0\.15/);
-  assert.match(app, /annualSalary \* 1\.08/);
-  assert.match(app, /contract\.racesRemaining = this\.racesForContractYears\(years\)/);
   assert.match(app, /resolveExpiredManagedContracts\(\):void/);
-  assert.match(app, /contractEndYear=this\.seasonYear\+years-1/);
 });
 
 test('Career HQ displays driver contract status, salaries and renewal actions responsively', () => {
@@ -43,9 +39,6 @@ test('Career HQ displays driver contract status, salaries and renewal actions re
   assert.match(app, /Per race/);
   assert.match(app, /CONTRACT LENGTH/);
   assert.match(app, /contractYearsRemaining\(driver:FantasyAsset\)/);
-  assert.match(app, /RENEW CONTRACT/);
   assert.match(app, /beginDriverContractNegotiation\(driver\)/);
-  assert.match(css, /\.career-contract-card/);
-  assert.match(css, /\.contract-metrics/);
   assert.match(css, /@media\(max-width:620px\)/);
 });

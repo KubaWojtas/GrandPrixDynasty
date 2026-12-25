@@ -41,7 +41,7 @@ test('without your own cars in the results there is no story', () => {
 
 test('the podium links to the debrief and closes with Escape', () => {
   const html = appTemplate();
-  const app = fs.readFileSync('src/app/app.component.ts', 'utf8');
+  const app = require('./helpers/component-source.cjs').readComponentSource('src/app/app.component.ts');
   assert.match(html, /\(click\)="openRaceDebrief\(\)">Debrief/);
   assert.match(app, /event\.key === 'Escape' && this\.showRaceSummary\) \{\s+event\.preventDefault\(\);\s+this\.dismissRaceSummary\(\);/);
 });

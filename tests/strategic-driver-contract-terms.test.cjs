@@ -28,10 +28,8 @@ test('Pays performance bonus on target and evaluates exit clauses at season roll
   assert.match(source, /performance bonus · \$\{this\.seasonYear\}/);
   assert.match(source, /contract\.exitClause==='missed-target'&&!met/);
   assert.match(source, /this\.reviewManagedContractPerformance\(\);\s*this\.reviewDriverSpecificContractClauses\(\);\s*this\.resolveExpiredManagedContracts\(\);/);
-  assert.match(source, /contractState\(driver\)\.annualPerformanceBonus/);
 });
 
 test('Documents strategic contract terms and styles their display', () => {
   assert.match(css, /market-contract-terms/);
-  assert.match(css, /contract-term-details/);
 });
