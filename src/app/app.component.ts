@@ -225,6 +225,8 @@ export class AppComponent {
   careerResetInProgress = false;
   /** The home screen covers the game until the player continues or starts a career. */
   homeScreenOpen = true;
+  /** The draft lies over the home screen, which stays open below it, so the career and its shortcuts stay off. */
+  draftOpen = false;
   /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
   replacingCareer = false;
   notificationSnoozes: Record<string,{untilYear:number;untilRound:number}> = {};

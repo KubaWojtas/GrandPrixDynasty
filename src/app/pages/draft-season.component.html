@@ -1,0 +1,55 @@
+    <ng-template #road let-color>
+      <div class="team-picker-road" aria-hidden="true"><svg viewBox="0 0 820 900"><g transform="translate(560 455) rotate(24) scale(4.5)">
+        <path d="M59 -400h400v900h-400z" fill="#0b0e14" /><path d="M50 -400V500" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="1.6" />
+        <rect *ngFor="let block of kerb" x="52" width="7" height="22" [attr.y]="block * 22 - 400" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
+        <path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".8" stroke-width="2.4" />
+        <g gpdTopCar [color]="color"></g>
+      </g></svg></div>
+    </ng-template>
+
+    <header class="draft-top"><button type="button" class="ui-btn" (click)="close()">Back</button><p>Draft season</p><small *ngIf="state && state.best !== null">Best draft so far: {{ state.best }} points</small></header>
+
+    <div class="draft-message" *ngIf="loadFailed" role="alert"><p>The draft could not load. Check your connection and try again.</p><button type="button" class="ui-btn ui-btn-main" (click)="load()">Try again</button></div>
+    <p class="draft-message" *ngIf="!state && !loadFailed" role="status">Loading the cards.</p>
+
+    <ng-container *ngIf="state as draft">
+      <ol class="draft-lights" aria-label="Your five picks">
+        <li *ngFor="let light of lights()" [class.now]="light.now" [class.on]="light.card" [attr.aria-current]="light.now ? 'step' : null">
+          <i></i><b>{{ light.label }}</b><strong *ngIf="light.card as card">{{ card.rating }}</strong>
+          <p *ngIf="light.card as card; else open"><span>{{ card.name }}</span><small>{{ card.team }}, {{ card.season }}</small></p>
+          <ng-template #open><p aria-hidden="true"><small>{{ light.status }}</small></p></ng-template>
+          <em>{{ light.status }}</em>
+        </li>
+      </ol>
+
+      <div class="draft-pick" *ngIf="role && chosen as card; else ready">
+        <div class="draft-cards">
+          <h1 tabindex="-1">{{ text.title }}</h1>
+          <p>Three {{ text.kind }} from the seasons 2000 to 2026. You keep the one you pick.</p>
+          <button type="button" class="draft-card" *ngFor="let option of draft.options" [style.--team]="option.color" [attr.aria-pressed]="option === card" (click)="choose(option)">
+            <i></i><span><b>{{ option.name }}</b><small>{{ option.team }}, {{ option.season }}</small></span><strong>{{ option.rating }}</strong>
+          </button>
+          <p class="draft-average" *ngIf="average !== null">Your two drivers would average <b>{{ average }}</b></p>
+          <button type="button" class="ui-btn ui-btn-main" (click)="confirm()">Pick {{ card.name }}</button>
+          <div class="draft-others"><button type="button" class="ui-btn" [disabled]="draft.rerolled" (click)="reroll()">Show three others</button><small>{{ draft.rerolled ? 'No new sets left for this pick' : '1 new set left for this pick' }}</small></div>
+        </div>
+        <div class="draft-show">
+          <ng-container *ngTemplateOutlet="road; context: { $implicit: card.color }"></ng-container>
+          <p>{{ card.team }}, {{ card.season }}</p>
+          <h2>{{ card.name }}</h2>
+          <dl><div><dt>Rating</dt><dd>{{ card.rating }}</dd></div><div *ngIf="average !== null"><dt>Your two drivers would average</dt><dd>{{ average }}</dd></div></dl>
+          <p class="draft-help">{{ text.help }}</p>
+        </div>
+      </div>
+
+      <ng-template #ready>
+        <div class="draft-ready">
+          <ng-container *ngTemplateOutlet="road; context: { $implicit: teamColor }"></ng-container>
+          <h1 tabindex="-1">All five picked.<br>Ready for 24 races.</h1>
+          <p>Your team joins the 2027 grid as a twelfth team. The whole season runs in one go. If a driver is injured, {{ draft.picks.reserve?.name }} takes the seat.</p>
+          <label for="draft-team-name">Team name</label>
+          <input #name id="draft-team-name" type="text" maxlength="24" autocomplete="off" placeholder="Draft Racing" [value]="draft.teamName" (input)="rename(name.value)" />
+          <div class="draft-actions"><button type="button" class="ui-btn" (click)="startOver()">Start over</button></div>
+        </div>
+      </ng-template>
+    </ng-container>

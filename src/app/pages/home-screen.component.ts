@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
+import { browserStorage, readBest } from '../domain/draft-state';
 import { homeGrid, type HomeGridCar } from '../domain/home-grid';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
@@ -22,10 +23,13 @@ export class HomeScreenComponent implements OnInit {
   ownCars: HomeGridCar[] = [];
   status = '';
   place = '';
+  /** The best score of draft mode, null before the first draft season. */
+  draftBest: number | null = null;
   readonly kerb = Array.from({ length: 80 }, (_, index) => index);
 
   ngOnInit(): void {
     const g = this.g, raced = g.completedRaces.length > 0;
+    this.draftBest = readBest(browserStorage);
     this.cars = homeGrid(g.constructors, g.careerStarted ? g.driverStandings : null, raced);
     this.ownCars = raced ? this.cars.filter(car => car.own) : [];
     if (!g.careerStarted) return;

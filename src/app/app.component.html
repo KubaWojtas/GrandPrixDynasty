@@ -1,7 +1,8 @@
   <section class="settings-overlay" *ngIf="settingsPanelOpen" (click)="closeSettingsPanel()" aria-label="Career settings" gpdSettingsDialog [g]="this"></section>
 
   <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section>
-  <section class="home-screen" *ngIf="homeScreenOpen" aria-label="Home screen" gpdHomeScreen [g]="this"></section>
+  <section class="home-screen" *ngIf="homeScreenOpen && !draftOpen" aria-label="Home screen" gpdHomeScreen [g]="this"></section>
+  <section class="draft" *ngIf="draftOpen" aria-label="Draft season" gpdDraftSeason [g]="this"></section>
   <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted" gpdCareerStart [g]="this"></section>
   <div class="save-failing" role="alert" *ngIf="careerStarted && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
   <div class="app-shell" *ngIf="!homeScreenOpen && careerStarted" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">

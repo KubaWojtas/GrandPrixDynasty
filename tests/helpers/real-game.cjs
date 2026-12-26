@@ -127,4 +127,7 @@ function saveForReal(game) {
 /** Opens the game again from what `saveForReal` stored, as reloading the page does. */
 const reopen = game => new game.constructor();
 
-module.exports = { saveForReal, reopen, newCareer, freshGame, onRaceDay, startNextRace, playLiveRace, tick, timerDelays };
+/** The real component module of a page, and the text the browser keeps, by key. */
+const loadPage = file => load(path.join(root, 'src', 'app', 'pages', file));
+
+module.exports = { loadPage, browserStore: store, saveForReal, reopen, newCareer, freshGame, onRaceDay, startNextRace, playLiveRace, tick, timerDelays };

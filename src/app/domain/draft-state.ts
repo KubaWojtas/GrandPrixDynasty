@@ -6,6 +6,12 @@ import type { DraftCard, DraftCatalogue, DraftPicks, DraftRole } from './draft-p
 
 export const DRAFT_KEY = 'gpd-draft-season-v1';
 
+/** Some browsers refuse storage altogether; asking for it only on use keeps that inside the checks below. */
+export const browserStorage: Pick<Storage, 'getItem' | 'setItem'> = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+};
+
 /** `options` are the cards on offer now, `seasons` counts the seasons run with these picks, `best` is the best score ever. */
 export type DraftState = { seed: string; picks: DraftPicks; options: DraftCard[]; rerolled: boolean; teamName: string; seasons: number; best: number | null };
 

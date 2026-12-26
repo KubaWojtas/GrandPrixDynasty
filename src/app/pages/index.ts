@@ -3,6 +3,7 @@
 import { SettingsDialogComponent } from './settings-dialog.component';
 import { AccountDialogComponent } from './account-dialog.component';
 import { HomeScreenComponent } from './home-screen.component';
+import { DraftSeasonComponent } from './draft-season.component';
 import { CareerStartComponent } from './career-start.component';
 import { DockComponent } from './dock.component';
 import { DockFlyoutComponent } from './dock-flyout.component';
@@ -44,6 +45,7 @@ export const APP_PAGES = [
   SettingsDialogComponent,
   AccountDialogComponent,
   HomeScreenComponent,
+  DraftSeasonComponent,
   CareerStartComponent,
   DockComponent,
   DockFlyoutComponent,

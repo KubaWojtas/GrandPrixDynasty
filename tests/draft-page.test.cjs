@@ -1,0 +1,108 @@
+// The draft page: opened from the home screen, five picks, a season and its result. The real component runs in Node.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { newCareer, saveForReal, loadPage, browserStore } = require('./helpers/real-game.cjs');
+
+const read = file => fs.readFileSync(path.join(__dirname, '..', 'src', 'app', file), 'utf8');
+const KEY = 'gpd-draft-season-v1';
+const { DraftSeasonComponent } = loadPage('draft-season.component.ts');
+const { HomeScreenComponent } = loadPage('home-screen.component.ts');
+
+async function openDraft(g = { draftOpen: true }) {
+  const page = new DraftSeasonComponent();
+  page.g = g;
+  await page.load();
+  return page;
+}
+const pickAll = page => { while (page.role) page.confirm(); };
+
+test('the home screen offers a draft with and without a career, and names the best score', () => {
+  const html = read('pages/home-screen.component.html');
+  const outside = html.replace(/<ng-container \*ngIf="g\.careerStarted; else newPlayer">[\s\S]*?<\/ng-container>/, '').replace(/<ng-template #newPlayer>[\s\S]*?<\/ng-template>/, '');
+  assert.match(outside, /\(click\)="g\.draftOpen = true">Start a draft<\/button>/);
+  assert.match(outside, /Your best so far: \{\{ draftBest \}\} points\./);
+  const game = newCareer('Williams', 11);
+  browserStore.set(KEY, JSON.stringify({ best: 531 }));
+  const home = new HomeScreenComponent();
+  home.g = game;
+  home.ngOnInit();
+  assert.equal(home.draftBest, 531);
+});
+
+test('the draft takes the place of the home screen, and the career stays closed behind it', () => {
+  const app = read('app.component.html');
+  assert.match(app, /\*ngIf="homeScreenOpen && !draftOpen"[^>]*gpdHomeScreen/);
+  assert.match(app, /\*ngIf="draftOpen"[^>]*gpdDraftSeason/);
+  assert.equal(newCareer('Williams', 11).draftOpen, false);
+});
+
+test('cards that do not load give a message and a second try', async () => {
+  browserStore.clear();
+  const page = new DraftSeasonComponent();
+  const cards = page.readCards;
+  page.readCards = () => Promise.reject(new Error('offline'));
+  await page.load();
+  assert.deepEqual([page.loadFailed, page.state], [true, null]);
+  page.readCards = cards;
+  await page.load();
+  assert.equal(page.loadFailed, false);
+  assert.equal(page.state.options.length, 3);
+  const html = read('pages/draft-season.component.html');
+  assert.match(html, /The draft could not load\. Check your connection and try again\./);
+  assert.match(html, /\(click\)="load\(\)">Try again</);
+});
+
+test('a player picks the marked card, and may ask for three others once', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  assert.equal(page.chosen, page.state.options[0]);
+  const first = page.state.options;
+  page.reroll();
+  assert.ok(page.state.options.every(card => !first.includes(card)));
+  assert.equal(page.chosen, page.state.options[0]);
+  page.choose(page.state.options[2]);
+  const card = page.chosen;
+  page.confirm();
+  assert.equal(page.state.picks.driver1, card);
+  assert.equal(page.role, 'driver2');
+});
+
+test('a reload keeps the draft, and starting over gives five new picks', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  page.confirm();
+  page.confirm();
+  const again = await openDraft();
+  assert.deepEqual(again.state, page.state);
+  again.startOver();
+  assert.equal(again.role, 'driver1');
+  assert.deepEqual(again.state.picks, {});
+});
+
+test('the team always has a name', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  assert.equal(page.teamName, 'Draft Racing');
+  page.rename('   ');
+  assert.equal(page.teamName, 'Draft Racing');
+  page.rename(' Night Shift ');
+  assert.equal(page.teamName, 'Night Shift');
+  assert.match(read('pages/draft-season.component.html'), /maxlength="24"/);
+});
+
+test('every light says in words how its pick stands', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  page.confirm();
+  assert.deepEqual(page.lights().map(light => light.status), ['Picked', 'Picking now', 'Not picked yet', 'Not picked yet', 'Not picked yet']);
+});
+
+test('closing the draft goes back to the home screen', async () => {
+  browserStore.clear();
+  const g = { draftOpen: true };
+  (await openDraft(g)).close();
+  assert.equal(g.draftOpen, false);
+});

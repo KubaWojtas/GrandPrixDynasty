@@ -28,6 +28,11 @@
         <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.leaveHomeScreen()">Start your career</button><button type="button" class="ui-btn" (click)="saveFile.click()">Import a save</button></div>
         <small>Play in your browser. You do not need an account.</small>
       </ng-template>
+      <div class="home-screen-draft">
+        <h2>Draft season</h2>
+        <p>Five picks, one season. <ng-container *ngIf="draftBest !== null">Your best so far: {{ draftBest }} points.</ng-container></p>
+        <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="g.draftOpen = true">Start a draft</button></div>
+      </div>
     </div>
     <footer class="home-screen-foot"><div><button type="button" (click)="g.openSettingsPanel()">Settings</button><button type="button" *ngIf="g.careerStarted" (click)="saveFile.click()">Import a save</button></div><span>Unofficial fan game. Not connected to Formula 1 or its teams.</span></footer>
     <input #saveFile type="file" accept="application/json,.json" hidden aria-label="Save file" (change)="g.importCareerSave($event)" />
