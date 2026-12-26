@@ -1,6 +1,6 @@
 import { INBOX_CATEGORIES } from './domain/career-inbox';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, NgZone } from '@angular/core';
 import { DriverNameLinksDirective, type DriverNameLinks } from './driver-name-links.directive';
 import * as lapPace from './domain/lap-pace';
 import { LOCAL_BACKEND, hasLocalBackend } from './local-backend';
@@ -251,7 +251,6 @@ export class AppComponent {
 
   /** The button last pressed with the mouse. It keeps the focus, but Space still continues the career. */
   mousePressed: Element | null = null;
-  @HostListener('window:pointerdown', ['$event'])
   rememberMousePress(event: Event): void { this.mousePressed = (event.target as HTMLElement | null)?.closest?.(PRESSABLE) ?? null; }
 
   /** True while a press of Space that was dealt with here is still held down. */
@@ -1023,7 +1022,11 @@ export class AppComponent {
   cloudRevision = 0;
   /** Angular calls this on every check: during a race weekend the app stays on the weekend screen. */
   ngDoCheck(): void { this.holdWeekendScreen(); }
-  constructor() { this.restoreCloudSession(); this.applyStartSeason(this.startSeason); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions(); }
+  constructor() {
+    // Outside Angular: a refresh between pressing and letting go can rebuild the button, and then the click is lost.
+    inject(NgZone).runOutsideAngular(() => window.addEventListener('pointerdown', event => this.rememberMousePress(event)));
+    this.restoreCloudSession(); this.applyStartSeason(this.startSeason); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions();
+  }
   get showWeekendOverview(): boolean { return !this.liveRaceActive && this.qualifyingStage === 0; }
 
 

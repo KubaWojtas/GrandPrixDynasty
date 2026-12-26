@@ -15,6 +15,7 @@ import type {
   Race,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
+import { stable } from './dock.feature';
 import { retirementOf, type Retirement } from '../domain/retirement';
 
 /** From this temperature on, engines wear faster. */
@@ -117,7 +118,7 @@ export class LiveRaceFeature {
       this.teamRadioMessages = [message, ...this.teamRadioMessages].slice(0, 20);
       this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), event];
       for (const future of this.pendingRace.liveSnapshots ?? []) if (future.lap >= this.liveRaceLap && !future.events.includes(event)) future.events.push(event);
-      this.save(); return;
+      this.toggleStrategyPlanner(); return;
     }
     const action: NonNullable<TeamRadioMessage['action']> = option.key === 'weather-pit' ? 'weather-pit' : option.key;
     const radio: TeamRadioMessage = { id:`planner-${this.liveRaceLap}-${car.name}-${action}`, lap:this.liveRaceLap, category:'strategy', driver:car.name, message:`Strategy planner selected: ${option.title}. Estimated net time effect ${option.netSeconds > 0 ? '+' : ''}${option.netSeconds.toFixed(1)} seconds.`, action };
@@ -871,7 +872,8 @@ export class LiveRaceFeature {
       { key:'overcut', title:'Try the overcut', subtitle:'Stay out and push before stopping', netSeconds:Math.max(-1.5, tyreGainPerLap * Math.min(2, remaining) - (car.tyreAge >= 9 ? 2.5 : 0)), positionDelta:car.tyreAge < 8 && remaining > 3 ? 1 : 0, risk:car.tyreAge >= 9 ? 'High' : 'Medium', reason:'Works best if the current tyres still have pace and you can run in clear air while the rival pits.', actionLabel:'ATTEMPT OVERCUT' }
     ];
     if (wet) options.push({ key:'weather-pit', title:'Switch to intermediates', subtitle:'Weather-driven stop', netSeconds:pitLoss - (remaining > 3 ? 5 : 1), positionDelta:remaining > 3 ? 0 : -1, risk:/heavy rain|storm/i.test(events) ? 'Low' : 'Medium', reason:'The conditions suggest slicks may lose grip. The benefit depends on how wet the circuit becomes.', actionLabel:'BOX FOR INTERS' });
-    return options;
+    // The same objects while nothing changed, so the page keeps its buttons and a press on one is not lost.
+    return stable(self, 'strategy-options', options);
   }
   get strategyImpactComparison(): { baselineTitle: string; bestTitle: string; bestNet: number; difference: number; explanation: string } | null {
     const self = this as unknown as AppComponent;
