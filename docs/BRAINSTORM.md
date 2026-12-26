@@ -14,6 +14,69 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-20 | Sprint weekends like real F1 | 6 weekends in 2026 and 10 in 2027 (Bahrain, Australia, Japan, Monaco, Canada, Great Britain, Italy, Brazil, Qatar, Abu Dhabi), sprint qualifying, points for the top 8. |
 | GPD-21 | Season-end overview in the new look | |
 | GPD-22 | Balance | Board too lenient, McLaren wins about 9 of 10 seasons. Agree a direction first. Claude's top pick: a dynasty needs rivals that catch up through rule changes and spending, and a board whose patience can run out. |
+| GPD-76 | Create your character | Before a career starts you make a manager with a style and ten stats: Negotiating, Sponsors, Engineering, Setup work, Race calls, Driver coaching, Youth, Scouting, People and Board. Each stat changes something in the game. Penpot design first. |
+| GPD-77 | Your own new team in the career | Start with a team you make yourself instead of an existing one. Penpot design first. |
+| GPD-78 | Start a career unemployed | Begin without a team and wait for job offers. Best after GPD-65, when small teams can hire you. Penpot design first. |
+| GPD-79 | Car pages in the pit wall style | Penpot design approved on 2026-12-26. The Development and Rules tabs change with GPD-84, so build those after GPD-85. Five tabs instead of six: Car, Development, Rivals, Rules, Facilities. Evolution becomes "Fitted this season" on the Car tab. |
+| GPD-80 | Finances pages in the pit wall style | Penpot design approved on 2026-12-26. Three tabs instead of five: Overview, Sponsors, Transactions. Cash flow and Commitments repeat the Overview. |
+| GPD-81 | Season pages in the pit wall style | Penpot design approved on 2026-12-26. Two tabs instead of six: Calendar and Standings (with the statistics). Board and Career move to Team (GPD-92). Regulations is only under Car. |
+| GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
+| GPD-83 | A career that starts in 2027 has a manager contract from 2026 | The contract shows 2026 to 2028. It should start in the season the career starts: 2027 to 2029. |
+
+## Epics: new ways to play
+
+Agreed on 2026-12-26. First designs are in Penpot (one page per ticket: GPD-61, GPD-66, GPD-72, GPD-76, GPD-77, GPD-78). Draft mode (GPD-61) is approved and has a build plan in `docs/superpowers/plans/2026-12-26-draft-mode.md`; the others wait for approval. Every epic starts with its Penpot design, and nothing is built before that design is approved. How each part plays is a proposal until then. Suggested order: draft mode, character, own team, lower leagues, start unemployed, multiplayer.
+
+### GPD-60: Draft mode (epic)
+
+A second way to play next to the career, chosen on the home screen: pick two drivers, a reserve driver, an engine and a team principal, then simulate a whole season. Some old draft code is still in the game (random historical drivers, principals and engines) and can be the starting point. The old draft data covers the seasons 2000 to 2026, so earlier legends such as Senna are not in it.
+
+| Ticket | Idea | Notes |
+| --- | --- | --- |
+| GPD-61 | Penpot design | Home screen choice, the five picks, the season result. Desktop and phone. Approved on 2026-12-26. |
+| GPD-62 | The draft | Proposal: three random options per pick, one reroll each. Saved apart from the career, so it never replaces one. |
+| GPD-63 | The season | The drafted team joins the F1 grid and the season runs in one go. The reserve races when a driver is injured. |
+| GPD-64 | The result | Final standings, best moments and a score to beat. |
+
+### GPD-65: Lower leagues (epic)
+
+Start as team manager in a lower league and earn a move up to F1.
+
+| Ticket | Idea | Notes |
+| --- | --- | --- |
+| GPD-66 | Penpot design | Choosing a league at the start, how a lower league looks, the move up. |
+| GPD-67 | F2 as a playable league | Teams, drivers, calendar, budgets and race rules. Built so that F3 and F4 can use the same system. |
+| GPD-68 | Moving between leagues | Job offers from other leagues, building on the job offers and manager reputation the career already has. |
+| GPD-69 | F3 | On the system from GPD-67. |
+| GPD-70 | F4 | On the system from GPD-67. |
+
+### GPD-71: Multiplayer (epic)
+
+Play the career with other people. Needs accounts and cloud saves first (GPD-55).
+
+| Ticket | Idea | Notes |
+| --- | --- | --- |
+| GPD-72 | Penpot design | Inviting friends, the lobby, waiting for other players. Time moves when everyone is ready. An assistant takes over for a player who is away; the host sets after how long (24 hours to start with, or never) and the other league rules. |
+| GPD-73 | Compare draft seasons with friends | A small first step. Needs GPD-60. |
+| GPD-74 | A shared career online | One world for several players, each with their own team. |
+| GPD-75 | Race weekends together | Everyone is ready before the race runs, and all players see the same race. |
+
+### GPD-84: Two cars, one team (epic)
+
+Agreed on 2026-12-26: a new way to develop the car. Each month you divide the engineers and the wind tunnel time between this year's car and next year's car. This replaces buying levels and packages. The numbers below are proposals until the design (GPD-85) is approved.
+
+| Ticket | Idea | Notes |
+| --- | --- | --- |
+| GPD-85 | Design | A written design with the numbers, and new Penpot screens for Development, Rules, Staff and "Your job". Also decides how old saves move to the new system. Nothing else in this epic starts before it is approved. |
+| GPD-86 | Divide the work between two cars | Every month: how many engineers and how much tunnel time go to this year's car and to next year's car. Next year's car starts with what you put into it. Rivals make the same choice. |
+| GPD-87 | Safe, normal or bold parts | Per part you choose the risk. Bold can gain more, but fails its test more often. Needs GPD-86. |
+| GPD-88 | Wind tunnel time by championship place | As in real F1: 70% for the champion, 5% more for each place, up to 115% from tenth place. It resets in the middle and at the end of the season. Helps rivals catch up (GPD-22). Needs GPD-86. |
+| GPD-89 | Four new technical roles | Head of aerodynamics (aero parts, use of tunnel time), chief designer (chassis parts, next year's car), head of power unit (engine parts, reliability), factory manager (build speed, failed tests). Hiring, contracts, salaries and old saves included. Needs GPD-86. |
+| GPD-90 | Head of strategy | A fifth new role, for race calls and pit stops. Does not need the other tickets of this epic except GPD-85. |
+| GPD-91 | The real rule changes up to 2030 | 2027 and 2028: small engine changes (combustion and electric about 58/42, then 60/40). 2030: a 2.1-litre turbo V8 with much less electric power, and lighter cars, so engine, aero and chassis change together. After 2030 the game makes up a big change every four to five years. Replaces the random big change every two to four years. The FIA wants the 2030 chassis rules ready by the end of 2027, so those details are still unknown. Best after GPD-86, so you can start early on the 2030 car. |
+| GPD-92 | "Your job" tab in Team | Board, reputation, story and records in one tab in Team. Season keeps Calendar and Standings. Build together with GPD-81. |
+
+Suggested order: GPD-85, 86, 87, 88, 89, 91. GPD-90 and GPD-92 can go at any time after GPD-85.
 
 ## How the templates are organised (GPD-40)
 
@@ -35,7 +98,6 @@ One template of about 400 KB was too large for Angular to type-check. Every page
 - **Rivalries that grow over a season.** Two drivers who keep meeting on track or collide build a rivalry. It changes morale, press questions and how hard they fight each other. Rivalries between teammates make team orders matter more. Builds on the relationships from GPD-33.
 - **Race highlights after the flag.** A short timeline of the key moments (start, passes, stops, incidents) that you can replay on the live track map from GPD-36, so you see why you won or lost.
 - Multiple saves: keep more than one career and choose which to continue on the home screen. Today a browser keeps one career, and the home screen warns before a new one replaces it. Settle this before the save layout in Firestore (GPD-55), so an account can hold several careers from the start.
-- Draft game mode: a second way to play next to the career, chosen on the home screen. How it plays is still to be decided.
 
 ## Done
 
