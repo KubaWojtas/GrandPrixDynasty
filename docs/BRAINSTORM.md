@@ -22,6 +22,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-81 | Season pages in the pit wall style | Penpot design approved on 2026-12-26. Two tabs instead of six: Calendar and Standings (with the statistics). Board and Career move to Team (GPD-92). Regulations is only under Car. |
 | GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
 | GPD-83 | A career that starts in 2027 has a manager contract from 2026 | The contract shows 2026 to 2028. It should start in the season the career starts: 2027 to 2029. |
+| GPD-96 | Drivers' standings and round results in a draft season | The season result shows the drivers' championship and names the champion. Between races, the standings panel switches between Constructors and Drivers. Choosing a round under "Best finish per round" opens its top 10, plus your own cars when they finished lower; choosing it again closes it. Penpot page GPD-96, waits for approval. |
 
 ## Epics: new ways to play
 
