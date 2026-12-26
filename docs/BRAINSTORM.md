@@ -37,6 +37,7 @@ A second way to play next to the career, chosen on the home screen: pick two dri
 | GPD-62 | The draft | Proposal: three random options per pick, one reroll each. Saved apart from the career, so it never replaces one. |
 | GPD-63 | The season | The drafted team joins the F1 grid and the season runs in one go. The reserve races when a driver is injured. |
 | GPD-64 | The result | Final standings, best moments and a score to beat. |
+| GPD-93 | Race by race | Play the draft season one race at a time, or still run it in one go. After every race: the result of all 24 cars, the constructors' standings, injuries and the best finish per round. "Next race" goes on, "Finish the season" skips to the end. The best score counts only after round 24, and a reload returns to the same round. Results per race, not laps. Penpot page "GPD-61 Draft mode", boards 7 to 9, waits for approval. |
 
 ### GPD-65: Lower leagues (epic)
 
