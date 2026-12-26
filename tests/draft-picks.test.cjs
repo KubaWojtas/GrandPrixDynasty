@@ -72,3 +72,13 @@ test('one person has one name in every season', () => {
   for (const other of ['Alexander Albon', 'Andrea Kimi Antonelli', 'Frederic Vasseur']) assert.ok(!names.has(other), other);
   for (const name of ['Alex Albon', 'Kimi Antonelli', 'Fred Vasseur']) assert.ok(names.has(name), name);
 });
+
+test('driver ratings follow what a driver could do, never a number made from his name', () => {
+  const rating = name => Math.max(...catalogue.drivers.filter(card => card.name === name).map(card => card.rating));
+  for (const strong of ['Giancarlo Fisichella', 'Heinz-Harald Frentzen', 'Jean Alesi']) {
+    for (const weak of ['Yuji Ide', 'Gastón Mazzacane', 'Zsolt Baumgartner', 'Tarso Marques', 'Patrick Friesacher']) {
+      assert.ok(rating(strong) >= rating(weak) + 8, `${strong} ${rating(strong)}, ${weak} ${rating(weak)}`);
+    }
+  }
+  assert.ok(rating('Olivier Panis') === 83, 'the game rates him as "oliverpanis"');
+});

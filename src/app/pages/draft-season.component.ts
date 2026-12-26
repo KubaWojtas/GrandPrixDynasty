@@ -57,7 +57,8 @@ export class DraftSeasonComponent implements OnInit {
   async load(): Promise<void> {
     this.loadFailed = false;
     try { this.catalogue = await this.readCards(); } catch { this.loadFailed = true; return; }
-    this.show(readDraft(browserStorage) ?? this.fresh(readBest(browserStorage)));
+    // Stored at once, so opening the page again does not give other cards.
+    this.keep(readDraft(browserStorage) ?? this.fresh(readBest(browserStorage)));
   }
 
   get role(): DraftRole | null { return this.state && nextRole(this.state); }

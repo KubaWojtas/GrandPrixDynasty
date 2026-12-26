@@ -85,13 +85,30 @@ async function season(year) {
 /** The game's start grid of 2027 follows the real results of 2026, so it knows the drivers of that season best. */
 const latest = new Map(startSeason(2027).teams.flatMap(team => team.drivers).map(driver => [driver.name, driver.rating]));
 
+/** Drivers the game's own table does not know. It would make up a number from their name, so they are rated here on the same scale. */
+const DRIVER_RATINGS = {
+  'Giancarlo Fisichella': 87, 'Heinz-Harald Frentzen': 87, 'Jean Alesi': 87, 'Johnny Herbert': 84, 'Olivier Panis': 83, 'Timo Glock': 83, 'Jules Bianchi': 83,
+  'Alexander Wurz': 82, 'Mika Salo': 82, 'Jos Verstappen': 81, 'Cristiano da Matta': 80, 'Allan McNish': 79, 'Justin Wilson': 79, 'Jaime Alguersuari': 79,
+  'Pedro Diniz': 78, 'Marc Gené': 78, 'Ricardo Zonta': 77, 'Antônio Pizzonia': 77, 'Lucas di Grassi': 77, 'Luciano Burti': 76, 'Enrique Bernoldi': 75, "Jérôme d'Ambrosio": 75,
+  'Giorgio Pantano': 74, 'Gianmaria Bruni': 74, 'Ralph Firman': 74, 'Tarso Marques': 73, 'Patrick Friesacher': 72, 'Gastón Mazzacane': 71, 'Zsolt Baumgartner': 71, 'Yuji Ide': 70,
+  'Isack Hadjar': 82, 'Oliver Bearman': 82, 'Gabriel Bortoleto': 80,
+};
+const ratingTable = history.historicalDriverRating.toString();
+function driverRating(name, year) {
+  if (year === 2026 && latest.has(name)) return latest.get(name);
+  if (DRIVER_RATINGS[name]) return DRIVER_RATINGS[name];
+  const key = name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+  if (!new RegExp(`\\b${key}:`).test(ratingTable)) throw new Error(`${year}: no rating for ${name}`);
+  return history.historicalDriverRating(name, year);
+}
+
 (async () => {
   const drivers = [], engines = [], principals = [];
   for (let year = FIRST; year <= LAST; year++) {
     const engineNames = new Set();
     for (const { team, season: at, color, rating, engine, principal, drivers: names } of await season(year)) {
       const card = (name, value) => ({ name, team, season: at, rating: value, color });
-      for (const name of names) drivers.push(card(name, (year === 2026 && latest.get(name)) || history.historicalDriverRating(name, year)));
+      for (const name of names) drivers.push(card(name, driverRating(name, year)));
       if (!engineNames.has(engine)) engines.push(card(engine, rating));
       engineNames.add(engine);
       principals.push(card(principal, rating));

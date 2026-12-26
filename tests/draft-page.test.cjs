@@ -179,3 +179,9 @@ test('a whole draft leaves the career save exactly as it was', async () => {
   assert.ok(browserStore.has(KEY));
   assert.deepEqual([...browserStore].filter(([key]) => key !== KEY), before);
 });
+
+test('opening the draft again before the first pick gives the same three cards', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  assert.deepEqual((await openDraft()).state, page.state);
+});
