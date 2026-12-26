@@ -22,6 +22,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-81 | Season pages in the pit wall style | Penpot design approved on 2026-12-26. Two tabs instead of six: Calendar and Standings (with the statistics). Board and Career move to Team (GPD-92). Regulations is only under Car. |
 | GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
 | GPD-83 | A career that starts in 2027 has a manager contract from 2026 | The contract shows 2026 to 2028. It should start in the season the career starts: 2027 to 2029. |
+| GPD-95 | Draft season in the career look | The race and result screens get the career header, with the track map after each race and key facts at the end. The same panels as the career, and the next step in a bar at the bottom. The home screen and the five picks stay as they are. Penpot page GPD-95, boards 1 to 4, waits for approval. |
 
 ## Epics: new ways to play
 
