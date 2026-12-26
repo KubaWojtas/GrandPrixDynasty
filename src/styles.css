@@ -2601,7 +2601,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 
 /* Draft mode: five picks, the ready screen and the season result. The road drawing is the one of the team picker. */
 .home-screen-draft{margin-top:28px}.home-screen-draft .home-screen-actions{margin:18px 0 0}.home-screen-draft .ui-btn{min-width:216px}
-.draft{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#0b0e14;color:#f4f5f7;font-size:16px;line-height:1.45}
+.draft{max-width:1680px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#090b10;color:#f4f5f7;font-size:16px;line-height:1.45}
 .draft p,.draft h1,.draft h2{margin:0}.draft small{color:#c3cad6;font-size:14px}
 .draft .ui-btn{min-height:48px;padding:8px 24px;border-radius:10px;background-color:#0b0e14;font-size:15px}
 .draft .ui-btn-main{min-height:60px;background-color:var(--ui-accent);font-size:18px;font-weight:700;white-space:normal}
@@ -2638,7 +2638,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft-ready .team-picker-road svg{right:60px;width:min(50vw,720px)}
 .draft-actions{display:flex;flex-wrap:wrap;gap:16px;margin-top:32px}.draft-actions .ui-btn{min-height:60px;font-size:16px}.draft-actions .ui-btn-main{min-width:min(400px,100%);font-size:19px}
 /* The race and the season result use the career's page header, panels and next step. */
-.draft-hero{position:relative;padding:22px 32px 30px;background:radial-gradient(ellipse 55% 95% at 82% 10%,rgba(245,59,69,.26),transparent 70%),repeating-linear-gradient(112deg,rgba(255,255,255,.035) 0 1px,transparent 1px 54px),var(--pw-hero)}
+.draft-hero{position:relative;padding:22px 32px 30px;background:linear-gradient(0deg,#090b10,transparent 90px),radial-gradient(ellipse 55% 95% at 82% 10%,rgba(245,59,69,.26),transparent 70%),repeating-linear-gradient(112deg,rgba(255,255,255,.035) 0 1px,transparent 1px 54px),var(--pw-hero)}
 .draft .draft-hero h1{margin:10px 0 12px;font:900 clamp(56px,7.6vw,112px)/.9 'Barlow Condensed',sans-serif;letter-spacing:-.5px;text-transform:uppercase;overflow-wrap:anywhere}
 .draft-hero .page-hero-top small,.draft-hero .page-hero-chips small,.draft-hero .hero-tile>small{font-size:13px}.draft-hero .page-hero-main{min-height:250px}
 .draft-hero .page-hero-top b{overflow:hidden;text-overflow:ellipsis}
@@ -2655,9 +2655,18 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft .draft-all{display:none}
 .draft-driver{display:flex;align-items:center;gap:16px;padding:5px 0}.draft-driver span{flex:1;min-width:0}.draft-driver b,.draft-driver small{display:block}.draft-driver b{font:700 23px/1.2 'Barlow Condensed',sans-serif}.draft-driver strong{font:700 28px/1 'Barlow Condensed',sans-serif}
 .draft-rounds{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
-.draft-rounds li{display:grid;place-items:center;height:46px;border-radius:8px;background:#1a202c;font:700 22px/1 'Barlow Condensed',sans-serif}
+.draft-rounds li{height:46px;border-radius:8px;background:#1a202c;font:700 22px/1 'Barlow Condensed',sans-serif}
 .draft-rounds .podium{background:#2a3240}.draft-rounds .win{background:#e5b053;color:#0b0e14}.draft-rounds .out{background:#5d222d;font-size:18px}
 .draft-moment{display:flex;gap:16px;padding:8px 0}.draft-moment b{flex:none;width:74px;color:#e5b053;font-weight:600;font-size:15px}.draft-moment span{font-size:15px}
+.draft-rounds button{width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:none;color:inherit;font:inherit;cursor:pointer}.draft-rounds button:hover{background:#ffffff1f}.draft-rounds .open{box-shadow:0 0 0 2px var(--pw-panel),0 0 0 4px #f4f5f7}
+.draft-opened{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px;margin-top:20px}.draft-opened>p{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}.draft-opened>p b{font-size:16px}.draft-opened .ui-link{min-height:44px;padding:0 4px;color:#f4f5f7}
+.draft-opened>div{display:flex;justify-content:flex-end;color:#c3cad6;font-size:13px}.draft-opened>div span{width:72px;text-align:right}
+.draft-opened ol{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-template:repeat(5,auto)/repeat(2,minmax(0,1fr));gap:0 44px;margin:4px 0 0;padding:0;list-style:none}
+.draft-opened li{display:flex;align-items:center;gap:12px;min-height:36px;margin:0 -12px;padding:2px 11px;border:1px solid transparent;border-radius:9px}.draft-opened .below{grid-row:6;margin-top:8px}.draft-opened .own{border-color:var(--team);background:color-mix(in srgb,var(--team) 18%,#121722)}
+.draft-opened li>*{font:700 20px/1.1 'Barlow Condensed',sans-serif}.draft-opened li span{width:26px;color:#c3cad6}.draft-opened li small{flex:1;color:#c3cad6;font:400 14px/1.3 Inter,Arial,sans-serif}.draft-opened li b{flex:1.2;min-width:0}.draft-opened li i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--team)}.draft-opened li small~span,.draft-opened li strong{width:60px;text-align:right}
+.draft-opened em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.draft-switch{display:flex;align-items:center;justify-content:space-between;gap:16px}.draft .draft-switch h2{margin:0}.draft-switch .ui-switch{margin:-6px 0 0}.draft-switch .ui-switch button{min-height:36px;padding:0 14px}
+.draft-end{align-items:stretch}.draft-cars .draft-gap td{height:8px;padding:0}
 .draft-rounds .ahead{border:1px solid #2a3240;background:none}
 .draft-cars{width:calc(100% + 24px);margin:0 -12px;border-collapse:separate;border-spacing:0}.draft-cars em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .draft-cars caption{padding:0 12px;font:800 13px/1.4 Inter,Arial,sans-serif;letter-spacing:.12em;text-align:left;text-transform:uppercase;color:#f4f5f7}
@@ -2668,8 +2677,8 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft-cars .own td,.draft-cars .own th{border:solid var(--team);border-width:1px 0;background:color-mix(in srgb,var(--team) 18%,#121722)}
 .draft-cars .own td:first-child{border-left-width:1px;border-radius:9px 0 0 9px}.draft-cars .own td:last-child{border-right-width:1px;border-radius:0 9px 9px 0}
 .draft-news b,.draft-news small{display:block}.draft-news b{font:700 23px/1.2 'Barlow Condensed',sans-serif}
-@media(max-width:1200px){.draft-cars .draft-car-team{display:none}}
-@media(min-width:761px){.draft-hero .page-hero-main:has(.draft-track){flex-direction:row;gap:32px}}
+@media(max-width:1200px){.draft-cars .draft-car-team,.draft-opened li small{display:none}.draft-opened li b{flex:1}.draft-opened li b~span,.draft-opened li strong{width:60px;text-align:right}}
+@media(min-width:761px){.draft-hero .page-hero-main:has(.draft-track){flex-direction:row;gap:32px}.draft-opened li:nth-child(-n+5),.draft-opened li:nth-child(11){grid-column:1}.draft-opened li:nth-child(n+6):nth-child(-n+10),.draft-opened li:nth-child(12){grid-column:2}.draft-end .draft-cars tbody tr:not(.draft-gap)>*{height:44px}}
 @media(max-width:1100px){.draft-lights li{min-height:0}.draft-lights p{display:none}.draft-lights li{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:14px 10px}.draft-lights i{width:28px;height:28px}}
 @media(max-width:900px){
   .home-screen-draft{margin-top:22px}.home-screen-draft .home-screen-actions{margin:10px 0 0}
@@ -2692,5 +2701,6 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
   .draft-panels{grid-template-columns:minmax(0,1fr);padding:0 16px 116px}.draft-panels>div{display:contents}.draft-panel{padding:18px 16px}.draft-strip{order:1}.draft-strip>small{top:18px;right:16px}.draft-told{order:2}
   .draft-table .far{display:none}.draft .draft-all{display:inline-block;margin-top:8px;color:#f4f5f7}
   .draft-rounds{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
-  .draft-news{order:-1}.draft-cars .far,.draft-cars .draft-moved,.draft-cars thead th:nth-child(3){display:none}.draft-cars th,.draft-cars td{height:39px}
+  .draft-opened,.draft-opened ol{grid-template:none;grid-template-columns:minmax(0,1fr);grid-auto-flow:row}.draft-opened>div+div{display:none}.draft-opened li{gap:8px;min-height:40px}.draft-opened li b~span{width:44px}.draft-cars tbody th{width:60%}.draft-opened .below{grid-row:auto}.draft-switch .ui-switch button{min-height:44px;padding:0 10px}
+  .draft-news{order:-1}.draft-cars .far,.draft-cars .draft-moved,.draft-cars thead th:nth-child(3){display:none}.draft-cars th,.draft-cars td{height:39px}.draft-cars .draft-gap td{height:8px}
 }

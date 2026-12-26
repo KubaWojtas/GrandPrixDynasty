@@ -254,3 +254,43 @@ test('a tall track can be drawn lying down, and a wide one stays as it is', () =
   assert.deepEqual(size('Algarve, Portimao', true), [h, w]);
   assert.deepEqual(size('Hermanos Rodriguez', true), size('Hermanos Rodriguez', false));
 });
+
+test('a list shows the top ten, and your own drivers below it with their real place', async () => {
+  const page = await openDraft();
+  const rows = Array.from({ length: 24 }, (_, index) => ({ place: index + 1, own: index === 4 || index === 13 }));
+  assert.deepEqual(page.topTen(rows).map(row => row.place), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14]);
+});
+
+test('a round that was raced opens and closes, one at a time, and the next race closes it', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.raceByRace();
+  page.nextRace();
+  page.toggleRound(1);
+  assert.equal(page.openRound.round, 1);
+  page.toggleRound(2);
+  assert.equal(page.openRound.round, 2);
+  page.toggleRound(2);
+  assert.equal(page.openRound, null);
+  page.toggleRound(1);
+  page.nextRace();
+  assert.equal(page.openRound, null);
+  const html = read('pages/draft-season.component.html');
+  assert.match(html, /<button type="button" \*ngIf="round\.round <= upTo"[^>]*\(click\)="toggleRound\(round\.round\)"/, 'a race still to come has no button');
+});
+
+test("the season result names the drivers' champion", async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.run();
+  assert.equal(page.finalDrivers(page.result), page.result.rounds[23].drivers);
+  assert.match(read('pages/draft-season.component.html'), /<small>Drivers’ champion<\/small><b>\{\{ finalDrivers\(season\)\[0\]\.name \}\}<\/b>/);
+});
+
+test('the draft is as wide as the career, in the middle of a wide screen', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles.css'), 'utf8');
+  const width = css.match(/\.app-shell>\.main\{padding:22px 28px 28px;max-width:(\d+px)\}/)[1];
+  assert.match(css, new RegExp(`\\n\\.draft\\{max-width:${width};margin:0 auto;`));
+});

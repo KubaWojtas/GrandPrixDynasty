@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
-import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
+import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
 import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 import { TrackMapComponent } from '../pit-wall/track-map.component';
@@ -51,6 +51,10 @@ export class DraftSeasonComponent implements OnInit {
   /** Small screens only: the whole table instead of the teams around your own. */
   allTeams = false;
   allCars = false;
+  /** Between races, whether the standings show the drivers instead of the teams. */
+  showDrivers = false;
+  /** The round that is folded open under "Best finish per round". */
+  openRound: DraftRound | null = null;
   readonly seasonTitle = draftSeasonTitle;
   readonly seasonNote = draftSeasonNote;
   readonly moments = draftMoments;
@@ -104,6 +108,15 @@ export class DraftSeasonComponent implements OnInit {
     const rounds = this.result?.rounds ?? [], next = rounds[race.round];
     return next ? { label: 'Next race', hint: `${next.race}, round ${next.round}` } : { label: 'See the season result', hint: `All ${rounds.length} races are done` };
   }
+  /** The first ten, and your own below them. */
+  topTen<Row extends { own: boolean }>(rows: Row[]): Row[] { return rows.filter((row, index) => index < 10 || row.own); }
+  finalDrivers(season: DraftSeasonResult): DraftDriverStanding[] { return season.rounds[season.rounds.length - 1].drivers; }
+  toggleRound(round: number): void { this.openRound = this.openRound?.round === round ? null : this.result?.rounds[round - 1] ?? null; }
+  /** "Close" disappears with the result, so its round takes the focus. */
+  closeRound(round: number): void {
+    this.openRound = null;
+    this.host.nativeElement.querySelectorAll<HTMLElement>('.draft-rounds button')[round - 1]?.focus();
+  }
   podiums(season: DraftSeasonResult): number { return season.rounds.filter(round => round.best && round.best <= 3).length; }
   wins(season: DraftSeasonResult): number { return season.rounds.filter(round => round.best === 1).length; }
   ownPlace(race: DraftRound): number { return race.standings.findIndex(row => row.own) + 1; }
@@ -152,6 +165,7 @@ export class DraftSeasonComponent implements OnInit {
     this.result = state.seasons && !nextRole(state)
       ? simulateDraftSeason({ name: this.teamName, picks: state.picks as Required<DraftPicks> }, `${state.seed}|season ${state.seasons}`) : null;
     this.race = this.result?.rounds[state.round - 1] ?? null;
+    this.openRound = null;
   }
   /** Shows a draft and stores it, so a reload gives the same cards. */
   private keep(state: DraftState): void { this.show(state); writeDraft(browserStorage, state); }

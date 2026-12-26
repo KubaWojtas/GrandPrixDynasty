@@ -8,9 +8,21 @@
     </ng-template>
     <ng-template #roundList let-rounds let-upTo="upTo">
       <section class="draft-panel draft-strip" aria-labelledby="draft-rounds">
-        <h2 id="draft-rounds">Best finish per round</h2><small>{{ upTo }} of {{ rounds.length }} rounds</small>
-        <ol class="draft-rounds"><li *ngFor="let round of rounds" [class.ahead]="round.round > upTo" [class.win]="round.round <= upTo && round.best === 1" [class.podium]="round.round <= upTo && (round.best === 2 || round.best === 3)" [class.out]="round.round <= upTo && round.best === null" [title]="'Round ' + round.round + ', ' + round.race">{{ round.round > upTo ? '' : round.best ?? 'Out' }}</li></ol>
+        <h2 id="draft-rounds">Best finish per round</h2><small>Choose a round</small>
+        <ol class="draft-rounds"><li *ngFor="let round of rounds" [class.ahead]="round.round > upTo" [class.win]="round.round <= upTo && round.best === 1" [class.podium]="round.round <= upTo && (round.best === 2 || round.best === 3)" [class.out]="round.round <= upTo && round.best === null" [class.open]="round === openRound"><button type="button" *ngIf="round.round <= upTo" [title]="'Round ' + round.round + ', ' + round.race" [attr.aria-label]="'Round ' + round.round + ', ' + round.race + ', ' + (round.best ? 'best finish ' + round.best : 'both cars out')" [attr.aria-expanded]="round === openRound" (click)="toggleRound(round.round)">{{ round.best ?? 'Out' }}</button></li></ol>
+        <div class="draft-opened" *ngIf="openRound as open">
+          <p><b>Round {{ open.round }}, {{ open.race }}</b><button type="button" class="ui-link" (click)="closeRound(open.round)">Close</button></p>
+          <div aria-hidden="true"><span>Started</span><span>Points</span></div><div aria-hidden="true"><span>Started</span><span>Points</span></div>
+          <ol><li *ngFor="let car of topTen(open.cars); index as index" [class.own]="car.own" [class.below]="index > 9" [style.--team]="car.color"><span>{{ car.place ?? 'Out' }}</span><i></i><b>{{ car.name }}</b><small>{{ car.team }}</small><span><em>started </em>{{ car.grid }}</span><strong>{{ car.points || '' }}<em *ngIf="car.points"> points</em></strong></li></ol>
+        </div>
       </section>
+    </ng-template>
+
+    <ng-template #driverTable let-rows let-season="season">
+      <table class="draft-cars" aria-label="Drivers’ standings">
+        <thead><tr><th scope="col"><em>Place</em></th><th scope="col"><em>Driver</em></th><th scope="col" class="draft-car-team"><em>Team</em></th><th scope="col" *ngIf="!season">This race</th><th scope="col">Total</th></tr></thead>
+        <tbody><ng-container *ngFor="let row of rows; index as index"><tr class="draft-gap" aria-hidden="true" *ngIf="index === 10"><td colspan="5"></td></tr><tr [class.own]="row.own" [style.--team]="row.color"><td>{{ row.place }}</td><th scope="row"><i></i>{{ row.name }}</th><td class="draft-car-team">{{ row.team }}</td><td *ngIf="!season">{{ row.gained ? '+' + row.gained : '' }}</td><td><b>{{ row.points }}</b></td></tr></ng-container></tbody>
+      </table>
     </ng-template>
 
     <header class="draft-top" *ngIf="!result"><button type="button" class="ui-btn" (click)="close()">Back</button><p>Draft season</p><small *ngIf="state && state.best !== null">Best draft so far: {{ state.best }} points</small></header>
@@ -47,12 +59,13 @@
             <p><b>{{ race.reserveFor }} is injured</b><small>{{ news(race, state?.picks?.reserve?.name ?? '') }}</small></p>
           </section>
           <section class="draft-panel" aria-labelledby="draft-standings">
-            <table class="draft-cars">
-              <caption id="draft-standings">Constructors</caption>
+            <div class="draft-switch"><h2 id="draft-standings">Standings</h2><div class="ui-switch" role="group" aria-label="Which standings"><button type="button" [attr.aria-pressed]="!showDrivers" (click)="showDrivers = false">Constructors</button><button type="button" [attr.aria-pressed]="showDrivers" (click)="showDrivers = true">Drivers</button></div></div>
+            <ng-container *ngIf="showDrivers"><ng-container *ngTemplateOutlet="driverTable; context: { $implicit: topTen(race.drivers) }"></ng-container></ng-container>
+            <table class="draft-cars" aria-label="Constructors’ standings" *ngIf="!showDrivers">
               <thead><tr><th scope="col"><em>Place</em></th><th scope="col"><em>Team</em></th><th scope="col"><em>Places won or lost</em></th><th scope="col">This race</th><th scope="col">Total</th></tr></thead>
               <tbody><tr *ngFor="let row of race.standings; index as index" [class.own]="row.own" [class.far]="farAway(index, ownPlace(race))" [style.--team]="row.color"><td>{{ index + 1 }}</td><th scope="row"><i></i>{{ row.name }}</th><td class="draft-moved" [class.up]="row.moved > 0">{{ row.moved > 0 ? 'Up ' + row.moved : row.moved < 0 ? 'Down ' + -row.moved : '' }}</td><td>{{ row.gained ? '+' + row.gained : '' }}</td><td><b>{{ row.points }}</b></td></tr></tbody>
             </table>
-            <button type="button" class="ui-link draft-all" *ngIf="!allTeams" (click)="allTeams = true">Show all 12 teams</button>
+            <button type="button" class="ui-link draft-all" *ngIf="!allTeams && !showDrivers" (click)="allTeams = true">Show all 12 teams</button>
           </section>
         </div>
       </div>
@@ -66,7 +79,7 @@
           <div class="page-hero-body"><p class="page-hero-kicker">Draft season<i>·</i>Final result</p>
             <h1 tabindex="-1">{{ seasonTitle(season.place) }}</h1>
             <p class="page-hero-sub">{{ seasonNote(season) }}</p>
-            <div class="page-hero-chips"><span *ngIf="season.place > 1"><small>Champions</small><b>{{ season.constructors[0].name }}</b></span><span><small>Podiums</small><b>{{ podiums(season) }} of {{ season.rounds.length }} races</b></span></div>
+            <div class="page-hero-chips"><span *ngIf="season.place > 1"><small>Champions</small><b>{{ season.constructors[0].name }}</b></span><span><small>Drivers’ champion</small><b>{{ finalDrivers(season)[0].name }}</b></span><span><small>Podiums</small><b>{{ podiums(season) }} of {{ season.rounds.length }} races</b></span></div>
             <div class="page-hero-actions"><button type="button" class="page-hero-ghost" (click)="again()">Same team, new season</button><button type="button" class="page-hero-ghost draft-home" (click)="close()">Home</button></div></div>
           <div class="page-hero-side">
             <div class="hero-tile"><small>Points</small><strong>{{ season.points }}</strong><em>{{ season.place === 1 ? 'Won the title' : season.gap + ' behind the title' }}</em></div>
@@ -75,23 +88,25 @@
           </div>
         </div>
       </header>
-      <div class="draft-panels">
+      <div class="draft-panels draft-end">
         <ng-container *ngTemplateOutlet="roundList; context: { $implicit: season.rounds, upTo: season.rounds.length }"></ng-container>
         <section class="draft-panel" aria-labelledby="draft-constructors">
           <h2 id="draft-constructors">Constructors</h2>
           <ol class="draft-table"><li *ngFor="let row of season.constructors; index as index" [class.own]="row.own" [class.far]="farAway(index, season.place)" [style.--team]="row.color"><span>{{ index + 1 }}</span><i></i><b>{{ row.name }}</b><strong>{{ row.points }}</strong></li></ol>
           <button type="button" class="ui-link draft-all" *ngIf="!allTeams" (click)="allTeams = true">Show all 12 teams</button>
         </section>
-        <div>
-          <section class="draft-panel" aria-labelledby="draft-drivers">
-            <h2 id="draft-drivers">Your drivers</h2>
-            <p class="draft-driver" *ngFor="let driver of season.drivers; index as index"><span><b>{{ driver.name }}</b><small>{{ driverNote(driver, index === 2) }}</small></span><strong>{{ driver.points }}</strong></p>
-          </section>
-          <section class="draft-panel draft-told" aria-labelledby="draft-moments" *ngIf="moments(season) as told">
-            <h2 id="draft-moments">Moments of the season</h2>
-            <p class="draft-moment" *ngFor="let moment of told"><b>Round {{ moment.round }}</b><span>{{ moment.text }}</span></p>
-          </section>
-        </div>
+        <section class="draft-panel" aria-labelledby="draft-champions">
+          <h2 id="draft-champions">Drivers</h2>
+          <ng-container *ngTemplateOutlet="driverTable; context: { $implicit: topTen(finalDrivers(season)), season: true }"></ng-container>
+        </section>
+        <section class="draft-panel" aria-labelledby="draft-drivers">
+          <h2 id="draft-drivers">Your drivers</h2>
+          <p class="draft-driver" *ngFor="let driver of season.drivers; index as index"><span><b>{{ driver.name }}</b><small>{{ driverNote(driver, index === 2) }}</small></span><strong>{{ driver.points }}</strong></p>
+        </section>
+        <section class="draft-panel draft-told" aria-labelledby="draft-moments" *ngIf="moments(season) as told">
+          <h2 id="draft-moments">Moments of the season</h2>
+          <p class="draft-moment" *ngFor="let moment of told"><b>Round {{ moment.round }}</b><span>{{ moment.text }}</span></p>
+        </section>
       </div>
       <button type="button" class="draft-next" (click)="startOver()"><span><small>Next step</small><b>Draft again</b><em>Five new picks, a new season</em></span><i aria-hidden="true">›</i></button>
     </ng-container>

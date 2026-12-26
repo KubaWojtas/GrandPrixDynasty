@@ -18,12 +18,14 @@ export type DraftDriverResult = { name: string; points: number; wins: number; ra
 export type DraftCar = { name: string; team: string; color: string; own: boolean; place: number | null; grid: number; points: number };
 /** A team in the standings after a round: what it `gained` in that race, and how many places it `moved` up (or down, below 0). */
 export type DraftRoundStanding = { name: string; color: string; own: boolean; points: number; gained: number; moved: number };
+/** A driver in the drivers' championship after a round. */
+export type DraftDriverStanding = { place: number; name: string; team: string; color: string; own: boolean; points: number; gained: number };
 /**
  * `best` is the best finish of the two cars, null when both retired; `driver` drove that car and started from `grid`.
  * `reserveFor` is the injured driver, and `reserveFinish` how the reserve did, null when he retired or did not race.
  * `stillOut` counts the races the injured driver misses from this one on.
  */
-export type DraftRound = { round: number; race: string; circuit: string; best: number | null; grid: number; driver: string; reserveFor: string | null; reserveFinish: number | null; stillOut: number; cars: DraftCar[]; standings: DraftRoundStanding[] };
+export type DraftRound = { round: number; race: string; circuit: string; best: number | null; grid: number; driver: string; reserveFor: string | null; reserveFinish: number | null; stillOut: number; cars: DraftCar[]; standings: DraftRoundStanding[]; drivers: DraftDriverStanding[] };
 /** `gap` is the distance to the champion, or for the champion the lead over second. `drivers` are both drivers, then the reserve. */
 export type DraftSeasonResult = { place: number; points: number; gap: number; constructors: DraftStanding[]; drivers: DraftDriverResult[]; rounds: DraftRound[] };
 
@@ -64,6 +66,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
   const car = draftCar(team.picks), form = luck(CAR_LUCK);
   const [first, second, reserve] = [team.picks.driver1, team.picks.driver2, team.picks.reserve].map(driver => seat(driver.name, driver.rating, car, form, own));
 
+  const seats = [...rivalSeats, first, second, reserve];
   const teams = [...rivals.map(({ standing }) => standing), own];
   let injured: Seat | null = null, racesOut = 0, order: DraftStanding[] | null = null;
   const rounds = season.races.map((race, index): DraftRound => {
@@ -85,7 +88,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
     }));
     const finish = results.filter(result => !result.out).sort((a, b) => b.score - a.score);
 
-    const before = new Map(teams.map(row => [row, row.points])), previous = order;
+    const before = new Map([...teams, ...seats.map(entry => entry.driver)].map(row => [row, row.points])), previous = order;
     for (const { entry } of grid) entry.driver.races++;
     finish.forEach(({ entry }, place) => {
       for (const row of [entry.driver, entry.standing]) {
@@ -106,11 +109,14 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
       standings: standings.map((row, place) => ({
         name: row.name, color: row.color, own: row.own, points: row.points, gained: row.points - before.get(row)!, moved: previous ? previous.indexOf(row) - place : 0,
       })),
+      drivers: seats.filter(({ driver }) => driver.races).sort((a, b) => byPoints(a.driver, b.driver)).map(({ driver, standing }, place) => ({
+        place: place + 1, name: driver.name, team: standing.name, color: standing.color, own: standing.own, points: driver.points, gained: driver.points - before.get(driver)!,
+      })),
     };
   });
 
   const constructors = [...teams].sort(byPoints);
-  [...rivalSeats, first, second, reserve].map(entry => entry.driver).sort(byPoints).forEach((driver, index) => { driver.place = index + 1; });
+  seats.map(entry => entry.driver).sort(byPoints).forEach((driver, index) => { driver.place = index + 1; });
   const place = constructors.indexOf(own) + 1;
   return {
     place, points: own.points, gap: place === 1 ? own.points - constructors[1].points : constructors[0].points - own.points,

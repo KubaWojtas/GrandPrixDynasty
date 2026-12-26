@@ -190,3 +190,22 @@ test('every race of a season has a track to draw', () => {
   const { rounds } = simulateDraftSeason(team(85), 'circuits');
   assert.deepEqual(rounds.map(round => round.circuit), races.map(race => race.circuit));
 });
+
+test("every round keeps the drivers' standings, and the last one is the championship", () => {
+  for (const seed of seasons.slice(0, 40)) {
+    const result = simulateDraftSeason(team(85), seed);
+    const totals = new Map();
+    for (const { cars, drivers } of result.rounds) {
+      for (const car of cars) totals.set(`${car.name}|${car.team}`, (totals.get(`${car.name}|${car.team}`) ?? 0) + car.points);
+      assert.equal(drivers.length, totals.size, 'only drivers who have raced');
+      drivers.forEach((driver, index) => {
+        assert.equal(driver.place, index + 1);
+        assert.equal(driver.points, totals.get(`${driver.name}|${driver.team}`));
+        assert.equal(driver.gained, cars.find(car => car.name === driver.name && car.team === driver.team)?.points ?? 0);
+        assert.ok(!index || drivers[index - 1].points >= driver.points);
+      });
+    }
+    const end = result.rounds.at(-1).drivers;
+    for (const own of result.drivers.filter(driver => driver.races)) assert.equal(end.find(driver => driver.own && driver.name === own.name).place, own.place);
+  }
+});
