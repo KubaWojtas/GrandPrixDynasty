@@ -23,7 +23,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
 | GPD-83 | A career that starts in 2027 has a manager contract from 2026 | The contract shows 2026 to 2028. It should start in the season the career starts: 2027 to 2029. |
 | GPD-97 | The buttons in the pit pop-up do nothing | Pressing the mouse refreshed the page, which rebuilt the option cards, so the click was lost. Built on `features/GPD-97`, waits for the merge. |
-| GPD-98 | Pit pop-up in the pit wall style | Penpot design "GPD-98 Pit pop-up" waits for approval. Three choices instead of four, because "Pit now" and "Try the undercut" do the same thing in the game. New: you choose the tyres for the stop. The "What if" box and the projected order go. |
+| GPD-98 | Pit pop-up in the pit wall style | Built from the Penpot design "GPD-98 Pit pop-up" on `features/GPD-98`. Three choices instead of four, because "Pit now" and "Try the undercut" do the same thing in the game. New: you choose the tyres for the stop. The "What if" box and the projected order go. |
 | GPD-99 | Driver, staff and team profiles in the pit wall style | Penpot design "GPD-99 Profiles" waits for approval. They stay pop-ups that open from any name. Driver: four tabs, with the contract in the overview. Staff: one page without tabs. Team: two tabs instead of four. |
 
 ## Epics: new ways to play

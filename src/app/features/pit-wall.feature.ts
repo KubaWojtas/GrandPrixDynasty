@@ -1,3 +1,6 @@
+import * as carDamage from '../domain/car-damage';
+import { tyreCondition } from '../domain/lap-pace';
+import { isRainTyre, punctureRisk } from '../domain/tyre-life';
 import { RACE_LAP_MS } from './race-finish.feature';
 import type { TrackMapCar } from '../pit-wall/track-map.component';
 import type { AppComponent } from '../app.component';
@@ -35,6 +38,15 @@ export type PwPlanOption = { key: 'conservative' | 'balanced' | 'aggressive'; la
 export type PwDriverPlan = { asset: FantasyAsset; name: string; grid: number; start: string; stints: PwStint[]; stops: number; options: PwPlanOption[] };
 export type PwGapCar = { name: string; position: number; color: string; own: boolean; x: number; lx: number };
 export type PwLiveCar = { name: string; position: number; tyre: string; letter: string; health: number; ring: string; age: number; fuel: number | null; pits: number; ahead: string };
+export type PitPopup = {
+  kicker: string; title: string; drivers: { name: string; short: string; position: number }[];
+  car: PwLiveCar; left: number; behind: string;
+  /** The field as dots on a line, in percent; null when he is lapped. */
+  field: { dots: { x: number; color: string; own: boolean }[]; now: number; after: number } | null;
+  after: { position: number; text: string };
+  pick: 'stop' | 'stay' | 'push'; cost: number; costText: string; stay: string; push: string;
+  tyre: string; tyres: { name: string; letter: string; ring: string; note: string; used: boolean; chosen: boolean }[];
+};
 export type PwWage = { label: string; value: number; color: string; width: number };
 
 const surname = (name: string) => name.split(' ').slice(-1)[0];
@@ -625,9 +637,10 @@ export class PitWallFeature {
   liveGapLine(this: AppComponent): { max: number; ticks: { x: number; label: string }[]; cars: PwGapCar[]; ghosts: { x: number; lx: number; text: string }[] } {
     const rows = this.liveGaps();
     const finite = rows.filter(r => r.gap < 999).map(r => r.gap);
-    const loss = this.nextCircuitProfile.pitLoss;
+    const flag = this.pendingRace ? this.neutralisationOnLap(this.pendingRace, this.liveRaceLap) : '';
+    const loss = (car: { entry: Parameters<AppComponent['pitStopSeconds']>[0] }) => this.pitStopSeconds(car.entry, flag);
     const own = rows.filter(r => r.entry.fantasy && r.gap < 999).sort((a, b) => a.entry.position - b.entry.position);
-    const reach = Math.max(...finite, 0, ...own.map(r => r.gap + loss));
+    const reach = Math.max(...finite, 0, ...own.map(r => r.gap + loss(r)));
     const max = Math.max(20, Math.ceil(reach / 10) * 10 + 10);
     const pos = (g: number) => Math.min(100, g / max * 100);
     const cars = rows.map(({ entry, gap }) => ({ name: surname(entry.name), position: entry.position, color: entry.fantasy ? '#f53b45' : this.teamColor(entry.team), own: entry.fantasy, x: gap >= 999 ? 100 : pos(gap), lx: 0 } as PwGapCar));
@@ -635,7 +648,7 @@ export class PitWallFeature {
     const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => ({ x: pos(i * step), label: i ? `+${i * step} s` : 'Leader' }));
     const laps = this.pendingRace?.totalLaps ?? 0;
     const ghosts = this.liveRaceLap > 0 && this.liveRaceLap < laps - 1 ? own.map(car => {
-      const after = car.gap + loss;
+      const after = car.gap + loss(car);
       const place = rows.filter(r => r !== car && r.gap < after).length + 1;
       return { x: pos(after), lx: pos(after), text: `Box ${surname(car.entry.name)}: P${place}` };
     }) : [];
@@ -697,9 +710,53 @@ export class PitWallFeature {
 
   /** Live race: opens the pit options for one driver as a pop-up and holds the race while it is open. */
   pwOpenPit(this: AppComponent, driverName: string): void {
-    this.selectedStrategyDriver = driverName;
+    this.selectedStrategyDriver = driverName; this.pitTyre = '';
     if (this.autoRaceHandle) { this.stopAutoRace(); this.pwPitPaused = true; }
     if (!this.strategyPlannerOpen) this.toggleStrategyPlanner(); else this.save();
+  }
+
+  /** The pit pop-up: the car, where a stop puts him, the tyres and what the engineer would do. */
+  pitPopupView(this: AppComponent): PitPopup | null {
+    const race = this.pendingRace, entry = this.selectedStrategyEntry, lap = this.liveRaceLap;
+    const rows = this.liveGaps(), index = rows.findIndex(row => row.entry === entry), car = this.liveCars().find(item => item.name === entry?.name);
+    const pit = this.strategyPlannerOptions.find(option => option.key === 'pit');
+    if (!race || !entry || !car || !pit || index < 0) return null;
+    const flag = this.neutralisationOnLap(race, lap), wet = this.rainOnLap(race, lap), left = this.strategyLapsRemaining;
+    const cost = this.pitStopSeconds(entry, flag), winBack = cost - pit.netSeconds, repair = carDamage.repairSeconds(entry.damage);
+    const names = wet ? ['Intermediate', 'Wet'] : ['Soft', 'Medium', 'Hard'], used = this.usedDryTyre(race, entry, lap), engineer = this.engineerTyre(race, entry, lap);
+    const tyre = names.includes(this.pitTyre) && this.pitTyre !== used ? this.pitTyre : engineer;
+    const note = (name: string) => {
+      if (name === used) return 'Used already';
+      if (wet) return name === 'Wet' ? 'For heavy rain' : 'For a damp track';
+      const lasts = punctureRisk(tyreCondition(name, left, this.raceTyreWear(race))) === 0;
+      return `${name === 'Soft' ? 'Quickest' : name === 'Medium' ? 'Quick' : 'Slowest'}, ${lasts ? 'can reach the flag' : 'needs another stop'}`;
+    };
+    const gap = rows[index].gap, after = gap + cost, running = rows.filter((row, i) => i !== index && row.gap < 999);
+    const front = running.filter(row => row.gap < after).pop(), back = running.find(row => row.gap >= after);
+    const near = [front && { d: after - front.gap, text: `behind ${surname(front.entry.name)}` }, back && { d: back.gap - after, text: `ahead of ${surname(back.entry.name)}` }].filter(item => !!item).sort((a, b) => a.d - b.d)[0];
+    const line = this.liveGapLine(), next = rows[index + 1], key = this.recommendedStrategyKey;
+    return stable(this, 'pit-popup', {
+      kicker: `Pit wall · ${race.name.replace(/ (Grand Prix|GP)$/, '')} · Lap ${lap} of ${race.totalLaps}`, title: `Box ${surname(entry.name)}?`,
+      drivers: this.strategyPlannerDrivers.map(driver => ({ name: driver.name, short: surname(driver.name), position: driver.position })),
+      car, left, behind: next && next.gap < 999 && gap < 999 ? `${(next.gap - gap).toFixed(1)} s to ${surname(next.entry.name)}` : 'Nobody close',
+      field: gap >= 999 ? null : { dots: line.cars.map(({ x, color, own }) => ({ x, color, own })), now: gap / line.max * 100, after: Math.min(100, after / line.max * 100) },
+      after: { position: rows.filter((row, i) => i !== index && (row.gap >= 999 ? i < index : row.gap < after)).length + 1, text: near ? `${near.d.toFixed(1)} s ${near.text}${near.d < 4.5 && !flag ? ', in traffic' : ', no traffic'}` : '' },
+      pick: key === 'stay' ? 'stay' : key === 'overcut' ? 'push' : 'stop',
+      cost, costText: `Costs ${cost.toFixed(1)} s now${repair > 0 ? `, with ${repair.toFixed(1)} s to repair the car` : flag ? `, less than usual under the ${flag === 'SAFETY CAR' ? 'Safety Car' : 'Virtual Safety Car'}` : ''}. ${winBack >= 1 ? `Fresh tyres win back about ${Math.round(winBack)} s in ${left} lap${left === 1 ? '' : 's'}.` : 'These tyres are still fresh, so new ones win back very little.'}`,
+      tyre, tyres: names.map(name => ({ name, letter: this.tyreLetter(name), ring: TYRE_RING[name], note: note(name), used: name === used, chosen: name === tyre })),
+      stay: `He keeps P${entry.position} for now. ${wet && !isRainTyre(entry.tyre) ? 'These tyres have little grip in the rain.' : entry.tyreAge >= 8 ? 'The old tyres get slower every lap.' : 'The tyres still have life in them.'}`,
+      push: `He goes flat out on these tyres and stops later. ${entry.tyreAge >= 9 ? 'Risky: they are already well worn.' : 'Best with clear air in front of him.'}`,
+    } as PitPopup);
+  }
+  /** Pit pop-up: he comes in this lap for the tyres that are chosen. */
+  boxFromPopup(this: AppComponent): void {
+    const pit = this.pitPopupView(), option = this.strategyPlannerOptions.find(item => item.key === 'pit');
+    if (pit && option) this.applyStrategyPlan(option, pit.tyre);
+  }
+  /** Pit pop-up: he stays out, at his own pace or flat out. */
+  stayOutFromPopup(this: AppComponent, key: 'stay' | 'overcut'): void {
+    const option = this.strategyPlannerOptions.find(item => item.key === key);
+    if (option) this.applyStrategyPlan(option);
   }
 
   /** Live race: the closest fight one of your cars is in, from the battle card of the concept. */

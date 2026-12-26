@@ -21,7 +21,6 @@ test('package pace, reliability and tyre wear affect the managed team simulation
   assert.match(app, /get developmentPackagePoints\(\): number/);
   assert.match(app, /get developmentPackageWearMultiplier\(\): number/);
   assert.match(app, /get developmentPackageReliabilityBonus\(\): number/);
-  assert.match(app, /this\.developmentPackageWearMultiplier : 1/);
   assert.match(app, /managedTeamReliability\(baseReliability\)/);
   assert.match(app, /get developmentPackageReliabilityBonus\(\): number/);
   assert.match(app, /this\.careerUpgrades, this\.developmentPackagePoints/);

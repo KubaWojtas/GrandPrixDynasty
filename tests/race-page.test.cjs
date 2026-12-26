@@ -25,7 +25,7 @@ test('qualifying, grid and race plan are calm cards', () => {
 
 test('live race keeps its controls and decisions', () => {
   assert.match(race, /class="ui-card race-live"/);
-  for (const call of ['autoRace()', 'skipToNextDecision()', 'finishRace()', 'setRacePlaybackSpeed(speed)', 'toggleStrategyPlanner()', 'applyStrategyPlan(option)', "applyRaceDecision('pit')", "resolveEngineerStrategy('undercut')", 'handleRadioAction(radio)']) assert.ok(race.includes(call), call);
+  for (const call of ['autoRace()', 'skipToNextDecision()', 'finishRace()', 'setRacePlaybackSpeed(speed)', 'toggleStrategyPlanner()', 'boxFromPopup()', "stayOutFromPopup('stay')", "stayOutFromPopup('overcut')", "applyRaceDecision('pit')", "resolveEngineerStrategy('undercut')", 'handleRadioAction(radio)']) assert.ok(race.includes(call), call);
   assert.doesNotMatch(race, />[A-Z][A-Z ]{6,}</);
 });
 
@@ -43,7 +43,6 @@ test('race decisions, radio and the post-race window use the calm look', () => {
   assert.doesNotMatch(summary.slice(0, summary.indexOf('</section>')), />[A-Z][A-Z ]{6,}</);
 });
 
-test('the pit options driver box always shows the driver the panel is about', () => {
-  assert.match(race, /<select \[ngModel\]="selectedStrategyEntry\?\.name" \(ngModelChange\)="selectedStrategyDriver=\$event; save\(\)"/);
-  assert.doesNotMatch(race, /\[\(ngModel\)\]="selectedStrategyDriver"/);
+test('the pit pop-up marks the driver it is about', () => {
+  assert.match(race, /\[attr\.aria-pressed\]="driver\.name === pit\.car\.name" \(click\)="pwOpenPit\(driver\.name\)"/);
 });

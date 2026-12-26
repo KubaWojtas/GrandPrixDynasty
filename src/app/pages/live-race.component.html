@@ -31,28 +31,35 @@
             <p class="ui-soft" *ngIf="!g.teamRadioMessages.length">Quiet for now. Your engineer calls out tyre wear, traffic, damage and chances as they come.</p>
             <div class="ui-row sponsors-action" *ngFor="let radio of g.teamRadioMessages.slice(0,3)"><div><small>{{ radio.driver }} · lap {{ radio.lap }} · {{ radio.category.replace('-', ' ') }}</small><b>{{ radio.message }}</b></div><button type="button" class="ui-btn" *ngIf="radio.action" (click)="g.handleRadioAction(radio)">{{ radio.action === 'push' ? 'Push now' : radio.action === 'conserve' ? 'Save the tyres' : radio.action === 'balanced' ? 'Stay balanced' : radio.action === 'pit' ? 'Pit this lap' : radio.action === 'undercut' ? 'Try the undercut' : radio.action === 'overcut' ? 'Try the overcut' : radio.action === 'weather-pit' ? 'Box for inters' : 'Pit under the Safety Car' }}</button></div>
           </section>
-          <section class="race-planner strategy-planner-live" *ngIf="g.liveRaceLap > 0 && g.liveRaceLap < (liveRace.totalLaps || 0)" aria-label="Pit options">
-            <div class="ui-row sponsors-action"><div><b>Pit options</b><small>Based on the gaps, tyre age and laps left. A guide, not a promise.</small></div><button type="button" class="ui-btn" (click)="g.toggleStrategyPlanner()">{{ g.strategyPlannerOpen ? 'Close' : 'Open' }}</button></div>
-            <ng-container *ngIf="g.strategyPlannerOpen">
-              <label class="race-planner-driver"><small>Driver</small><select [ngModel]="g.selectedStrategyEntry?.name" (ngModelChange)="g.selectedStrategyDriver=$event; g.save()" aria-label="Driver for pit options"><option *ngFor="let driver of g.strategyPlannerDrivers" [ngValue]="driver.name">{{ driver.name }}, P{{ driver.position }}</option></select></label>
-              <div class="drivers-facts race-live-facts" *ngIf="g.selectedStrategyEntry as selected"><div><small>Position</small><b>P{{ selected.position }}</b></div><div><small>Tyres</small><b>{{ selected.tyre }}, {{ selected.tyreAge }} laps</b></div><div><small>Stops</small><b>{{ selected.pitStops }}</b></div><div><small>Laps left</small><b>{{ g.strategyLapsRemaining }}</b></div></div>
-              <div class="race-plans">
-                <div class="race-plan" *ngFor="let option of g.strategyPlannerOptions" [attr.aria-pressed]="option.key === g.recommendedStrategyKey"><small>{{ option.key === g.recommendedStrategyKey ? 'Engineer picks this' : 'Other option' }} · {{ option.risk | lowercase }} risk</small><b>{{ option.title }}</b><small>{{ option.subtitle }}</small>
-                  <div class="market-line"><small>Time</small><b [class.money-in]="option.netSeconds < 0" [class.money-out]="option.netSeconds > 0">{{ option.netSeconds > 0 ? '+' : '' }}{{ option.netSeconds | number:'1.1-1' }} s</b></div>
-                  <div class="market-line"><small>Places</small><b>{{ option.positionDelta > 0 ? '+' : '' }}{{ option.positionDelta }}</b></div>
-                  <small>{{ option.reason }}</small>
-                  <div class="ui-actions"><button type="button" class="ui-btn" [class.ui-btn-main]="option.key === g.recommendedStrategyKey" (click)="g.applyStrategyPlan(option)" [disabled]="!!g.pendingRaceDecision">{{ g.sentence(option.actionLabel | lowercase) }}</button></div>
-                </div>
-              </div>
-              <div class="money-note" *ngIf="g.strategyImpactComparison as impact"><b>What if we chose differently? Estimate, not result</b>
-                <div class="strategy-counterfactual-grid race-impact"><div class="market-line"><small>Stay on the plan</small><b>{{ impact.baselineTitle }}</b></div><div class="market-line"><small>Best option</small><b>{{ impact.bestTitle }}, {{ impact.bestNet > 0 ? '+' : '' }}{{ impact.bestNet | number:'1.1-1' }} s</b></div><div class="market-line"><small>Difference</small><b [class.money-in]="impact.difference < 0" [class.money-out]="impact.difference > 0">{{ impact.difference > 0 ? '+' : '' }}{{ impact.difference | number:'1.1-1' }} s</b></div></div>
-                <small>{{ impact.explanation }}</small></div>
-              <ng-container *ngIf="g.projectedFinishingOrder.length"><h3 class="drivers-sub">Projected finishing order <small>Simplified estimate</small></h3>
-                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Now</th><th>Change</th><th class="num">Gap</th></tr></thead><tbody>
-                  <tr *ngFor="let rival of g.projectedFinishingOrder"><td>{{ rival.projectedPosition }}</td><td><b>{{ rival.name }}</b></td><td>P{{ rival.currentPosition }}</td><td [class.money-in]="rival.change > 0" [class.money-out]="rival.change < 0">{{ rival.change > 0 ? '+' : '' }}{{ rival.change }}</td><td class="num">{{ rival.projectedGap | number:'1.1-1' }} s</td></tr>
-                </tbody></table></div></ng-container>
-              <p class="ui-soft market-gap">Worked out from this lap, tyre wear, pit loss and how nearby rivals might react. It is not a full race replay and cannot promise finishing places.</p>
-            </ng-container>
+          </div>
+          <div class="pit-call-back" *ngIf="g.strategyPlannerOpen && g.liveRaceLap > 0 && g.liveRaceLap < (liveRace.totalLaps || 0)" (click)="g.toggleStrategyPlanner()">
+          <section class="pit-call" *ngIf="g.pitPopupView() as pit" role="dialog" aria-modal="true" aria-labelledby="pitCallTitle" (click)="$event.stopPropagation()">
+            <header class="pit-call-head">
+              <div><small class="page-hero-kicker">{{ pit.kicker }}</small><h2 id="pitCallTitle">{{ pit.title }}</h2><p>The race is paused while you decide.</p></div>
+              <button type="button" class="ui-btn" (click)="g.toggleStrategyPlanner()">Back to the race</button>
+              <div class="pit-call-drivers" role="group" aria-label="Driver" *ngIf="pit.drivers.length > 1"><button type="button" *ngFor="let driver of pit.drivers" [attr.aria-pressed]="driver.name === pit.car.name" (click)="g.pwOpenPit(driver.name)">{{ driver.short }} <small>P{{ driver.position }}</small></button></div>
+            </header>
+            <div class="pit-call-car">
+              <span class="pw-ring big" [style.--h]="pit.car.health" [style.--c]="pit.car.ring"><b>{{ pit.car.letter }}</b></span>
+              <div><b>{{ pit.car.health }}% tyre life</b><small>{{ pit.car.tyre }}, {{ pit.car.age }} lap{{ pit.car.age === 1 ? '' : 's' }} old</small></div>
+              <dl><div><dt>Ahead</dt><dd>{{ pit.car.ahead }}</dd></div><div><dt>Behind</dt><dd>{{ pit.behind }}</dd></div><div><dt>Stops made</dt><dd>{{ pit.car.pits }}</dd></div><div><dt>Laps left</dt><dd>{{ pit.left }}</dd></div></dl>
+            </div>
+            <section class="pit-call-field" aria-label="Where a stop puts him" *ngIf="pit.field as field"><h3>Where a stop puts him</h3>
+              <div class="pit-call-line" aria-hidden="true"><i *ngFor="let dot of field.dots" [style.left.%]="dot.x" [style.background]="dot.color" [class.own]="dot.own"></i><i class="now" [style.left.%]="field.now"></i><i class="after" [style.left.%]="field.after"></i></div>
+              <div class="pit-call-places"><p><small>Now</small><b>P{{ pit.car.position }}</b></p><p><small>After a stop</small><b>P{{ pit.after.position }}</b><span>{{ pit.after.text }}</span></p></div>
+            </section>
+            <div class="pit-call-choices">
+              <section class="pit-call-choice stop" [class.pick]="pit.pick === 'stop'" aria-label="Stop now"><h3>Stop now</h3><span class="pit-call-pick" *ngIf="pit.pick === 'stop'">Engineer's pick</span>
+                <p>{{ pit.costText }}</p>
+                <h4>New tyres</h4>
+                <div class="pit-call-tyres" role="group" aria-label="New tyres"><button type="button" *ngFor="let tyre of pit.tyres" [disabled]="tyre.used" [attr.aria-pressed]="tyre.chosen" (click)="g.pitTyre = tyre.name"><span class="pw-ring big" [style.--c]="tyre.ring"><b>{{ tyre.letter }}</b></span><b>{{ tyre.name }}</b><small>{{ tyre.note }}</small></button></div>
+                <button type="button" class="ui-btn" [class.ui-btn-main]="pit.pick === 'stop'" [disabled]="!!g.pendingRaceDecision" (click)="g.boxFromPopup()">Box this lap for {{ pit.tyre | lowercase }} tyres</button>
+              </section>
+              <section class="pit-call-choice" [class.pick]="pit.pick === 'stay'" aria-label="Stay out"><h3>Stay out</h3><span class="pit-call-pick" *ngIf="pit.pick === 'stay'">Engineer's pick</span>
+                <p>{{ pit.stay }}</p><button type="button" class="ui-btn" [class.ui-btn-main]="pit.pick === 'stay'" [disabled]="!!g.pendingRaceDecision" (click)="g.stayOutFromPopup('stay')">Stay out</button></section>
+              <section class="pit-call-choice" [class.pick]="pit.pick === 'push'" aria-label="Push, then stop"><h3>Push, then stop</h3><span class="pit-call-pick" *ngIf="pit.pick === 'push'">Engineer's pick</span>
+                <p>{{ pit.push }}</p><button type="button" class="ui-btn" [class.ui-btn-main]="pit.pick === 'push'" [disabled]="!!g.pendingRaceDecision" (click)="g.stayOutFromPopup('overcut')">Push on</button></section>
+            </div>
           </section>
           </div>
           <section class="race-call" *ngIf="g.pendingRaceDecision as decision" role="dialog" aria-modal="true" aria-labelledby="raceDecisionTitle">

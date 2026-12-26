@@ -31,6 +31,7 @@ const DEBRIS_DAMAGE = 0.00015;
 export class LiveRaceFeature {
   toggleStrategyPlanner(this: AppComponent): void {
     this.strategyPlannerOpen = !this.strategyPlannerOpen;
+    this.pitTyre = '';
     // Closing the pit pop-up carries the race on if opening it paused playback.
     if (!this.strategyPlannerOpen && this.pwPitPaused) { this.pwPitPaused = false; setTimeout(() => this.resumeAfterPitPopup(), 0); }
     if (this.strategyPlannerOpen && this.liveRaceActive) this.liveRaceView = 'pitwall';
@@ -40,76 +41,7 @@ export class LiveRaceFeature {
   resumeAfterPitPopup(this: AppComponent): void {
     if (!this.autoRaceHandle && this.liveRaceActive && !this.pendingRaceDecision && this.pendingRace && this.liveRaceLap < (this.pendingRace.totalLaps ?? 0)) this.autoRace();
   }
-  projectRemainingRaceSeconds(this: AppComponent, key: StrategyPlanOption['key']): number {
-    const car = this.selectedStrategyEntry;
-    if (!car || !this.pendingRace) return 0;
-    const laps = Math.max(0, this.strategyLapsRemaining);
-    const snapshot = this.liveRaceLapSnapshot;
-    const neutralised = !!this.neutralisationOnLap(this.pendingRace, this.liveRaceLap);
-    const wet = this.rainOnLap(this.pendingRace, this.liveRaceLap);
-    const pitLoss = neutralised ? 15 : 22;
-    const baseLap = Math.max(70, car.baseLapSeconds ?? car.lapSeconds ?? 90);
-    const currentAge = Math.max(0, car.tyreAge);
-    const currentCondition = Math.max(0, Math.min(100, car.tyreConditionPercent ?? (100 - currentAge * 5)));
-    // Deterministic lap-by-lap projection: the same snapshot and choice always yield the same result.
-    // Nearby rivals can react with a simplified pit-window response, which affects traffic and position outlook.
-    let total = 0;
-    let age = currentAge;
-    let condition = currentCondition;
-    let stopped = false;
-    for (let offset = 1; offset <= laps; offset++) {
-      const shouldStop = !stopped && (key === 'pit' || key === 'undercut' || key === 'weather-pit' || (key === 'overcut' && offset >= 2));
-      if (shouldStop) {
-        total += pitLoss;
-        stopped = true;
-        age = 0;
-        condition = 100;
-      }
-      const wearRate = wet ? 3.8 : 2.8;
-      const adjustedWearRate = wearRate * (car.fantasy && this.careerStarted ? this.developmentPackageWearMultiplier : 1);
-      const degradation = Math.max(0, 100 - condition) * 0.025 + age * 0.045;
-      const compoundAdjustment = key === 'pit' || key === 'undercut' || key === 'weather-pit' ? (offset <= 2 ? -0.25 : 0) : 0;
-      const rivalResponsePenalty = this.estimatedRivalPitResponse(offset, key, snapshot?.entries ?? [], currentAge);
-      const trafficPenalty = this.estimatedTrafficPenalty(offset, key, snapshot?.entries ?? []) + rivalResponsePenalty;
-      total += baseLap + degradation + compoundAdjustment + trafficPenalty;
-      age += 1;
-      condition = Math.max(0, condition - adjustedWearRate);
-    }
-    return total;
-  }
-  estimatedRivalPitResponse(this: AppComponent, offset: number, key: StrategyPlanOption['key'], entries: RaceLapSnapshot['entries'], currentTyreAge: number): number {
-    const car = this.selectedStrategyEntry;
-    if (!car || !entries.length) return 0;
-    const nearby = entries.filter(entry => entry.name !== car.name && entry.status !== 'DNF' && Math.abs(entry.position - car.position) <= 2);
-    if (!nearby.length) return 0;
-    // Evolve a simple rival pit-window scenario lap by lap instead of applying one fixed response.
-    // The simplified rival pit-response model remains a heuristic, not a literal simulated rival pit stop; this is not a guaranteed finishing-position forecast.
-    // Rivals with old tyres and enough race distance remaining are modelled as stopping in their likely window.
-    const olderTyreRival = nearby.some(entry => (entry.tyreAge ?? 0) + offset >= 8 && this.strategyLapsRemaining - offset >= 3);
-    const undercut = key === 'pit' || key === 'undercut' || key === 'weather-pit';
-    const rivalPitWindow = nearby.some(entry => (entry.tyreAge ?? 0) + offset >= 8 && (entry.pitStops ?? 0) < 2);
-    if (undercut && rivalPitWindow && offset <= 2) {
-      // A rival covering the stop costs time through the rejoin battle; later laps taper the effect.
-      return offset === 1 ? 0.45 : 0.2;
-    }
-    if (key === 'overcut' && olderTyreRival && offset === 1) return -0.3;
-    // A rival projected to stop this lap can briefly create clean air, but only if we stay out.
-    if (key === 'stay' && rivalPitWindow && offset === 1) return -0.15;
-    return 0;
-  }
-
-  estimatedTrafficPenalty(this: AppComponent, offset: number, key: StrategyPlanOption['key'], entries: RaceLapSnapshot['entries']): number {
-    const car = this.selectedStrategyEntry;
-    if (!car || !entries.length) return 0;
-    const nearest = entries.filter(entry => entry.name !== car.name && entry.status !== 'DNF')
-      .reduce((best, entry) => Math.min(best, Math.abs(entry.position - car.position)), Number.POSITIVE_INFINITY);
-    if (!Number.isFinite(nearest) || nearest > 2) return 0;
-    // A stop can drop us into traffic; an overcut can benefit from clean air for one lap.
-    if ((key === 'pit' || key === 'undercut' || key === 'weather-pit') && offset <= 2) return 0.65;
-    if (key === 'overcut' && offset === 1) return -0.25;
-    return 0.15;
-  }
-  applyStrategyPlan(this: AppComponent, option: StrategyPlanOption): void {
+  applyStrategyPlan(this: AppComponent, option: StrategyPlanOption, tyre?: string): void {
     const car = this.selectedStrategyEntry;
     if (!car || !this.pendingRace || !this.liveRaceActive) return;
     if (option.key === 'stay') {
@@ -122,7 +54,7 @@ export class LiveRaceFeature {
     }
     const action: NonNullable<TeamRadioMessage['action']> = option.key === 'weather-pit' ? 'weather-pit' : option.key;
     const radio: TeamRadioMessage = { id:`planner-${this.liveRaceLap}-${car.name}-${action}`, lap:this.liveRaceLap, category:'strategy', driver:car.name, message:`Strategy planner selected: ${option.title}. Estimated net time effect ${option.netSeconds > 0 ? '+' : ''}${option.netSeconds.toFixed(1)} seconds.`, action };
-    this.handleRadioAction(radio);
+    this.handleRadioAction(radio, tyre);
     // Close it the way the close button does, so a race paused by the pop-up plays on.
     if (this.strategyPlannerOpen) this.toggleStrategyPlanner();
   }
@@ -273,7 +205,7 @@ export class LiveRaceFeature {
     this.teamRadioMessages = [message, ...this.teamRadioMessages].slice(0, 20);
     this.save();
   }
-  handleRadioAction(this: AppComponent, radio: TeamRadioMessage): void {
+  handleRadioAction(this: AppComponent, radio: TeamRadioMessage, tyre?: string): void {
     if (!radio.action) return;
     if (radio.action === 'push' || radio.action === 'balanced' || radio.action === 'conserve') {
       this.setRadioPace(radio.action);
@@ -289,9 +221,10 @@ export class LiveRaceFeature {
     const lap = this.liveRaceLap;
     const isPit = ['pit','undercut','weather-pit','sc-pit'].includes(action);
     // The stop suits the conditions of this lap: rain tyres in the wet, the best dry compound otherwise.
-    const compound = isPit ? this.boxOwnCar(target, lap, action === 'weather-pit' ? (/heavy/i.test(this.pendingRace.weather ?? '') ? 'Wet' : 'Intermediate') : undefined, this.neutralisationOnLap(this.pendingRace, lap)) : target.tyre;
+    const compound = isPit ? this.boxOwnCar(target, lap, tyre ?? (action === 'weather-pit' ? (/heavy/i.test(this.pendingRace.weather ?? '') ? 'Wet' : 'Intermediate') : undefined), this.neutralisationOnLap(this.pendingRace, lap)) : target.tyre;
     if (isPit) this.reorderLiveLap(snapshot);
-    const eventName = action === 'pit' ? `${target.name} pits on lap ${lap} after the race engineer's tyre-window call.`
+    const eventName = action === 'pit' && tyre ? `${target.name} pits on lap ${lap} for fresh ${tyre.toLowerCase()} tyres.`
+      : action === 'pit' ? `${target.name} pits on lap ${lap} after the race engineer's tyre-window call.`
       : action === 'undercut' ? `${target.name} attempts an undercut on lap ${lap}, fitting fresh ${compound.toLowerCase()} tyres.`
       : action === 'overcut' ? `${target.name} attempts an overcut on lap ${lap}, staying out and pushing on the current tyres.`
       : action === 'weather-pit' ? `${target.name} pits for intermediate tyres on lap ${lap} after the weather call.`
@@ -415,6 +348,22 @@ export class LiveRaceFeature {
     const clear = Number(log.map(event => event.match(/^Track clear on lap (\d+)/)?.[1]).find(value => !!value) ?? Number.POSITIVE_INFINITY);
     return deployed && lap >= Number(deployed[2]) && lap < clear ? deployed[1] as 'SAFETY CAR' | 'VIRTUAL SAFETY CAR' : '';
   }
+  /** How fast tyres wear at this race: the circuit and the heat of the day. */
+  raceTyreWear(this: AppComponent, race: Race): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race); }
+  /** The compound a car may not fit now: a dry race needs two, so the first stop always fits a different one. */
+  usedDryTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string { return car.pitStops === 0 && !this.rainOnLap(race, lap) ? car.tyre : ''; }
+  /** The tyre the engineer fits when nobody chooses one: rain tyres in the wet, otherwise the quickest compound for the laps ahead. */
+  engineerTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string {
+    if (this.rainOnLap(race, lap)) return /heavy/i.test(race.weather ?? '') ? 'Wet' : 'Intermediate';
+    const laps = race.liveSnapshots ?? [], next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, 'Medium');
+    const stint = livePitPlan.newStintLength(laps, car, lap, car.pitStops, next, race.totalLaps ?? lap);
+    return lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), [this.usedDryTyre(race, car, lap) as lapPace.DryCompound], this.raceTyreWear(race));
+  }
+  /** Seconds one of your cars loses with a stop now: the pit lane, your crew and the repair of any damage. */
+  pitStopSeconds(this: AppComponent, car: RaceLapSnapshot['entries'][number], neutralisation: string): number {
+    const crew = this.careerStarted ? pitWall.pitCrewFactor(this.facilities.pitCrew, this.facilityCondition.pitCrew ?? 100) : 1;
+    return (neutralisation === 'SAFETY CAR' ? 13.5 : neutralisation ? 16 : 22.8) * crew + carDamage.repairSeconds(car.damage);
+  }
   /**
    * Puts a stop that was not planned into the car's plan on `lap` and returns the tyre it gets. The rest of the plan is
    * rewritten, so the car neither stops twice for the same reason nor gets new tyres without stopping.
@@ -423,10 +372,7 @@ export class LiveRaceFeature {
     const laps = race.liveSnapshots ?? [];
     const rainTyre = chosenTyre ? tyreLife.isRainTyre(chosenTyre) : this.rainOnLap(race, lap);
     const next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, rainTyre ? 'Intermediate' : 'Medium');
-    const stint = livePitPlan.newStintLength(laps, car, lap, car.pitStops, next, race.totalLaps ?? lap);
-    // A dry race needs two compounds, so the first stop always fits a different one.
-    const tyre = chosenTyre ?? (rainTyre ? (/heavy/i.test(race.weather ?? '') ? 'Wet' : 'Intermediate')
-      : lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), car.pitStops === 0 ? [car.tyre as lapPace.DryCompound] : [], this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race)));
+    const tyre = chosenTyre ?? this.engineerTyre(race, car, lap);
     const cancelled = livePitPlan.stopNow(laps, car, lap, car.pitStops, tyre, next);
     if (cancelled.length) race.raceEvents = (race.raceEvents ?? []).filter(event => !cancelled.includes(event));
     return tyre;
@@ -435,14 +381,12 @@ export class LiveRaceFeature {
   boxOwnCar(this: AppComponent, car: RaceLapSnapshot['entries'][number], lap: number, chosenTyre?: string, neutralisation = ''): string {
     const race = this.pendingRace;
     if (!race) return car.tyre;
-    const repair = carDamage.repairSeconds(car.damage);
+    const stop = this.pitStopSeconds(car, neutralisation);
     const tyre = this.stopOutsidePlan(race, car, lap, chosenTyre);
-    const crew = this.careerStarted ? pitWall.pitCrewFactor(this.facilities.pitCrew, this.facilityCondition.pitCrew ?? 100) : 1;
-    const stop = (neutralisation === 'SAFETY CAR' ? 13.5 : neutralisation ? 16 : 22.8) * crew;
     const rejoin = (car.elapsedSeconds ?? 0) + stop;
     const others = (race.liveSnapshots?.[lap - 1]?.entries ?? []).filter(other => other.name !== car.name && other.status !== 'DNF' && other.elapsedSeconds != null);
     const traffic = neutralisation ? 0 : Math.max(0, 4.5 - Math.min(4.5, ...others.map(other => Math.abs((other.elapsedSeconds ?? 0) - rejoin)))) * 0.22;
-    car.elapsedSeconds = rejoin + traffic + repair;
+    car.elapsedSeconds = rejoin + traffic;
     car.tyre = tyre; car.tyreAge = 0; car.tyreConditionPercent = 100; car.damage = carDamage.afterStop(car.damage);
     return tyre;
   }
@@ -857,7 +801,7 @@ export class LiveRaceFeature {
     const neutralisation = self.neutralisationOnLap(self.pendingRace, self.liveRaceLap);
     const neutralised = !!neutralisation;
     const wet = self.rainOnLap(self.pendingRace, self.liveRaceLap);
-    const pitLoss = neutralised ? (neutralisation === 'SAFETY CAR' ? 13.5 : 16) : 22.8;
+    const pitLoss = self.pitStopSeconds(car, neutralisation);
     const tyreGainPerLap = Math.max(0, Math.min(1.05, (car.tyreAge - 3) * 0.075 + Math.min(0.5, carDamage.repairablePace(car.damage))));
     const benefit = tyreGainPerLap * remaining;
     const rival = snapshot?.entries.find(entry => entry.position === car.position - 1 && entry.status !== 'DNF');
@@ -874,82 +818,6 @@ export class LiveRaceFeature {
     if (wet) options.push({ key:'weather-pit', title:'Switch to intermediates', subtitle:'Weather-driven stop', netSeconds:pitLoss - (remaining > 3 ? 5 : 1), positionDelta:remaining > 3 ? 0 : -1, risk:/heavy rain|storm/i.test(events) ? 'Low' : 'Medium', reason:'The conditions suggest slicks may lose grip. The benefit depends on how wet the circuit becomes.', actionLabel:'BOX FOR INTERS' });
     // The same objects while nothing changed, so the page keeps its buttons and a press on one is not lost.
     return stable(self, 'strategy-options', options);
-  }
-  get strategyImpactComparison(): { baselineTitle: string; bestTitle: string; bestNet: number; difference: number; explanation: string } | null {
-    const self = this as unknown as AppComponent;
-    const options = self.strategyPlannerOptions;
-    const stay = options.find(option => option.key === 'stay');
-    if (!stay || options.length < 2) return null;
-    const baselineSeconds = self.projectRemainingRaceSeconds('stay');
-    const projections = options.map(option => ({ option, seconds: self.projectRemainingRaceSeconds(option.key) }));
-    const ranked = projections.sort((a, b) => a.seconds - b.seconds);
-    const best = ranked[0];
-    if (!best) return null;
-    const difference = best.seconds - baselineSeconds;
-    const explanation = best.option.key === 'stay'
-      ? 'The lap-by-lap projection favours staying out under the current snapshot. This is not a full race replay and cannot guarantee finishing positions. Reassess after another lap or if weather or neutralisation changes.'
-      : difference < 0
-        ? `${best.option.title} projects ${Math.abs(difference).toFixed(1)} seconds faster than staying out over the remaining laps, while accounting for likely rival pit windows and rejoin traffic.`
-        : `${best.option.title} is the fastest projected alternative after modelling tyre wear, pit loss, rival pit windows and rejoin traffic, but it does not beat staying out in this snapshot.`;
-    return { baselineTitle: stay.title, bestTitle: best.option.title, bestNet: best.seconds - baselineSeconds, difference, explanation };
-  }
-  /** Compare every car on a common race-time baseline with per-car tyre wear and likely stops. */
-  get projectedFinishingOrder(): { name: string; currentPosition: number; projectedPosition: number; change: number; projectedGap: number; isSelected: boolean }[] {
-    const self = this as unknown as AppComponent;
-    const snapshot = self.liveRaceLapSnapshot;
-    const selected = self.selectedStrategyEntry;
-    if (!snapshot?.entries?.length || !selected) return [];
-    const laps = Math.max(0, self.strategyLapsRemaining);
-    const neutralisation = self.pendingRace ? self.neutralisationOnLap(self.pendingRace, self.liveRaceLap) : '';
-    const neutralised = !!neutralisation;
-    const wet = !!self.pendingRace && self.rainOnLap(self.pendingRace, self.liveRaceLap);
-    const selectedOption = self.strategyImpactComparison
-      ? self.strategyPlannerOptions.find(option => option.title === self.strategyImpactComparison?.bestTitle)?.key ?? 'stay'
-      : 'stay';
-    const pitLoss = neutralised ? (neutralisation === 'SAFETY CAR' ? 13.5 : 16) : 22.8;
-    const rows = snapshot.entries.filter(entry => entry.status !== 'DNF').map(entry => {
-      const isSelected = entry.name === selected.name;
-      const baseLap = Math.max(70, entry.baseLapSeconds ?? entry.lapSeconds ?? 90);
-      let age = Math.max(0, entry.tyreAge ?? 0);
-      let condition = Math.max(0, Math.min(100, entry.tyreConditionPercent ?? (100 - age * 5)));
-      let total = Math.max(0, self.gapSeconds('0', entry.gap));
-      let pitStops = Math.max(0, entry.pitStops ?? 0);
-      const targetStops = laps >= 10 && pitStops === 0 ? 1 : pitStops;
-      for (let lap = 1; lap <= laps; lap++) {
-        const selectedPit = isSelected && ['pit', 'undercut', 'weather-pit'].includes(selectedOption) && lap === 1;
-        const selectedOvercut = isSelected && selectedOption === 'overcut' && lap === Math.min(2, laps);
-        // Rivals with old tyres and sufficient distance remaining are assigned a plausible single stop.
-        const rivalLikelyPit = !isSelected && pitStops < targetStops && age + 1 >= 8 && laps - lap >= 3;
-        const shouldPit = selectedPit || selectedOvercut || rivalLikelyPit;
-        if (shouldPit) {
-          total += pitLoss;
-          pitStops += 1;
-          age = 0;
-          condition = 100;
-        }
-        const wearRate = wet ? 3.8 : 2.8;
-        const adjustedWearRate = wearRate * (entry.fantasy && self.careerStarted ? self.developmentPackageWearMultiplier : 1);
-        const degradation = Math.max(0, 100 - condition) * 0.025 + age * 0.045;
-        const warmup = shouldPit ? 0.28 : 0;
-        // Traffic is estimated from current proximity; it is deliberately bounded to avoid fake precision.
-        const nearestPositionGap = Math.min(...snapshot.entries.filter(other => other.name !== entry.name && other.status !== 'DNF').map(other => Math.abs(other.position - entry.position)), 99);
-        const traffic = nearestPositionGap <= 1 ? 0.18 : nearestPositionGap === 2 ? 0.07 : 0;
-        const cleanAir = isSelected && selectedOption === 'overcut' && lap === 1 ? -0.2 : 0;
-        total += baseLap + degradation + warmup + traffic + cleanAir;
-        age += 1;
-        condition = Math.max(0, condition - adjustedWearRate);
-      }
-      return { name: entry.name, currentPosition: entry.position, projectedTime: total, isSelected };
-    }).sort((a, b) => a.projectedTime - b.projectedTime || a.currentPosition - b.currentPosition);
-    const leaderTime = rows[0]?.projectedTime ?? 0;
-    return rows.map((row, index) => ({
-      name: row.name,
-      currentPosition: row.currentPosition,
-      projectedPosition: index + 1,
-      change: row.currentPosition - (index + 1),
-      projectedGap: Math.max(0, row.projectedTime - leaderTime),
-      isSelected: row.isSelected
-    }));
   }
   get recommendedStrategyKey(): StrategyPlanOption['key'] {
     const self = this as unknown as AppComponent;

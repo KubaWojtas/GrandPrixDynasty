@@ -290,6 +290,11 @@ export class AppComponent {
       this.closeDriverProfile();
       return;
     }
+    if (event.key === 'Escape' && this.strategyPlannerOpen && this.liveRaceActive && !this.settingsPanelOpen && !this.commandPaletteOpen) {
+      event.preventDefault();
+      this.toggleStrategyPlanner();
+      return;
+    }
     if (event.key === 'Escape' && this.settingsPanelOpen) {
       event.preventDefault();
       this.closeSettingsPanel();
@@ -898,6 +903,8 @@ export class AppComponent {
   teamRadioMessages: TeamRadioMessage[] = [];
   strategyPlannerOpen = false;
   selectedStrategyDriver = '';
+  /** The tyres chosen in the pit pop-up; empty means the engineer's pick. Not saved. */
+  pitTyre = '';
   strategyChartStartingTyre: 'Soft' | 'Medium' | 'Hard' = 'Soft';
   chosenStops: 'one' | 'two' = 'one';
   customStrategyPitLapOne = 0;
