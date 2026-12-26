@@ -5,7 +5,7 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const domain = file => loadTs(path.join(__dirname, '..', 'src', 'app', 'domain', file));
-const { draftCar, draftDriverNote, draftHeadline, draftMoments, draftNews, draftRaceHeadline, draftRaceNote, simulateDraftSeason } = domain('draft-season.ts');
+const { draftCar, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason } = domain('draft-season.ts');
 const { DRAFT_CATALOGUE } = domain('draft-catalogue.ts');
 const { newDraft, nextRole, pickCard } = domain('draft-state.ts');
 
@@ -86,17 +86,6 @@ test('great picks usually win, poor picks do not, and a random draft ends in the
   assert.ok(random >= 3 && random <= 7, found);
 });
 
-test('the headline gives the place and the distance to the title', () => {
-  const headline = (place, gap) => draftHeadline({ place, gap });
-  assert.equal(headline(1, 21), 'Champions. 21 points clear.');
-  assert.equal(headline(1, 1), 'Champions. 1 point clear.');
-  assert.equal(headline(1, 0), 'Champions on wins.');
-  assert.equal(headline(2, 14), 'Second. 14 points short.');
-  assert.equal(headline(2, 1), 'Second. 1 point short.');
-  assert.equal(headline(2, 0), 'Second on wins.');
-  assert.equal(headline(12, 640), 'Twelfth. 640 points short.');
-});
-
 const round = (number, best, extra = {}) => ({ round: number, race: `Race ${number}`, best, grid: 3, driver: 'First Driver', reserveFor: null, reserveFinish: null, ...extra });
 const moments = rounds => draftMoments({ rounds, drivers: [{ name: 'First Driver' }, { name: 'Second Driver' }, { name: 'Reserve Driver' }] });
 
@@ -171,22 +160,33 @@ test('the injury news counts the races a driver still misses, and never past the
   assert.equal(news(3), 'He misses this race and the next two. Reserve Driver drives his car.');
 });
 
-test('the headline of a race gives both cars', () => {
-  const headline = (...places) => draftRaceHeadline({ cars: [{ own: false, place: 1 }, ...places.map(place => ({ own: true, place }))] });
-  assert.equal(headline(4, 9), 'Fourth and ninth.');
-  assert.equal(headline(1, null), 'First, one car out.');
-  assert.equal(headline(null, null), 'Both cars out.');
+test('the season header gives the place, and the distance to the title', () => {
+  assert.deepEqual([1, 2, 12].map(draftSeasonTitle), ['Champions', 'Second', 'Twelfth']);
+  const note = (place, gap) => draftSeasonNote({ place, gap, rounds: { length: 24 }, constructors: [{ name: place === 1 ? 'Draft Racing' : 'Mercedes' }, { name: 'Ferrari' }] });
+  assert.equal(note(1, 21), '21 points clear of Ferrari after 24 races.');
+  assert.equal(note(2, 1), '1 point short of Mercedes after 24 races.');
+  assert.equal(note(1, 0), 'Level on points with Ferrari after 24 races, and ahead on wins.');
+  assert.equal(note(2, 0), 'Level on points with Mercedes after 24 races, and behind on wins.');
 });
 
-test('the line below it gives the points and what they did in the championship', () => {
-  const note = (round, ownIndex, gained, own, other, moved) => {
-    const rival = { name: 'Mercedes', own: false, points: other }, mine = { name: 'Draft Racing', own: true, points: own, gained, moved };
-    const standings = ownIndex ? [rival, ...Array(ownIndex - 1).fill({ own: false, points: other }), mine] : [mine, rival];
-    return draftRaceNote({ round, standings });
-  };
-  assert.equal(note(9, 1, 14, 191, 205, -1), '14 points. You drop to second, 14 points behind Mercedes.');
-  assert.equal(note(9, 0, 1, 191, 190, 2), '1 point. You move up to first, 1 point ahead of Mercedes.');
-  assert.equal(note(9, 4, 0, 10, 205, 0), 'No points. You stay fifth, 195 points behind Mercedes.');
-  assert.equal(note(1, 2, 12, 12, 25, 0), '12 points. You are third, 13 points behind Mercedes.');
-  assert.equal(note(9, 1, 25, 200, 200, 0), '25 points. You stay second, level on points with Mercedes.');
+test('the race header says how both cars did, from where they started', () => {
+  const summary = (...cars) => draftRaceSummary({ cars: [{ own: false, name: 'Rival', place: 1, grid: 1 }, ...cars.map(([name, place, grid]) => ({ own: true, name, place, grid }))] });
+  assert.equal(summary(['Kamui Kobayashi', 4, 8], ['Michael Schumacher', 9, 10]), 'Kamui Kobayashi fourth from eighth on the grid, Michael Schumacher ninth from tenth.');
+  assert.equal(summary(['Kamui Kobayashi', 1, 1], ['Michael Schumacher', null, 3]), 'Kamui Kobayashi first from pole, Michael Schumacher out after starting third.');
+  assert.equal(summary(['Kamui Kobayashi', null, 1], ['Michael Schumacher', null, 24]), 'Kamui Kobayashi out after starting first, Michael Schumacher out after starting 24th.');
+});
+
+test('the chips give the points, the place in the championship and the nearest gap that counts', () => {
+  const chips = (round, moved, ...rows) => draftRaceChips({ round, standings: rows.map(([name, points]) => ({ name, points, own: name === 'Us', gained: 14, moved: name === 'Us' ? moved : 0 })) }).map(chip => [chip.label, chip.value, chip.tone]);
+  assert.deepEqual(chips(9, -1, ['Mercedes', 205], ['Us', 191]), [['Points', '+14', 'good'], ['Constructors', 'P1 to P2', 'warn'], ['Behind Mercedes', '14 points', undefined]]);
+  assert.deepEqual(chips(9, 1, ['Us', 206], ['Mercedes', 205]).slice(1), [['Constructors', 'P2 to P1', 'good'], ['Ahead of Mercedes', '1 point', undefined]]);
+  assert.deepEqual(chips(1, 0, ['Us', 14], ['Mercedes', 14]).slice(1), [['Constructors', 'P1', undefined], ['Mercedes', 'Level on points', undefined]]);
+});
+
+test('every race of a season has a track to draw', () => {
+  const { trackOutlineFor } = domain('track-outlines.ts');
+  const { races } = domain('start-seasons.ts').startSeason(2027);
+  assert.ok(races.every(race => trackOutlineFor(race.circuit)));
+  const { rounds } = simulateDraftSeason(team(85), 'circuits');
+  assert.deepEqual(rounds.map(round => round.circuit), races.map(race => race.circuit));
 });

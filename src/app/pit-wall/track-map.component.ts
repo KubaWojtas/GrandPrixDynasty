@@ -21,7 +21,7 @@ const PAD = 40;
   imports: [NgFor, NgIf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg class="pw-track" [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img" [attr.aria-label]="'Cars on track at ' + circuit">
+    <svg class="pw-track" [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img" [attr.aria-label]="(cars.length ? 'Cars on track at ' : 'Map of ') + circuit">
       <path class="pw-track-base" [attr.d]="path"></path>
       <path class="pw-track-line" [attr.d]="path" [class.sc]="flag?.kind === 'sc'" [class.red]="flag?.kind === 'red'"></path>
       <path *ngIf="flagZone" class="pw-track-yellow" [attr.d]="flagZone"></path>
@@ -35,6 +35,8 @@ const PAD = 40;
 export class TrackMapComponent implements OnChanges, OnDestroy {
   /** The race's circuit name, as the calendar spells it. */
   @Input() circuit = '';
+  /** Turns a tall track a quarter, for a wide place. */
+  @Input() lying = false;
   @Input() cars: TrackMapCar[] = [];
   /** The lap the snapshot belongs to; a new value starts driving that lap. */
   @Input() lap = 0;
@@ -140,10 +142,11 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
   private buildTrack(): void {
     this.shownCircuit = this.circuit;
     const outline = trackOutlineFor(this.circuit);
-    const raw: [number, number][] = outline
+    let raw: [number, number][] = outline
       ? outline.points.split(' ').map(pair => pair.split(',').map(Number) as [number, number])
       : Array.from({ length: 64 }, (_, i) => [0.5 + 0.5 * Math.cos(i / 64 * 2 * Math.PI), 0.3 + 0.3 * Math.sin(i / 64 * 2 * Math.PI)] as [number, number]);
-    const w = outline?.width ?? 1, h = outline?.height ?? 0.6;
+    let w = outline?.width ?? 1, h = outline?.height ?? 0.6;
+    if (this.lying && h > w) { raw = raw.map(([x, y]) => [h - y, x]); [w, h] = [h, w]; }
     const scale = VIEW - 2 * PAD;
     this.width = Math.round(w * scale + 2 * PAD);
     this.height = Math.round(h * scale + 2 * PAD);

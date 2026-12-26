@@ -152,7 +152,7 @@ test('the same team can run a new season, and a new draft starts with five empty
   page.startOver();
   assert.deepEqual([page.result, page.state.best, page.lights().filter(light => light.card).length], [null, kept, 0]);
   const html = read('pages/draft-season.component.html');
-  assert.match(html, /\(click\)="startOver\(\)">Draft again</);
+  assert.match(html, /\(click\)="startOver\(\)"[^>]*><span><small>Next step<\/small><b>Draft again</);
   assert.match(html, /\(click\)="again\(\)">Same team, new season</);
 });
 
@@ -224,4 +224,33 @@ test('a season that ran in one go is followed by another in one go', async () =>
   page.run();
   page.again();
   assert.deepEqual([page.race, page.state.seasons], [null, 2]);
+});
+
+test('the race and result screens look like the career: its header, the track, and the next step in one bar', () => {
+  const html = read('pages/draft-season.component.html');
+  assert.match(html, /<gpd-track-map [^>]*\[circuit\]="race\.circuit"[^>]*\[lying\]="true"/);
+  assert.equal(html.match(/class="page-hero-kicker"/g).length, 2);
+  const bars = html.match(/<button type="button" class="draft-next"[\s\S]*?<\/button>/g);
+  assert.equal(bars.length, 2);
+  assert.match(bars[0], /\(click\)="nextRace\(\)"/);
+  assert.match(bars[1], /\(click\)="startOver\(\)"[\s\S]*Draft again/);
+});
+
+test('the next step names the race that comes next, and the season result after the last race', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.raceByRace();
+  assert.deepEqual(page.nextStep(page.race), { label: 'Next race', hint: `${page.result.rounds[1].race}, round 2` });
+  for (let race = 1; race < 24; race++) page.nextRace();
+  assert.deepEqual(page.nextStep(page.race), { label: 'See the season result', hint: 'All 24 races are done' });
+});
+
+test('a tall track can be drawn lying down, and a wide one stays as it is', () => {
+  const { TrackMapComponent } = require('./helpers/real-game.cjs').loadPage('../pit-wall/track-map.component.ts');
+  const size = (circuit, lying) => { const map = new TrackMapComponent(); Object.assign(map, { circuit, lying }); map.buildTrack(); return [map.width, map.height]; };
+  const [w, h] = size('Algarve, Portimão'.replace('ã', 'a'), false);
+  assert.ok(h > w);
+  assert.deepEqual(size('Algarve, Portimao', true), [h, w]);
+  assert.deepEqual(size('Hermanos Rodriguez', true), size('Hermanos Rodriguez', false));
 });

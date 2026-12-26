@@ -2,9 +2,10 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
-import { DRAFT_TEAM_COLOR, draftDriverNote, draftHeadline, draftMoments, draftNews, draftRaceHeadline, draftRaceNote, simulateDraftSeason, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
+import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
 import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
+import { TrackMapComponent } from '../pit-wall/track-map.component';
 
 const DEFAULT_TEAM_NAME = 'Draft Racing';
 /** How long the five lights take to go out before the result shows. */
@@ -26,7 +27,7 @@ const ROLE_TEXT: Record<DraftRole, RoleText> = {
 @Component({
   selector: '[gpdDraftSeason]',
   standalone: true,
-  imports: [CommonModule, TopCarComponent],
+  imports: [CommonModule, TopCarComponent, TrackMapComponent],
   templateUrl: './draft-season.component.html'
 })
 export class DraftSeasonComponent implements OnInit {
@@ -50,12 +51,12 @@ export class DraftSeasonComponent implements OnInit {
   /** Small screens only: the whole table instead of the teams around your own. */
   allTeams = false;
   allCars = false;
-  readonly headline = draftHeadline;
+  readonly seasonTitle = draftSeasonTitle;
+  readonly seasonNote = draftSeasonNote;
   readonly moments = draftMoments;
   readonly driverNote = draftDriverNote;
-  /** Always on two lines, so "Next race" stays in the same place from race to race. */
-  raceHeadline(race: DraftRound): string { return draftRaceHeadline(race).replace(/ (?=and |one |out)/, '\n'); }
-  readonly raceNote = draftRaceNote;
+  readonly raceSummary = draftRaceSummary;
+  readonly raceChips = draftRaceChips;
   readonly news = draftNews;
   private catalogue!: DraftCatalogue;
 
@@ -98,6 +99,13 @@ export class DraftSeasonComponent implements OnInit {
   }
   reroll(): void { if (this.state) this.keep(rerollCards(this.state, this.catalogue)); }
   rename(name: string): void { if (this.state) { this.state = { ...this.state, teamName: name }; writeDraft(browserStorage, this.state); } }
+  /** What the bar at the bottom does after this race. */
+  nextStep(race: DraftRound): { label: string; hint: string } {
+    const rounds = this.result?.rounds ?? [], next = rounds[race.round];
+    return next ? { label: 'Next race', hint: `${next.race}, round ${next.round}` } : { label: 'See the season result', hint: `All ${rounds.length} races are done` };
+  }
+  podiums(season: DraftSeasonResult): number { return season.rounds.filter(round => round.best && round.best <= 3).length; }
+  wins(season: DraftSeasonResult): number { return season.rounds.filter(round => round.best === 1).length; }
   ownPlace(race: DraftRound): number { return race.standings.findIndex(row => row.own) + 1; }
 
   /** The lights go out, then the season runs, or its first race. Without the effect for players who asked for less motion. */

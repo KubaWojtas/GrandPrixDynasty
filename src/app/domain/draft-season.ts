@@ -23,7 +23,7 @@ export type DraftRoundStanding = { name: string; color: string; own: boolean; po
  * `reserveFor` is the injured driver, and `reserveFinish` how the reserve did, null when he retired or did not race.
  * `stillOut` counts the races the injured driver misses from this one on.
  */
-export type DraftRound = { round: number; race: string; best: number | null; grid: number; driver: string; reserveFor: string | null; reserveFinish: number | null; stillOut: number; cars: DraftCar[]; standings: DraftRoundStanding[] };
+export type DraftRound = { round: number; race: string; circuit: string; best: number | null; grid: number; driver: string; reserveFor: string | null; reserveFinish: number | null; stillOut: number; cars: DraftCar[]; standings: DraftRoundStanding[] };
 /** `gap` is the distance to the champion, or for the champion the lead over second. `drivers` are both drivers, then the reserve. */
 export type DraftSeasonResult = { place: number; points: number; gap: number; constructors: DraftStanding[]; drivers: DraftDriverResult[]; rounds: DraftRound[] };
 
@@ -100,7 +100,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
     }));
     const best = finish.find(({ entry }) => entry.standing.own), reserveIndex = finish.findIndex(({ entry }) => entry === reserve);
     return {
-      round, race: race.title, best: best ? finish.indexOf(best) + 1 : null, grid: best?.grid ?? 0, driver: best?.entry.driver.name ?? '',
+      round, race: race.title, circuit: race.circuit, best: best ? finish.indexOf(best) + 1 : null, grid: best?.grid ?? 0, driver: best?.entry.driver.name ?? '',
       reserveFor: injured?.driver.name ?? null, reserveFinish: reserveIndex < 0 ? null : reserveIndex + 1,
       stillOut: Math.min(racesOut, season.races.length - index), cars,
       standings: standings.map((row, place) => ({
@@ -123,24 +123,33 @@ const PLACE_WORDS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'se
 const placeWord = (place: number): string => PLACE_WORDS[place - 1];
 const capital = (text: string): string => text[0].toUpperCase() + text.slice(1);
 
-export function draftHeadline({ place, gap }: Pick<DraftSeasonResult, 'place' | 'gap'>): string {
-  const name = place === 1 ? 'Champions' : capital(placeWord(place));
-  return gap ? `${name}. ${gap} ${gap === 1 ? 'point' : 'points'} ${place === 1 ? 'clear' : 'short'}.` : `${name} on wins.`;
+const pointsText = (points: number): string => `${points} ${points === 1 ? 'point' : 'points'}`;
+
+export function draftSeasonTitle(place: number): string { return place === 1 ? 'Champions' : capital(placeWord(place)); }
+
+/** How far the season ended from the title, or how far ahead of second place. */
+export function draftSeasonNote({ place, gap, rounds, constructors }: { place: number; gap: number; rounds: { length: number }; constructors: { name: string }[] }): string {
+  const won = place === 1, rival = constructors[won ? 1 : 0].name, races = `after ${rounds.length} races`;
+  return gap ? `${pointsText(gap)} ${won ? 'clear' : 'short'} of ${rival} ${races}.` : `Level on points with ${rival} ${races}, and ${won ? 'ahead' : 'behind'} on wins.`;
 }
 
-export function draftRaceHeadline({ cars }: { cars: Pick<DraftCar, 'own' | 'place'>[] }): string {
-  const [first, second] = cars.filter(car => car.own).map(car => car.place);
-  if (!first) return 'Both cars out.';
-  return second ? `${capital(placeWord(first))} and ${placeWord(second)}.` : `${capital(placeWord(first))}, one car out.`;
+/** Where both cars finished and started. */
+export function draftRaceSummary({ cars }: { cars: Pick<DraftCar, 'own' | 'name' | 'place' | 'grid'>[] }): string {
+  return `${cars.filter(car => car.own).map(({ name, place, grid }, index) => place
+    ? `${name} ${placeWord(place)} from ${grid === 1 ? 'pole' : placeWord(grid) + (index ? '' : ' on the grid')}`
+    : `${name} out after starting ${placeWord(grid)}`).join(', ')}.`;
 }
 
-const pointsText = (points: number): string => `${points || 'No'} ${points === 1 ? 'point' : 'points'}`;
+export type DraftChip = { label: string; value: string; tone?: 'good' | 'warn' };
 
 /** What a race did for the team in the championship. */
-export function draftRaceNote({ round, standings }: { round: number; standings: Pick<DraftRoundStanding, 'name' | 'own' | 'points' | 'gained' | 'moved'>[] }): string {
-  const place = standings.findIndex(row => row.own), own = standings[place], rival = standings[place ? 0 : 1];
-  const move = round === 1 ? 'are' : own.moved > 0 ? 'move up to' : own.moved < 0 ? 'drop to' : 'stay', gap = Math.abs(own.points - rival.points);
-  return `${pointsText(own.gained)}. You ${move} ${placeWord(place + 1)}, ${gap ? `${pointsText(gap)} ${place ? 'behind' : 'ahead of'}` : 'level on points with'} ${rival.name}.`;
+export function draftRaceChips({ standings }: { standings: Pick<DraftRoundStanding, 'name' | 'own' | 'points' | 'gained' | 'moved'>[] }): DraftChip[] {
+  const index = standings.findIndex(row => row.own), own = standings[index], rival = standings[index ? 0 : 1], gap = Math.abs(own.points - rival.points);
+  return [
+    { label: 'Points', value: own.gained ? `+${own.gained}` : '0', tone: own.gained ? 'good' : undefined },
+    { label: 'Constructors', value: own.moved ? `P${index + 1 + own.moved} to P${index + 1}` : `P${index + 1}`, tone: own.moved > 0 ? 'good' : own.moved < 0 ? 'warn' : undefined },
+    gap ? { label: `${index ? 'Behind' : 'Ahead of'} ${rival.name}`, value: pointsText(gap) } : { label: rival.name, value: 'Level on points' },
+  ];
 }
 
 export function draftNews({ stillOut }: Pick<DraftRound, 'stillOut'>, reserve: string): string {
