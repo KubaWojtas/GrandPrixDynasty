@@ -2606,7 +2606,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft .ui-btn{min-height:48px;padding:8px 24px;border-radius:10px;background-color:#0b0e14;font-size:15px}
 .draft .ui-btn-main{min-height:60px;background-color:var(--ui-accent);font-size:18px;font-weight:700;white-space:normal}
 .draft button:focus-visible,.draft input:focus-visible{outline:2px solid #f4f5f7;outline-offset:3px}.draft h1:focus{outline:none}
-.draft-top{display:flex;align-items:center;gap:24px;padding:28px 44px 0}.draft-top p{font:700 38px/1 'Barlow Condensed',sans-serif}.draft-top small{margin-left:auto;font-size:15px}
+.draft-top{position:relative;z-index:1;display:flex;align-items:center;gap:24px;padding:28px 44px 0}.draft-top p{font:700 38px/1 'Barlow Condensed',sans-serif}.draft-top small{margin-left:auto;font-size:15px}
 .draft-top .ui-btn{min-height:44px}
 .draft-message{display:grid;justify-items:start;gap:20px;padding:80px 44px;font-size:18px}
 .draft-lights{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:0;padding:24px 44px 32px;list-style:none}
@@ -2637,6 +2637,20 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft-ready input{width:min(400px,100%);min-height:52px;padding:8px 18px;border:1px solid #394254;border-radius:10px;background:#0b0e14;color:#f4f5f7;font:500 17px Inter,Arial,sans-serif}.draft-ready input::placeholder{color:#a9b2c1}
 .draft-ready .team-picker-road svg{right:60px;width:min(50vw,720px)}
 .draft-actions{display:flex;flex-wrap:wrap;gap:16px;margin-top:32px}.draft-actions .ui-btn{min-height:60px;font-size:16px}.draft-actions .ui-btn-main{min-width:min(400px,100%);font-size:19px}
+.draft-result{position:relative;isolation:isolate;margin-top:-72px;padding:120px 44px 32px;overflow:hidden}.draft-result h1{max-width:680px;white-space:pre-line;font-size:clamp(64px,7.4vw,107px);line-height:.92}
+.draft-result>p{margin-top:20px;color:#c3cad6;font-size:18px}.draft-result .draft-actions{margin-top:20px}.draft-result .draft-actions .ui-btn{min-width:200px;min-height:56px}
+.draft-result .team-picker-road{left:51.4%;background:#151a23}.draft-result .team-picker-road svg{width:min(600px,46vw)}
+.draft-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:24px 44px 44px}.draft-panels>div{display:grid;align-content:start;gap:20px}
+.draft-panel{padding:22px 24px;border-radius:18px;background:#121722}.draft .draft-panel h2{margin-bottom:12px;font:600 13px/1.4 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#f4f5f7}
+.draft-table{margin:0 -12px;padding:0;list-style:none}.draft-table li{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 14px;border:1px solid transparent;border-radius:10px}
+.draft-table span{width:26px;color:#c3cad6}.draft-table span,.draft-table b,.draft-table strong{font:700 22px/1.2 'Barlow Condensed',sans-serif}.draft-table b{flex:1;min-width:0;overflow-wrap:anywhere}
+.draft-table i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--team)}.draft-table .own{border-color:var(--team);background:color-mix(in srgb,var(--team) 18%,#121722)}
+.draft .draft-all{display:none}
+.draft-driver{display:flex;align-items:center;gap:16px;padding:5px 0}.draft-driver span{flex:1;min-width:0}.draft-driver b,.draft-driver small{display:block}.draft-driver b{font:700 23px/1.2 'Barlow Condensed',sans-serif}.draft-driver strong{font:700 28px/1 'Barlow Condensed',sans-serif}
+.draft-rounds{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 6px;margin:0;padding:0;list-style:none}
+.draft-rounds li{display:grid;place-items:center;height:46px;border-radius:8px;background:#1a202c;font:700 22px/1 'Barlow Condensed',sans-serif}
+.draft-rounds .podium{background:#2a3240}.draft-rounds .win{background:#e5b053;color:#0b0e14}.draft-rounds .out{background:#5d222d;font-size:18px}
+.draft-moment{display:flex;gap:16px;padding:8px 0}.draft-moment b{flex:none;width:74px;color:#e5b053;font-weight:600;font-size:15px}.draft-moment span{font-size:15px}
 @media(max-width:1100px){.draft-lights li{min-height:0}.draft-lights p{display:none}.draft-lights li{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:14px 10px}.draft-lights i{width:28px;height:28px}}
 @media(max-width:900px){
   .home-screen-draft{margin-top:22px}.home-screen-draft .home-screen-actions{margin:10px 0 0}
@@ -2651,4 +2665,9 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
   .draft-ready .team-picker-road{bottom:auto;height:300px}.draft-ready .team-picker-road svg{top:-36px;right:0;width:350px;transform:none}
   .draft-actions{display:grid}.draft-ready input{width:100%}
   .draft-message{padding:48px 16px}
+  .draft-result{margin-top:-60px;padding:166px 16px 24px}.draft-result h1{max-width:240px;font-size:52px}.draft-result>p{margin-top:30px;font-size:15px}
+  .draft-result .team-picker-road{top:0;left:0;bottom:auto;height:330px}.draft-result .team-picker-road svg{top:-10px;right:-30px;width:350px;transform:none}
+  .draft-panels{grid-template-columns:minmax(0,1fr);padding:0 16px 24px}.draft-panel{padding:18px 16px}
+  .draft-table .far{display:none}.draft .draft-all{display:inline-block;margin-top:8px;color:#f4f5f7}
+  .draft-rounds{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 }

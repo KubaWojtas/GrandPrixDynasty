@@ -64,7 +64,9 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
     const round = index + 1;
     if (racesOut) racesOut--;
     if (!racesOut) {
-      injured = [first, second].find(() => random() < INJURY_CHANCE) ?? null;
+      // A driver who just came back stays fit for a round, so no injury runs into the next one.
+      const back = injured;
+      injured = [first, second].find(driver => driver !== back && random() < INJURY_CHANCE) ?? null;
       if (injured) racesOut = 1 + Math.floor(random() * LONGEST_INJURY);
     }
     injured?.driver.missed.push(round);
@@ -97,4 +99,36 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
     place, points: own.points, gap: place === 1 ? own.points - constructors[1].points : constructors[0].points - own.points,
     constructors, drivers: [first, second, reserve].map(entry => entry.driver), rounds,
   };
+}
+
+const PLACE_WORDS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth',
+  'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', '21st', '22nd', '23rd', '24th', '25th'];
+const placeWord = (place: number): string => PLACE_WORDS[place - 1];
+const capital = (text: string): string => text[0].toUpperCase() + text.slice(1);
+
+export function draftHeadline({ place, gap }: Pick<DraftSeasonResult, 'place' | 'gap'>): string {
+  const name = place === 1 ? 'Champions' : capital(placeWord(place));
+  return gap ? `${name}. ${gap} ${gap === 1 ? 'point' : 'points'} ${place === 1 ? 'clear' : 'short'}.` : `${name} on wins.`;
+}
+
+/** At most three rounds worth telling, in the order they happened. */
+export function draftMoments({ rounds, drivers }: Pick<DraftSeasonResult, 'rounds' | 'drivers'>): { round: number; text: string }[] {
+  const wins = rounds.filter(round => round.best === 1), finishes = rounds.filter(round => round.best !== null);
+  const win = wins.reduce<DraftRound | undefined>((found, round) => found && found.grid >= round.grid ? found : round, undefined);
+  const stepIn = rounds.find(round => round.reserveFor), bothOut = rounds.find(round => round.best === null);
+  const best = win ? undefined : finishes.reduce<DraftRound | undefined>((found, round) => found && found.best! <= round.best! ? found : round, undefined);
+  const told = [
+    win && { round: win.round, text: `${win.driver} wins the ${win.race} from ${win.grid === 1 ? 'pole' : `${placeWord(win.grid)} on the grid`}.` },
+    stepIn && { round: stepIn.round, text: `${drivers[2].name} steps in for ${stepIn.reserveFor} and ${stepIn.reserveFinish ? `finishes ${placeWord(stepIn.reserveFinish)}` : 'retires'}.` },
+    bothOut && { round: bothOut.round, text: `Both cars retire from the ${bothOut.race}.` },
+    best && { round: best.round, text: `${best.driver} finishes ${placeWord(best.best!)} in the ${best.race}, the best result of the season.` },
+  ].filter(moment => !!moment);
+  return told.filter((moment, index) => told.findIndex(other => other.round === moment.round) === index).slice(0, 3).sort((a, b) => a.round - b.round);
+}
+
+export function draftDriverNote(driver: Pick<DraftDriverResult, 'place' | 'missed' | 'races'>, reserve: boolean): string {
+  if (reserve) return driver.races ? `Stepped in for ${driver.races} ${driver.races === 1 ? 'race' : 'races'}` : 'Was not needed this season';
+  const place = `${capital(placeWord(driver.place))} in the drivers’ championship`, { missed } = driver;
+  if (!missed.length) return place;
+  return `${place}. Injured for ${missed.length === 1 ? 'round' : 'rounds'} ${missed.length === 1 ? missed[0] : `${missed.slice(0, -1).join(', ')} and ${missed.at(-1)}`}.`;
 }

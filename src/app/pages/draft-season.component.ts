@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
-import { DRAFT_TEAM_COLOR, simulateDraftSeason, type DraftSeasonResult } from '../domain/draft-season';
+import { DRAFT_TEAM_COLOR, draftDriverNote, draftHeadline, draftMoments, simulateDraftSeason, type DraftSeasonResult } from '../domain/draft-season';
 import { browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
@@ -45,6 +45,11 @@ export class DraftSeasonComponent implements OnInit {
   /** The season of these picks, null until it has run. */
   result: DraftSeasonResult | null = null;
   lightsGoingOut = false;
+  /** Small screens only: the whole table instead of the teams around your own. */
+  allTeams = false;
+  readonly headline = draftHeadline;
+  readonly moments = draftMoments;
+  readonly driverNote = draftDriverNote;
   private catalogue!: DraftCatalogue;
 
   ngOnInit(): void { void this.load(); }
@@ -69,6 +74,12 @@ export class DraftSeasonComponent implements OnInit {
       const card = this.state?.picks[role], now = role === this.role;
       return { role, label: ROLE_TEXT[role].label, card, now, status: card ? 'Picked' : now ? 'Picking now' : 'Not picked yet' };
     });
+  }
+
+  /** Whether a small screen leaves this row of the table out: it shows the five teams around your own. */
+  farAway(index: number): boolean {
+    const first = Math.min(Math.max((this.result?.place ?? 1) - 3, 0), 7);
+    return !this.allTeams && (index < first || index > first + 4);
   }
 
   choose(card: DraftCard): void { this.chosen = card; }

@@ -5,7 +5,7 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const domain = file => loadTs(path.join(__dirname, '..', 'src', 'app', 'domain', file));
-const { draftCar, simulateDraftSeason } = domain('draft-season.ts');
+const { draftCar, draftDriverNote, draftHeadline, draftMoments, simulateDraftSeason } = domain('draft-season.ts');
 const { DRAFT_CATALOGUE } = domain('draft-catalogue.ts');
 const { newDraft, nextRole, pickCard } = domain('draft-state.ts');
 
@@ -60,6 +60,12 @@ test('the reserve races only when a driver is injured, and never for two at once
   assert.ok(injuries / seasons.length > 0.5 && injuries / seasons.length < 3, `${injuries / seasons.length} races missed a season`);
 });
 
+test('an injured driver never misses more than three races in a row', () => {
+  for (const seed of Array.from({ length: 3000 }, (_, index) => `injury-${index}`)) {
+    for (const { missed } of simulateDraftSeason(team(85), seed).drivers) assert.ok(!missed.some(round => [1, 2, 3].every(more => missed.includes(round + more))), `${seed}: ${missed}`);
+  }
+});
+
 test('a team with the name of a real team is still one own team of twelve', () => {
   const { constructors } = simulateDraftSeason(team(85, 'Ferrari'), 'a');
   assert.deepEqual([constructors.length, constructors.filter(row => row.name === 'Ferrari').length, constructors.filter(row => row.own).length], [12, 2, 1]);
@@ -78,4 +84,47 @@ test('great picks usually win, poor picks do not, and a random draft ends in the
   assert.ok(titles >= 0.6 && titles <= 0.95, found);
   assert.ok(poor > 6, found);
   assert.ok(random >= 3 && random <= 7, found);
+});
+
+test('the headline gives the place and the distance to the title', () => {
+  const headline = (place, gap) => draftHeadline({ place, gap });
+  assert.equal(headline(1, 21), 'Champions. 21 points clear.');
+  assert.equal(headline(1, 1), 'Champions. 1 point clear.');
+  assert.equal(headline(1, 0), 'Champions on wins.');
+  assert.equal(headline(2, 14), 'Second. 14 points short.');
+  assert.equal(headline(2, 1), 'Second. 1 point short.');
+  assert.equal(headline(2, 0), 'Second on wins.');
+  assert.equal(headline(12, 640), 'Twelfth. 640 points short.');
+});
+
+const round = (number, best, extra = {}) => ({ round: number, race: `Race ${number}`, best, grid: 3, driver: 'First Driver', reserveFor: null, reserveFinish: null, ...extra });
+const moments = rounds => draftMoments({ rounds, drivers: [{ name: 'First Driver' }, { name: 'Second Driver' }, { name: 'Reserve Driver' }] });
+
+test('the moments are the win from furthest back, the first race of the reserve and the first double retirement', () => {
+  assert.deepEqual(moments([
+    round(1, null), round(2, 1, { grid: 2 }), round(3, 1, { grid: 7, driver: 'Second Driver' }), round(4, null),
+    round(5, 4, { reserveFor: 'First Driver', reserveFinish: 11 }), round(6, 4, { reserveFor: 'First Driver', reserveFinish: 4 }),
+  ]), [
+    { round: 1, text: 'Both cars retire from the Race 1.' },
+    { round: 3, text: 'Second Driver wins the Race 3 from seventh on the grid.' },
+    { round: 5, text: 'Reserve Driver steps in for First Driver and finishes eleventh.' },
+  ]);
+});
+
+test('a season without a win names the best finish, and one round is never told twice', () => {
+  assert.deepEqual(moments([round(1, 9), round(2, 5), round(3, 5)]), [{ round: 2, text: 'First Driver finishes fifth in the Race 2, the best result of the season.' }]);
+  assert.deepEqual(moments([round(1, 1, { grid: 1, driver: 'Reserve Driver', reserveFor: 'First Driver', reserveFinish: 1 })]), [{ round: 1, text: 'Reserve Driver wins the Race 1 from pole.' }]);
+  assert.deepEqual(moments([round(1, 9, { reserveFor: 'First Driver' })]).map(moment => moment.text), [
+    'Reserve Driver steps in for First Driver and retires.',
+  ]);
+});
+
+test('every driver has a line about his season', () => {
+  const note = (driver, reserve) => draftDriverNote({ place: 2, missed: [], races: 24, ...driver }, reserve);
+  assert.equal(note({}, false), 'Second in the drivers’ championship');
+  assert.equal(note({ missed: [9] }, false), 'Second in the drivers’ championship. Injured for round 9.');
+  assert.equal(note({ missed: [9, 10, 14] }, false), 'Second in the drivers’ championship. Injured for rounds 9, 10 and 14.');
+  assert.equal(note({ races: 0 }, true), 'Was not needed this season');
+  assert.equal(note({ races: 1 }, true), 'Stepped in for 1 race');
+  assert.equal(note({ races: 3 }, true), 'Stepped in for 3 races');
 });

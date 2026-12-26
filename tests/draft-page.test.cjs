@@ -137,3 +137,45 @@ test('a reload shows the same season again', async () => {
   assert.equal(again.state.seasons, 1);
   assert.equal(again.result.constructors.find(row => row.own).name, 'Night Shift');
 });
+
+test('the same team can run a new season, and a new draft starts with five empty lights', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.run();
+  const { result, state: { picks, best } } = page;
+  page.run();
+  assert.deepEqual(page.state.picks, picks);
+  assert.notDeepEqual(page.result, result);
+  assert.equal(page.state.best, Math.max(best, page.result.points));
+  const kept = page.state.best;
+  page.startOver();
+  assert.deepEqual([page.result, page.state.best, page.lights().filter(light => light.card).length], [null, kept, 0]);
+  const html = read('pages/draft-season.component.html');
+  assert.match(html, /\(click\)="startOver\(\)">Draft again</);
+  assert.match(html, /\(click\)="run\(\)">Same team, new season</);
+});
+
+test('a small screen shows the five teams around your own until all are asked for', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  const near = place => { page.result = { place }; return Array.from({ length: 12 }, (_, index) => index).filter(index => !page.farAway(index)).map(index => index + 1); };
+  assert.deepEqual(near(1), [1, 2, 3, 4, 5]);
+  assert.deepEqual(near(6), [4, 5, 6, 7, 8]);
+  assert.deepEqual(near(12), [8, 9, 10, 11, 12]);
+  page.allTeams = true;
+  assert.equal(near(6).length, 12);
+});
+
+test('a whole draft leaves the career save exactly as it was', async () => {
+  const game = newCareer('Williams', 11);
+  saveForReal(game);
+  const before = [...browserStore].filter(([key]) => key !== KEY);
+  assert.ok(before.length > 0);
+  const page = await openDraft(game);
+  pickAll(page);
+  page.run();
+  page.close();
+  assert.ok(browserStore.has(KEY));
+  assert.deepEqual([...browserStore].filter(([key]) => key !== KEY), before);
+});

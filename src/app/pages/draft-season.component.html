@@ -7,12 +7,42 @@
       </g></svg></div>
     </ng-template>
 
-    <header class="draft-top"><button type="button" class="ui-btn" (click)="close()">Back</button><p>Draft season</p><small *ngIf="state && state.best !== null">Best draft so far: {{ state.best }} points</small></header>
+    <header class="draft-top"><button type="button" class="ui-btn" (click)="close()">{{ result ? 'Home' : 'Back' }}</button><p>Draft season</p><small *ngIf="state && state.best !== null && !result">Best draft so far: {{ state.best }} points</small></header>
 
     <div class="draft-message" *ngIf="loadFailed" role="alert"><p>The draft could not load. Check your connection and try again.</p><button type="button" class="ui-btn ui-btn-main" (click)="load()">Try again</button></div>
     <p class="draft-message" *ngIf="!state && !loadFailed" role="status">Loading the cards.</p>
 
-    <ng-container *ngIf="state as draft">
+    <ng-container *ngIf="result as season">
+      <div class="draft-result">
+        <ng-container *ngTemplateOutlet="road; context: { $implicit: teamColor }"></ng-container>
+        <h1 tabindex="-1">{{ headline(season).replace('. ', '.\n') }}</h1>
+        <p>{{ season.points }} points. {{ season.points === state?.best ? 'This is your best draft so far.' : 'Your best draft is still ' + state?.best + ' points.' }}</p>
+        <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="startOver()">Draft again</button><button type="button" class="ui-btn" (click)="run()">Same team, new season</button></div>
+      </div>
+      <div class="draft-panels">
+        <section class="draft-panel" aria-labelledby="draft-constructors">
+          <h2 id="draft-constructors">Constructors</h2>
+          <ol class="draft-table"><li *ngFor="let row of season.constructors; index as index" [class.own]="row.own" [class.far]="farAway(index)" [style.--team]="row.color"><span>{{ index + 1 }}</span><i></i><b>{{ row.name }}</b><strong>{{ row.points }}</strong></li></ol>
+          <button type="button" class="ui-link draft-all" *ngIf="!allTeams" (click)="allTeams = true">Show all 12 teams</button>
+        </section>
+        <div>
+          <section class="draft-panel" aria-labelledby="draft-drivers">
+            <h2 id="draft-drivers">Your drivers</h2>
+            <p class="draft-driver" *ngFor="let driver of season.drivers; index as index"><span><b>{{ driver.name }}</b><small>{{ driverNote(driver, index === 2) }}</small></span><strong>{{ driver.points }}</strong></p>
+          </section>
+          <section class="draft-panel" aria-labelledby="draft-rounds">
+            <h2 id="draft-rounds">Best finish per round</h2>
+            <ol class="draft-rounds"><li *ngFor="let round of season.rounds" [class.win]="round.best === 1" [class.podium]="round.best === 2 || round.best === 3" [class.out]="round.best === null" [title]="'Round ' + round.round + ', ' + round.race">{{ round.best ?? 'Out' }}</li></ol>
+          </section>
+          <section class="draft-panel" aria-labelledby="draft-moments" *ngIf="moments(season) as told">
+            <h2 id="draft-moments">Moments of the season</h2>
+            <p class="draft-moment" *ngFor="let moment of told"><b>Round {{ moment.round }}</b><span>{{ moment.text }}</span></p>
+          </section>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!result && state as draft">
       <ol class="draft-lights" [class.out]="lightsGoingOut" aria-label="Your five picks">
         <li *ngFor="let light of lights()" [class.now]="light.now" [class.on]="light.card" [attr.aria-current]="light.now ? 'step' : null">
           <i></i><b>{{ light.label }}</b><strong *ngIf="light.card as card">{{ card.rating }}</strong>
