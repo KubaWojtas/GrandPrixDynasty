@@ -5,7 +5,7 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const domain = file => loadTs(path.join(__dirname, '..', 'src', 'app', 'domain', file));
-const { draftCar, draftDriverNote, draftHeadline, draftMoments, simulateDraftSeason } = domain('draft-season.ts');
+const { draftCar, draftDriverNote, draftHeadline, draftMoments, draftNews, draftRaceHeadline, draftRaceNote, simulateDraftSeason } = domain('draft-season.ts');
 const { DRAFT_CATALOGUE } = domain('draft-catalogue.ts');
 const { newDraft, nextRole, pickCard } = domain('draft-state.ts');
 
@@ -127,4 +127,66 @@ test('every driver has a line about his season', () => {
   assert.equal(note({ races: 0 }, true), 'Was not needed this season');
   assert.equal(note({ races: 1 }, true), 'Stepped in for 1 race');
   assert.equal(note({ races: 3 }, true), 'Stepped in for 3 races');
+});
+
+test('every round has the result of all 24 cars and the standings after it', () => {
+  for (const seed of seasons.slice(0, 40)) {
+    const result = simulateDraftSeason(team(85), seed), points = new Map();
+    let before = null;
+    for (const { cars, standings, best, grid, reserveFor } of result.rounds) {
+      assert.deepEqual([cars.length, cars.filter(car => car.own).length, new Set(cars.map(car => car.grid)).size], [24, 2, 24]);
+      const finished = cars.filter(car => car.place !== null);
+      assert.deepEqual(cars.map(car => car.place), [...finished.map((_, index) => index + 1), ...Array(24 - finished.length).fill(null)]);
+      const own = finished.find(car => car.own);
+      assert.deepEqual([own?.place ?? null, own?.grid ?? 0], [best, grid]);
+      assert.equal(cars.some(car => car.name === 'Reserve Driver'), !!reserveFor);
+      for (const car of cars) points.set(car.team, (points.get(car.team) ?? 0) + car.points);
+      for (const row of standings) assert.equal(row.points, points.get(row.name));
+      assert.equal(sum(standings.map(row => row.gained)), 101);
+      if (before) standings.forEach((row, index) => assert.equal(row.moved, before.indexOf(row.name) - index));
+      else assert.ok(standings.every(row => row.moved === 0));
+      before = standings.map(row => row.name);
+    }
+    assert.deepEqual(before, result.constructors.map(row => row.name));
+  }
+});
+
+test('the injury news counts the races a driver still misses, and never past the last race', () => {
+  let seen = 0;
+  for (const seed of seasons) {
+    const { rounds, drivers } = simulateDraftSeason(team(85), seed);
+    for (const { round, reserveFor, stillOut } of rounds) {
+      if (!reserveFor) { assert.equal(stillOut, 0); continue; }
+      const { missed } = drivers.find(driver => driver.name === reserveFor);
+      let left = 0;
+      while (missed.includes(round + left)) left++;
+      assert.equal(stillOut, left);
+      seen++;
+    }
+  }
+  assert.ok(seen > 0);
+  const news = stillOut => draftNews({ reserveFor: 'First Driver', stillOut }, 'Reserve Driver');
+  assert.equal(news(1), 'He misses this race. Reserve Driver drives his car.');
+  assert.equal(news(2), 'He misses this race and the next. Reserve Driver drives his car.');
+  assert.equal(news(3), 'He misses this race and the next two. Reserve Driver drives his car.');
+});
+
+test('the headline of a race gives both cars', () => {
+  const headline = (...places) => draftRaceHeadline({ cars: [{ own: false, place: 1 }, ...places.map(place => ({ own: true, place }))] });
+  assert.equal(headline(4, 9), 'Fourth and ninth.');
+  assert.equal(headline(1, null), 'First, one car out.');
+  assert.equal(headline(null, null), 'Both cars out.');
+});
+
+test('the line below it gives the points and what they did in the championship', () => {
+  const note = (round, ownIndex, gained, own, other, moved) => {
+    const rival = { name: 'Mercedes', own: false, points: other }, mine = { name: 'Draft Racing', own: true, points: own, gained, moved };
+    const standings = ownIndex ? [rival, ...Array(ownIndex - 1).fill({ own: false, points: other }), mine] : [mine, rival];
+    return draftRaceNote({ round, standings });
+  };
+  assert.equal(note(9, 1, 14, 191, 205, -1), '14 points. You drop to second, 14 points behind Mercedes.');
+  assert.equal(note(9, 0, 1, 191, 190, 2), '1 point. You move up to first, 1 point ahead of Mercedes.');
+  assert.equal(note(9, 4, 0, 10, 205, 0), 'No points. You stay fifth, 195 points behind Mercedes.');
+  assert.equal(note(1, 2, 12, 12, 25, 0), '12 points. You are third, 13 points behind Mercedes.');
+  assert.equal(note(9, 1, 25, 200, 200, 0), '25 points. You stay second, level on points with Mercedes.');
 });

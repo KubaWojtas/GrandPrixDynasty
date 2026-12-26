@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
-import { DRAFT_TEAM_COLOR, draftDriverNote, draftHeadline, draftMoments, simulateDraftSeason, type DraftSeasonResult } from '../domain/draft-season';
-import { browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
+import { DRAFT_TEAM_COLOR, draftDriverNote, draftHeadline, draftMoments, draftNews, draftRaceHeadline, draftRaceNote, simulateDraftSeason, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
+import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
 const DEFAULT_TEAM_NAME = 'Draft Racing';
@@ -44,12 +44,19 @@ export class DraftSeasonComponent implements OnInit {
   chosen: DraftCard | null = null;
   /** The season of these picks, null until it has run. */
   result: DraftSeasonResult | null = null;
+  /** The race on screen when the season is played race by race. */
+  race: DraftRound | null = null;
   lightsGoingOut = false;
   /** Small screens only: the whole table instead of the teams around your own. */
   allTeams = false;
+  allCars = false;
   readonly headline = draftHeadline;
   readonly moments = draftMoments;
   readonly driverNote = draftDriverNote;
+  /** Always on two lines, so "Next race" stays in the same place from race to race. */
+  raceHeadline(race: DraftRound): string { return draftRaceHeadline(race).replace(/ (?=and |one |out)/, '\n'); }
+  readonly raceNote = draftRaceNote;
+  readonly news = draftNews;
   private catalogue!: DraftCatalogue;
 
   ngOnInit(): void { void this.load(); }
@@ -78,8 +85,8 @@ export class DraftSeasonComponent implements OnInit {
   }
 
   /** Whether a small screen leaves this row of the table out: it shows the five teams around your own. */
-  farAway(index: number): boolean {
-    const first = Math.min(Math.max((this.result?.place ?? 1) - 3, 0), 7);
+  farAway(index: number, place: number): boolean {
+    const first = Math.min(Math.max(place - 3, 0), 7);
     return !this.allTeams && (index < first || index > first + 4);
   }
 
@@ -91,28 +98,52 @@ export class DraftSeasonComponent implements OnInit {
   }
   reroll(): void { if (this.state) this.keep(rerollCards(this.state, this.catalogue)); }
   rename(name: string): void { if (this.state) { this.state = { ...this.state, teamName: name }; writeDraft(browserStorage, this.state); } }
-  /** The lights go out, then the season runs. Without the effect for players who asked for less motion. */
-  lightsOut(): void {
+  ownPlace(race: DraftRound): number { return race.standings.findIndex(row => row.own) + 1; }
+
+  /** The lights go out, then the season runs, or its first race. Without the effect for players who asked for less motion. */
+  lightsOut(raceByRace: boolean): void {
     if (this.lightsGoingOut) return;
     this.lightsGoingOut = true;
-    setTimeout(() => { this.lightsGoingOut = false; this.run(); this.focusTitle(); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : LIGHTS_OUT_MS);
+    setTimeout(() => { this.lightsGoingOut = false; raceByRace ? this.raceByRace() : this.run(); this.focusTitle(); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : LIGHTS_OUT_MS);
   }
   /** Runs a season with these five picks. Every next season has other luck. */
   run(): void {
     if (!this.state || this.role) return;
-    this.show({ ...this.state, seasons: this.state.seasons + 1 });
-    this.keep({ ...this.state, best: Math.max(this.state.best ?? 0, this.result?.points ?? 0) });
+    this.show({ ...this.state, seasons: this.state.seasons + 1, round: 0 });
+    this.countScore();
+  }
+  /** Starts a season with these five picks at its first race. */
+  raceByRace(): void {
+    if (this.state && !this.role) this.keep({ ...this.state, seasons: this.state.seasons + 1, round: 1 });
+  }
+  nextRace(): void {
+    if (!this.state || !this.race || !this.result) return;
+    if (this.race.round === this.result.rounds.length) this.finishSeason(); else this.keep({ ...this.state, round: this.race.round + 1 });
+    this.focusTitle();
+  }
+  finishSeason(): void {
+    if (!this.state || !this.race) return;
+    this.show({ ...this.state, round: SEASON_PLAYED });
+    this.countScore();
+    this.focusTitle();
+  }
+  /** Another season with the same team, played the way the last one was. */
+  again(): void {
+    if (this.state?.round) this.raceByRace(); else this.run();
+    this.focusTitle();
   }
   startOver(): void { this.keep(this.fresh(this.state?.best ?? null)); this.focusTitle(); }
   close(): void { this.g.draftOpen = false; }
 
   private fresh(best: number | null): DraftState { return newDraft(this.catalogue, `${Date.now()}-${Math.random()}`, best); }
+  private countScore(): void { if (this.state && this.result) this.keep({ ...this.state, best: Math.max(this.state.best ?? 0, this.result.points) }); }
   private show(state: DraftState): void {
     this.state = state;
     this.chosen = state.options[0] ?? null;
     // The draft and the number of the season give the same season again after a reload, so only the picks are stored.
     this.result = state.seasons && !nextRole(state)
       ? simulateDraftSeason({ name: this.teamName, picks: state.picks as Required<DraftPicks> }, `${state.seed}|season ${state.seasons}`) : null;
+    this.race = this.result?.rounds[state.round - 1] ?? null;
   }
   /** Shows a draft and stores it, so a reload gives the same cards. */
   private keep(state: DraftState): void { this.show(state); writeDraft(browserStorage, state); }

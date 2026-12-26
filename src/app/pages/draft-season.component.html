@@ -6,23 +6,64 @@
         <g gpdTopCar [color]="color"></g>
       </g></svg></div>
     </ng-template>
+    <ng-template #roundList let-rounds let-upTo="upTo">
+      <ol class="draft-rounds"><li *ngFor="let round of rounds" [class.ahead]="round.round > upTo" [class.win]="round.round <= upTo && round.best === 1" [class.podium]="round.round <= upTo && (round.best === 2 || round.best === 3)" [class.out]="round.round <= upTo && round.best === null" [title]="'Round ' + round.round + ', ' + round.race">{{ round.round > upTo ? '' : round.best ?? 'Out' }}</li></ol>
+    </ng-template>
 
     <header class="draft-top"><button type="button" class="ui-btn" (click)="close()">{{ result ? 'Home' : 'Back' }}</button><p>Draft season</p><small *ngIf="state && state.best !== null && !result">Best draft so far: {{ state.best }} points</small></header>
 
     <div class="draft-message" *ngIf="loadFailed" role="alert"><p>The draft could not load. Check your connection and try again.</p><button type="button" class="ui-btn ui-btn-main" (click)="load()">Try again</button></div>
     <p class="draft-message" *ngIf="!state && !loadFailed" role="status">Loading the cards.</p>
 
-    <ng-container *ngIf="result as season">
+    <ng-container *ngIf="race as race">
+      <div class="draft-result draft-race">
+        <ng-container *ngTemplateOutlet="road; context: { $implicit: teamColor }"></ng-container>
+        <p class="draft-round">Round {{ race.round }} of {{ result?.rounds?.length }}, {{ race.race }}</p>
+        <h1 tabindex="-1">{{ raceHeadline(race) }}</h1>
+        <p>{{ raceNote(race) }}</p>
+        <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="nextRace()">{{ race.round === result?.rounds?.length ? 'See the season result' : 'Next race' }}</button><button type="button" class="ui-btn" *ngIf="race.round !== result?.rounds?.length" (click)="finishSeason()">Finish the season</button></div>
+      </div>
+      <div class="draft-panels">
+        <section class="draft-panel" aria-labelledby="draft-race">
+          <table class="draft-cars">
+            <caption id="draft-race">Race result</caption>
+            <thead><tr><th scope="col"><em>Place</em></th><th scope="col"><em>Driver</em></th><th scope="col" class="draft-car-team"><em>Team</em></th><th scope="col">Started</th><th scope="col">Points</th></tr></thead>
+            <tbody><tr *ngFor="let car of race.cars; index as index" [class.own]="car.own" [class.far]="!allCars && index > 9 && !car.own" [style.--team]="car.color"><td>{{ car.place ?? 'Out' }}</td><th scope="row"><i></i>{{ car.name }}</th><td class="draft-car-team">{{ car.team }}</td><td>{{ car.grid }}</td><td><b *ngIf="car.points">{{ car.points }}</b></td></tr></tbody>
+          </table>
+          <button type="button" class="ui-link draft-all" *ngIf="!allCars" (click)="allCars = true">Show all 24 cars</button>
+        </section>
+        <div>
+          <section class="draft-panel draft-news" aria-labelledby="draft-news" *ngIf="race.reserveFor">
+            <h2 id="draft-news">Team news</h2>
+            <p><b>{{ race.reserveFor }} is injured</b><small>{{ news(race, state?.picks?.reserve?.name ?? '') }}</small></p>
+          </section>
+          <section class="draft-panel" aria-labelledby="draft-standings">
+            <table class="draft-cars">
+              <caption id="draft-standings">Constructors after {{ race.round }} {{ race.round === 1 ? 'round' : 'rounds' }}</caption>
+              <thead><tr><th scope="col"><em>Place</em></th><th scope="col"><em>Team</em></th><th scope="col"><em>Places won or lost</em></th><th scope="col">This race</th><th scope="col">Total</th></tr></thead>
+              <tbody><tr *ngFor="let row of race.standings; index as index" [class.own]="row.own" [class.far]="farAway(index, ownPlace(race))" [style.--team]="row.color"><td>{{ index + 1 }}</td><th scope="row"><i></i>{{ row.name }}</th><td class="draft-moved" [class.up]="row.moved > 0">{{ row.moved > 0 ? 'Up ' + row.moved : row.moved < 0 ? 'Down ' + -row.moved : '' }}</td><td>{{ row.gained ? '+' + row.gained : '' }}</td><td><b>{{ row.points }}</b></td></tr></tbody>
+            </table>
+            <button type="button" class="ui-link draft-all" *ngIf="!allTeams" (click)="allTeams = true">Show all 12 teams</button>
+          </section>
+          <section class="draft-panel" aria-labelledby="draft-rounds">
+            <h2 id="draft-rounds">Best finish per round</h2>
+            <ng-container *ngTemplateOutlet="roundList; context: { $implicit: result?.rounds, upTo: race.round }"></ng-container>
+          </section>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!race && result as season">
       <div class="draft-result">
         <ng-container *ngTemplateOutlet="road; context: { $implicit: teamColor }"></ng-container>
         <h1 tabindex="-1">{{ headline(season).replace('. ', '.\n') }}</h1>
         <p>{{ season.points }} points. {{ season.points === state?.best ? 'This is your best draft so far.' : 'Your best draft is still ' + state?.best + ' points.' }}</p>
-        <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="startOver()">Draft again</button><button type="button" class="ui-btn" (click)="run()">Same team, new season</button></div>
+        <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="startOver()">Draft again</button><button type="button" class="ui-btn" (click)="again()">Same team, new season</button></div>
       </div>
       <div class="draft-panels">
         <section class="draft-panel" aria-labelledby="draft-constructors">
           <h2 id="draft-constructors">Constructors</h2>
-          <ol class="draft-table"><li *ngFor="let row of season.constructors; index as index" [class.own]="row.own" [class.far]="farAway(index)" [style.--team]="row.color"><span>{{ index + 1 }}</span><i></i><b>{{ row.name }}</b><strong>{{ row.points }}</strong></li></ol>
+          <ol class="draft-table"><li *ngFor="let row of season.constructors; index as index" [class.own]="row.own" [class.far]="farAway(index, season.place)" [style.--team]="row.color"><span>{{ index + 1 }}</span><i></i><b>{{ row.name }}</b><strong>{{ row.points }}</strong></li></ol>
           <button type="button" class="ui-link draft-all" *ngIf="!allTeams" (click)="allTeams = true">Show all 12 teams</button>
         </section>
         <div>
@@ -32,7 +73,7 @@
           </section>
           <section class="draft-panel" aria-labelledby="draft-rounds">
             <h2 id="draft-rounds">Best finish per round</h2>
-            <ol class="draft-rounds"><li *ngFor="let round of season.rounds" [class.win]="round.best === 1" [class.podium]="round.best === 2 || round.best === 3" [class.out]="round.best === null" [title]="'Round ' + round.round + ', ' + round.race">{{ round.best ?? 'Out' }}</li></ol>
+            <ng-container *ngTemplateOutlet="roundList; context: { $implicit: season.rounds, upTo: season.rounds.length }"></ng-container>
           </section>
           <section class="draft-panel" aria-labelledby="draft-moments" *ngIf="moments(season) as told">
             <h2 id="draft-moments">Moments of the season</h2>
@@ -76,10 +117,10 @@
         <div class="draft-ready">
           <ng-container *ngTemplateOutlet="road; context: { $implicit: teamColor }"></ng-container>
           <h1 tabindex="-1">All five picked.<br>Ready for 24 races.</h1>
-          <p>Your team joins the 2027 grid as a twelfth team. The whole season runs in one go. If a driver is injured, {{ draft.picks.reserve?.name }} takes the seat.</p>
+          <p>Your team joins the 2027 grid as a twelfth team. Play the season one race at a time, or run it in one go. If a driver is injured, {{ draft.picks.reserve?.name }} takes the seat.</p>
           <label for="draft-team-name">Team name</label>
           <input #name id="draft-team-name" type="text" maxlength="24" autocomplete="off" placeholder="Draft Racing" [value]="draft.teamName" (input)="rename(name.value)" />
-          <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="lightsOut()">Lights out: run the season</button><button type="button" class="ui-btn" [disabled]="lightsGoingOut" (click)="startOver()">Start over</button></div>
+          <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="lightsOut(true)">Lights out: race by race</button><button type="button" class="ui-btn" [disabled]="lightsGoingOut" (click)="lightsOut(false)">Run the whole season</button><button type="button" class="ui-btn" [disabled]="lightsGoingOut" (click)="startOver()">Start over</button></div>
         </div>
       </ng-template>
     </ng-container>

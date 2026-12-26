@@ -2651,6 +2651,18 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft-rounds li{display:grid;place-items:center;height:46px;border-radius:8px;background:#1a202c;font:700 22px/1 'Barlow Condensed',sans-serif}
 .draft-rounds .podium{background:#2a3240}.draft-rounds .win{background:#e5b053;color:#0b0e14}.draft-rounds .out{background:#5d222d;font-size:18px}
 .draft-moment{display:flex;gap:16px;padding:8px 0}.draft-moment b{flex:none;width:74px;color:#e5b053;font-weight:600;font-size:15px}.draft-moment span{font-size:15px}
+.draft-race{padding-top:100px}.draft-race h1{max-width:680px;margin-top:6px}.draft-result>.draft-round{margin-top:0;font-weight:600}
+.draft-rounds .ahead{border:1px solid #2a3240;background:none}
+.draft-cars{width:calc(100% + 24px);margin:0 -12px;border-collapse:separate;border-spacing:0}.draft-cars em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.draft-cars caption{padding:0 12px;font:600 13px/1.4 Inter,Arial,sans-serif;letter-spacing:.08em;text-align:left;text-transform:uppercase;color:#f4f5f7}
+.draft-cars th,.draft-cars td{height:35px;padding:0 6px;border:0;background:none;color:#c3cad6;font:700 20px/1.1 'Barlow Condensed',sans-serif;letter-spacing:0;text-align:right;text-transform:none}
+.draft-cars thead th{height:24px;font:400 13px/1.4 Inter,Arial,sans-serif;white-space:nowrap}.draft-cars th:first-child,.draft-cars td:first-child{width:46px;padding-left:16px;text-align:left}.draft-cars th:last-child,.draft-cars td:last-child{width:72px;padding-right:16px}
+.draft-cars tbody th{color:#f4f5f7;text-align:left}.draft-cars tbody b{color:#f4f5f7;font:inherit}.draft-cars tbody i{display:inline-block;width:14px;height:14px;margin-right:12px;border-radius:50%;background:var(--team);vertical-align:-1px}
+.draft-cars .draft-car-team,.draft-cars tbody .draft-moved{font:400 14px/1.3 Inter,Arial,sans-serif;text-align:left}.draft-cars tbody .draft-moved{color:var(--ui-warn);font-weight:600;white-space:nowrap}.draft-cars tbody .draft-moved.up{color:var(--ui-good)}
+.draft-cars .own td,.draft-cars .own th{border:solid var(--team);border-width:1px 0;background:color-mix(in srgb,var(--team) 18%,#121722)}
+.draft-cars .own td:first-child{border-left-width:1px;border-radius:9px 0 0 9px}.draft-cars .own td:last-child{border-right-width:1px;border-radius:0 9px 9px 0}
+.draft-news b,.draft-news small{display:block}.draft-news b{font:700 23px/1.2 'Barlow Condensed',sans-serif}
+@media(max-width:1200px){.draft-cars .draft-car-team{display:none}}
 @media(max-width:1100px){.draft-lights li{min-height:0}.draft-lights p{display:none}.draft-lights li{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:14px 10px}.draft-lights i{width:28px;height:28px}}
 @media(max-width:900px){
   .home-screen-draft{margin-top:22px}.home-screen-draft .home-screen-actions{margin:10px 0 0}
@@ -2670,4 +2682,5 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
   .draft-panels{grid-template-columns:minmax(0,1fr);padding:0 16px 24px}.draft-panel{padding:18px 16px}
   .draft-table .far{display:none}.draft .draft-all{display:inline-block;margin-top:8px;color:#f4f5f7}
   .draft-rounds{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+  .draft-race{padding-top:114px}.draft-race~.draft-panels>div{display:contents}.draft-news{order:-1}.draft-race .draft-round{max-width:200px;min-height:44px}.draft-race h1+p{min-height:44px}.draft-race h1{min-height:144px;max-width:230px;font-size:46px;line-height:1}.draft-cars .far,.draft-cars .draft-moved,.draft-cars thead th:nth-child(3){display:none}.draft-cars th,.draft-cars td{height:39px}
 }

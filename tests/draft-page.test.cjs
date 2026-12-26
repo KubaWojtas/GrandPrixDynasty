@@ -153,13 +153,13 @@ test('the same team can run a new season, and a new draft starts with five empty
   assert.deepEqual([page.result, page.state.best, page.lights().filter(light => light.card).length], [null, kept, 0]);
   const html = read('pages/draft-season.component.html');
   assert.match(html, /\(click\)="startOver\(\)">Draft again</);
-  assert.match(html, /\(click\)="run\(\)">Same team, new season</);
+  assert.match(html, /\(click\)="again\(\)">Same team, new season</);
 });
 
 test('a small screen shows the five teams around your own until all are asked for', async () => {
   browserStore.clear();
   const page = await openDraft();
-  const near = place => { page.result = { place }; return Array.from({ length: 12 }, (_, index) => index).filter(index => !page.farAway(index)).map(index => index + 1); };
+  const near = place => { return Array.from({ length: 12 }, (_, index) => index).filter(index => !page.farAway(index, place)).map(index => index + 1); };
   assert.deepEqual(near(1), [1, 2, 3, 4, 5]);
   assert.deepEqual(near(6), [4, 5, 6, 7, 8]);
   assert.deepEqual(near(12), [8, 9, 10, 11, 12]);
@@ -184,4 +184,44 @@ test('opening the draft again before the first pick gives the same three cards',
   browserStore.clear();
   const page = await openDraft();
   assert.deepEqual((await openDraft()).state, page.state);
+});
+
+test('a season can be played one race at a time, and the best score waits for the last race', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  page.raceByRace();
+  assert.equal(page.race, null, 'not before all five picks');
+  pickAll(page);
+  page.raceByRace();
+  assert.deepEqual([page.race.round, page.state.seasons, page.state.best], [1, 1, null]);
+  page.nextRace();
+  assert.equal(page.race.round, 2);
+  const again = await openDraft();
+  assert.deepEqual(again.race, page.race, 'a reload returns to the same race');
+  for (let race = 2; race < 24; race++) page.nextRace();
+  assert.deepEqual([page.race.round, page.state.best], [24, null]);
+  page.nextRace();
+  assert.deepEqual([page.race, page.result.rounds.length, page.state.best], [null, 24, page.result.points]);
+  page.again();
+  assert.deepEqual([page.race.round, page.state.seasons], [1, 2], 'the next season is played the same way');
+});
+
+test('the rest of the season can be skipped, and gives the season that was being played', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.raceByRace();
+  const { result } = page;
+  page.finishSeason();
+  assert.deepEqual([page.race, page.state.seasons, page.state.best], [null, 1, result.points]);
+  assert.deepEqual(page.result, result);
+});
+
+test('a season that ran in one go is followed by another in one go', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.run();
+  page.again();
+  assert.deepEqual([page.race, page.state.seasons], [null, 2]);
 });

@@ -12,8 +12,14 @@ export const browserStorage: Pick<Storage, 'getItem' | 'setItem'> = {
   setItem: (key, value) => localStorage.setItem(key, value),
 };
 
-/** `options` are the cards on offer now, `seasons` counts the seasons run with these picks, `best` is the best score ever. */
-export type DraftState = { seed: string; picks: DraftPicks; options: DraftCard[]; rerolled: boolean; teamName: string; seasons: number; best: number | null };
+/** `round` of a season that was played race by race to its end. */
+export const SEASON_PLAYED = 25;
+
+/**
+ * `options` are the cards on offer now, `seasons` counts the seasons run with these picks, `best` is the best score ever.
+ * `round` is the race on screen when the season is played race by race, and 0 when it ran in one go.
+ */
+export type DraftState = { seed: string; picks: DraftPicks; options: DraftCard[]; rerolled: boolean; teamName: string; seasons: number; round: number; best: number | null };
 
 /** The pick the player makes now, or null when all five are made. */
 export function nextRole(state: Pick<DraftState, 'picks'>): DraftRole | null {
@@ -26,7 +32,7 @@ function offer(state: DraftState, catalogue: DraftCatalogue, not?: readonly Draf
 }
 
 export function newDraft(catalogue: DraftCatalogue, seed: string, best: number | null): DraftState {
-  const state: DraftState = { seed, picks: {}, options: [], rerolled: false, teamName: '', seasons: 0, best };
+  const state: DraftState = { seed, picks: {}, options: [], rerolled: false, teamName: '', seasons: 0, round: 0, best };
   return { ...state, options: offer(state, catalogue) };
 }
 
@@ -59,9 +65,10 @@ export function readDraft(storage: Pick<Storage, 'getItem'>): DraftState | null 
   // Picks are made in order, and there are cards on offer until the last one is made.
   if (!made.every((role, index) => role === DRAFT_ROLES[index] && isCard(saved.picks[role]))) return null;
   if ((made.length === DRAFT_ROLES.length) !== (saved.options.length === 0)) return null;
+  const whole = (value: unknown): number => Math.max(0, Math.floor(Number(value) || 0));
   return {
     seed: saved.seed, picks: Object.fromEntries(made.map(role => [role, saved.picks[role]])), options: saved.options, rerolled: saved.rerolled === true,
-    teamName: typeof saved.teamName === 'string' ? saved.teamName : '', seasons: Math.max(0, Math.floor(Number(saved.seasons) || 0)), best: readBest(storage),
+    teamName: typeof saved.teamName === 'string' ? saved.teamName : '', seasons: whole(saved.seasons), round: Math.min(SEASON_PLAYED, whole(saved.round)), best: readBest(storage),
   };
 }
 

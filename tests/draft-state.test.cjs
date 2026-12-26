@@ -63,3 +63,8 @@ test('the best score of an old draft survives when its picks are damaged', () =>
   assert.equal(draft.readBest({ getItem: () => JSON.stringify({ best: 531 }) }), 531);
   for (const text of [null, '{', '{"best":"many"}', '{"best":null}']) assert.equal(draft.readBest({ getItem: () => text }), null);
 });
+
+test('a stored round is a whole number the season has, and an older draft has none', () => {
+  const read = round => { return draft.readDraft({ getItem: () => JSON.stringify({ ...fresh(), round }) }).round; };
+  assert.deepEqual([undefined, 'x', -3, 7, 7.8, 900].map(read), [0, 0, 0, 7, 7, 25]);
+});
