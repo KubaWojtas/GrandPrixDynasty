@@ -1,11 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
-import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftRole } from '../domain/draft-picks';
+import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
+import { DRAFT_TEAM_COLOR, simulateDraftSeason, type DraftSeasonResult } from '../domain/draft-season';
 import { browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
 const DEFAULT_TEAM_NAME = 'Draft Racing';
+/** How long the five lights take to go out before the result shows. */
+const LIGHTS_OUT_MS = 500;
 
 type RoleText = { label: string; title: string; kind: string; help: string };
 const ROLE_TEXT: Record<DraftRole, RoleText> = {
@@ -31,7 +34,7 @@ export class DraftSeasonComponent implements OnInit {
   /** The game, only to go back to the home screen. */
   @Input({ required: true }) g!: AppComponent;
   readonly maxName = 24;
-  readonly teamColor = '#e5b053';
+  readonly teamColor = DRAFT_TEAM_COLOR;
   readonly kerb = Array.from({ length: 40 }, (_, index) => index);
   /** The cards are a file of their own, so players who never draft do not download them. */
   readCards = (): Promise<DraftCatalogue> => import('../domain/draft-catalogue').then(file => file.DRAFT_CATALOGUE);
@@ -39,6 +42,9 @@ export class DraftSeasonComponent implements OnInit {
   state: DraftState | null = null;
   /** The marked card, which "Pick" takes. */
   chosen: DraftCard | null = null;
+  /** The season of these picks, null until it has run. */
+  result: DraftSeasonResult | null = null;
+  lightsGoingOut = false;
   private catalogue!: DraftCatalogue;
 
   ngOnInit(): void { void this.load(); }
@@ -73,11 +79,29 @@ export class DraftSeasonComponent implements OnInit {
   }
   reroll(): void { if (this.state) this.keep(rerollCards(this.state, this.catalogue)); }
   rename(name: string): void { if (this.state) { this.state = { ...this.state, teamName: name }; writeDraft(browserStorage, this.state); } }
+  /** The lights go out, then the season runs. Without the effect for players who asked for less motion. */
+  lightsOut(): void {
+    if (this.lightsGoingOut) return;
+    this.lightsGoingOut = true;
+    setTimeout(() => { this.lightsGoingOut = false; this.run(); this.focusTitle(); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : LIGHTS_OUT_MS);
+  }
+  /** Runs a season with these five picks. Every next season has other luck. */
+  run(): void {
+    if (!this.state || this.role) return;
+    this.show({ ...this.state, seasons: this.state.seasons + 1 });
+    this.keep({ ...this.state, best: Math.max(this.state.best ?? 0, this.result?.points ?? 0) });
+  }
   startOver(): void { this.keep(this.fresh(this.state?.best ?? null)); this.focusTitle(); }
   close(): void { this.g.draftOpen = false; }
 
   private fresh(best: number | null): DraftState { return newDraft(this.catalogue, `${Date.now()}-${Math.random()}`, best); }
-  private show(state: DraftState): void { this.state = state; this.chosen = state.options[0] ?? null; }
+  private show(state: DraftState): void {
+    this.state = state;
+    this.chosen = state.options[0] ?? null;
+    // The draft and the number of the season give the same season again after a reload, so only the picks are stored.
+    this.result = state.seasons && !nextRole(state)
+      ? simulateDraftSeason({ name: this.teamName, picks: state.picks as Required<DraftPicks> }, `${state.seed}|season ${state.seasons}`) : null;
+  }
   /** Shows a draft and stores it, so a reload gives the same cards. */
   private keep(state: DraftState): void { this.show(state); writeDraft(browserStorage, state); }
   /** The pressed button makes place for the next pick, so the title takes the focus and is read out. */

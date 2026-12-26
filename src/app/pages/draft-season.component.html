@@ -13,7 +13,7 @@
     <p class="draft-message" *ngIf="!state && !loadFailed" role="status">Loading the cards.</p>
 
     <ng-container *ngIf="state as draft">
-      <ol class="draft-lights" aria-label="Your five picks">
+      <ol class="draft-lights" [class.out]="lightsGoingOut" aria-label="Your five picks">
         <li *ngFor="let light of lights()" [class.now]="light.now" [class.on]="light.card" [attr.aria-current]="light.now ? 'step' : null">
           <i></i><b>{{ light.label }}</b><strong *ngIf="light.card as card">{{ card.rating }}</strong>
           <p *ngIf="light.card as card; else open"><span>{{ card.name }}</span><small>{{ card.team }}, {{ card.season }}</small></p>
@@ -49,7 +49,7 @@
           <p>Your team joins the 2027 grid as a twelfth team. The whole season runs in one go. If a driver is injured, {{ draft.picks.reserve?.name }} takes the seat.</p>
           <label for="draft-team-name">Team name</label>
           <input #name id="draft-team-name" type="text" maxlength="24" autocomplete="off" placeholder="Draft Racing" [value]="draft.teamName" (input)="rename(name.value)" />
-          <div class="draft-actions"><button type="button" class="ui-btn" (click)="startOver()">Start over</button></div>
+          <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="lightsOut()">Lights out: run the season</button><button type="button" class="ui-btn" [disabled]="lightsGoingOut" (click)="startOver()">Start over</button></div>
         </div>
       </ng-template>
     </ng-container>

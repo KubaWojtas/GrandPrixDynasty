@@ -106,3 +106,34 @@ test('closing the draft goes back to the home screen', async () => {
   (await openDraft(g)).close();
   assert.equal(g.draftOpen, false);
 });
+
+test('lights out runs a season only when all five picks are made, and keeps the best score', async () => {
+  browserStore.clear();
+  browserStore.set(KEY, JSON.stringify({ best: 5000 }));
+  const page = await openDraft();
+  for (let pick = 0; pick < 4; pick++) page.confirm();
+  page.run();
+  assert.deepEqual([page.result, page.state.seasons], [null, 0]);
+  page.confirm();
+  assert.equal(page.result, null, 'the season waits for the player');
+  page.run();
+  assert.equal(page.result.rounds.length, 24);
+  assert.deepEqual([page.state.seasons, page.state.best], [1, 5000]);
+  page.state = { ...page.state, best: null };
+  page.run();
+  const { points } = page.result;
+  assert.equal(page.state.best, points);
+  assert.equal(JSON.parse(browserStore.get(KEY)).best, points);
+});
+
+test('a reload shows the same season again', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  pickAll(page);
+  page.rename('Night Shift');
+  page.run();
+  const again = await openDraft();
+  assert.deepEqual(again.result, page.result);
+  assert.equal(again.state.seasons, 1);
+  assert.equal(again.result.constructors.find(row => row.own).name, 'Night Shift');
+});
