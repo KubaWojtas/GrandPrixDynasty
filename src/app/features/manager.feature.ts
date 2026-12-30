@@ -2,7 +2,7 @@ import type { AppComponent } from '../app.component';
 import * as rules from '../domain/manager';
 import type { Manager, ManagerStat, ManagerStats, ManagerStyle } from '../domain/manager';
 import { countWord } from '../domain/words';
-import { TARGET_PLACES } from './your-job.feature';
+import { BOARD_GOALS } from '../domain/board-goals';
 
 /** What you fill in on "Who are you?". `start` is null once you changed a stat by hand. */
 export type ManagerDraft = { name: string; nationality: string; style: ManagerStyle; start: number | null; stats: ManagerStats };
@@ -80,7 +80,7 @@ export class ManagerFeature {
     const position = raced ? this.finalFantasyStanding?.position ?? null : null;
     const raceWins = this.completedRaces.filter(race => (race.fantasyResults ?? []).some(row => row.position === 1 && row.status !== 'DNF')).length;
     const titles = Number(position === 1) + Number(raced && !!this.driverStandings[0]?.fantasy);
-    return rules.seasonPoints({ finished: true, position, target: TARGET_PLACES[this.boardSeasonGoal].last, raceWins, titles }).map(rule => {
+    return rules.seasonPoints({ finished: true, position, target: BOARD_GOALS[this.boardSeasonGoal].last, raceWins, titles }).map(rule => {
       const met = paid ? paid.includes(rule.key) : rule.met;
       return { ...rule, met, state: met ? (over || rule.key === 'race' ? 'Done' : 'On course') : over ? 'Not this season' : 'Not yet' };
     });

@@ -68,6 +68,12 @@ function manage(game, style, log) {
     if (game.developmentProjects.length > before) log.spent++;
   }
   if (style !== 'builder') return;
+  // As the rivals do, more people move to next year's car when big new rules come.
+  for (const key of ['engineers', 'tunnel']) game.setWorkSplit(key, game.upcomingRegulation.major ? 50 : 60);
+  for (const role of ['technicalDirector', 'chiefDesigner', 'headOfAero']) {
+    const best = game.staffOffers.filter(offer => offer.role === role && offer.rating > game.staffEffectiveRating(role) + 3 && game.careerBudget > game.staffHiringCost(offer) + offer.annualSalary + 2 * reserve).sort((a, b) => b.rating - a.rating)[0];
+    if (best) game.hireStaff(best);
+  }
   for (const key of ['pitCrew', 'simulator', 'windTunnel']) if (game.facilities[key] < 3 && game.careerBudget > game.facilityCost(key) + 2 * reserve && !game.facilityTalkProblem(key)) {
     game.upgradeFacility(key);
     game.presentFacilityCase({ growth: 'performance', profitability: 'finance', rebuild: 'future' }[game.investorMandate]);

@@ -92,7 +92,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'sponsorAcquisitionProcessedYears', 'sponsorAcquisitionNews', 'sponsorReputation', 'commercialBoardReviewYear',
   'commercialBoardScore', 'commercialBoardOutcome', 'sponsorNews', 'sponsorNegotiationHistory',
   'sponsorRelationshipEvents', 'sponsorRelationshipActionUsed', 'sponsorContractHistory', 'teamReputation',
-  'managerBoardPersonality', 'boardSeasonGoal', 'boardConfidence', 'boardPoorSeasons', 'careerDismissed',
+  'managerBoardPersonality', 'boardSeasonGoal', 'boardMinimumGoal', 'boardConfidence', 'boardPoorSeasons', 'careerDismissed',
   'boardLastReviewYear', 'managerAnnualSalary', 'managerContractYears', 'managerContractStartYear',
   'managerContractEndYear', 'managerMidseasonReviewYear', 'managerJobOffers', 'pendingManagerTakeover',
   'managerEmployerHistory', 'managerEmployerStartYear', 'manager', 'ownTeam', 'managerJobMarketCycle', 'selectedManagerJobOfferId',

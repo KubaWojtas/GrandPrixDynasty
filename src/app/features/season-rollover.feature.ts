@@ -68,6 +68,7 @@ export class SeasonRolloverFeature {
     this.processSponsorEconomicYear();
     this.applySponsorAnnualCommitments();
     for(const junior of this.academyRoster)if(junior.promotionPlan&&junior.promotionPlan.effectiveYear<this.seasonYear)delete junior.promotionPlan;
+    const newEmployer = !!this.pendingManagerTakeover;
     if (this.pendingManagerTakeover) this.applyManagerTakeover(this.pendingManagerTakeover);
     this.resizeOrganisationForNewSeason();
     this.seasonIncome = 0; this.seasonExpenses = 0; this.seasonEndBonus = 0;
@@ -80,6 +81,7 @@ export class SeasonRolloverFeature {
     for (const junior of this.academyRoster) junior.academySeasons += 1;
     this.buildCarsForNewSeason(this.seasonYear);
     this.developRivalsForNewSeason(this.seasonYear);
+    if (!newEmployer) this.setNewSeasonGoal(finalPosition);
     const seasonRookies=this.generateSeasonRookies(this.seasonYear);
     for(const rookie of seasonRookies){if(!this.careerDriverMarket.some(driver=>driver.name===rookie.name))this.careerDriverMarket.push(rookie);}
     this.processAiDriverMarket();

@@ -522,7 +522,9 @@ export class AppComponent {
   sponsorRenegotiationGuarantee = 0;
   sponsorRenegotiationBonus = 0;
   teamReputation = 50;
-  boardSeasonGoal: 'top10'|'top6'|'top3'|'title' = 'top10';
+  boardSeasonGoal: ManagerObjective = 'top10';
+  /** What the board asks this season. You can choose a harder goal, not an easier one. */
+  boardMinimumGoal: ManagerObjective = 'top10';
   boardConfidence = 70;
   boardPoorSeasons = 0;
   careerDismissed = false;

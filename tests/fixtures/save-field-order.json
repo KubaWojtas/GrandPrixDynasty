@@ -272,6 +272,7 @@
   "teamReputation",
   "managerBoardPersonality",
   "boardSeasonGoal",
+  "boardMinimumGoal",
   "boardConfidence",
   "boardPoorSeasons",
   "careerDismissed",

@@ -1,5 +1,6 @@
 import { areaNames, isQuiet, ruleAreas } from '../domain/rule-calendar';
-import type { DriverCareerProfile, RivalPaddockCard, ManagerObjective } from '../app.models';
+import type { DriverCareerProfile, RivalPaddockCard } from '../app.models';
+import { goalForPlace } from '../domain/board-goals';
 import type {
   UpgradeKey,
   CareerSeasonRecord,
@@ -368,7 +369,7 @@ export class RivalsAndLegacyFeature {
       const profile=self.rivalTeamProfiles[team.name]??self.defaultRivalProfile(team.name,self.seasonYear);
       const boardSeed=self.hash(`${self.careerSaveId}|${team.name}|board-personality`)%3;
       const boardStyle=['Patient builder','Demanding board','Commercial first'][boardSeed];
-      const boardExpectation:ManagerObjective=team.rating>=90?'title':team.rating>=84?'top3':team.rating>=76?'top6':'top10';
+      const boardExpectation=goalForPlace(self.carPlace(team.name));
       const development=Number((team.development||0).toFixed(1));
       const developmentLabel=development>=6?'Aggressive upgrades':development>=3?'Steady investment':development>0?'Early development':'Limited visible progress';
       const gap=team.rating-self.effectiveConstructorRating;

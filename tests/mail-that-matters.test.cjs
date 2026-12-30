@@ -46,7 +46,7 @@ test('your own clicks give a short message on screen and no mail', () => {
   game.careerBudget = 90_000_000;
   const name = nameOf(game.fantasyDriverAssets[0]);
   const clicks = {
-    objective: () => game.setBoardSeasonGoal(game.boardSeasonGoal === 'top6' ? 'top10' : 'top6'),
+    objective: () => game.setBoardSeasonGoal('title'),
     training: () => game.trainDriver(name, 'conditioning'),
     talk: () => game.talkToDriver(name, 'support'),
     promise: () => game.createDriverCommitment(name, 'contract'),

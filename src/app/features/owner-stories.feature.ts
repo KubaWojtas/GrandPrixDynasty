@@ -1,3 +1,4 @@
+import { BOARD_GOALS } from '../domain/board-goals';
 import { BUILDING_KEYS, buildingInfo, HIGHEST_LEVEL, type BuildingKey } from '../domain/buildings';
 import { Component } from '@angular/core';
 import { agreementLetter, OWNER_STORIES, PLAN_PLACES, PLAN_SEASONS, type AgreementOutcome, type OwnerFacts } from '../domain/owner-stories';
@@ -8,7 +9,6 @@ import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver, StaffRole } from '../app.models';
 
 const OWNER = 'Office of the Owner';
-const OBJECTIVE_PLACE = { top10: 10, top6: 6, top3: 3, title: 1 } as const;
 /** Below this the board calls a hearing, so an owner story never pushes confidence under it. */
 const SAFE_CONFIDENCE = 36;
 const TIGHT_BUDGET = 8_000_000;
@@ -48,7 +48,7 @@ export class OwnerStoriesFeature {
       return this.wonLastSeason() && !this.ownerAgreement('plan') ? { cause: 'title', about: this.ownerBuilding() } : null;
     }
     if (this.completedRaces.length < 4) return null;
-    const position = this.finalFantasyStanding?.position ?? 99, objective = OBJECTIVE_PLACE[this.boardSeasonGoal];
+    const position = this.finalFantasyStanding?.position ?? 99, objective = BOARD_GOALS[this.boardSeasonGoal].last;
     if (kind === 'owner-money') {
       // An owner who is short of money, or who just took some, does not offer any.
       const cut = this.storylines.past.some(story => story.kind === 'owner-cut' && story.year === this.seasonYear);
@@ -123,7 +123,7 @@ export class OwnerStoriesFeature {
       // The last place is no target.
       easyTarget: target && target + 1 < this.championshipStandings.length ? target + 1 : 0,
       amount: story.amount, easyAmount: roundTo100k(story.amount * 0.6), softens: this.ownerSoftens(story),
-      confidence: this.boardConfidence, onCourse: position <= OBJECTIVE_PLACE[this.boardSeasonGoal], years: this.ownershipTenureYears,
+      confidence: this.boardConfidence, onCourse: position <= BOARD_GOALS[this.boardSeasonGoal].last, years: this.ownershipTenureYears,
       buyer: this.ownerBuyer(story), driver: story.kind === 'owner-driver' ? story.about ?? '' : '', seatDriver: story.other ?? '',
       building: story.kind === 'owner-plan' && this.ownerBuilding(story.about) ? buildingInfo(this.ownerBuilding(story.about) as BuildingKey).inText : '',
       canSave: this.costCapLeft >= story.amount, payable: Math.min(story.amount, this.ownerFreeMoney()),

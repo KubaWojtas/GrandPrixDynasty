@@ -27,7 +27,8 @@ test('the places show the target and where you are', () => {
   const game = newCareer('Williams', 5);
   assert.equal(game.boardPlaces().length, game.constructors.length);
   assert.ok(game.boardPlaces().every(item => !item.own), 'no place before the first race');
-  for (const [goal, last] of [['title', 1], ['top3', 3], ['top6', 6], ['top10', 10]]) {
+  game.boardMinimumGoal = 'top10';
+  for (const [goal, last] of [['title', 1], ['top3', 3], ['top6', 6], ['top8', 8], ['top10', 10]]) {
     game.setBoardSeasonGoal(goal);
     assert.equal(game.boardPlaces().filter(item => item.meets).length, last, goal);
   }
@@ -43,7 +44,7 @@ test('the headline follows the mood of the board', () => {
   assert.equal(new Set([80, 60, 40, 20].map(title)).size, 4);
   assert.equal(title(80), 'The board is happy');
   assert.equal(title(20), 'Your job is at risk');
-  assert.match(game.boardHeadline().sub, /top (ten|six|three)|championship/);
+  assert.match(game.boardHeadline().sub, /top (ten|eight|six|three)|championship/);
   game.careerDismissed = true;
   assert.equal(game.boardHeadline().title, 'You need a new team');
 });

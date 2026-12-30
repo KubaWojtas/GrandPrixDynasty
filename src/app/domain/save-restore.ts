@@ -1,3 +1,4 @@
+import { isBoardGoal } from './board-goals';
 import { restoredManager } from './manager';
 import { restoredOwnTeam } from './own-team';
 import { LEDGER_LIMIT } from './ledger';
@@ -201,9 +202,10 @@ export const restoreSaved = {
   sponsorReputation(parsed: any) { return Number.isFinite(parsed.sponsorReputation) ? Math.max(0,Math.min(100,Number(parsed.sponsorReputation))) : 50; },
   sponsorNews(parsed: any) { return Array.isArray(parsed.sponsorNews) ? parsed.sponsorNews.filter((item:any) => typeof item === 'string').slice(0,10) : []; },
   teamReputation(parsed: any) { return Number.isFinite(parsed.teamReputation) ? Math.max(0,Math.min(100,Number(parsed.teamReputation))) : 50; },
-  boardSeasonGoal(parsed: any) { return ['top10','top6','top3','title'].includes(parsed.boardSeasonGoal)?parsed.boardSeasonGoal:'top10'; },
+  boardSeasonGoal(parsed: any) { return isBoardGoal(parsed.boardSeasonGoal)?parsed.boardSeasonGoal:'top10'; },
+  boardMinimumGoal(parsed: any) { return isBoardGoal(parsed.boardMinimumGoal)?parsed.boardMinimumGoal:'top10'; },
   boardConfidence(parsed: any) { return Number.isFinite(parsed.boardConfidence)?Math.max(0,Math.min(100,Math.round(parsed.boardConfidence))):70; },
-  boardPoorSeasons(parsed: any) { return Math.max(0,Math.min(20,Math.floor(Number(parsed.boardPoorSeasons)||0))); },
+  boardPoorSeasons(parsed: any) { return Math.max(0,Math.min(parsed.boardMinimumGoal?20:1,Math.floor(Number(parsed.boardPoorSeasons)||0))); },
   careerDismissed(parsed: any) { return !!parsed.careerDismissed; },
   boardLastReviewYear(parsed: any) { return Math.max(0,Math.floor(Number(parsed.boardLastReviewYear)||0)); },
   manager(parsed: any) { return restoredManager(parsed.manager); },
@@ -250,7 +252,7 @@ export const restoreSaved = {
   managerJobMarketCycle(parsed: any) { return Math.max(0,Math.min(50,Math.floor(Number(parsed.managerJobMarketCycle)||0))); },
   managerOfferNegotiatedSalary(parsed: any) { return Math.max(500000,Math.min(8000000,Math.round(Number(parsed.managerOfferNegotiatedSalary)||0))); },
   managerOfferNegotiatedYears(parsed: any) { return Math.max(1,Math.min(5,Math.floor(Number(parsed.managerOfferNegotiatedYears)||2))); },
-  managerOfferNegotiatedObjective(parsed: any) { return ['top10','top6','top3','title'].includes(parsed.managerOfferNegotiatedObjective)?parsed.managerOfferNegotiatedObjective:'top10'; },
+  managerOfferNegotiatedObjective(parsed: any) { return isBoardGoal(parsed.managerOfferNegotiatedObjective)?parsed.managerOfferNegotiatedObjective:'top10'; },
   managerJobMarketNotice(parsed: any) { return typeof parsed.managerJobMarketNotice==='string'?parsed.managerJobMarketNotice.slice(0,400):''; },
   driverMorale(parsed: any) { return parsed.driverMorale && typeof parsed.driverMorale === 'object' ? Object.fromEntries(Object.entries(parsed.driverMorale).filter(([name,value])=>typeof name==='string'&&Number.isFinite(value)).map(([name,value])=>[name,Math.max(0,Math.min(100,Math.round(Number(value))))])) : {}; },
   driverRelations(parsed: any) { return parsed.driverRelations && typeof parsed.driverRelations === 'object' ? Object.fromEntries(Object.entries(parsed.driverRelations).filter(([name,r]:any)=>typeof name==='string'&&r&&Number.isFinite(r.loyalty)&&Number.isFinite(r.motivation)).slice(0,200).map(([name,r]:any)=>[name,{name,loyalty:Math.max(0,Math.min(100,Math.round(r.loyalty))),motivation:Math.max(0,Math.min(100,Math.round(r.motivation))),ambition:['championship','stability','leadership','life-outside-racing'].includes(r.ambition)?r.ambition:'championship',retirementConcern:Math.max(0,Math.min(100,Math.round(Number(r.retirementConcern)||0))),lastTalkYear:Math.max(0,Math.floor(Number(r.lastTalkYear)||0)),talksThisSeason:Math.max(0,Math.min(2,Math.floor(Number(r.talksThisSeason)||0))),pendingTopic:typeof r.pendingTopic==='string'?r.pendingTopic:undefined}])) : {}; },

@@ -1,17 +1,10 @@
+import { BOARD_GOALS } from '../domain/board-goals';
 import type { AppComponent } from '../app.component';
 import type { CareerRebuildPhilosophy } from '../app.models';
 import type { HistoryTab } from './season-page.feature';
 
 export type JobView = 'you' | 'board' | HistoryTab;
 export type SeasonPlan = { key: CareerRebuildPhilosophy; name: string; text: string; cost: number; chosen: boolean; open: boolean; note: string };
-
-/** The last place that still meets each target, and how the board would say it. */
-export const TARGET_PLACES = {
-  top10: { last: 10, text: 'a place in the top ten' },
-  top6: { last: 6, text: 'a place in the top six' },
-  top3: { last: 3, text: 'a place in the top three' },
-  title: { last: 1, text: 'the championship' }
-} as const;
 
 const PLANS: { key: CareerRebuildPhilosophy; name: string; text: string; cost: number }[] = [
   { key: 'facilities', name: 'Facilities', text: 'Better tools and quicker development.', cost: 2_500_000 },
@@ -39,15 +32,15 @@ export class YourJobFeature {
     if (this.careerDismissed) return { title: 'You need a new team', sub: 'The board let you go. Choose one of the open jobs below.' };
     const confidence = this.boardConfidence, place = this.boardPlaces().find(item => item.own)?.place;
     return {
-      title: confidence >= 75 ? 'The board is happy' : confidence >= 50 ? 'The board is patient' : confidence >= 30 ? 'The board has doubts' : 'Your job is at risk',
-      sub: `They asked for ${TARGET_PLACES[this.boardSeasonGoal].text}${place ? `, and you are P${place}` : ''}.`
+      title: this.onFinalWarning ? 'Your job is at risk' : confidence >= 75 ? 'The board is happy' : confidence >= 50 ? 'The board is patient' : confidence >= 30 ? 'The board has doubts' : 'Your job is at risk',
+      sub: `They asked for ${BOARD_GOALS[this.boardSeasonGoal].text}${place ? `, and you are P${place}` : ''}.`
     };
   }
 
   /** Every place in the championship: does it meet the target, and is it yours now? */
   boardPlaces(this: AppComponent): { place: number; meets: boolean; own: boolean }[] {
     const own = this.completedRaces.length ? this.finalFantasyStanding?.position : undefined;
-    return this.constructors.map((_, index) => ({ place: index + 1, meets: index < TARGET_PLACES[this.boardSeasonGoal].last, own: index + 1 === own }));
+    return this.constructors.map((_, index) => ({ place: index + 1, meets: index < BOARD_GOALS[this.boardSeasonGoal].last, own: index + 1 === own }));
   }
 
   boardPlacesNote(this: AppComponent): string {
