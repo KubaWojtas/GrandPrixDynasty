@@ -394,7 +394,7 @@ export class DriverMarketFeature {
     const raceKey=`${this.careerSaveId}|${this.seasonYear}|${race.round}|${race.name}`;
     const qualifying=race.qualifying??[];
     const results=race.results??[];
-    const wet=/rain|wet|intermediate/i.test(`${race.weather??''} ${(race.raceEvents??[]).join(' ')}`);
+    const wet=(race.weather??'Dry')!=='Dry';
     const snapshots=race.liveSnapshots??[];
     const observations:string[]=[];
     for(const report of Object.values(this.driverScoutReports)){

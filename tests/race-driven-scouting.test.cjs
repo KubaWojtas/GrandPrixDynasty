@@ -33,3 +33,16 @@ test('Scouting evidence is visible in reports and documented', () => {
   assert.match(source, /seen in \{\{ report\.observationCount \|\| 0 \}\} race/);
   assert.match(source, /report\.evidenceHistory\?\.slice\(0,3\)/);
 });
+
+test('only a wet race tells the scouts something about a driver in the rain', () => {
+  const { newCareer } = require('./helpers/real-game.cjs');
+  const observe = weather => {
+    const game = newCareer('Williams', 21), name = 'Lando Norris';
+    game.driverScoutReports = { x: { driverId: 'x', driverName: name, report: '', attributeRanges: { wetWeather: { low: 60, high: 90, estimate: 75 } }, observationCount: 0 } };
+    game.updateScoutingFromRace({ round: 1, name: 'Bahrain Grand Prix', weather, results: [{ name, position: 3, status: 'Finished' }], qualifying: [{ name, position: 5 }],
+      raceEvents: ['Dry at the start with a 40% forecast rain chance; teams are watching the sky.'] });
+    return game.driverScoutReports.x.observationCount;
+  };
+  assert.equal(observe('Dry'), 0, 'a chance of rain in the race log is not a wet race');
+  for (const weather of ['Wet start', 'Changeable · drizzle on lap 21']) assert.equal(observe(weather), 1, weather);
+});
