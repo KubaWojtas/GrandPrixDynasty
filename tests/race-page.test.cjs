@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
-const race = html.slice(html.indexOf(`<ng-container *ngIf="activeTab === 'race'">`), html.indexOf(`<ng-container *ngIf="activeTab === 'analysis'">`));
+const race = html.slice(html.indexOf(`<ng-container *ngIf="activeTab === 'race'">`), html.indexOf(`<ng-container *ngIf="activeTab === 'standings'">`));
 
 test('race weekend uses the calm cards and keeps every action', () => {
   assert.match(race, /class="ui-card race-hero"/);

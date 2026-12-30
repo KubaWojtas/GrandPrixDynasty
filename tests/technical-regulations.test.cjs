@@ -7,8 +7,9 @@ const root = path.resolve(__dirname, '..');
 const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate());
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
-test('technical regulations have a dedicated tab under Season without adding HQ tabs', () => {
-  assert.match(app, /class="season regulations-page regulation-management-panel" \[hidden\]="careerHqTab !== 'regulations'"/);
+test('technical regulations live on the Rules page under Car, not under Season', () => {
+  assert.match(app, /carViewTab === 'regulations'/);
+  assert.doesNotMatch(app, /navigateDock\('season','history'\)/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
   assert.match(app, /currentRegulation: TechnicalRegulation/);
   assert.match(app, /upcomingRegulation: TechnicalRegulation/);

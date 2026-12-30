@@ -4,7 +4,6 @@ import type { AppComponent } from '../app.component';
 import { CarPageComponent } from './car-page.component';
 import { FinanceOverviewComponent } from './finance-overview.component';
 import { HistoryPageComponent } from './history-page.component';
-import { RegulationsPageComponent } from './regulations-page.component';
 import { SponsorsPageComponent } from './sponsors-page.component';
 import { TransactionsComponent } from './transactions.component';
 
@@ -15,7 +14,7 @@ import { TransactionsComponent } from './transactions.component';
 @Component({
   selector: '[gpdHqPanels]',
   standalone: true,
-  imports: [CommonModule, CarPageComponent, FinanceOverviewComponent, HistoryPageComponent, RegulationsPageComponent, SponsorsPageComponent, TransactionsComponent],
+  imports: [CommonModule, CarPageComponent, FinanceOverviewComponent, HistoryPageComponent, SponsorsPageComponent, TransactionsComponent],
   templateUrl: './hq-panels.component.html'
 })
 export class HqPanelsComponent {

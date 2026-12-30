@@ -47,13 +47,13 @@ export class NavigationFeature {
     // leaving the wrong dock group highlighted (for example Market from Finances).
     if(item.tab==='team' || item.tab==='drivers' || item.tab==='staff' || item.tab==='people' || item.tab==='market') this.activeDockSection='team';
     if(item.tab==='development') this.activeDockSection='car';
-    if(item.tab==='calendar' || item.tab==='race' || item.tab==='standings' || item.tab==='analysis') this.activeDockSection='season';
+    if(item.tab==='calendar' || item.tab==='race' || item.tab==='standings') this.activeDockSection='season';
     if(item.tab==='inbox') this.activeDockSection='inbox';
     if(item.tab==='history') this.activeDockSection='business';
     if(item.hqTab) {
       this.careerHqTab=item.hqTab;
       if(['finances','sponsors','transactions','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
-      if(item.hqTab==='regulations') this.activeDockSection='season';
+      if(item.id==='regulations') this.carViewTab='regulations';
       if(item.hqTab==='seasonFinance' || item.hqTab==='legacy') this.activeDockSection='team';
       if(['teamOverview','drivers','staff','contracts'].includes(item.hqTab)) this.activeDockSection='team';
       if(item.hqTab==='team') this.activeDockSection='car';
@@ -88,7 +88,6 @@ export class NavigationFeature {
       else if (tab === 'transactions') this.careerHqTab = 'transactions';
       else if (tab === 'history') this.careerHqTab = 'finances';
     }
-    if (section === 'season' && tab === 'history') this.careerHqTab = 'regulations';
     if (section === 'season' && tab === 'world') { this.activeTab = 'career'; this.careerHqTab = 'world'; }
     if (section === 'team' && tab === 'careerLegacy') { this.activeTab = 'career'; this.careerHqTab = 'legacy'; }
     if (section === 'team' && tab === 'careerHistory') { this.activeTab = 'career'; this.careerHqTab = 'seasonFinance'; }
@@ -117,12 +116,11 @@ export class NavigationFeature {
       {id:'sponsors',label:'Sponsors & partnerships',description:'Partner contracts, offers, targets and commercial operations',category:'Screen',icon:'◎',tab:'history',hqTab:'sponsors'},
       {id:'world',label:'F1 World',description:'Media, paddock politics, rival teams and sponsor reactions',category:'Screen',icon:'🌐',tab:'career',hqTab:'seasonFinance'},
       {id:'career-legacy',label:'Your job',description:'Season goal, your contract, job offers and owners',category:'Screen',icon:'★',tab:'career',hqTab:'legacy'},
-      {id:'regulations',label:'Regulations & technical cycles',description:'Season rule changes, adaptation and rival technical direction',category:'Screen',icon:'⚖',tab:'history',hqTab:'regulations'},
+      {id:'regulations',label:'Regulations & technical cycles',description:'This season\'s rules, the coming ones and what they cost your car',category:'Screen',icon:'⚖',tab:'development',hqTab:'development'},
       {id:'drivers',label:'Drivers',description:'Morale, relationships, training and comparisons',category:'Screen',icon:'♙',tab:'drivers',hqTab:'drivers'},
       {id:'staff',label:'Staff & leadership',description:'Ambitions, retention, reviews and succession',category:'Screen',icon:'★',tab:'staff'},
       {id:'market',label:'Driver market',description:'Scout, negotiate and recruit drivers',category:'Screen',icon:'⇄',tab:'market'},
-      {id:'standings',label:'Championship standings',description:'Driver and constructor tables',category:'Screen',icon:'🏆',tab:'standings'},
-      {id:'analysis',label:'Season analysis',description:'Performance trends and season review',category:'Screen',icon:'▥',tab:'analysis'},
+      {id:'standings',label:'Championship standings',description:'Teams, drivers and season statistics',category:'Screen',icon:'🏆',tab:'standings'},
       {id:'calendar',label:'Season calendar',description:'Race dates, paddock agenda and operations',category:'Screen',icon:'▦',tab:'calendar'},
       {id:'inbox',label:'Team inbox',description:'Messages, offers and pending decisions',category:'Screen',icon:'✉',tab:'inbox'},
     ];

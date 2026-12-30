@@ -8,9 +8,9 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Calendar agenda cards can be selected by click and keyboard', () => {
-  assert.match(app, /selectAgendaEvent\(day\)"/);
-  assert.match(app, /<button type="button" class="ui-row calendar-day"/);
-  assert.match(app, /\*ngIf="selectedAgendaAction\?\.dateIso === day\.dateIso"/);
+  assert.match(app, /selectAgendaEvent\(fiveDayAgenda\[i\]\)"/);
+  assert.match(app, /<button type="button" class="race-day"/);
+  assert.match(app, /\*ngIf="selectedAgendaAction as day"/);
 });
 
 test('Offers direct driver, rivalry, sponsor and engineering actions', () => {

@@ -36,7 +36,6 @@ test('Contract renewals open in the final contracted season and charge a signing
 test('Career HQ displays driver contract status, salaries and renewal actions responsively', () => {
   assert.match(app, /Driver contracts/);
   assert.match(app, /Annual salary/);
-  assert.match(app, /Per race/);
   assert.match(app, /CONTRACT LENGTH/);
   assert.match(app, /contractYearsRemaining\(driver:FantasyAsset\)/);
   assert.match(app, /beginDriverContractNegotiation\(driver\)/);

@@ -20,8 +20,7 @@ test('race preparation has one entry point on Career HQ', () => {
 });
 
 test('long Season lists start short and rarely used panels start collapsed', () => {
-  assert.match(html, /openSections\['contractCalendar'\] \? contractCalendarEntries : contractCalendarEntries\.slice\(0,4\)/);
-  assert.match(html, /openSections\['paddockWatch'\] \? paddockWatchItems : paddockWatchItems\.slice\(0,3\)/);
+  assert.match(html, /openSections\['contractCalendar'\] \? contractDates\(\) : contractDates\(\)\.slice\(0,3\)/);
   assert.match(html, /<ng-container \*ngIf="openSections\['nextSeasonDates'\]">/);
   assert.match(html, /<ng-container \*ngIf="openSections\['calendarReference'\]">/);
 });

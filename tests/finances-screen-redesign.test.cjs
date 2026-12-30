@@ -23,19 +23,6 @@ test('Provides independent Finances, Sponsors and Career History tabs', () => {
   assert.match(html, /hq-sponsorship-panel" \[hidden\]="careerHqTab !== 'sponsors'"/);
 });
 
-test('Moves championship progress into the Season calendar', () => {
-  const start = html.indexOf("<ng-container *ngIf=\"activeTab === 'calendar'\">");
-  const calendar = start < 0 ? '' : html.slice(start, html.indexOf("<ng-container *ngIf=\"activeTab === 'inbox'\">", start));
-  assert.match(calendar, /completedRaces\.length \}\} of \{\{ seasonRaceCount \}\} done/);
-  assert.doesNotMatch(html.match(/<ng-container \*ngIf=\"activeTab === 'career' \|\| activeTab === 'team'[\s\S]*?<\/ng-container>/)?.[0] || '', /completedRaces\.length \}\} of \{\{ seasonRaceCount \}\} done/);
-});
-
-test('Routes regulation changes and technical cycles into Season', () => {
-  assert.match(html, /aria-label="Season sections"[\s\S]*?navigateDock\('season','history'\)[\s\S]*?Regulations/);
-  assert.match(html, /regulation-management-panel" \[hidden\]="careerHqTab !== 'regulations'"/);
-  assert.match(app, /if \(section === 'season' && tab === 'history'\) this\.careerHqTab = 'regulations';/);
-});
-
 test('Routes Business sub-tabs to the shared history outlet without merging their content', () => {
   assert.match(app, /this\.activeTab = \(section === 'business' \? 'history' : section === 'team' && tab === 'contracts' \? 'team' : tab\)/);
   assert.match(app, /if \(section === 'business'\) \{[\s\S]*?tab === 'finances'[\s\S]*?tab === 'sponsors'[\s\S]*?tab === 'history'/);

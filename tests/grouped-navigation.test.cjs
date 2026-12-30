@@ -16,7 +16,7 @@ test('Replaces overlapping grouped dock parents with seven clear destinations', 
 });
 
 test('Team, Car, Business and Season expose contextual subsection navigation', () => {
-  for (const subsection of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('team','market')", "navigateDock('car','development')", "navigateDock('car','team')", "navigateDock('business','finances')", "navigateDock('season','race')", "navigateDock('season','standings')", "navigateDock('season','analysis')"]) assert.ok(app.includes(subsection));
+  for (const subsection of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('team','market')", "navigateDock('car','development')", "navigateDock('car','team')", "navigateDock('business','finances')", "navigateDock('season','race')", "navigateDock('season','standings')"]) assert.ok(app.includes(subsection));
   assert.match(app, /aria-label="Team sections"/);
   assert.match(app, /aria-label="Car sections"/);
   assert.match(app, /aria-label="Finances sections"/);

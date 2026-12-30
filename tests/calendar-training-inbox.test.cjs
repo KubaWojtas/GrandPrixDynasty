@@ -9,7 +9,7 @@ const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 test('calendar and inbox have their own dock destinations and persist as valid tabs', () => {
   assert.match(app, /activeTab === 'calendar'/);
   assert.match(app, /activeTab === 'inbox'/);
-  assert.match(app, /\['career','race','standings','analysis','calendar','inbox'\]\.includes\(parsed\.activeTab\)/);
+  assert.match(app, /\['career','race','standings','calendar','inbox'\]\.includes\(parsed\.activeTab\)/);
   assert.match(app, /careerMail:this\.careerMail/);
 });
 

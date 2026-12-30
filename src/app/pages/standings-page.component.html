@@ -15,26 +15,23 @@
             <div class="ui-row" *ngFor="let event of g.selectedHistoryRace.raceEvents"><div><small>{{ event }}</small></div></div></ng-container>
           </section>
 
-          <div class="market-split">
-            <div class="market-main">
-              <section class="ui-card" aria-label="Constructor standings"><div class="ui-head"><h2>Teams</h2><small>After {{ g.completedRaces.length }} race{{ g.completedRaces.length === 1 ? '' : 's' }}</small></div>
-                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Team</th><th class="num">Wins</th><th class="num">Podiums</th><th class="num">Points</th></tr></thead><tbody>
-                  <tr *ngFor="let row of g.championshipStandings; let i=index" [class.you]="row.fantasy"><td>{{ i + 1 }}</td><td><span class="season-dot" *ngIf="!row.fantasy" [style.background]="g.teamColor(row.name)"></span><b><button type="button" class="name-link" (click)="g.openTeamProfile(row.fantasy ? g.selectedCareerConstructorName : row.name)">{{ row.name }}</button></b><small class="season-tag" *ngIf="row.fantasy">you</small></td><td class="num">{{ g.constructorWins(row.name, !!row.fantasy) }}</td><td class="num">{{ g.constructorPodiums(row.name, !!row.fantasy) }}</td><td class="num"><b>{{ row.points }}</b></td></tr>
-                </tbody></table></div>
-                <p class="ui-soft market-gap">Real teams score from real F1 results. Your team is scored on its own.</p>
+          <div class="season-columns">
+            <section class="ui-card" aria-label="Team standings"><div class="ui-head"><h2>Teams</h2><small>Points</small></div>
+              <ol class="season-table"><li *ngFor="let row of g.teamStandingRows()" [class.you]="row.fantasy"><span>{{ row.position }}</span><button type="button" class="name-link" (click)="g.openTeamProfile(row.fantasy ? g.selectedCareerConstructorName : row.name)">{{ row.name }}{{ row.fantasy ? ', you' : '' }}</button><div><i [style.width.%]="row.percent" [style.background]="row.color"></i><small *ngIf="row.wins">{{ row.wins }} win{{ row.wins === 1 ? '' : 's' }}</small></div><b>{{ row.points }}</b></li></ol>
+            </section>
+            <div class="season-side">
+              <section class="ui-card" *ngIf="g.teammateDuel() as duel" aria-label="Your drivers"><div class="ui-head"><h2>Your drivers</h2><small>Who finished higher</small></div>
+                <div class="season-duel"><div *ngFor="let side of duel" [style.flex-grow]="side.percent"></div></div>
+                <div class="season-duel-sides"><div *ngFor="let side of duel"><h3>{{ side.name }}</h3><p>{{ side.ahead === 0 ? 'Never ahead' : side.ahead === 1 ? 'Ahead once' : 'Ahead ' + side.ahead + ' times' }}</p><b>{{ side.points }} point{{ side.points === 1 ? '' : 's' }}</b><b>{{ side.best === 'No finish' ? 'No finish yet' : 'Best ' + side.best }}</b></div></div>
               </section>
-              <section class="ui-card" aria-label="Driver standings"><div class="ui-head"><h2>Drivers</h2></div>
-                <div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="num">Wins</th><th class="num">Podiums</th><th class="num">Points</th></tr></thead><tbody>
-                  <tr *ngFor="let row of g.driverStandings; let i=index" [class.you]="row.fantasy || g.isMyDriver(row.name)"><td>{{ i + 1 }}</td><td><b><button type="button" class="name-link" (click)="g.openDriverProfile(row.name)">{{ row.name }}</button></b><small class="season-tag" *ngIf="row.fantasy || g.isMyDriver(row.name)">yours</small><small class="season-tag" *ngIf="row.note">{{ row.note }}</small></td><td><span class="season-dot" *ngIf="!row.fantasy" [style.background]="g.teamColor(row.team)"></span>{{ row.team }}</td><td class="num">{{ g.driverWins(row.name, !!row.fantasy) }}</td><td class="num">{{ g.driverPodiums(row.name, !!row.fantasy) }}</td><td class="num"><b>{{ row.points }}</b></td></tr>
-                </tbody></table></div>
-                <p class="ui-soft market-gap">Real drivers and your own drivers share one table. Your cars never add points to a real team.</p>
-              </section>
-            </div>
-            <div class="market-side">
-              <section class="ui-card" aria-label="Your races"><div class="ui-head"><h2>Your races</h2><small>Points each round</small></div>
-                <button type="button" class="ui-row season-race" *ngFor="let race of g.completedRaces" (click)="g.openRace(race)"><span class="season-round">{{ race.round }}</span><span><b>{{ race.name }}</b><small>Won by {{ race.winner }}</small><span class="ui-bar"><span [style.width.%]="g.roundPointsWidth(race.fantasyPoints)" [class.high]="race.fantasyPoints > 0"></span></span></span><strong>{{ race.fantasyPoints }}</strong></button>
-                <p class="ui-soft" *ngIf="!g.completedRaces.length">No races yet. Each result lands here; tap one to see the full race.</p>
+              <section class="ui-card" aria-label="Season so far"><div class="ui-head"><h2>Season so far</h2></div>
+                <dl class="season-facts"><div *ngFor="let fact of g.seasonFacts()"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div></dl>
               </section>
             </div>
           </div>
+
+          <section class="ui-card" aria-label="Driver standings"><div class="ui-head"><h2>Drivers</h2><small>{{ g.openSections['allDrivers'] ? 'All drivers' : 'Top eight and yours' }}</small></div>
+            <ng-container *ngIf="g.driverStandingRows(!!g.openSections['allDrivers']) as rows"><ol class="season-table season-drivers" [style.--rows]="(rows.length + rows.length % 2) / 2"><li *ngFor="let row of rows" [class.you]="row.own"><span>{{ row.position }}</span><div class="season-driver"><i [style.background]="row.color" [title]="row.team"></i><button type="button" class="name-link" (click)="g.openDriverProfile(row.name)">{{ row.name }}</button><small *ngIf="row.note">{{ row.note }}</small></div><div><i [style.width.%]="row.percent" [style.background]="row.color"></i></div><b>{{ row.points }}</b></li></ol></ng-container>
+            <button type="button" class="ui-btn" (click)="g.openSections['allDrivers'] = !g.openSections['allDrivers']" [attr.aria-expanded]="!!g.openSections['allDrivers']">{{ g.openSections['allDrivers'] ? 'Show the top eight' : 'Show all ' + g.driverStandings.length + ' drivers' }}</button>
+          </section>
         

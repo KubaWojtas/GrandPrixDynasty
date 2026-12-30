@@ -834,15 +834,5 @@ export class DriverMarketFeature {
     }
     return rows.sort((a,b)=>b.risk-a.risk||a.contractRaces-b.contractRaces||a.driver.localeCompare(b.driver)).slice(0,10);
   }
-  get rivalDriverMarketFreeAgents(): {name:string;rating:number;age:number;potentialLabel:string;salary:number;signingBonus:number;score:number}[] {
-    const self = this as unknown as AppComponent;
-    return self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!self.driverCareerProfile(driver.name).retired&&!self.driverAlreadyOnMyTeam(driver))
-      .map(driver=>{const profile=self.driverCareerProfile(driver.name);const score=self.aiDriverMarketScore(driver);return {name:driver.name,rating:driver.rating,age:profile.age,potentialLabel:profile.age<=24?'Young upside · scout first':profile.age>=35?'Experienced option':'Established market option',salary:driver.annualSalary,signingBonus:driver.signingBonus,score};})
-      .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)).slice(0,5);
-  }
-  get recentRivalDriverMarketStories(): string[] {
-    const self = this as unknown as AppComponent;
-    return self.driverMarketNews.filter(item=>/signed|silly season|moves to|moves to free agency|contract has expired|agreed to stay|retired|rival|line-up|lineup/i.test(item)).slice(0,5);
-  }
   get eligibleEmergencyFreeAgents():CareerMarketDriver[] { const self = this as unknown as AppComponent; const seats=self.raceSeats();return self.careerDriverMarket.filter(driver=>driver.currentTeam==='Free Agent'&&!seats.has(driver.name)&&!self.isDriverMedicallyUnavailable(driver.name)&&driver.rating>=60&&!self.driverCareerProfile(driver.name).retired&&self.driverCareerProfile(driver.name).age>=18).sort((a,b)=>b.rating-a.rating).slice(0,6); }
 }

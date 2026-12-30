@@ -29,7 +29,6 @@ test('future-season dates are editable, validated, and saved by year', () => {
 
 test('travel buffer reduces usable training days and conditions the available programmes', () => {
   assert.match(app, /get travelDaysRequired\(\): number/);
-  assert.match(app, /get travelRestrictionLabel\(\): string/);
   assert.match(app, /days-3-this\.travelDaysRequired/);
   assert.match(app, /calendarTrainingDays<10/);
   assert.match(app, /Intensive conditioning needs at least 10 available days/);

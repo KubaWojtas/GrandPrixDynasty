@@ -376,22 +376,6 @@ export class RivalsAndLegacyFeature {
       return {name:team.name,color:team.color,rating:team.rating,development,developmentLabel,focus:team.focus,regulationStatus:team.regulationStatus,budget:team.budget,lastDecision:team.lastDecision,drivers:(constructor?.drivers??[]).map(driver=>driver.name),championshipPosition:standingIndex>=0?standingIndex+1:null,points:standingIndex>=0?standings[standingIndex].points:0,previousPosition:priorIndex>=0?priorIndex+1:null,boardStyle,boardExpectation:self.managerObjectiveLabel(boardExpectation),opportunity,risk};
     }).sort((a,b)=>(a.championshipPosition??99)-(b.championshipPosition??99)||b.rating-a.rating||a.name.localeCompare(b.name));
   }
-  get rivalCompetitiveOrder(): {rank:number;name:string;color:string;rating:number;focus:string;regulationStatus:string;momentum:string;budget:number;lastDecision:string;positionChange:number|null}[] {
-    const self = this as unknown as AppComponent;
-    const prior=self.careerSeasonHistory.slice().sort((a,b)=>b.year-a.year)[0];
-    const priorRows=(prior?.constructorStandings??[]).slice().sort((a,b)=>b.points-a.points);
-    const currentRows=self.constructorStandings.slice().sort((a,b)=>b.points-a.points);
-    const order=self.rivalPaddockCards.slice().sort((a,b)=>{const ai=currentRows.findIndex(row=>row.name===a.name),bi=currentRows.findIndex(row=>row.name===b.name);if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return -1;if(bi>=0)return 1;return b.rating-a.rating||a.name.localeCompare(b.name);});
-    return order.map((team,index)=>{
-      const oldIndex=priorRows.findIndex(row=>row.name===team.name);
-      const currentIndex=currentRows.findIndex(row=>row.name===team.name);
-      const profile=self.rivalTeamProfiles[team.name]??self.defaultRivalProfile(team.name,self.seasonYear);
-      const priorRating=self.constructors.find(item=>item.name===team.name)?.rating??team.rating;
-      const delta=team.rating-priorRating;
-      const momentum=delta>=1.25?'Gaining ground':delta<=-0.5?'Losing ground':'Holding position';
-      return {rank:index+1,name:team.name,color:team.color,rating:Math.round(team.rating*10)/10,focus:self.packageCategoryLabel(team.focus),regulationStatus:team.regulationStatus,momentum,budget:team.budget,lastDecision:team.lastDecision,positionChange:oldIndex>=0&&currentIndex>=0?oldIndex-currentIndex:null};
-    });
-  }
   get hallOfFameSeasons(): CareerSeasonRecord[] {
     const self = this as unknown as AppComponent;
     const archived=self.careerSeasonHistory.filter(record=>record&&Number.isFinite(record.year));

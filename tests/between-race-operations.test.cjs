@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('calendar includes a between-race operations planner with three real management actions', () => {
-  assert.match(app, /<h2>This week's priority<\/h2>/);
+  assert.match(app, /<h2>One extra job before the race<\/h2>/);
   assert.match(app, /runCalendarWindowActivity\('rd-validation'\)/);
   assert.match(app, /runCalendarWindowActivity\('scouting'\)/);
   assert.match(app, /runCalendarWindowActivity\('sponsor-relations'\)/);

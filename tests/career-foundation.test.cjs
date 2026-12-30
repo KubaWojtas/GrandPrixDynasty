@@ -29,7 +29,7 @@ test('Uses the existing qualifying and race simulator, excluding duplicate selec
 
 test('Adds a persistent Career HQ, calendar preview and save fields', () => {
   assert.match(app, /activeTab === 'career'/);
-  assert.match(app, /careerCalendarPreview/);
+  assert.match(app, /seasonTiles\(\)/);
   assert.match(app, /careerStarted:this\.careerStarted/);
   assert.match(app, /selectedCareerConstructorName:this\.selectedCareerConstructorName/);
   assert.match(app, /completedRaces:this\.completedRaces/);

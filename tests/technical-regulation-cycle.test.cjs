@@ -39,8 +39,6 @@ test('adaptation affordability and finance ledger use the adjusted cost', () => 
 });
 
 test('regulation cycle and technical legacy are visible in responsive UI', () => {
-  assert.match(app, /\{\{ regulationExpertiseSummary \}\}/);
-  assert.match(app, /regulationExpertiseSummary/);
   assert.match(css, /Multi-season technical regulation cycle/);
   assert.match(css, /\.regulation-cycle-track\s*\{[^}]*repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /@media \(max-width: 560px\)/);

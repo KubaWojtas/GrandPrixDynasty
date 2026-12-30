@@ -68,8 +68,7 @@ test('one popup at a time, and only teams on the grid open', () => {
 test('the popup has two tabs, and team names in the standings and profiles open it', () => {
   for (const tab of ['overview', 'history']) assert.ok(popup.includes(`*ngIf="g.teamProfileTab === '${tab}'"`), tab);
   assert.match(html, /<gpd-team-profile \[g\]="this"><\/gpd-team-profile>/);
-  assert.ok((html.match(/openTeamProfile\(row\.fantasy \? selectedCareerConstructorName : row\.name\)/g) || []).length >= 3, 'standings tables');
-  assert.match(html, /openTeamProfile\(rival\.name\)/);
+  assert.ok((html.match(/openTeamProfile\(row\.fantasy \? selectedCareerConstructorName : row\.name\)/g) || []).length >= 2, 'standings tables');
   assert.match(html, /openTeamProfile\(profile\.team\)/);
   assert.match(popup, /g\.openDriverProfile\(driver\.name\)/);
   assert.match(popup, /g\.openStaffProfile\(person\.staffId!\)/);

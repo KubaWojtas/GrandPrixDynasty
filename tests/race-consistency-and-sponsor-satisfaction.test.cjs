@@ -31,7 +31,7 @@ test('sponsors have explicit target satisfaction, consecutive misses, and persis
 test('sponsor targets are clearly shown and free briefings replace paid reputation purchases', () => {
   assert.match(app, /<small>Satisfaction · /);
   assert.match(app, /Sponsor target briefing/);
-  assert.match(app, /Review targets, free/);
+  assert.match(app, /<h3>Review sponsor targets<\/h3>/);
   assert.doesNotMatch(app, /sponsorReputation=Math\.min\(100,this\.sponsorReputation\+5\)/);
   assert.match(css, /\.sponsor-satisfaction-track/);
 });

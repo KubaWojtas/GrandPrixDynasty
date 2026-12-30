@@ -171,3 +171,14 @@ export function realWorldCalendar(season: StartSeason): RealWorldRace[] {
       .map((dropped): RealWorldRace => ({ round: null, date: dropped.date, country: dropped.country, name: dropped.title, circuit: dropped.venue, status: 'Cancelled', dateIso: null })),
   ]);
 }
+
+const RACE_CODES: Record<string, string> = {
+  Australian: 'AUS', Chinese: 'CHN', Japanese: 'JPN', Miami: 'MIA', Canadian: 'CAN', Monaco: 'MON', 'Barcelona-Catalunya': 'BAR', Austrian: 'AUT', British: 'GBR',
+  Belgian: 'BEL', Hungarian: 'HUN', Dutch: 'NED', Italian: 'ITA', Madrid: 'MAD', Azerbaijan: 'AZE', Malaysia: 'MAS', Singapore: 'SGP', 'United States': 'USA',
+  'Mexico City': 'MEX', 'São Paulo': 'BRA', 'Las Vegas': 'LVG', Qatar: 'QAT', 'Abu Dhabi': 'UAE', Bahrain: 'BHR', 'Saudi Arabian': 'KSA', Portuguese: 'POR', Turkish: 'TUR',
+};
+
+/** The short code of a race, for strips and charts. */
+export function raceCode(name: string): string {
+  return RACE_CODES[name] ?? name.slice(0, 3).toUpperCase();
+}

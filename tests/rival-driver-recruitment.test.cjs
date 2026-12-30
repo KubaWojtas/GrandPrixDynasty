@@ -21,14 +21,9 @@ test('recruitment risk combines contract horizon, age, morale, seat strength and
   assert.match(app, /resultPressure=teamPosition>=8\?12/);
 });
 
-test('free-agent board excludes retired drivers and the user team drivers', () => {
-  assert.match(app, /currentTeam==='Free Agent'&&!this\.driverCareerProfile\(driver\.name\)\.retired&&!this\.driverAlreadyOnMyTeam\(driver\)/);
-  assert.match(app, /get rivalDriverMarketFreeAgents\(\)/);
-});
-
-test('driver market view shows contract horizon, free agents and recent paddock moves', () => {
-  assert.match(app, /rivalDriverMarketFreeAgents\.slice\(0,4\)/);
-  assert.match(app, /recentRivalDriverMarketStories/);
+test('driver market view shows contract horizon and recent paddock moves', () => {
+  assert.match(app, /<h2>Drivers who might move<\/h2>/);
+  assert.match(app, /rivalDriverRecruitmentWatch\.slice\(0,6\)/);
   assert.match(app, /'contract ends this season'/);
 });
 

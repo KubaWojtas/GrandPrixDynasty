@@ -137,15 +137,5 @@ export class SeasonRolloverFeature {
     const discount=Math.min(0.24,facilitiesExpertise*0.06+disciplineExpertise*0.04);
     return Math.round(self.currentRegulation.adaptationCost*(1-discount)/50_000)*50_000;
   }
-  get regulationExpertiseSummary(): string {
-    const self = this as unknown as AppComponent;
-    const facilities=self.recentTechnicalPlanCount('facilities');
-    const discipline=self.currentRegulation.category==='reliability'?self.recentTechnicalPlanCount('reliability'):self.recentTechnicalPlanCount('performance');
-    if(!facilities&&!discipline)return 'No recent technical-cycle investment is carrying over. Choose a rebuilding philosophy to build expertise for future rule changes.';
-    const parts:string[]=[];
-    if(facilities)parts.push(`Facilities expertise from ${facilities} recent season(s)`);
-    if(discipline)parts.push(`${self.currentRegulation.category==='reliability'?'Reliability':'Performance'} expertise from ${discipline} recent season(s)`);
-    return `${parts.join(' and ')} reduces this adaptation bill to ${self.regulationAdaptationCost.toLocaleString('en-GB')} EUR.`;
-  }
   get canAdaptCurrentRegulation(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && self.currentRegulation.year > self.startSeason && !self.currentRegulation.major && !self.currentRegulation.adapted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage && self.careerBudget >= self.regulationAdaptationCost && self.costCapLeft >= self.regulationAdaptationCost; }
 }

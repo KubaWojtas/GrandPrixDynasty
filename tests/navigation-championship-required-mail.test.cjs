@@ -19,7 +19,7 @@ test('Separates Team overview from Car facilities and routes Finances, Sponsors 
 test('Removes real-driver duplicates when the same driver occupies a fantasy seat', () => {
   assert.match(app, /const fantasyNames = new Set\(this\.fantasyDriverAssets\.flatMap/);
   assert.match(app, /team\.drivers\.filter\(driver => !fantasyNames\.has/);
-  assert.match(html, /\*ngFor="let row of driverStandings; let i=index"/);
+  assert.match(app, /const table = this\.driverStandings, most/);
 });
 
 test('no mail stands between you and qualifying or the race', () => {

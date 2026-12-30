@@ -215,7 +215,7 @@ export class AppComponent {
     return this.fantasyDriverAssets.map(driver => driver.displayName || driver.name).join(' · ');
   }
 
-  activeTab: 'career' | 'race' | 'standings' | 'analysis' | 'calendar' | 'inbox' | 'team' | 'drivers' | 'staff' | 'people' | 'development' | 'history' | 'database' | 'market' = 'career';
+  activeTab: 'career' | 'race' | 'standings' | 'calendar' | 'inbox' | 'team' | 'drivers' | 'staff' | 'people' | 'development' | 'history' | 'database' | 'market' = 'career';
   expandedDockGroup: '' | 'team' | 'people' | 'championship' = '';
   activeDockSection: 'hq' | 'team' | 'car' | 'business' | 'season' | 'inbox' = 'hq';
   commandPaletteOpen = false;
@@ -237,7 +237,7 @@ export class AppComponent {
   notificationSnoozedHistory: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'snoozed'}[] = [];
   commandPaletteQuery = '';
   commandPaletteIndex = 0;
-  careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
   facilities: Record<BuildingKey, number> = noBuildings();
   facilityCondition: Record<BuildingKey, number> = newConditions();
   facilityMaintenanceLastYear = 0;
@@ -376,7 +376,7 @@ export class AppComponent {
   developmentProjects: DevelopmentProject[] = [];
   developmentReports: DevelopmentReport[] = [];
   developmentProjectSequence = 0;
-  // Legacy-compatible HQ type retained for existing template checks: careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'finances' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  // Legacy-compatible HQ type retained for existing template checks: careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
   developmentPriority: UpgradeKey | 'balanced' = 'balanced';
   developmentPriorityYear = 0;
   readonly developmentPriorityOptions: {key: UpgradeKey | 'balanced'; label: string}[] = [{key:'balanced',label:'Balanced'},{key:'engine',label:'Power unit'},{key:'aero',label:'Aero'},{key:'chassis',label:'Chassis'},{key:'reliability',label:'Reliability'}];

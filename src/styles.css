@@ -1494,18 +1494,49 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 .ui-table td:first-child,.ui-table th:first-child{padding-left:10px}
 .season-dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;vertical-align:1px}
 .ui-card .season-tag{display:inline;margin-left:8px;color:var(--ui-accent);font:600 13px/1 Inter,Arial,sans-serif}
-.season-race>strong,.season-race>.season-round{flex:none}.season-race>strong{min-width:28px;font:700 22px/1 'Barlow Condensed',sans-serif;text-align:right}
 .season-round{width:28px;color:var(--ui-soft);font:600 13px/1 Inter,Arial,sans-serif}
-.season-race .ui-bar{max-width:240px}
-.season-icon{flex:none;width:32px;font:400 20px/1 Inter,Arial,sans-serif;text-align:center}
-.season-spark{display:flex;align-items:flex-end;gap:3px;height:28px;margin-top:8px}.season-spark span{flex:1;max-width:14px;min-height:3px;border-radius:2px;background:var(--ui-good)}.season-spark span.zero{background:var(--ui-raised)}
 .season-weather{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0}.season-weather div{display:grid}
 @media(max-width:760px){.season{gap:12px}.ui-table td,.ui-table td b{font-size:13px}.ui-table td,.ui-table th{padding-left:3px;padding-right:3px}}
 
-.ui-row>.season-round,.ui-row>.calendar-date{flex:none}.calendar-date{width:96px}.calendar-day.on{background:var(--ui-raised)}button.ui-row.calendar-day{padding-left:8px;border-radius:0}
+.ui-row>.season-round{flex:none}
 .season-cal.done b{color:var(--ui-soft);font-weight:400}.season-cal.next b{color:var(--ui-accent)}
 .ui-table td,.ui-table td b{font-size:14px}.ui-table td small{font-size:13px}@media(max-width:760px){.ui-table td,.ui-table td b{font-size:13px}}
-.calendar-actions>small{display:block}
+
+.season-tiles,.season-swipe{position:relative;z-index:1}.season-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:28px 0 0;padding:0;list-style:none}
+.season-tiles li>*{display:grid;justify-items:center;gap:2px;width:100%;padding:8px 2px;border:1px solid transparent;border-radius:8px;background:#141a25;color:var(--ui-soft);font:400 13px/1.4 Inter,Arial,sans-serif;white-space:nowrap}
+.season-tiles b{font:700 22px/1.1 'Barlow Condensed',sans-serif}.season-tiles button{cursor:pointer}.season-tiles button:hover{border-color:#4a5568}.season-tiles button:focus-visible,.season-bars button:focus-visible,.race-day:focus-visible{outline:2px solid var(--ui-text);outline-offset:2px}
+.season-tiles .tile-scored>*{background:#1c3a2d}.season-tiles .tile-scored b{color:#fff}.season-tiles .tile-scored span{color:var(--ui-good);font-weight:600}
+.season-tiles .tile-next>*{background:#db303b;color:#fff}.season-tiles .tile-later>*{border-color:#394254;background:#0b0e14}.season-tiles .tile-later b{color:#fff}
+.season-swipe{display:none;margin:8px 0 0;color:var(--ui-soft);font-size:13px}
+.page-hero-side.side-points{display:block;width:min(504px,40vw)}.app-shell>.main .side-points h2{margin:0 0 8px;font:600 15px/1.4 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none}
+.season-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;max-width:570px}.season-bars button{display:grid;align-items:end;justify-items:center;padding:0;border:0;border-radius:6px;background:none;color:var(--ui-soft);cursor:pointer;grid-template-rows:174px 24px}
+.season-bars{--tall:150px}.season-bars span{display:grid;justify-items:center;gap:4px;width:100%}.season-bars i{width:100%;height:max(4px,calc(var(--tall)*var(--size)));border-radius:4px 4px 0 0;background:#2a303c}.season-bars b{font:700 22px/1.1 'Barlow Condensed',sans-serif}.season-bars small{font-size:13px}
+.season-bars .scored i{background:var(--ui-good)}.season-bars .scored b{color:#fff}
+.season-columns{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:20px}.season-more{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.season-side{display:grid;gap:20px;align-content:start}
+.app-shell>.main .season h3{margin:0;font:600 16px/1.4 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none}
+.season-decision{display:flex;align-items:center;justify-content:space-between;gap:24px}.app-shell>.main .season-decision.open{border-color:#7d333d;background:#22151b}.app-shell>.main .season-decision h2{margin:0 0 4px;font:700 28px/1.1 'Barlow Condensed',sans-serif;letter-spacing:0;text-transform:none}.season-decision p{margin:0;color:var(--ui-soft)}.season-decision-answers{display:flex;flex:none;gap:12px}
+.race-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.race-day{display:grid;align-content:start;gap:8px;min-height:124px;padding:16px 18px;border:1px solid transparent;border-radius:12px;background:var(--ui-raised);color:var(--ui-text);font:400 14px/1.4 Inter,Arial,sans-serif;text-align:left}
+.race-day small{color:var(--ui-soft);font-size:14px;font-weight:600}.race-day b{font:700 25px/1.1 'Barlow Condensed',sans-serif}.race-day span{color:var(--ui-soft)}button.race-day{border-color:#394254;cursor:pointer}button.race-day:hover,button.race-day[aria-expanded=true]{border-color:#7f8a9c}
+.race-day[data-kind=race]{border-color:#7d333d;background:#2a1a20}.race-day[data-kind=race] small{color:#ff7a82}.race-day-choices{margin-top:16px}.race-day-choices p{margin:0 0 12px;color:var(--ui-soft)}.race-day-choices .ui-actions+p{margin:12px 0 0}
+.season-jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.season-job{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:12px;background:var(--ui-raised)}.season-job p,.season-job-done p,.season-contract p,.season-fitness p{margin:0;color:var(--ui-soft);font-size:14px}.season-job>b{margin-top:auto;padding-top:20px;font:700 28px/1.2 'Barlow Condensed',sans-serif}
+.season-contract{padding:12px 0}.season-contract:first-of-type{padding-top:0}.season-contract+.season-contract{border-top:1px solid var(--ui-line)}.season-contract b,.season-job-done b{font-weight:600}
+.season-fitness{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}.season-fitness>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}.season-fitness-name{min-width:130px}.app-shell>.main .season .season-fitness h3,.app-shell>.main .season .season-duel-sides h3{font:700 28px/1.1 'Barlow Condensed',sans-serif}.season-fitness .ui-actions{margin:0}.season-fitness>div>small{flex-basis:100%;color:var(--ui-soft)}
+.season .ui-head small{text-align:right}.season-pips{display:flex;gap:6px}.season-pips i{width:26px;height:10px;border-radius:4px;background:#2a303c}.season-pips i.on{background:var(--ui-good)}
+.season-table{margin:0 -12px;padding:0;list-style:none}.season-table li{display:grid;grid-template-columns:28px 162px minmax(0,1fr) 48px;align-items:center;gap:12px;min-height:42px;padding:0 12px;border-radius:8px}.season-table li>span,.season-table li>b{color:var(--ui-soft);font:700 24px/1 'Barlow Condensed',sans-serif}.season-table li>b{color:var(--ui-text);text-align:right}
+.season-table .name-link{font-weight:600;text-align:left}.season-table li>div:not(.season-driver){display:flex;align-items:center;gap:10px;padding-right:56px}.season-table li>div>i{flex:none;min-width:3px;height:14px;border-radius:4px}.season-table small{color:var(--ui-soft);font-size:14px;white-space:nowrap}.season-table li.you{background:#1e303f}
+.season-drivers{display:grid;grid-template-rows:repeat(var(--rows),auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 24px;margin-bottom:16px}.season-table.season-drivers li{grid-template-columns:28px 180px minmax(0,1fr) 48px}.season-table.season-drivers li>div:not(.season-driver){padding-right:16px}
+.season-driver{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.season-table .season-driver>i{width:12px;height:12px;border-radius:50%}
+.season-duel{display:flex;gap:4px;height:16px}.season-duel div{flex:1 1 0;min-width:4px;border-radius:4px;background:#64c4ff}.season-duel div+div{background:#3d6d8f}
+.season-duel-sides{display:flex;justify-content:space-between;gap:16px;margin-top:10px}.season-duel-sides>div{display:grid}.season-duel-sides>div+div{text-align:right}.season-duel-sides p{margin:2px 0 12px;color:var(--ui-soft);font-size:14px}.season-duel-sides b{font:700 24px/1.3 'Barlow Condensed',sans-serif}
+.season-facts{margin:0}.season-facts div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:15px}.season-facts dt{color:var(--ui-soft)}.season-facts dd{margin:0;font-weight:600;text-align:right}
+@media(max-width:1200px){.season-columns{grid-template-columns:minmax(0,1fr)}.season-tiles{overflow-x:auto;grid-auto-columns:56px;scrollbar-width:none}.season-swipe{display:block}.page-hero-side.side-points{width:100%}.season-fitness{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .season-columns,.season-side{gap:12px}.page-hero-side.side-points,.page-hero-side.side-season-track{display:block}.season-bars{gap:6px}.season-bars button{grid-template-rows:110px 24px}.season-bars{--tall:82px}.side-season-track .pw-track{max-height:150px}
+  .season-decision,.season-decision-answers{flex-direction:column;align-items:stretch;gap:12px}
+  .race-days{grid-template-columns:minmax(0,1fr);gap:6px}.race-day{grid-template-columns:92px minmax(0,1fr);align-items:center;min-height:44px;padding:8px 12px}.race-day b{font:600 15px/1.4 Inter,Arial,sans-serif}.race-day span{display:none}.race-day small{font-weight:400}
+  .season-jobs{grid-template-columns:minmax(0,1fr);gap:0}.season-job{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 0;border-radius:0;background:none}.season-job+.season-job{border-top:1px solid var(--ui-line)}.season-job p{display:none}.season-job>b{margin:0;padding:0;font-size:22px}.app-shell>.main .season .season-job h3{font-size:15px}
+  .season-drivers{display:block}.season-table li,.season-table.season-drivers li{grid-template-columns:24px 138px minmax(0,1fr) 38px;gap:8px}.season-table li>div:not(.season-driver){padding-right:0}.season-table li small{display:none}.season-driver{gap:0 8px;flex-wrap:nowrap}.season-table .season-driver>i{width:8px;height:8px}
+}
 
 .career-dashboard-grid>.season{grid-column:1/-1}
 .history-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px}

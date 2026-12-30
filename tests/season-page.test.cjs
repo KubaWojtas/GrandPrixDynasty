@@ -17,7 +17,7 @@ function section(name) {
 }
 
 test('every Season tab is built from calm cards', () => {
-  for (const label of ['Calendar', 'Standings', 'Statistics', 'Career history', 'Regulations', 'Board and your job']) {
+  for (const label of ['Calendar', 'Standings', 'Career history', 'Board and your job']) {
     assert.match(html, new RegExp(`<section class="season [^"]*"[^>]*aria-label="${label}"`), label);
   }
   for (const old of ['SEASON CALENDAR', 'PERFORMANCE INTELLIGENCE', 'HALL OF FAME ·', 'BOARDROOM ·', 'FIA · TECHNICAL WORKING GROUP']) assert.ok(!html.includes(old), old);
@@ -42,7 +42,6 @@ test('board decisions come first and every board action is kept', () => {
 
 test('season labels are plain words', () => {
   assert.match(feature, /return 'Not enough money'/);
-  assert.match(feature, /return 'first look'/);
   assert.doesNotMatch(html, /COMMIT TO PROGRAMME|NO ADAPTATION NEEDED|ACTIVE THIS SEASON/);
 });
 

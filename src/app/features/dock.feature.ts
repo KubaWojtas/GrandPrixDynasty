@@ -88,9 +88,7 @@ export class DockFeature {
     // The race weekend is not listed: it opens by itself in race week.
     return [
       page('calendar', 'Calendar', '▦', decision && !decision.resolved ? 1 : 0, decision && !decision.resolved ? 'A calendar decision is waiting' : this.seasonComplete ? 'Season finished' : this.calendarDaysUntilRaceWeekend === 0 ? `${this.nextRace.name} GP · race week now` : `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, this.activeTab === 'calendar'),
-      page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Championship tables', this.activeTab === 'standings'),
-      page('analysis', 'Statistics', '▥', 0, 'Season data and trends', this.activeTab === 'analysis'),
-      page('history', 'Regulations', '⚖', 0, 'Sporting and technical rules', this.activeTab === 'history' && this.careerHqTab === 'regulations'),
+      page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Tables and statistics', this.activeTab === 'standings'),
     ];
   }
 

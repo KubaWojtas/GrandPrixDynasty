@@ -22,7 +22,7 @@ test('Dock has exactly seven clear destinations with Search last', () => {
 test('Dock sections navigate directly and expose grouped subsections in the page', () => {
   assert.match(ts, /navigateDock\(section: 'hq' \| 'team' \| 'car' \| 'business' \| 'season' \| 'inbox', tab: string\): void/);
   for (const name of ['Team sections', 'Car sections', 'Finances sections', 'Season sections']) assert.ok(app.includes(`aria-label="${name}"`));
-  for (const tab of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('team','market')", "navigateDock('car','development')", "navigateDock('business','finances')", "navigateDock('season','race')", "navigateDock('season','standings')", "navigateDock('season','analysis')"]) assert.ok(app.includes(tab));
+  for (const tab of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('team','market')", "navigateDock('car','development')", "navigateDock('business','finances')", "navigateDock('season','race')", "navigateDock('season','standings')"]) assert.ok(app.includes(tab));
 });
 
 test('New dock keeps the profile/settings top bar and responsive short-label styling', () => {

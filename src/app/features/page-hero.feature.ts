@@ -42,16 +42,14 @@ export class PageHeroFeature {
       return hero('Car', this.carViewTab === 'rivals' ? 'Rivals' : '', title, sub);
     }
     if (tab === 'history') {
-      if (dock === 'season') return hero('Season', 'Regulations & technical cycles', 'The rules', 'What changes and when');
       if (hq === 'sponsors') { const { title, sub } = this.sponsorHeadline(); return hero('Finances', '', title, sub); }
       if (hq === 'transactions') return hero('Finances', '', 'In and out', 'What was paid at each race');
       if (hq === 'seasonFinance') return hero('Season', 'Career & season history', 'Career', 'Every season you have run this team');
       const { title, sub } = this.financeHeadline();
       return hero('Finances', '', title, sub);
     }
-    if (tab === 'standings') return hero('Season', 'Championship standings', 'Standings', 'Where every team and driver stands');
-    if (tab === 'analysis') return hero('Season', 'Season performance analysis', 'Statistics', 'How the season has gone, race by race');
-    if (tab === 'calendar') return hero('Season', 'Season calendar & travel', 'Calendar', this.nextRaceSentence());
+    if (tab === 'standings') { const { title, sub } = this.standingsHeadline(); return hero('Season', '', title, sub); }
+    if (tab === 'calendar') { const { title, sub } = this.calendarHeadline(); return hero('Season', '', title, sub); }
     if (tab === 'inbox') {
       const calls = this.actionableMailCount, unread = this.unreadMailCount;
       const parts = [calls ? `${calls} decision${calls === 1 ? '' : 's'} to answer` : '', unread ? `${unread} unread` : ''].filter(Boolean);
@@ -126,17 +124,6 @@ export class PageHeroFeature {
     }
     if (tab === 'development' && this.carViewTab === 'regulations') return null;
     if (tab === 'development') return tiles([car, reliability, { kicker: 'New parts', value: String(this.developmentProjects.length), note: 'In development' }]);
-    if (tab === 'history' && dock === 'season') return null;
-    if (tab === 'standings' || tab === 'analysis') return tiles([
-      { kicker: 'Position', value: own >= 0 && this.completedRaces.length ? `P${own + 1}` : '–', note: 'Constructors' },
-      { kicker: 'Points', value: String(points), note: `${this.completedRaces.length} of ${this.seasonRaceCount} races` },
-      { kicker: 'To the leader', value: String(Math.max(0, leader - points)), note: 'Points behind', tone: leader - points <= 0 ? 'good' : 'soft' },
-    ]);
-    if (tab === 'calendar') return tiles([
-      { kicker: 'Round', value: `${this.nextRound}`, note: `of ${this.seasonRaceCount}` },
-      { kicker: 'Next race', value: this.seasonComplete ? '–' : String(this.calendarDaysUntilRaceWeekend), note: this.seasonComplete ? 'Season finished' : 'days to go' },
-      { kicker: 'Races left', value: String(this.seasonRaceCount - this.completedRaces.length), note: 'This season' },
-    ]);
     if (tab === 'inbox') return tiles([{ kicker: 'Waiting', value: String(this.actionableMailCount), note: 'Need a decision', tone: this.actionableMailCount ? 'warn' : 'good' }]);
     return null;
   }

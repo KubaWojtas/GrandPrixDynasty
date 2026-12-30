@@ -32,7 +32,7 @@ test('drivers without a seat are labelled as stand-ins or as having left', () =>
   assert.equal(awards.standingsNote('Left Driver', races), 'left the team, 8 races');
   assert.equal(awards.standingsNote('Dropped Early', races), 'left the team, 3 races', 'a driver dropped after three races left the team');
   assert.equal(awards.standingsNote('Long Cover', races), 'stand-in, 6 races', 'a reserve who covered six races is still a stand-in');
-  assert.match(html, /<small class="season-tag" \*ngIf="row\.note">\{\{ row\.note \}\}<\/small>/);
+  assert.match(html, /<small \*ngIf="row\.note">\{\{ row\.note \}\}<\/small>/);
 });
 
 test('nobody leads the constructors before a point is scored, and a tie at the top is a shared lead', () => {

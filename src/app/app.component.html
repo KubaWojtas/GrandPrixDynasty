@@ -18,7 +18,7 @@
       <nav class="destination-tabs" data-section="Team" *ngIf="activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market' || jobView())" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
       <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
       <nav class="destination-tabs finance-destination-tabs" data-section="Finances" *ngIf="activeDockSection === 'business' && activeTab === 'history'" aria-label="Finances sections" gpdBusinessTabs [g]="this"></nav>
-      <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings' || activeTab === 'analysis' || (activeTab === 'history' && careerHqTab === 'regulations'))" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
+      <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings')" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
       <nav class="ui-views" *ngIf="jobView() as view" aria-label="Your job views"><button type="button" [attr.aria-current]="view === 'board' ? 'page' : null" (click)="openJobView('board')">The board</button><button type="button" [attr.aria-current]="view === 'reputation' ? 'page' : null" (click)="openJobView('reputation')">Reputation</button><button type="button" [attr.aria-current]="view === 'story' ? 'page' : null" (click)="openJobView('story')">The story <small *ngIf="activeCareerMediaPrompt && !activeCareerMediaPrompt.resolved">1</small></button><button type="button" [attr.aria-current]="view === 'records' ? 'page' : null" (click)="openJobView('records')">Records</button></nav>
       <gpd-pit-wall view="flow" [g]="this"></gpd-pit-wall>
 
@@ -49,9 +49,6 @@
         <section class="ui-card historical-race-detail race-archive" *ngIf="!weekendMode() && selectedHistoryRace" aria-label="Race archive" gpdRaceArchive [g]="this" [race]="selectedHistoryRace"></section>
 
         <div class="market-split race-week" [class.race-solo]="!showWeekendOverview" *ngIf="!liveRaceActive && (!weekendMode() || driverNeedingCover())" gpdRaceWeek [g]="this"></div>
-      </ng-container>
-      <ng-container *ngIf="activeTab === 'analysis'">
-        <section class="season analysis" aria-label="Statistics" gpdStatisticsPage [g]="this"></section>
       </ng-container>
       <ng-container *ngIf="activeTab === 'standings'">
         <section class="season standings" aria-label="Standings" gpdStandingsPage [g]="this"></section>

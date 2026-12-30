@@ -35,7 +35,7 @@ test('Career save includes versioned mode, navigation and battle preferences', (
 });
 
 test('Career restore validates navigation and battle mode values', () => {
-  assert.match(source, /\['career','race','standings','analysis','calendar','inbox'\]\.includes\(parsed\.activeTab\)/);
+  assert.match(source, /\['career','race','standings','calendar','inbox'\]\.includes\(parsed\.activeTab\)/);
   assert.doesNotMatch(source.match(/this\.activeTab = \[.*?;/)?.[0] || '', /draft/);
   assert.match(source, /\['attack','balanced','defend'\]\.includes\(parsed\.raceBattleMode\)/);
 });

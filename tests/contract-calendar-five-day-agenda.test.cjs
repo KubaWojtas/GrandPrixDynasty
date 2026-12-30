@@ -7,15 +7,13 @@ const root = path.resolve(__dirname, '..');
 const source = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate());
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
-test('Calendar tab exposes five dated race-weekend agenda days and paddock watch', () => {
+test('Calendar tab exposes five dated race-weekend agenda days', () => {
   assert.match(source, /get fiveDayAgenda\(\): FiveDayAgendaItem\[\]/);
-  assert.match(source, /<h3 class="drivers-sub">The next five days<\/h3>/);
-  assert.match(source, /<h2>Paddock watch<\/h2>/);
-  assert.match(source, /Teammate rivalry/);
+  assert.match(source, /<h2>Race week<\/h2>/);
 });
 
 test('Contract calendar lists driver expiry dates and pending pre-contracts', () => {
-  assert.match(source, /get contractCalendarEntries\(\): ContractCalendarEntry\[\]/);
+  assert.match(source, /contractDates\(\): ContractDate\[\]/);
   assert.match(source, /<h2>Contract dates<\/h2>/);
   assert.match(source, /contractEndYear/);
   assert.match(source, /pre-contract/);

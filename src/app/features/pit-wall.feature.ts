@@ -5,6 +5,7 @@ import { RACE_LAP_MS } from './race-finish.feature';
 import type { TrackMapCar } from '../pit-wall/track-map.component';
 import type { AppComponent } from '../app.component';
 import type { CareerMail, FantasyAsset } from '../app.models';
+import { raceCode } from '../domain/start-seasons';
 import { stable } from './dock.feature';
 import { contractDecisionStage } from '../domain/contract-expiry';
 import * as lapPace from '../domain/lap-pace';
@@ -121,6 +122,8 @@ export class PitWallFeature {
     if (this.activeTab === 'development' && this.carViewTab === 'spec') return 'car';
     if (this.activeTab === 'development' && this.carViewTab === 'development') return 'cap';
     if (this.activeTab === 'history' && this.activeDockSection === 'business') return this.careerHqTab === 'sponsors' ? 'sponsors' : this.careerHqTab === 'transactions' ? 'ledger' : 'funds';
+    if (this.activeTab === 'calendar') return this.seasonComplete ? 'default' : 'season-track';
+    if (this.activeTab === 'standings') return this.completedRaces.length ? 'points' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
     if (stage === 'practice' || stage === 'qualifying') return 'circuit-track';
@@ -344,7 +347,7 @@ export class PitWallFeature {
   seasonStrip(this: AppComponent): StripRound[] {
     const done = this.completedRaces.length;
     return stable(this, 'pw-strip', this.calendar.map((race, i) => {
-      const label = race.name.slice(0, 3).toUpperCase();
+      const label = raceCode(race.name);
       if (i < done) {
         const results = this.completedRaces[i]?.fantasyResults ?? [];
         const finished = results.filter(r => r.status !== 'DNF' && r.position > 0).map(r => r.position);

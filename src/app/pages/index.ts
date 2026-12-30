@@ -29,7 +29,6 @@ import { FinalGridComponent } from './final-grid.component';
 import { StrategyScreenComponent } from './strategy-screen.component';
 import { RaceArchiveComponent } from './race-archive.component';
 import { RaceWeekComponent } from './race-week.component';
-import { StatisticsPageComponent } from './statistics-page.component';
 import { StandingsPageComponent } from './standings-page.component';
 import { CalendarPageComponent } from './calendar-page.component';
 import { InboxPageComponent } from './inbox-page.component';
@@ -72,7 +71,6 @@ export const APP_PAGES = [
   StrategyScreenComponent,
   RaceArchiveComponent,
   RaceWeekComponent,
-  StatisticsPageComponent,
   StandingsPageComponent,
   CalendarPageComponent,
   InboxPageComponent,

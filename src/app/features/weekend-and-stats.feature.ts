@@ -169,7 +169,7 @@ export class WeekendAndStatsFeature {
   openRaceDebrief(this: AppComponent): void { this.raceSummaryView = 'debrief'; this.save(); }
   backToRaceResults(this: AppComponent): void { this.raceSummaryView = 'results'; this.save(); }
   dismissRaceSummary(this: AppComponent): void { this.showRaceSummary = false; this.raceSummaryView = 'results'; this.selectedHistoryRace = null; this.activeTab = 'career'; if (this.seasonComplete) this.showSeasonSummary = true; this.save(); }
-  dismissSeasonSummary(this: AppComponent): void { this.showSeasonSummary = false; this.activeTab = 'analysis'; this.save(); }
+  dismissSeasonSummary(this: AppComponent): void { this.showSeasonSummary = false; this.activeTab = 'standings'; this.save(); }
   openSeasonAwardsBeforeRollover(this: AppComponent): void { if (!this.seasonComplete || !this.careerStarted) return; this.activeTab = 'career'; this.showSeasonSummary = true; this.save(); }
   continueAfterSeasonAwards(this: AppComponent): void { if (!this.seasonComplete || !this.careerStarted) return; if(this.careerDismissed){this.showSeasonSummary=false;this.save();this.continueSeasonFromCareerHq();return;} this.beginCareerOffseason(); }
   seasonDriverStats(this: AppComponent, asset: FantasyAsset): {points:number; wins:number; bestFinish:number | string; headToHeadWins:number} {
@@ -225,15 +225,6 @@ export class WeekendAndStatsFeature {
   driverPodiums(this: AppComponent, name: string, fantasy = false): number { return this.completedRaces.reduce((sum, race) => sum + this.driverResultsIn(race, fantasy).filter(result => result.name === name && result.status !== 'DNF' && result.position > 0 && result.position <= 3).length, 0); }
   constructorWins(this: AppComponent, name: string, fantasy = false): number { return this.completedRaces.reduce((sum, race) => sum + (fantasy ? (race.fantasyResults ?? []) : race.results).filter(result => result.team === name && result.status !== 'DNF' && result.position === 1).length, 0); }
   constructorPodiums(this: AppComponent, name: string, fantasy = false): number { return this.completedRaces.reduce((sum, race) => sum + (fantasy ? (race.fantasyResults ?? []) : race.results).filter(result => result.team === name && result.status !== 'DNF' && result.position > 0 && result.position <= 3).length, 0); }
-  roundPointsWidth(this: AppComponent, points: number): number { const max = Math.max(1, ...this.completedRaces.map(race => race.fantasyPoints)); return Math.max(0, Math.min(100, points / max * 100)); }
-  driverRoundPoints(this: AppComponent, asset: FantasyAsset, race: Race): number {
-    const names = [asset.displayName, asset.name].filter((name): name is string => !!name);
-    return (race.fantasyResults ?? []).filter(result => names.includes(result.name)).reduce((sum, result) => sum + result.points, 0);
-  }
-  driverRoundPointsWidth(this: AppComponent, asset: FantasyAsset, race: Race): number {
-    const max = Math.max(1, ...this.completedRaces.flatMap(item => this.fantasyDriverAssets.map(driver => this.driverRoundPoints(driver, item))));
-    return Math.max(0, Math.min(100, this.driverRoundPoints(asset, race) / max * 100));
-  }
   openRace(this: AppComponent, race: Race): void { this.selectedHistoryRace = race; this.activeTab = 'standings'; }
   openCalendarRace(this: AppComponent, index: number): void { if (index < this.completedRaces.length) this.openRace(this.completedRaces[index]); }
   teamColor(this: AppComponent, name: string): string { return this.constructors.find(t => t.name === name)?.color ?? '#ff3b30'; }
@@ -379,10 +370,8 @@ export class WeekendAndStatsFeature {
   }
   get analysisAveragePoints(): number { const self = this as unknown as AppComponent; return self.completedRaces.length ? self.fantasyTotal / self.completedRaces.length : 0; }
   get analysisPodiums(): number { const self = this as unknown as AppComponent; return self.completedRaces.reduce((sum, race) => sum + (race.fantasyResults ?? []).filter(result => result.position > 0 && result.position <= 3 && !/DNF|retired/i.test(result.status || '')).length, 0); }
-  get analysisPodiumRate(): number { const self = this as unknown as AppComponent; const entries = self.completedRaces.reduce((sum, race) => sum + (race.fantasyResults ?? []).length, 0); return entries ? self.analysisPodiums / entries * 100 : 0; }
   get analysisTotalOvertakes(): number { const self = this as unknown as AppComponent; return self.completedRaces.reduce((sum, race) => sum + (race.overtakes ?? 0), 0); }
   get analysisBestRace(): Race | null { const self = this as unknown as AppComponent; return self.completedRaces.length ? self.completedRaces.reduce((best, race) => race.fantasyPoints > best.fantasyPoints ? race : best) : null; }
-  get analysisWorstRace(): Race | null { const self = this as unknown as AppComponent; return self.completedRaces.length ? self.completedRaces.reduce((worst, race) => race.fantasyPoints < worst.fantasyPoints ? race : worst) : null; }
   get historicalRaceDisplayResults(): Result[] {
     const self = this as unknown as AppComponent;
     if (!self.selectedHistoryRace) return [];

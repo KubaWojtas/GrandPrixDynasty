@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Career HQ groups management into four focused tabs', () => {
-  assert.match(app, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance' \| 'finances' \| 'sponsors' \| 'transactions' \| 'regulations' \| 'drivers' \| 'staff' \| 'contracts' = 'overview'/);
+  assert.match(app, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance' \| 'finances' \| 'sponsors' \| 'transactions' \| 'drivers' \| 'staff' \| 'contracts' = 'overview'/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
   assert.match(app, /class="dock-label">Home/);
   for (const tab of ['overview', 'team', 'development']) {
@@ -33,7 +33,7 @@ test('Finance tab contains budget metrics and a transaction ledger', () => {
 });
 
 test('Season tab contains the calendar and archived seasons', () => {
-  assert.match(app, /<h2>\{\{ seasonYear \}\} season<\/h2>/);
+  assert.match(app, /aria-label="All races of the season"/);
   assert.match(app, /<h2>Previous seasons<\/h2>/);
   assert.match(app, /careerHqTab !== 'seasonFinance'/);
 });
@@ -46,7 +46,7 @@ test('Race entry is clearly presented as a weekend briefing', () => {
 test('Main navigation uses the seven-destination dock instead of the fixed left rail', () => {
   assert.match(app, /<nav class="icon-dock" \*ngIf="!weekendMode\(\)" aria-label="Main navigation"[^>]*>/, 'the dock hides during a race weekend');
   for (const label of ['Home', 'Team', 'Car', 'Finances', 'Season', 'Inbox', 'Search']) assert.match(app, new RegExp(`class="dock-label">${label}<`));
-  for (const destination of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('season','standings')", "navigateDock('season','analysis')"]) assert.ok(app.includes(destination));
+  for (const destination of ["navigateDock('team','drivers')", "navigateDock('team','staff')", "navigateDock('season','standings')"]) assert.ok(app.includes(destination));
   assert.match(css, /\.app-shell > \.icon-dock\s*\{\s*position:fixed/);
   assert.match(css, /@media\(max-width:600px\)\{\.app-shell > \.icon-dock/);
   assert.doesNotMatch(css, /\.app-shell > \.nav-item:nth-of-type\(1\) \{ top:18px;/);
