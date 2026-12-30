@@ -20,6 +20,8 @@ export type StaffPerson = {
   /** Current employer, or '' for someone without a job. */
   team: string;
   since: number;
+  /** Only for somebody who used to be a racing driver. */
+  racer?: { age: number; seasons: number; until: number; stints: { from: number; to: number; team: string }[] };
 };
 
 export type StaffJob = { from: number; to: number | null; team: string; title: string };
@@ -54,6 +56,7 @@ function hash(text: string): number {
 
 /** The person's age in a year: they started work at 22 to 25. */
 export function staffAge(person: StaffPerson): number {
+  if (person.racer) return person.racer.age;
   return 22 + (hash(`${person.id}|age`) % 4) + Math.max(0, Math.round(person.experienceYears));
 }
 
@@ -62,6 +65,7 @@ export function staffAge(person: StaffPerson): number {
  * teams. Commercial people start at an agency, scouts work for junior teams, and some engineers start there too.
  */
 export function pastJobs(person: StaffPerson, year: number): StaffJob[] {
+  if (person.racer) return person.racer.stints.map(stint => ({ ...stint, title: 'Racing driver' }));
   const start = year - Math.max(0, Math.round(person.experienceYears));
   const end = Math.min(person.since, year);
   if (end <= start) return [];
@@ -107,11 +111,12 @@ export function reputationLine(person: StaffPerson): string {
 export function staffBiography(person: StaffPerson, jobs: readonly StaffJob[], year: number, specialism = ''): string[] {
   const years = Math.max(0, Math.round(person.experienceYears));
   const where = person.team ? ` at ${person.team}` : '';
-  const who = `${person.name} is ${article(person.roleTitle)} ${person.roleTitle.toLowerCase()}${where}, aged ${staffAge(person)}, with ${years === 0 ? 'no' : years} year${years === 1 ? '' : 's'} in the sport.`;
+  const who = `${person.name} is ${article(person.roleTitle)} ${person.roleTitle.toLowerCase()}${where}, aged ${staffAge(person)}${person.racer ? ', and a former racing driver' : `, with ${years === 0 ? 'no' : years} year${years === 1 ? '' : 's'} in the sport`}.`;
   const path: string[] = [];
   const [first, ...rest] = jobs;
-  if (first) path.push(`Started in ${first.from} as ${article(first.title)} ${lower(first.title)} at ${first.team}.`);
-  for (const job of rest) path.push(`Moved to ${job.team} in ${job.from} as ${lower(job.title)}.`);
+  if (person.racer) path.push(`Raced in Formula 1 until ${person.racer.until}${jobs.length ? `, last for ${jobs[jobs.length - 1].team}` : ''}.`);
+  else if (first) path.push(`Started in ${first.from} as ${article(first.title)} ${lower(first.title)} at ${first.team}.`);
+  if (!person.racer) for (const job of rest) path.push(`Moved to ${job.team} in ${job.from} as ${lower(job.title)}.`);
   if (!person.team) path.push('Is looking for a new job.');
   else path.push(person.since >= year ? `Joined ${person.team} this year.` : `Has been at ${person.team} since ${person.since}.`);
   const known = [reputationLine(person), specialism ? `Known for ${lower(specialism)}.` : ''].filter(Boolean).join(' ');

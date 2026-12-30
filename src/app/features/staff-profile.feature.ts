@@ -137,7 +137,7 @@ export class StaffProfileFeature {
   staffProfileView(this: AppComponent): StaffProfileView | null {
     const found = this.staffProfileId ? this.findStaffPerson(this.staffProfileId) : null;
     if (!found) return null;
-    const { person, formerJob } = found, year = this.seasonYear;
+    const { formerJob } = found, racer = this.racingPast(found.person.id), person: StaffPerson = racer ? { ...found.person, racer, experienceYears: racer.seasons } : found.person, year = this.seasonYear;
     // A former employee's jobs before they joined you end where their time with you began.
     const before = formerJob ? pastJobs({ ...person, since: formerJob.from, experienceYears: Math.max(0, person.experienceYears - (year - formerJob.from)) }, formerJob.from) : pastJobs(person, year);
     const current: StaffJob[] = person.team ? [{ from: person.since, to: null, team: person.team, title: sentenceCase(person.roleTitle) }] : [];

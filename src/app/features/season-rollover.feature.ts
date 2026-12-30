@@ -60,6 +60,7 @@ export class SeasonRolloverFeature {
     this.processDriverCareerYear();
     this.processStaffAnnualReview();
     this.processPaddockStaffMarket();
+    this.processFormerDriverJobs();
     this.reviewManagedContractPerformance();
     this.reviewDriverSpecificContractClauses();
     this.resolveExpiredManagedContracts();

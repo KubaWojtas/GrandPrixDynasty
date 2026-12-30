@@ -1,9 +1,10 @@
 /**
- * What drivers do after they stop: some only take a break and race again years later.
+ * What drivers do after they stop: some only take a break and race again years later, others work in the paddock.
  * Pure functions; the caller supplies the seeded rolls.
  */
 import type { DriverCareerProfile } from '../app.models';
 import { winterDecline } from './driver-ageing';
+import { isStaffRole, type StaffRoleKey } from './staff-roles';
 
 /** How a driver stopped: a break, his own choice, or for good (injured, or a farewell he announced). */
 export type RaceExit = 'break' | 'choice' | 'final';
@@ -33,7 +34,16 @@ export function comebackRating(rating: number, ageWhenStopped: number, yearsAway
   return Math.round(left);
 }
 
-type SecondCareer = Pick<DriverCareerProfile, 'exit' | 'retiredYear' | 'retiredTeam' | 'retiredRating' | 'returnedYear' | 'legacyRole' | 'legacyTrust' | 'legacyTeam'
+/** The jobs a former driver knows enough about: running a race weekend, not designing a car. */
+export const PADDOCK_JOBS: readonly StaffRoleKey[] = ['sportingDirector', 'headOfStrategy'];
+/** Does somebody who stopped racing want a job at a team this winter? */
+export function wantsPaddockJob(i: { exit?: RaceExit; yearsAway: number; seasons: number; age: number; roll: number }): boolean {
+  return i.exit !== 'break' && i.yearsAway >= 1 && i.yearsAway <= 6 && i.seasons >= 4 && i.age <= 60 && i.roll < 0.25;
+}
+/** How good the person is at the job, 66 to 90: more seasons on the grid help. */
+export function paddockRating(seasons: number, seed: number): number { return 66 + Math.min(16, seasons) + seed % 9; }
+
+type SecondCareer = Pick<DriverCareerProfile, 'paddockTeam' | 'paddockRole' | 'exit' | 'retiredYear' | 'retiredTeam' | 'retiredRating' | 'returnedYear' | 'legacyRole' | 'legacyTrust' | 'legacyTeam'
   | 'staffCareerRating' | 'staffCareerYears' | 'staffCareerProgress' | 'staffCareerLastReviewYear' | 'staffCareerRivalOffer'>;
 const ROLES = ['unassigned', 'ambassador', 'mentor', 'driverCoach', 'academyDirector', 'sportingDirector', 'teamPrincipal'];
 /** The part of a saved profile about life after racing. Anything that does not fit is left out. */
@@ -42,6 +52,7 @@ export function cleanSecondCareer(saved: any): SecondCareer {
   const text = (value: unknown) => typeof value === 'string' ? value.slice(0, 100) : undefined;
   const offer = saved.staffCareerRivalOffer;
   const found: SecondCareer = {
+    paddockTeam: text(saved.paddockTeam), paddockRole: isStaffRole(saved.paddockRole) ? saved.paddockRole : undefined,
     exit: ['break', 'choice', 'final'].includes(saved.exit) ? saved.exit : undefined,
     retiredYear: number(saved.retiredYear, 2000, 2200), retiredTeam: text(saved.retiredTeam), retiredRating: number(saved.retiredRating, 1, 99), returnedYear: number(saved.returnedYear, 2000, 2200),
     legacyRole: ROLES.includes(saved.legacyRole) ? saved.legacyRole : undefined, legacyTrust: number(saved.legacyTrust, 0, 100), legacyTeam: text(saved.legacyTeam),

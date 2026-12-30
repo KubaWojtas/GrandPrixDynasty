@@ -25,7 +25,7 @@ test('race development can raise ratings toward potential and late-career declin
 });
 
 test('season transition processes ageing and retirement once per season', () => {
-  assert.match(app, /processDriverCareerYear\(\);\s*this\.processStaffAnnualReview\(\);\s*this\.processPaddockStaffMarket\(\);\s*this\.reviewManagedContractPerformance\(\);\s*this\.reviewDriverSpecificContractClauses\(\);\s*this\.resolveExpiredManagedContracts\(\);\s*this\.seasonYear \+= 1/);
+  assert.match(app, /processDriverCareerYear\(\);\s*this\.processStaffAnnualReview\(\);\s*this\.processPaddockStaffMarket\(\);\s*this\.processFormerDriverJobs\(\);\s*this\.reviewManagedContractPerformance\(\);\s*this\.reviewDriverSpecificContractClauses\(\);\s*this\.resolveExpiredManagedContracts\(\);\s*this\.seasonYear \+= 1/);
   assert.match(app, /driverCareerLastProcessedYear===this\.seasonYear/);
   assert.doesNotMatch(app, /profile\.age>=42/);
   assert.match(app, /career-ending-injury/);

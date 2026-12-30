@@ -14,7 +14,7 @@
       <div class="driver-profile-story">
         <section class="ui-card" aria-label="Jobs"><div class="ui-head"><h3>Jobs</h3><small>{{ staff.jobs.length }} job{{ staff.jobs.length === 1 ? '' : 's' }}</small></div>
           <div class="ui-table-wrap driver-profile-scroll driver-profile-history" tabindex="0" role="region" aria-label="All jobs" *ngIf="staff.jobs.length; else noJobs"><table class="ui-table driver-profile-races"><thead><tr><th>Years</th><th>Team</th><th>Job</th></tr></thead><tbody>
-            <tr *ngFor="let job of staff.jobs"><td>{{ job.from }}–{{ job.to ?? 'now' }}</td><td><span class="season-dot" [style.background]="g.teamColor(job.team)"></span>{{ job.team }}</td><td>{{ job.title }}</td></tr>
+            <tr *ngFor="let job of staff.jobs"><td>{{ job.from }}{{ job.to === job.from ? '' : '–' + (job.to ?? 'now') }}</td><td><span class="season-dot" [style.background]="g.teamColor(job.team)"></span>{{ job.team }}</td><td>{{ job.title }}</td></tr>
           </tbody></table></div>
           <ng-template #noJobs><p class="ui-soft">No jobs in the sport yet.</p></ng-template>
         </section>
