@@ -3,6 +3,7 @@ import { STAFF_KEYS } from '../domain/staff-roles';
 import { unusedDriverName } from '../domain/driver-names';
 import * as character from '../domain/driver-character';
 import * as ageing from '../domain/driver-ageing';
+import * as second from '../domain/second-careers';
 import { AVERAGE_SKILL } from '../domain/lap-pace';
 import { DRIVER_TYPES, driverTypeFor, skillToDevelop, typicalSkills, type DriverSkills, type DriverType } from '../domain/driver-types';
 import * as pricing from '../domain/pricing';
@@ -248,7 +249,10 @@ export class DriverDevelopmentFeature {
       }
       const decided=this.veteranDecision(name);
       if(decided)reason=decided==='last'?'Ended his career, as he had announced during the season.':'';
-      if(reason){profile.retired=true;profile.retirementReason=reason;const relationship=this.driverRelations[name];profile.legacyTrust=Math.max(0,Math.min(100,Math.round((relationship?.loyalty??50)*0.65+(this.careerMediaReputation||50)*0.15+(profile.seasons||0)*2)));profile.legacyRole=profile.legacyTrust>=72?'ambassador':profile.legacyTrust>=48?'mentor':'unassigned';profile.legacyTeam=this.selectedCareerConstructorName;retired.push({name,reason});if(market)market.currentTeam='Retired';}
+      const breakSeed=this.hash(`${this.careerSaveId}|${name}|${this.seasonYear}|career-break`);
+      const pause=!reason&&!decided&&second.breakReason({age:profile.age,hasSeat,roll:(breakSeed%10000)/10000});
+      if(pause)reason=second.breakText(breakSeed>>>14);
+      if(reason){profile.retired=true;profile.retirementReason=reason;Object.assign(profile,{exit:pause||(injuryRoll<0.0012||decided?'final':'choice'),retiredYear:this.seasonYear,retiredTeam:seats.get(name)??'',retiredRating:newRating});this.recordDriverCareerMilestone(name,seats.get(name)??'Free Agent',newRating,'retirement',reason);const relationship=this.driverRelations[name];profile.legacyTrust=Math.max(0,Math.min(100,Math.round((relationship?.loyalty??50)*0.65+(this.careerMediaReputation||50)*0.15+(profile.seasons||0)*2)));profile.legacyRole=profile.legacyTrust>=72?'ambassador':profile.legacyTrust>=48?'mentor':'unassigned';profile.legacyTeam=this.selectedCareerConstructorName;retired.push({name,reason});if(market)market.currentTeam='Retired';}
       else if(profile.age>=36&&relation.motivation>=65&&morale>=55){this.driverDevelopmentNews=[`${name} remains motivated to race despite entering the veteran stage; retirement is not automatic.`,...this.driverDevelopmentNews].slice(0,12);}
     };
     const activeNames=new Set(this.fantasyDriverAssets.map(asset=>asset.displayName||asset.name));
@@ -266,11 +270,12 @@ export class DriverDevelopmentFeature {
         else this.driverDevelopmentNews=[`${name} retired: ${event.reason} No free-agent replacement was available; recruit a driver before the next weekend.`,...this.driverDevelopmentNews].slice(0,12);
       }else this.driverDevelopmentNews=[`${name} retired: ${event.reason}`,...this.driverDevelopmentNews].slice(0,12);
       if(this.selectedDriverRelationName===name)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||'';this.driverRelationsNews=[`${name}: ${event.reason}`,...this.driverRelationsNews].slice(0,12);
-      this.addCareerMail(seat>=0?'management':'paddock',seat>=0?'Driver management':'Paddock desk',`${name} announces retirement`,`${event.reason} ${seat>=0?'The team must prepare for a new race-seat line-up.':'The driver has been removed from the active driver market.'}`);
+      this.addCareerMail(seat>=0?'management':'paddock',seat>=0?'Driver management':'Paddock desk',this.driverCareerProfile(name).exit==='break'?`${name} takes a break from racing`:`${name} announces retirement`,`${event.reason} ${seat>=0?'The team must prepare for a new race-seat line-up.':'The driver has been removed from the active driver market.'}`);
     }
     this.driverCareerLastProcessedYear=this.seasonYear;
     this.careerDriverMarket=this.careerDriverMarket.filter(driver=>driver.currentTeam!=='Retired');
     this.driverMarketNews=[...retired.map(item=>`${item.name} retired: ${item.reason}`),...this.driverMarketNews].slice(0,10);
+    this.processDriverComebacks();
     this.captureDriverCareerSeasonReview();
     this.reviewRivalriesAfterSeason();
   }

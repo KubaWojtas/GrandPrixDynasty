@@ -82,9 +82,9 @@ export class DriverProfileFeature {
     const market = this.careerDriverMarket.find(driver => driver.name === name) ?? null;
     const absence = this.rivalAbsence(name);
     const standing = this.driverStandings.find(row => row.name === name);
-    const rating = own?.rating ?? info?.rating ?? market?.rating ?? 60;
-    const team = own ? this.selectedCareerConstructorName : info?.team ?? absence?.team ?? market?.currentTeam ?? standing?.team ?? 'Unknown';
     const career = this.driverCareerProfile(name);
+    const rating = own?.rating ?? info?.rating ?? market?.rating ?? career.retiredRating ?? 60;
+    const team = own ? this.selectedCareerConstructorName : info?.team ?? absence?.team ?? market?.currentTeam ?? (career.retired ? 'Retired' : undefined) ?? standing?.team ?? 'Unknown';
     const profile = this.driverAttributeProfile(name, rating, market?.potential);
     const report = market ? this.driverScoutReports[market.id] : undefined;
     // Your own drivers and your academy are measured every day; anyone else is exact only after a full scout report.
@@ -125,6 +125,12 @@ export class DriverProfileFeature {
         { label: 'Salary', value: `About ${this.shortMoney(market.annualSalary)} a year` },
       );
     }
+    if (career.retired && career.retiredYear) {
+      contractUntil = 'Retired';
+      contract.push({ label: 'Stopped racing', value: `After ${career.retiredYear}` });
+      const now = this.secondCareerLine(career);
+      if (now) contract.push({ label: 'Now', value: now });
+    }
     if (own || (market && market.currentTeam !== 'Retired')) {
       contract.push({ label: 'Agent', value: `${({ relationship: 'Values loyalty', 'hard-bargain': 'Hard bargainer', pragmatic: 'Pragmatic', 'ambition-first': 'Ambition first' } as Record<string, string>)[this.driverAgentProfile(name).style] ?? 'Agent'} · takes ${this.agentCommissionPct(name)}% on signing` });
       const sponsor = this.driverPersonalSponsor(name);
@@ -138,7 +144,7 @@ export class DriverProfileFeature {
     }
     const age = info?.age ?? career.age;
     const careerStart = careerStartYear(this.careerSeasonHistory, this.seasonYear);
-    const events = this.driverCareerMilestones(name).filter(item => item.event === 'retirement' || item.achievement === 'Paddock rivalry').map(item => ({ year: item.year, text: item.summary }));
+    const events = this.driverCareerMilestones(name).filter(item => item.event === 'retirement' || item.achievement === 'Comeback' || item.achievement === 'Paddock rivalry').map(item => ({ year: item.year, text: item.summary }));
     const moments = [...events, ...careerMoments(name, history, careerStart, this.careerSeasonHistory, this.completedRaces, this.seasonYear)].sort((a, b) => b.year - a.year);
     const injuries = this.driverInjuries.filter(record => record.driver === name), recovering = this.isRecovering(name);
     const status = this.driverHealthStatus(name), health = status ?? (absence ? { condition: injuries[0]?.condition ?? 'injury', roundsRemaining: absence.roundsRemaining } : null);
