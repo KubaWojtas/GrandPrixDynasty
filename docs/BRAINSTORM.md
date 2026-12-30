@@ -56,7 +56,7 @@ Agreed on 2026-12-26: a new way to develop the car. Each month you divide the en
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
-| GPD-85 | Design | A written design with the numbers, and new Penpot screens for Development, Rules, Staff and "Your job". Also decides how old saves move to the new system. Nothing else in this epic starts before it is approved. |
+| GPD-85 | Design | A written design with the numbers, and new Penpot screens for Development, Rules, Staff and "Your job". Also decides how old saves move to the new system. Nothing else in this epic starts before it is approved. Written on 2026-12-30, waiting for approval: `docs/superpowers/specs/2026-12-30-car-development-design.md`. Development, Facilities, Car and Rivals are drawn; Rules, Staff and "Your job" are not yet. |
 | GPD-86 | Divide the work between two cars | Every month: how many engineers and how much tunnel time go to this year's car and to next year's car. Next year's car starts with what you put into it. Rivals make the same choice. |
 | GPD-87 | Safe, normal or bold parts | Per part you choose the risk. Bold can gain more, but fails its test more often. Needs GPD-86. |
 | GPD-88 | Wind tunnel time by championship place | As in real F1: 70% for the champion, 5% more for each place, up to 115% from tenth place. It resets in the middle and at the end of the season. Helps rivals catch up (GPD-22). Needs GPD-86. |
