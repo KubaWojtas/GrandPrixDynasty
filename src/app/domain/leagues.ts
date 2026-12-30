@@ -5,7 +5,7 @@
 import { startSeason } from './start-seasons';
 import type { StartRace } from './start-seasons';
 
-export type LeagueId = 'F2';
+export type LeagueId = 'F2' | 'F3';
 export type LeagueStartDriver = { name: string; rating: number; potential: number; age: number };
 export type LeagueTeam = { name: string; color: string; rating: number; drivers: [LeagueStartDriver, LeagueStartDriver] };
 export type League = {
@@ -54,6 +54,29 @@ export const LEAGUES: Record<LeagueId, League> = {
     lapFactor: 1.13,
     money: 1, wage: 1, par: 71, newcomer: 63, newcomerAge: 17, lastAge: 25,
     licence: [40, 40, 40, 30, 20, 10, 8, 6, 4, 3],
+  },
+  F3: {
+    id: 'F3',
+    year: 2027,
+    // The real teams have three cars. The game has two for everybody, so the third driver of a team is left out.
+    teams: [
+      team('Campos Racing', '#2f6bff', 84, driver('Mattia Colnaghi', 69, 83, 18), driver('Ernesto Rivera', 67, 80, 18)),
+      team('Trident', '#3f6fe8', 83, driver('Kean Nakamura-Berta', 70, 85, 19), driver('Sebastian Wheldon', 67, 81, 18)),
+      team('MP Motorsport', '#ff6b1a', 81, driver('Maciej Gładysz', 69, 81, 19), driver('Matteo De Palo', 68, 80, 19)),
+      team('ART Grand Prix', '#b9bcc7', 80, driver('Taito Kato', 71, 84, 19), driver('Emanuele Olivieri', 67, 82, 18)),
+      team('Van Amersfoort Racing', '#ff8a3d', 78, driver('Enzo Deligny', 68, 79, 18), driver('Rashid Al Dhaheri', 65, 77, 18)),
+      team('Rodin Motorsport', '#5fb3a8', 77, driver('Pedro Clerot', 71, 80, 20), driver('Alessandro Giusti', 69, 77, 20)),
+      team('Prema Racing', '#e0202f', 75, driver('Jin Nakamura', 68, 79, 19), driver('Alex Powell', 65, 78, 19)),
+      team('Hitech', '#dfe3ea', 73, driver('Kanato Le', 66, 74, 21), driver('Michael Shin', 65, 72, 22)),
+      team('DAMS', '#1fa0e0', 70, driver('Nandhavud Bhirombhakdi', 63, 73, 20), driver('Gerrard Xie', 62, 72, 20)),
+      team('LN4 Fusion', '#c7f03c', 68, driver('James Egozi', 65, 78, 19), driver('Gabriel Gomez', 64, 75, 20)),
+    ],
+    rounds: ['Bahrain', 'Saudi Arabian', 'Australian', 'Canadian', 'Monaco', 'British', 'Austrian', 'Italian', 'Madrid', 'Turkish'],
+    sprintKm: 100, featureKm: 150,
+    sprintPoints: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1], polePoints: 2, fastestLapPoints: 1,
+    lapFactor: 1.2,
+    money: 0.45, wage: 0.55, par: 66, newcomer: 57, newcomerAge: 16, lastAge: 23,
+    licence: [30, 25, 20, 15, 12, 9, 7, 5, 3, 2],
   },
 };
 /** The leagues below F1, highest first. */

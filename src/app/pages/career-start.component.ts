@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { LADDER } from '../domain/leagues';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import type { Constructor } from '../app.models';
@@ -30,7 +31,7 @@ export class CareerStartComponent implements OnInit {
   opened = false;
   /** "Build your own team" is chosen instead of a team. */
   own = false;
-  readonly leagues: StartLeague[] = ['F1', 'F2'];
+  readonly leagues: StartLeague[] = ['F1', ...LADDER];
   /** The teams of a league below F1, or null while the F1 teams are on screen. */
   league: ReturnType<AppComponent['leagueStartTeams']> | null = null;
   chosenLeague: ReturnType<AppComponent['leagueStartTeams']>[number] | null = null;

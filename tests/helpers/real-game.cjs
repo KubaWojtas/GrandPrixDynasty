@@ -72,14 +72,14 @@ function newCareer(teamName, seed, startSeason = 2026, sprints = false) {
   return game;
 }
 
-/** A new career in F2 with the given team. */
-function newLeagueCareer(teamName, seed) {
+/** A new career in a lower league with the given team. */
+function newLeagueCareer(teamName, seed, league = 'F2') {
   const game = freshGame();
   const realRandom = Math.random;
   let state = seed;
   Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
   game.save = () => {};
-  game.chooseStartLeague('F2');
+  game.chooseStartLeague(league);
   try { game.startCareer(game.constructors.find(team => team.name === teamName)); }
   finally { Math.random = realRandom; }
   return game;

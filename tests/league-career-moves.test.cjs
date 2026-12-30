@@ -54,7 +54,7 @@ test('an offer from F1 takes your whole career to F1, and F2 goes on without you
 
   playF1Season(game);
   assert.equal(game.completedRaces.length, 24);
-  assert.equal(game.parkedLeagues.others[0].races.length, 14, 'F2 raced as well');
+  assert.equal(game.parkedLeagues.others.find(league => league.id === 'F2').races.length, 14, 'F2 raced as well');
   if (game.careerDismissed) return;
   game.beginCareerOffseason();
   // The staff can disagree in the winter too, and then time waits for an answer.
@@ -62,7 +62,7 @@ test('an offer from F1 takes your whole career to F1, and F2 goes on without you
   if (game.careerDismissed) return;
   assert.equal(game.seasonYear, 2029);
   assert.ok(game.parkedLeagues.tables.some(table => table.year === 2028));
-  assert.equal(game.parkedLeagues.others[0].drivers.filter(driver => driver.team).length, 22);
+  assert.equal(game.parkedLeagues.others.find(league => league.id === 'F2').drivers.filter(driver => driver.team).length, 22);
   const below = new Set(game.parkedLeagues.others.flatMap(league => league.drivers.map(driver => driver.name)));
   assert.deepEqual([...inTheGrid(game), ...game.careerDriverMarket.map(driver => driver.name)].filter(name => below.has(name)), []);
 });

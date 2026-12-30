@@ -234,7 +234,7 @@ export function chooseForSeat(state: LeagueState, name: string): void {
 // ---- Job offers ----
 
 /** The reputation you need before a league calls. A sister team asks less. */
-const KNOWN_ENOUGH: Record<AnyLeague, number> = { F1: 55, F2: 45 };
+const KNOWN_ENOUGH: Record<AnyLeague, number> = { F1: 55, F2: 45, F3: 38 };
 const SISTER_DISCOUNT = 6;
 export type OfferInput = { year: number; /** Where your team finished. */ place: number; seed: string; fired: boolean };
 

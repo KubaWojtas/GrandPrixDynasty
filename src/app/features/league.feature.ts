@@ -22,6 +22,7 @@ export const placeWord = (place: number): string => `${place}${place % 100 > 10 
 const limit = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const SPEND_LABELS: Record<seasons.SpendKind, string> = { engineers: 'Engineers', travel: 'Travel and tyres', repairs: 'Repairs', drivers: 'Driver salaries', you: 'Your salary' };
 const SPEND_KINDS = Object.keys(SPEND_LABELS) as seasons.SpendKind[];
+/** For a season of 14 rounds. */
 const STORY_ROUNDS = [2, 5, 8, 11];
 
 /**
@@ -216,21 +217,22 @@ export class LeagueFeature {
   /** The rounds after which something happens this season: two or three of them. */
   leagueStoryRounds(this: AppComponent): number[] {
     const skip = this.hash(`${this.careerSaveId}|league-stories|${this.seasonYear}`) % 8;
-    return STORY_ROUNDS.filter((_, i) => i !== skip % 4 && !(skip >= 4 && i === (skip + 1) % 4));
+    return STORY_ROUNDS.map(round => Math.round(round * this.seasonRaceCount / 14)).filter((_, i) => i !== skip % 4 && !(skip >= 4 && i === (skip + 1) % 4));
   }
   /** Who and what a story would be about now, or null when it does not fit. */
   leagueStoryFacts(this: AppComponent, kind: string): LeagueStoryFacts | null {
     const state = this.leagueState!, seats = seasons.seatsOf(state), key = `${this.careerSaveId}|${kind}|${this.seasonYear}|${this.completedRaces.length}`;
     const left = (this.seasonRaceCount - this.completedRaces.length) / this.seasonRaceCount, round = (amount: number) => Math.max(5_000, Math.round(amount / 5_000) * 5_000);
-    const team = state.f1.teams[this.hash(key) % state.f1.teams.length].name;
+    const { money } = this.leagueRules, team = state.f1.teams[this.hash(key) % state.f1.teams.length].name;
     const about = (driver: seasons.LeagueDriver, money: number, f1Team = team): LeagueStoryFacts => ({ driver: driver.name, mate: seats.find(item => item !== driver)!.name, f1Team, sponsor: '', money: round(money) });
     const deal = state.deals.find(item => !item.driver);
     if (kind === 'sponsor-stops') return deal ? { ...about(seats[0], deal.money * left), sponsor: deal.name } : null;
-    if (kind === 'sponsor-day') return state.deals.length ? { ...about(seats[0], 30_000), sponsor: state.deals[0].name } : null;
-    if (kind === 'f1-wants-driver') { const star = seats.filter(driver => driver.rating >= 75).sort((a, b) => b.rating - a.rating)[0]; return star && left > 0.3 ? about(star, 150_000, star.junior || team) : null; }
-    if (kind === 'family') { const payer = seats.find(driver => driver.pay < -50_000 && !driver.junior) ?? (seats.every(driver => driver.pay < 0) ? seats[0] : null); return payer ? about(payer, -payer.pay * 0.25) : null; }
+    if (kind === 'sponsor-day') return state.deals.length ? { ...about(seats[0], 30_000 * money), sponsor: state.deals[0].name } : null;
+    // F1 only looks in the league right below it.
+    if (kind === 'f1-wants-driver') { if (state.id !== leagues.LADDER[0]) return null; const star = seats.filter(driver => driver.rating >= 75).sort((a, b) => b.rating - a.rating)[0]; return star && left > 0.3 ? about(star, 150_000 * money, star.junior || team) : null; }
+    if (kind === 'family') { const payer = seats.find(driver => driver.pay < -50_000 * money && !driver.junior) ?? (seats.every(driver => driver.pay < 0) ? seats[0] : null); return payer ? about(payer, -payer.pay * 0.25) : null; }
     if (kind === 'junior-dropped') { const junior = seats.find(driver => driver.junior); return junior ? about(junior, -junior.pay * left, junior.junior) : null; }
-    return kind === 'engineer-offer' ? about(seats[0], 60_000) : kind === 'teammates' ? about(seats[this.hash(key) % 2], 8_000) : kind === 'old-parts' ? about(seats[0], 35_000) : null;
+    return kind === 'engineer-offer' ? about(seats[0], 60_000 * money) : kind === 'teammates' ? about(seats[this.hash(key) % 2], 8_000 * money) : kind === 'old-parts' ? about(seats[0], 35_000 * money) : null;
   }
   /** Prefers what has not happened to you for the longest time. */
   startNextLeagueStory(this: AppComponent): void {
@@ -344,6 +346,7 @@ export class LeagueFeature {
     this.applyLeague();
     this.seatLeagueDrivers();
     this.payLeagueBudget(signed ? 0 : left);
+    this.activeDockSection = 'hq';
     this.careerHqTab = 'winter';
     const names = (list: string[]) => list.join(' and ');
     if (signed) this.addCareerMail('management', 'Team owner', `Welcome to ${state.team}`, `${this.leagueGoalText()} Your drivers are ${names(seasons.seatsOf(state).map(driver => driver.name))}, and there is ${this.shortMoney(state.budget)} to spend.`);

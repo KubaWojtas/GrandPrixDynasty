@@ -218,7 +218,7 @@ export class LeagueMovesFeature {
     const list = (picked: seasons.DriverMove[]) => picked.slice(0, 6).map(row => ({ name: row.name, text: text(row), tag: tag(row), kind: row.tag || row.kind }));
     const column = (title: string, picked: seasons.DriverMove[], empty: string) => ({ title, rows: list(picked), empty });
     const seat = this.leagueSeatOpen() ? state.openSeat : null, tables = state.tables.filter(table => table.year === year - 1);
-    const lastSeason = (name: string) => { for (const table of tables) { const at = table.drivers.findIndex(row => row.name === name); if (at >= 0) return `${placeWord(at + 1)} in ${table.id} last season`; } return 'New here'; };
+    const lastSeason = (name: string) => { for (const table of tables) { const at = table.drivers.findIndex(row => row.name === name); if (at >= 0) return ` ${placeWord(at + 1)} in ${table.id} last season.`; } return ''; };
     return stable(this, 'league-winter', {
       columns: [
         column(`${state.id} to ${above}`, rows.filter(row => row.fromLeague === state.id && (row.kind === 'up' || row.kind === 'stays')), `Nobody goes to ${above} this winter.`),
@@ -228,7 +228,7 @@ export class LeagueMovesFeature {
       left: seat?.left ?? '',
       seat: (seat?.options ?? []).flatMap(name => {
         const driver = state.drivers.find(row => row.name === name);
-        return driver ? [{ name, rating: driver.rating, money: this.leaguePay(driver), note: `${driver.age} years old. ${lastSeason(name)}`, chosen: driver.team === state.team, action: driver.team === state.team ? `Go on with ${surname(name)}` : `Take ${surname(name)}` }] : [];
+        return driver ? [{ name, rating: driver.rating, money: this.leaguePay(driver), note: `${driver.age} years old.${lastSeason(name)}`, chosen: driver.team === state.team, action: driver.team === state.team ? `Go on with ${surname(name)}` : `Take ${surname(name)}` }] : [];
       }),
     });
   }

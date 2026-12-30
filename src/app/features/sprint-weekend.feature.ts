@@ -84,7 +84,7 @@ export class SprintWeekendFeature {
       const name = asset.displayName || asset.name, car = last.find(entry => entry.fantasy && entry.name === name);
       const cause = car?.status === 'DNF' ? retirementOf(name, race.raceEvents ?? [])?.cause ?? '' : '';
       const repair = sprint.sprintRepair(name, car?.damage, !!cause && !cause.endsWith(' failure'));
-      return repair ? this.lowerLeague ? { ...repair, cost: Math.round(repair.cost * REPAIR_SHARE) } : repair : [];
+      return repair ? this.lowerLeague ? { ...repair, cost: Math.round(repair.cost * REPAIR_SHARE * this.leagueRules.money) } : repair : [];
     });
     this.sprintWeekend = {
       ...this.sprintView(), laps: race.totalLaps ?? 0, weather: race.weather ?? '', repairs,
