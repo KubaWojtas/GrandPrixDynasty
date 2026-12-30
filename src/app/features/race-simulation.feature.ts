@@ -9,6 +9,7 @@ import * as pitWall from '../domain/pit-wall';
 import * as raceRules from '../domain/race-rules';
 import * as raceEnvironment from '../domain/race-environment';
 import * as raceWeather from '../domain/race-weather';
+import * as raceWind from '../domain/race-wind';
 import * as raceRisk from '../domain/race-risk';
 import type {
   Driver,
@@ -132,6 +133,8 @@ export class RaceSimulationFeature {
     const weatherCalls = raceWeather.weatherCalls(this.hashRandom(`sky-calls-${weatherSeed}`), sky, sundayForecast.rainChance);
     const weatherLines = new Map(raceWeather.weatherEvents(sky).map(event => [event.lap, event.text]));
     raceEvents.push(raceEnvironment.weatherOpeningEvent(startsWet,raceWeather.skyOn(sky, 1) === 3,sundayForecast.rainChance));
+    const wind = sundayForecast.wind ?? 0;
+    if (wind) raceEvents.push(`WIND: ${wind === 2 ? 'strong wind all race; mistakes are likelier, most of all with a low wing.' : 'a breeze all race; steady drivers cope best.'}`);
     raceEvents.push(`TRACK: ${circuit.shortName}. ${circuit.character}`);
     if (circuit.maxStint) raceEvents.push(`RULES: one set of dry tyres may do at most ${circuit.maxStint} laps in this race.`);
     if (hotRace) raceEvents.push('RULES: a heat hazard is declared. Every car carries a cooling system for the driver.');
@@ -351,15 +354,16 @@ export class RaceSimulationFeature {
         if (successfulPass) passAttempts.push({ attacker: entry, defender: ahead });
         else if (attemptedPass && ahead && random() < 0.35) { raceEvents.push(`${entry.driver.name} attacks ${ahead.driver.name} on lap ${lap}, but cannot complete the pass.`); }
         const consistencyNoise = (random() - 0.5) * (0.10 + (100-consistencySkill) * 0.006) + lapPace.consistencyCost(consistencySkill);
-        const smallMistakeChance = raceRisk.smallMistakeChance(composureSkill, consistencySkill);
+        const windMistakes = raceWind.windMistakes(wind, consistencySkill, entry.wing ?? 'medium');
+        const smallMistakeChance = raceRisk.smallMistakeChance(composureSkill, consistencySkill) * windMistakes;
         const smallMistake = random() < smallMistakeChance ? 0.25 + random() * 0.9 : 0;
-        const lockupChance = raceRisk.lockupChance({composureSkill,stuckInTraffic:!!stuckInTraffic,tyreDegradation});
+        const lockupChance = raceRisk.lockupChance({composureSkill,stuckInTraffic:!!stuckInTraffic,tyreDegradation}) * windMistakes;
         const lockup = !isNeutralised && random() < lockupChance;
         const lockupPenalty = lockup ? 0.65 + random() * 1.15 : 0;
         if (lockup) { entry.lockups = (entry.lockups ?? 0) + 1; raceEvents.push(`${entry.driver.name} locks up on lap ${lap} and loses time.`); }
         const trackLimitChance = !isNeutralised && lap > 2 && random() < raceRisk.trackLimitChance(composureSkill) ? 1 : 0;
         const safetyCarPace = lapPace.neutralisationPace(baseLap, isNeutralised, neutralisationType);
-        const lapTime = lapPace.composeLapTime({baseLap,paceAdvantage,fuelEffect,compoundPace,tyreDegradation,wetGripPenalty,gridTraffic,launchEffect:launchEffect+getaway,trafficPenalty,consistencyNoise,smallMistake,lockupPenalty,safetyCarPace,passGain});
+        const lapTime = lapPace.composeLapTime({baseLap,paceAdvantage,fuelEffect,compoundPace,tyreDegradation,wetGripPenalty,gridTraffic,launchEffect:launchEffect+getaway,trafficPenalty,consistencyNoise,windPenalty:raceWind.windLoss(wind, consistencySkill, entry.wing ?? 'medium'),smallMistake,lockupPenalty,safetyCarPace,passGain});
         if (trackLimitChance && (entry.penaltySeconds ?? 0) === 0) {
           entry.penaltySeconds = 5;
           raceEvents.push(`PENALTY: ${entry.driver.name} receives a 5-second time penalty for repeated track limits on lap ${lap}.`);
@@ -372,7 +376,7 @@ export class RaceSimulationFeature {
 
         // Reliability and driver error can cause retirements; risk is intentionally low for strong/reliable cars.
         const failureChance = raceRisk.failureChance(entry.reliability);
-        const incidentChance = raceRisk.incidentChance(composureSkill) * mistakeFactor(minds[entry.driver.name]) * raceWeather.wetMistakes(entry.tyre, wet);
+        const incidentChance = raceRisk.incidentChance(composureSkill) * mistakeFactor(minds[entry.driver.name]) * raceWeather.wetMistakes(entry.tyre, wet) * windMistakes;
         if (lap < laps && random() < failureChance) { entry.status = 'DNF'; entry.incident = 'Mechanical failure'; raceEvents.push(`${entry.driver.name} retires on lap ${lap} with a ${raceRisk.mechanicalFailureCause(this.hash(`${entry.driver.name}-${lap}-${laps}-${race.name}`))} failure.`); }
         else if (lap < laps && random() < incidentChance) { entry.status = 'DNF'; entry.incident = 'Driver incident'; raceEvents.push(`${entry.driver.name} retires on lap ${lap} after a driver incident.`); }
       }
@@ -470,13 +474,15 @@ export class RaceSimulationFeature {
     // so this intentionally avoids presenting the values as a live real-world forecast.
     const base = self.raceTemperatures[Math.max(0, Math.min(self.nextRound - 1, self.raceTemperatures.length - 1))] ?? 24;
     const random = self.hashRandom(`weather-${self.nextRound}-${self.nextRace.name}-f1draft${self.raceSeasonSeedSuffix}`);
+    // Its own seeded stream, so the wind does not change the rain or the temperature.
+    const gusts = self.hashRandom(`wind-${self.nextRound}-${self.nextRace.name}${self.raceSeasonSeedSuffix}`);
     const dayNames = ['Friday', 'Saturday', 'Sunday'];
     return dayNames.map((day, index) => {
       const rainChance = Math.round(random() * 75);
       const temperature = base + Math.round((random() - 0.5) * 6) - (rainChance >= 55 ? 2 : 0);
       const condition = rainChance >= 55 ? 'Rain showers' : rainChance >= 32 ? 'Partly cloudy' : rainChance >= 17 ? 'Cloudy' : 'Sunny';
       const icon = rainChance >= 55 ? '🌧️' : rainChance >= 32 ? '⛅' : rainChance >= 17 ? '☁️' : '☀️';
-      return {day, icon, condition, temperature, rainChance};
+      return {day, icon, condition, temperature, rainChance, wind: raceWind.rollWind(gusts())};
     });
   }
 }

@@ -36,7 +36,7 @@ test('a spin or a failure cuts the day short, and the report never gives a numbe
 });
 
 test('the plan runs on Friday of race week: gains, engine wear and the rivals read', () => {
-  const game = newCareer('Williams', 21, 2026);
+  const game = newCareer('Williams', 22, 2026);
   startNextRace(game, true);
   if (game.liveRaceActive) game.finishRace();
   assert.ok(game.calendarDaysUntilRaceWeekend > 0);

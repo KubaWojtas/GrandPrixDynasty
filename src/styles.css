@@ -2431,7 +2431,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 /* The weather in the live race and on the race plan (GPD-101). */
 .sky-0{background:#2a303c}.sky-1{background:#8fc0ee}.sky-2{background:#4b93e6}.sky-3{background:#2a5fd0}
 .pw-weather{min-height:170px}
-.pw-weather-now{display:grid;grid-template-columns:1fr 1fr;gap:12px 32px}
+.pw-weather-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 32px}
 .pw-weather-now small,.pw-raindays small{color:var(--ui-soft);font-size:13px}
 .pw-weather-now b{display:block;margin:2px 0 4px;font:800 28px/1.05 'Barlow Condensed',sans-serif}
 .pw-weather-now p{margin:0;color:var(--ui-soft);font-size:14px}
@@ -2454,6 +2454,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-raindays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .pw-raindays>div{display:grid;align-content:start;gap:4px;padding:14px;border:1px solid #232a36;border-radius:12px;background:#0d1016}
 .pw-raindays span{font-size:24px;line-height:1.2}
+.pw-raindays small.windy{color:#e5b053}
 .app-shell>.main .pw-raintyres th{font-size:13px}
 @media(max-width:760px){
   .pw-box-head h2{flex:1 0 100%}

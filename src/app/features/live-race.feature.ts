@@ -8,6 +8,7 @@ import * as pitWall from '../domain/pit-wall';
 import * as tyreLife from '../domain/tyre-life';
 import * as raceEnvironment from '../domain/race-environment';
 import * as raceWeather from '../domain/race-weather';
+import * as raceWind from '../domain/race-wind';
 import * as raceRisk from '../domain/race-risk';
 import type {
   RaceLapSnapshot,
@@ -69,6 +70,7 @@ export class LiveRaceFeature {
     if (/safety car|virtual safety car|\bvsc\b/.test(text)) return 'event-safety-car';
     if (/yellow flag|yellow flags|caution/.test(text)) return 'event-yellow-flag';
     if (/ pits on lap /.test(text)) return 'event-pit-stop';
+    if (/^wind: /.test(text)) return 'event-weather';
     if (/rain|drizzle|wet conditions|intermediate|weather|slick tyres/.test(text)) return 'event-weather';
     if (/retires|retirement|mechanical failure|driver incident|dnf/.test(text)) return 'event-incident';
     if (/completes an aggressive overtake|completes an overtake|overtake/.test(text)) return 'event-overtake';
@@ -509,7 +511,8 @@ export class LiveRaceFeature {
       const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + 0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.22 : 0) + (hotDay ? 0.12 : 0));
       const gearboxWearPercent = Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0));
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
-      const liveWing = circuitProfiles.WING_SETUPS[this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy)];
+      const wing = this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy);
+      const liveWing = circuitProfiles.WING_SETUPS[wing];
       const circuitWear = liveCircuit.tyreWear * liveWing.tyreWear * heatWear * hurt.tyreWear * this.packageTyreWear(entry.fantasy);
       const compound = lapPace.compoundPace(tyre);
       // A visible tyre-life model. Softs are quick but fade earlier;
@@ -585,7 +588,8 @@ export class LiveRaceFeature {
       const pushRisk = entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.035 : 0;
       // Worn tyres reduce braking grip: they increase lock-up likelihood in addition to lap-time loss.
       const wornTyreLockupRisk = Math.max(0, 65 - tyreConditionPercent) * 0.00065 + Math.max(0, 78 - tyreConditionPercent) * 0.00025 + Math.max(0, (tyreAge - (tyre === 'Soft' ? 14 : tyre === 'Medium' ? 22 : tyre === 'Hard' ? 34 : 12))) * 0.0012 + Math.max(0, 35 - tyreConditionPercent) * 0.0025 + Math.max(0, 20 - tyreConditionPercent) * 0.006;
-      const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes * raceWeather.wetMistakes(tyre, wet);
+      const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes * raceWeather.wetMistakes(tyre, wet) * raceWind.windMistakes(this.windOf(race), consistencySkill, wing);
+      const windPenalty = this.windLossOf(race, entry.name, driverRating, wing);
       const lockup = !neutralised && random() < (pushRisk + raceRisk.liveLockupChance(composureSkill) * mistakes + wornTyreLockupRisk);
       const spin = !lockup && !isDnf && random() < raceRisk.liveSpinChance(composureSkill, consistencySkill) * mistakes;
       const lockupPenalty = lockup ? 0.45 + random() * 0.85 : spin ? 1.8 + random() * 2.4 : 0;
@@ -603,7 +607,7 @@ export class LiveRaceFeature {
       const gearboxWearPenalty = Math.max(0, gearboxWearPercent - 55) * 0.004;
       const noise = (random() - 0.5) * (0.1 + (100 - consistencySkill) * 0.006) + lapPace.consistencyCost(consistencySkill);
       const launchEffect=lapPace.launchEffect(lap, startsSkill);
-      const lapTime = Math.max(baseLap * 0.94, baseLap + (88 - paceRating) * 0.035 + lapPace.racePaceEffect(racePaceSkill, driverRating) - (entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0) + fuelEffect + engineWearPenalty + gearboxWearPenalty + compound + degradation + tyreFadePenalty + tyreWarmupPenalty + wetPenalty + dirtyAirPenalty + trafficPenalty + battlePaceEffect + pushPenalty + launchEffect + lockupPenalty + puncturePenalty + safetyCarPace + damagePenalty + noise);
+      const lapTime = Math.max(baseLap * 0.94, baseLap + (88 - paceRating) * 0.035 + lapPace.racePaceEffect(racePaceSkill, driverRating) - (entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0) + fuelEffect + engineWearPenalty + gearboxWearPenalty + compound + degradation + tyreFadePenalty + tyreWarmupPenalty + wetPenalty + windPenalty + dirtyAirPenalty + trafficPenalty + battlePaceEffect + pushPenalty + launchEffect + lockupPenalty + puncturePenalty + safetyCarPace + damagePenalty + noise);
       // Pit strategy responds to the live field rather than using one fixed stop loss.
       // A stop under neutralisation is cheaper; on green-flag stops, estimate whether the car
       // rejoins into a close pack and add a modest traffic cost to represent lost clean air.
@@ -888,9 +892,10 @@ export class LiveRaceFeature {
     const race = self.pendingRace;
     if (!race) return 'Dry';
     const lap = Math.max(1, self.liveRaceLap), sky = raceWeather.skyOn(self.skyOf(race), lap);
-    if (sky) return raceWeather.SKY_NAMES[sky];
-    if (self.rainOnLap(race, lap)) return 'Dry, wet track';
-    return `Dry · ${race.forecastUsed?.[2]?.rainChance ?? 0}% chance of rain`;
+    const wind = self.windOf(race) === 2 ? ' · strong wind' : '';
+    if (sky) return raceWeather.SKY_NAMES[sky] + wind;
+    if (self.rainOnLap(race, lap)) return `Dry, wet track${wind}`;
+    return `Dry · ${race.forecastUsed?.[2]?.rainChance ?? 0}% chance of rain${wind}`;
   }
   /** Overtakes completed up to the lap being shown, so the live header never reveals the final count. */
   /** Your own cars in the current live lap, shown above the timing tower so they never scroll out of view. */

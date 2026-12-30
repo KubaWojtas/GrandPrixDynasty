@@ -1,3 +1,4 @@
+import { windLoss } from '../domain/race-wind';
 import { enginePenaltyFor, gearboxPenaltyFor, engineReplacementCost, gearboxReplacementCost } from '../domain/power-unit-allocation';
 
 /** Lap-to-lap spread in qualifying (seconds, total range). The field from first to last car is about 0.6 s apart,
@@ -141,6 +142,8 @@ export class QualifyingAndDraftFeature {
       const qualifyingWet = this.sessionWet('q');
       const qualifyingWeatherPenalty = qualifyingWet ? 3.2 : 0;
       const qualifyingWeatherNoise = qualifyingWet ? 0.45 : 0.08;
+      const wind = this.trueWeekendForecast[1]?.wind ?? 0;
+      const windPenalty = (name: string, rating: number, team: string, fantasy: boolean) => windLoss(wind, this.driverAttributeValue(name, 'consistency', rating), this.wingLevelFor(team, fantasy));
       const candidates: QualifyingCandidate[] = [];
       for (const team of this.constructors) for (const driver of team.drivers) {
         if (this.careerStarted && team.name === this.selectedCareerConstructorName) continue;
@@ -151,7 +154,7 @@ export class QualifyingAndDraftFeature {
         // Track fit (car character plus wing level) in rating points: 0.035 s a lap per point.
         const pace = lapPace.paceRating(driver.rating, rivalTeamRating, reliability) + (qualifyingSkill-driver.rating)*.65 - (this.trackFitFor(team.name, false) - lapPace.setupGain(this.teamFeedback(team.name)) - this.rivalPracticeGain(team.name, 'qualifying')) / .035;
         const driverWeatherPenalty=qualifyingWeatherPenalty*this.rivalPracticeWetSetup(team.name)*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(qualifyingWet,wetSkill);
-        candidates.push({name:driver.name,team:team.name,rating:driver.rating,teamRating:rivalTeamRating,reliability,fantasy:false,pace,lapSeconds:lapBase + (100-pace)*.035 + this.rivalLapTimeAdjustment(driver.name) + driverWeatherPenalty + (random()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
+        candidates.push({name:driver.name,team:team.name,rating:driver.rating,teamRating:rivalTeamRating,reliability,fantasy:false,pace,lapSeconds:lapBase + (100-pace)*.035 + this.rivalLapTimeAdjustment(driver.name) + driverWeatherPenalty + windPenalty(driver.name, driver.rating, team.name, false) + (random()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
       }
       const fantasyRandom = this.hashRandom(`qualifying-${this.nextRound}-${race.name}-fantasy-realistic${this.raceSeasonSeedSuffix}`);
       for (const asset of this.fantasyDriverAssets) {
@@ -168,7 +171,7 @@ export class QualifyingAndDraftFeature {
         const pace = lapPace.paceRating(asset.rating, teamRating, reliability) + (qualifyingSkill-asset.rating)*.65 - (this.trackFitFor(this.playerEntryTeamName(driverName), true) - lapPace.setupGain(this.teamFeedback(this.playerEntryTeamName(driverName))) - this.practiceGainFor(driverName, 'qualifying')) / .035;
         const adjustedPace=pace-this.driverLapTimeAdjustment(driverName)*5;
         const driverWeatherPenalty=qualifyingWeatherPenalty*this.practiceWetSetupFor(driverName)*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(qualifyingWet,wetSkill);
-        candidates.push({name:driverName,team:this.careerStarted ? this.selectedCareerConstructorName : 'Your Team',rating:asset.rating,teamRating,reliability,fantasy:true,pace:adjustedPace,lapSeconds:lapBase+(100-pace)*.035-(isManagedTeam ? this.managedCarLapTimeGain : 0)+this.driverLapTimeAdjustment(driverName)+driverWeatherPenalty+(fantasyRandom()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
+        candidates.push({name:driverName,team:this.careerStarted ? this.selectedCareerConstructorName : 'Your Team',rating:asset.rating,teamRating,reliability,fantasy:true,pace:adjustedPace,lapSeconds:lapBase+(100-pace)*.035-(isManagedTeam ? this.managedCarLapTimeGain : 0)+this.driverLapTimeAdjustment(driverName)+driverWeatherPenalty+windPenalty(driverName, asset.rating, this.playerEntryTeamName(driverName), true)+(fantasyRandom()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
       }
       this.qualifyingPool = candidates;
       this.q1Results = []; this.q2Results = []; this.q3Results = [];

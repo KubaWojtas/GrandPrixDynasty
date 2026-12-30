@@ -95,6 +95,7 @@ const RULES: Rule[] = [
   { pattern: /^SAFETY CAR deployed/i, tone: 'flag', lines: [() => 'Safety Car! The field bunches up and the strategists go to work.', () => 'The Safety Car is out — every gap has just been wiped away.'] },
   { pattern: /^Track clear on lap \d+/i, tone: 'flag', lines: [() => 'Green flag! Racing resumes — watch the restart.', () => 'And we are green again. Back to full racing speed.'] },
   { pattern: /^Rain starts on lap \d+/i, tone: 'weather', lines: [() => 'Rain! Drops on the visors and the pit crews are getting the intermediates ready.', () => 'Here comes the rain — this race just got a lot more interesting.'] },
+  { pattern: /^WIND: strong/i, tone: 'weather', lines: [() => 'It is very windy today. Watch for cars running wide when a gust catches them.'] },
   { pattern: /^Drizzle starts on lap \d+/i, tone: 'weather', lines: [() => 'A little drizzle now. Stay out on slicks or gamble on a stop?', () => 'Light drizzle on the visors. The slicks still work, just about.'] },
   { pattern: /^Heavy rain starts on lap \d+/i, tone: 'weather', lines: [() => 'It is pouring now! There is standing water, and only the full wets cope.'] },
   { pattern: /^The rain eases on lap \d+/i, tone: 'weather', lines: [() => 'The rain is easing off. The track gets a little better every lap.'] },

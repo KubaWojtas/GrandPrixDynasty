@@ -1,3 +1,4 @@
+import { forecastWind } from '../domain/race-wind';
 import type { ForecastDay } from '../app.models';
 import * as circuitProfiles from '../domain/circuit-profiles';
 import { mostRaceWins, constructorsAward, standingsNote } from '../domain/season-awards';
@@ -256,7 +257,7 @@ export class WeekendAndStatsFeature {
       const rainChance = Math.max(0, Math.min(95, Math.round(day.rainChance + (random() * 2 - 1) * ahead * 9)));
       const condition = rainChance >= 55 ? 'Rain showers' : rainChance >= 32 ? 'Partly cloudy' : rainChance >= 17 ? 'Cloudy' : 'Sunny';
       const icon = rainChance >= 55 ? '🌧️' : rainChance >= 32 ? '⛅' : rainChance >= 17 ? '☁️' : '☀️';
-      return { ...day, rainChance, condition, icon };
+      return { ...day, rainChance, condition, icon, wind: forecastWind(day.wind ?? 0, random(), ahead) };
     });
   }
   /** The day of the race weekend the team is on: -1 before race week, 0 Friday, 1 Saturday, 2 Sunday. */

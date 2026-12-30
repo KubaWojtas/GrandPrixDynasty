@@ -253,6 +253,8 @@ export type LapTimeParts = {
   launchEffect: number;
   trafficPenalty: number;
   consistencyNoise: number;
+  /** What the wind costs; nothing in calm air. */
+  windPenalty?: number;
   smallMistake: number;
   lockupPenalty: number;
   safetyCarPace: number;
@@ -264,6 +266,6 @@ export function composeLapTime(p: LapTimeParts): number {
   return Math.max(
     p.baseLap * 0.94,
     p.baseLap + p.paceAdvantage + p.fuelEffect + p.compoundPace + p.tyreDegradation + p.wetGripPenalty + p.gridTraffic + p.launchEffect +
-      p.trafficPenalty + p.consistencyNoise + p.smallMistake + p.lockupPenalty + p.safetyCarPace - p.passGain
+      p.trafficPenalty + p.consistencyNoise + (p.windPenalty ?? 0) + p.smallMistake + p.lockupPenalty + p.safetyCarPace - p.passGain
   );
 }

@@ -1,3 +1,4 @@
+import type { WindKind } from './domain/race-wind';
 import type { GuidePlace } from './domain/guide-mails';
 import type { CarDamage } from './domain/car-damage';
 import type { DevelopmentStep } from './domain/car-design';
@@ -10,7 +11,7 @@ import type { InboxCategory } from './domain/career-inbox';
 export type Driver = { name: string; rating: number; team: string };
 export type Constructor = { name: string; short: string; color: string; drivers: [Driver, Driver]; rating: number; reliability: number };
 export type Result = { name: string; team: string; position: number; points: number; status: string; gap: string; fantasy: boolean; fastestLap?: boolean; strategy?: string; pitStops?: number };
-export type ForecastDay = { day: string; icon: string; condition: string; temperature: number; rainChance: number };
+export type ForecastDay = { day: string; icon: string; condition: string; temperature: number; rainChance: number; /** Missing in races saved before there was wind. */ wind?: WindKind };
 export type RaceLapSnapshot = { lap: number; entries: { name: string; team: string; position: number; startingGridPosition?: number; powerUnitKey?: string; gap: string; tyre: string; tyreAge: number; tyreConditionPercent?: number; pitStops: number; status: string; fantasy: boolean; damage?: CarDamage[]; elapsedSeconds?: number; lapSeconds?: number; lapDeltaSeconds?: number; paceRating?: number; driverRating?: number; reliability?: number; baseLapSeconds?: number; fuelPercent?: number; engineWearPercent?: number; gearboxWearPercent?: number }[]; events: string[] };
 export type RaceDecision = { kind: 'safety-car' | 'vsc' | 'rain' | 'damage' | 'team-orders' | 'strategy'; event: string; lap: number; title: string; description: string; driverName?: string };
 export type TeamRadioMessage = { id: string; lap: number; category: 'strategy' | 'tyres' | 'traffic' | 'damage' | 'weather' | 'race-control'; driver: string; message: string; action?: 'push' | 'balanced' | 'conserve' | 'pit' | 'undercut' | 'overcut' | 'weather-pit' | 'sc-pit' };

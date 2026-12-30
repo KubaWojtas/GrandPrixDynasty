@@ -4,6 +4,7 @@ import { heatHazard, minimumStops, seasonCircuit } from '../domain/race-rules';
 import type { CarCharacter, CircuitProfile, WingLevel } from '../domain/circuit-profiles';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
+import { windLoss } from '../domain/race-wind';
 
 /** Wing levels the player can pick; 'auto' follows the race engineer's recommendation. */
 export type WingLevelChoice = 'auto' | WingLevel;
@@ -26,6 +27,7 @@ export class CircuitSetupFeature {
     if (maxStint) notes.push(`Tyre limit: one set of dry tyres may do at most ${maxStint} laps here. A dry race of ${laps} laps needs at least two stops. The team calls a car in when its set reaches the limit.`);
     const sunday = this.weekendForecast[2];
     if (sunday && heatHazard(sunday.temperature)) notes.push(`Heat hazard: ${sunday.temperature}°C is expected on Sunday. Every car carries a cooling system for the driver and is a little slower.`);
+    if (sunday?.wind === 2) notes.push(`Strong wind is expected on Sunday: drivers make more mistakes, and a low wing costs about ${(windLoss(2, 80, 'low') - windLoss(2, 80, 'medium')).toFixed(2)} s a lap more than a medium one.`);
     return notes;
   }
   /** False where the tyre limit makes a race with one stop impossible. */
@@ -54,7 +56,7 @@ export class CircuitSetupFeature {
   wingLevelFor(this: AppComponent, teamName: string, fantasy: boolean): WingLevel {
     if (fantasy && this.wingLevelChoice !== 'auto') return this.wingLevelChoice;
     const rainChance = this.weekendForecast[2]?.rainChance ?? 0;
-    return circuitProfiles.recommendedWingLevel(this.teamCarCharacter(teamName), this.nextCircuitProfile, rainChance);
+    return circuitProfiles.recommendedWingLevel(this.teamCarCharacter(teamName), this.nextCircuitProfile, rainChance, this.weekendForecast[2]?.wind);
   }
 
   /** Lap-time change (seconds, negative is faster) from how a team's car and wing level suit the next circuit. */
@@ -113,7 +115,7 @@ export class CircuitSetupFeature {
     ];
   }
   get playerCarCharacter(): CarCharacter { const self = this as unknown as AppComponent; return self.teamCarCharacter(self.playerCarTeamName); }
-  get recommendedPlayerWingLevel(): WingLevel { const self = this as unknown as AppComponent; return circuitProfiles.recommendedWingLevel(self.playerCarCharacter, self.nextCircuitProfile, self.weekendForecast[2]?.rainChance ?? 0); }
+  get recommendedPlayerWingLevel(): WingLevel { const self = this as unknown as AppComponent; return circuitProfiles.recommendedWingLevel(self.playerCarCharacter, self.nextCircuitProfile, self.weekendForecast[2]?.rainChance ?? 0, self.weekendForecast[2]?.wind); }
   get effectiveWingLevel(): WingLevel { const self = this as unknown as AppComponent; return self.wingLevelChoice === 'auto' ? self.recommendedPlayerWingLevel : self.wingLevelChoice; }
   /** Parc fermé: the wing level is fixed from the start of qualifying until the race is over. */
   get wingLevelLocked(): boolean { const self = this as unknown as AppComponent; return self.liveRaceActive || self.qualifyingStage > 0 || self.qualifyingRound === self.nextRound; }
@@ -133,10 +135,10 @@ export class CircuitSetupFeature {
   /** Wing-level buttons, each with its expected lap-time effect against medium downforce. */
   get wingLevelOptions(): {key:WingLevelChoice; label:string; detail:string}[] {
     const self = this as unknown as AppComponent;
-    const car = self.playerCarCharacter, profile = self.nextCircuitProfile, rain = self.weekendForecast[2]?.rainChance ?? 0;
-    const medium = circuitProfiles.wingLevelCost(car, profile, 'medium', rain);
+    const car = self.playerCarCharacter, profile = self.nextCircuitProfile, rain = self.weekendForecast[2]?.rainChance ?? 0, wind = self.weekendForecast[2]?.wind;
+    const medium = circuitProfiles.wingLevelCost(car, profile, 'medium', rain, wind);
     const recommended = self.recommendedPlayerWingLevel;
-    const option = (key: WingLevel) => ({key, label:circuitProfiles.WING_SETUPS[key].label, detail:key === 'medium' ? 'Reference' : self.formatLapDelta(circuitProfiles.wingLevelCost(car, profile, key, rain) - medium) + ' vs medium'});
+    const option = (key: WingLevel) => ({key, label:circuitProfiles.WING_SETUPS[key].label, detail:key === 'medium' ? 'Reference' : self.formatLapDelta(circuitProfiles.wingLevelCost(car, profile, key, rain, wind) - medium) + ' vs medium'});
     return [{key:'auto', label:'Engineer’s choice', detail:circuitProfiles.WING_SETUPS[recommended].label}, option('low'), option('medium'), option('high')];
   }
   get wingLevelSummary(): string {

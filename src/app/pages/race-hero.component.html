@@ -11,6 +11,6 @@
             </div>
           </div>
           <div class="race-weather" *ngIf="g.weekendForecast.length" aria-label="Simulated Friday to Sunday weather forecast">
-            <div *ngFor="let day of g.weekendForecast"><small>{{ day.day.slice(0, 3) }}</small><b>{{ day.icon }} {{ day.temperature }}°</b><small>{{ day.rainChance }}% rain</small></div>
+            <div *ngFor="let day of g.weekendForecast"><small>{{ day.day.slice(0, 3) }}</small><b>{{ day.icon }} {{ day.temperature }}°</b><small>{{ day.rainChance }}% rain</small><small>{{ ['Calm', 'Breezy', 'Strong wind'][day.wind ?? 0] }}</small></div>
           </div>
         

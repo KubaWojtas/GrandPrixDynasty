@@ -6,6 +6,7 @@
  * engine) and a downforce edge (from its aero), each about -1 to +1 against the field. A car's fit for a circuit
  * is the lap time those edges, plus the chosen wing level, gain or lose there.
  */
+import { windLoss, type WindKind } from './race-wind';
 
 export type CircuitProfile = {
   key: string;
@@ -201,19 +202,19 @@ const AVERAGE_WEAR_SECONDS_PER_LAP = 0.3;
 
 /**
  * Expected lap-time cost of a wing level at a circuit: track fit, plus extra tyre wear,
- * plus (when rain is likely) its effect on grip in the wet.
+ * plus (when rain is likely) its effect on grip in the wet, plus what the wind costs an average driver with it.
  */
-export function wingLevelCost(car: Pick<CarCharacter, 'powerEdge' | 'downforceEdge'>, profile: CircuitProfile, wing: WingLevel, rainChance = 0): number {
+export function wingLevelCost(car: Pick<CarCharacter, 'powerEdge' | 'downforceEdge'>, profile: CircuitProfile, wing: WingLevel, rainChance = 0, wind: WindKind = 0): number {
   const setup = WING_SETUPS[wing];
   const wearCost = (setup.tyreWear - 1) * profile.tyreWear * AVERAGE_WEAR_SECONDS_PER_LAP;
   const rainCost = rainChance >= 55 ? (setup.wetPenalty - 1) * 1.2 : 0;
-  return trackFitSeconds(car, profile, wing) + wearCost + rainCost;
+  return trackFitSeconds(car, profile, wing) + wearCost + rainCost + windLoss(wind, 80, wing);
 }
 
 /** The engineer's wing level: the one with the lowest expected cost. Ties keep medium. */
-export function recommendedWingLevel(car: Pick<CarCharacter, 'powerEdge' | 'downforceEdge'>, profile: CircuitProfile, rainChance = 0): WingLevel {
+export function recommendedWingLevel(car: Pick<CarCharacter, 'powerEdge' | 'downforceEdge'>, profile: CircuitProfile, rainChance = 0, wind: WindKind = 0): WingLevel {
   return (['medium', 'low', 'high'] as WingLevel[]).reduce((best, wing) =>
-    wingLevelCost(car, profile, wing, rainChance) < wingLevelCost(car, profile, best, rainChance) - 1e-9 ? wing : best);
+    wingLevelCost(car, profile, wing, rainChance, wind) < wingLevelCost(car, profile, best, rainChance, wind) - 1e-9 ? wing : best);
 }
 
 /** Short labels for a profile's demands, for the race-weekend screen. */

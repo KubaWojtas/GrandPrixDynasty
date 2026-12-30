@@ -1,5 +1,7 @@
 import * as livePitPlan from '../domain/live-pit-plan';
 import * as raceWeather from '../domain/race-weather';
+import * as raceWind from '../domain/race-wind';
+import type { WingLevel } from '../domain/circuit-profiles';
 import { isRainTyre } from '../domain/tyre-life';
 import * as lapPace from '../domain/lap-pace';
 import type { AppComponent } from '../app.component';
@@ -10,10 +12,10 @@ type Car = RaceLapSnapshot['entries'][number];
 export type RainChoice = 'intermediate' | 'wet' | 'slicks' | 'split' | 'stay-slicks';
 /** A stretch of laps under the same sky, for the lap strip. Laps still to come are what the engineer expects, not the truth. */
 export type SkyStretch = { sky: raceWeather.SkyKind; laps: number; past: boolean };
-export type LiveWeather = { now: string; detail: string; next: string; sure: string; change: boolean; strip: SkyStretch[]; place: number };
+export type LiveWeather = { now: string; detail: string; next: string; sure: string; change: boolean; strip: SkyStretch[]; place: number; wind: string; windDetail: string };
 export type PlanWeather = {
   parts: (raceWeather.ForecastPart & { name: string })[];
-  days: { day: string; icon: string; name: string; sky: raceWeather.SkyKind; chance: number; temperature: number }[];
+  days: { day: string; icon: string; name: string; sky: raceWeather.SkyKind; chance: number; temperature: number; wind: string }[];
   tyres: { name: string; tyre: string; fits: { text: string; good: boolean }[] }[];
   advice: string;
 };
@@ -38,6 +40,12 @@ export class RaceWeatherFeature {
   /** What falls on each lap of this race, one digit per lap. */
   skyOf(this: AppComponent, race: Race): string {
     return race.sky ?? raceWeather.skyFromLog((race.raceEvents ?? []).join(' '), race.totalLaps ?? 99, /heavy/i.test(race.weather ?? ''));
+  }
+  /** The wind in this race. */
+  windOf(this: AppComponent, race: Race): raceWind.WindKind { return race.forecastUsed?.[2]?.wind ?? 0; }
+  /** Seconds a lap the wind costs a driver in this race. */
+  windLossOf(this: AppComponent, race: Race, name: string, rating: number, wing: WingLevel): number {
+    return raceWind.windLoss(this.windOf(race), this.driverAttributeValue(name, 'consistency', rating), wing);
   }
   /** Is the track too wet for slicks on this lap? */
   rainOnLap(this: AppComponent, race: Race, lap: number): boolean {
@@ -82,7 +90,10 @@ export class RaceWeatherFeature {
       if (last && last.sky === part.sky && last.past === part.past) last.laps++; else strip.push({ ...part, laps: 1 });
     }
     const when = call ? (call.at > lap ? `in about ${laps(call.at - lap)}` : 'any lap now') : '';
+    const wind = this.windOf(race), wing = this.effectiveWingLevel;
     return stable(this, 'live-weather', {
+      wind: raceWind.WIND_NAMES[wind],
+      windDetail: wind ? `${wind === 2 ? 'Mistakes are likelier' : 'A few more mistakes'}, least for consistent drivers.${wing === 'low' ? ` Your low wing costs about ${(raceWind.windLoss(wind, 80, 'low') - raceWind.windLoss(wind, 80, 'medium')).toFixed(2)} s a lap extra.` : ''}` : 'No effect on the cars.',
       now: now || !wet ? raceWeather.SKY_NAMES[now] : 'The rain has stopped',
       detail: `The track is ${trackWord(wet)}. ${lost >= 0.3 ? `Slicks lose about ${lost.toFixed(1)} s a lap.` : 'Slicks are the right tyres.'}`,
       next: call ? (call.sky ? `${raceWeather.SKY_NAMES[call.sky]} ${when}` : `The rain stops ${when}`) : dry ? `Dry enough for slicks in about ${laps(dry)}` : 'No change expected soon',
@@ -200,7 +211,7 @@ export class RaceWeatherFeature {
     const top = parts.reduce((best, part) => (part.chance > best.chance ? part : best));
     return stable(this, 'plan-weather', {
       parts, tyres: WHICH_TYRES,
-      days: days.map(day => { const sky = raceWeather.likelySky(day.rainChance); return { day: day.day, icon: ['', '🌦️', '🌧️', '⛈️'][sky] || day.icon, name: raceWeather.SKY_NAMES[sky], sky, chance: day.rainChance, temperature: day.temperature }; }),
+      days: days.map(day => { const sky = raceWeather.likelySky(day.rainChance); return { day: day.day, icon: ['', '🌦️', '🌧️', '⛈️'][sky] || day.icon, name: raceWeather.SKY_NAMES[sky], sky, chance: day.rainChance, temperature: day.temperature, wind: raceWind.WIND_NAMES[day.wind ?? 0] }; }),
       advice: sunday < 20 ? 'Rain is unlikely. Plan for a dry race.' : `${top.sky ? raceWeather.SKY_NAMES[top.sky] : 'A little rain'} is most likely between laps ${top.from} and ${top.to}. ${sunday < 40 ? 'Plan for a dry race, and be ready for a short shower.' : 'A stop just before the rain is a stop wasted, so be ready to wait.'}`,
     });
   }
