@@ -81,6 +81,9 @@
               </section>
             </div>
           </section>
+          <section class="race-start" *ngIf="g.startReport() as start" role="status" aria-label="How the start went"><small>Lap 1 · The start</small><h3>{{ start.title }}</h3>
+            <div class="race-start-cars"><section *ngFor="let car of start.cars"><b>{{ car.name }}</b><dl><div><dd class="soft">P{{ car.grid }}</dd><dt>Grid</dt></div><div><dd>P{{ car.now }}</dd><dt>Now</dt></div><div><dd [class.good]="car.places > 0" [class.bad]="car.places < 0">{{ car.places > 0 ? '+' : '' }}{{ car.places }}</dd><dt>Places</dt></div></dl><p>{{ car.text }}</p></section></div>
+            <section class="race-start-others" *ngIf="start.others.length"><h4>What happened</h4><p *ngFor="let other of start.others"><b>{{ other.name }}</b> {{ other.text }}</p></section></section>
           <section class="race-notice" *ngIf="g.raceNotice() as notice" [ngClass]="notice.tone" role="status"><div><small>{{ notice.kicker }}</small><b>{{ notice.title }}</b><p>{{ notice.text }}</p></div><strong>{{ notice.value }}<small>{{ notice.label }}</small></strong></section>
           <ng-container *ngIf="g.liveRaceView === 'race'">
             <p class="ui-soft" *ngIf="g.liveRaceLap === 0">The cars are on the grid. The race runs by itself and stops whenever you have a call to make.</p>

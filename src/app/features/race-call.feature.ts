@@ -72,6 +72,10 @@ export class RaceCallFeature {
       pit: ['Pit now', planned ? `New tyres now instead of on lap ${lap + i.stopIn}.` : 'New tyres straight away. It is an extra stop.', `Pit ${short}`],
       nurse: ['Nurse the car', `He takes care of the tyre until ${until}.`, `Nurse it to ${until}`],
       push: ['Keep pushing', 'He holds his place for as long as he can.', 'Keep pushing'],
+    } : kind === 'wall' ? {
+      easy: ['Take it easy', 'He keeps off the kerbs while the engineer watches the car.', 'Take it easy'],
+      push: ['Drive on', 'He keeps his pace and hopes the suspension holds.', 'Drive on'],
+      pit: ['Check it in the pits', 'The crew repairs the car and fits new tyres.', `Pit ${short}`],
     } : kind === 'engine' || kind === 'brakes' ? {
       cool: ['Cool it down', `He saves the ${hot} for a few laps, then races on.`, `Cool the ${hot}`],
       gap: ['Drop back', following ? `He leaves a gap to ${following} to get cool air.` : 'He lifts off early to get more cool air.', 'Drop back a little'],
@@ -81,11 +85,11 @@ export class RaceCallFeature {
       push: ['Drive normally', 'He keeps most of his speed and hopes it holds.', 'Drive normally'],
       stop: ['Stop the car', `He retires, and the ${part} is saved for the next race.`, 'Retire the car'],
     };
-    const headline: Record<raceTrouble.TroubleAnswer, string> = { pit: planned ? 'Pit now. This tyre may not last to his planned stop.' : 'Pit now. This tyre may not last to the flag.', nurse: `Nurse it. ${planned ? 'His stop is close.' : 'It is not far to the flag.'}`,
+    const headline: Record<raceTrouble.TroubleAnswer, string> = { easy: 'Take it easy for a few laps. That is cheaper than a stop.', pit: kind === 'wall' ? 'Pit now and let the crew check the car. His stop is close anyway.' : planned ? 'Pit now. This tyre may not last to his planned stop.' : 'Pit now. This tyre may not last to the flag.', nurse: `Nurse it. ${planned ? 'His stop is close.' : 'It is not far to the flag.'}`,
       cool: 'Let it cool. A few slower laps are cheaper than a car that stops.', gap: 'Drop back a little. It costs hardly any time.', gentle: 'Take it easy and bring the car home.',
       push: 'Carry on. Slowing down for this long costs too much.', stop: 'Stop the car.' };
-    const breaks = kind === 'puncture' ? `If the tyre fails, he loses about ${raceTrouble.BURST_SECONDS} s more and has to stop.` : `If the car breaks down, his race is over${kind === 'brakes' ? '' : ` and he needs a new ${part === 'gearbox' && kind === 'gearbox' ? 'gearbox' : 'engine'}`}.`;
-    const why = kind === 'puncture' ? 'One of his tyres is losing air.' : kind === 'gearbox' ? 'A gear jumps out. It will not get better during the race.' : kind === 'battery' ? 'The battery does not charge as it should.' : `${following ? `He is close behind ${following}${hotDay ? ' on a hot day' : ''}, and gets little cool air` : hotDay ? 'It is a hot day' : 'The temperature keeps rising'}.`;
+    const breaks = kind === 'puncture' ? `If the tyre fails, he loses about ${raceTrouble.BURST_SECONDS} s more and has to stop.` : `If the car breaks down, his race is over${kind === 'brakes' || kind === 'wall' ? '' : ` and he needs a new ${part === 'gearbox' && kind === 'gearbox' ? 'gearbox' : 'engine'}`}.`;
+    const why = kind === 'wall' ? 'He brushed the wall, and the car pulls to one side.' : kind === 'puncture' ? 'One of his tyres is losing air.' : kind === 'gearbox' ? 'A gear jumps out. It will not get better during the race.' : kind === 'battery' ? 'The battery does not charge as it should.' : `${following ? `He is close behind ${following}${hotDay ? ' on a hot day' : ''}, and gets little cool air` : hotDay ? 'It is a hot day' : 'The temperature keeps rising'}.`;
     const options = raceTrouble.answersFor(kind).map((answer): CallOption => {
       const [title, text, button] = words[answer]!, terms = raceTrouble.termsOf(kind, answer), length = Math.min(terms.laps ?? Infinity, i.lapsLeft), odds = Math.round(1 / (terms.risk || 1));
       const cost = answer === 'pit' ? `${i.stopCost.toFixed(0)} s, back in P${this.placeAfterStop(race, car, lap, i.stopCost)}` : answer === 'stop' ? 'His race is over' : terms.perLap ? `${terms.perLap.toFixed(1)} s a lap${terms.laps ? ` for ${laps(length)}` : ''}` : terms.once ? `About ${terms.once} s, once` : 'Nothing now';

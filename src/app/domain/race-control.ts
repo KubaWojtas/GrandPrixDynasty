@@ -56,7 +56,7 @@ export function underYellow(incidents: readonly number[], ahead: number, behind:
 }
 
 /** A driver with less composure breaks the rules more easily: 0.5 to 2, and 1 for an average driver. */
-const careless = (composure: number) => Math.max(0.5, Math.min(2, 1 + (82 - composure) * 0.04));
+export const careless = (composure: number) => Math.max(0.5, Math.min(2, 1 + (82 - composure) * 0.04));
 export function jumpStartChance(composure: number): number { return 0.004 * careless(composure); }
 export function pitSpeedChance(composure: number): number { return 0.005 * careless(composure); }
 export function offTrackPassChance(composure: number): number { return 0.03 * careless(composure); }

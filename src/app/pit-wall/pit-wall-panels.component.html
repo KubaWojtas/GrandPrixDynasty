@@ -207,8 +207,9 @@
               <i *ngFor="let car of line.cars" class="pw-gl-car" [class.own]="car.own" [style.left.%]="car.x" [style.background]="car.color" [attr.title]="'P' + car.position + ' ' + car.name"></i>
             </div>
           </section>
-          <section class="ui-card pw-wire" aria-label="Race wire"><div class="ui-head"><h2>Race wire</h2><small>Flags, incidents and your cars</small></div>
-            <div class="pw-wire-list" *ngIf="g.liveWire().length || g.liveOutList().length; else quietWire">
+          <section class="ui-card pw-wire" aria-label="Race wire"><div class="ui-head"><h2>Race wire</h2><small>Flags, incidents, fights and your cars</small></div>
+            <div class="pw-wire-list" *ngIf="g.fightCards().length || g.liveWire().length || g.liveOutList().length; else quietWire">
+              <div class="pw-wire-item pw-fight" *ngFor="let fight of g.fightCards()" [class.tone-bad]="fight.own && !fight.over"><small>{{ fight.laps }} · Fight</small><b>{{ fight.title }}</b><p>{{ fight.text }}</p><span>{{ fight.place }}<em>{{ fight.state }}</em></span></div>
               <div class="pw-wire-item" *ngFor="let item of g.liveWire()" [ngClass]="'tone-' + (item.tone || 'none')"><small>Lap {{ item.lap }} · {{ item.label }}</small><p>{{ item.text }}</p></div>
               <div class="pw-wire-item tone-bad" *ngFor="let out of g.liveOutList()"><small>Lap {{ out.lap }} · Out of the race</small><p>{{ out.text }}</p></div>
             </div>
@@ -258,6 +259,9 @@
             <div class="money-note warn race-rule" *ngFor="let rule of g.raceRuleNotes()"><small>{{ rule }}</small></div>
             <div class="pw-outlook-nums"><div *ngIf="g.oneStopAllowed" [class.best]="g.strategyOneStopTotal <= g.strategyTwoStopTotal"><small>One stop</small><strong>{{ g.strategyOneStopTotal | number:'1.0-0' }} s</strong><span>lost · {{ g.strategyOneStopTitle }}</span></div><div [class.best]="!g.oneStopAllowed || g.strategyTwoStopTotal < g.strategyOneStopTotal"><small>Two stops</small><strong>{{ g.strategyTwoStopTotal | number:'1.0-0' }} s</strong><span>lost · {{ g.strategyTwoStopTitle }}</span></div></div>
             <p class="pw-radio" *ngIf="g.oneStopAllowed"><span aria-hidden="true">📻</span>{{ g.strategyTwoStopTotal < g.strategyOneStopTotal ? 'Two stops look quicker' : 'One stop looks quicker' }} by {{ (g.strategyTwoStopTotal < g.strategyOneStopTotal ? g.strategyOneStopTotal - g.strategyTwoStopTotal : g.strategyTwoStopTotal - g.strategyOneStopTotal) | number:'1.1-1' }} s. Weather, traffic and crashes can change the best call.</p>
+          </section>
+          <section class="ui-card pw-moments" *ngIf="g.circuitMomentCards().length" aria-label="What this circuit does"><div class="ui-head"><h2>What this circuit does</h2></div>
+            <div><article *ngFor="let card of g.circuitMomentCards()"><h3>{{ card.title }}</h3><p>{{ card.text }}</p></article></div>
           </section>
           <section class="ui-card pw-planweather" *ngIf="g.planWeather() as weather" aria-label="Weather for the race"><div class="ui-head"><h2>Weather for the race</h2><small>The forecast can still be wrong on race day</small></div>
             <div class="pw-pwx">

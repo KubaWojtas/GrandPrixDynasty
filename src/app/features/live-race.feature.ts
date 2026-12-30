@@ -13,6 +13,7 @@ import * as raceWind from '../domain/race-wind';
 import * as raceRisk from '../domain/race-risk';
 import * as raceTrouble from '../domain/race-trouble';
 import * as raceControl from '../domain/race-control';
+import * as circuitMoments from '../domain/circuit-moments';
 import type {
   RaceLapSnapshot,
   TeamRadioMessage,
@@ -77,6 +78,9 @@ export class LiveRaceFeature {
     if (/^(problem|burst tyre): /.test(text)) return 'event-incident';
     if (/^slow stop: /.test(text)) return 'event-pit-stop';
     if (/^radio: /.test(text)) return 'event-general';
+    if (/^start: /.test(text)) return 'event-start';
+    if (/^(traffic|tow): /.test(text)) return 'event-traffic';
+    if (/^sand: /.test(text)) return 'event-weather';
     if (/^(investigation|penalty|penalty served|no action|place given back|restart): /.test(text)) return 'event-race-control';
     if (/rain|drizzle|wet conditions|intermediate|weather|slick tyres/.test(text)) return 'event-weather';
     if (/retires|retirement|mechanical failure|driver incident|dnf/.test(text)) return 'event-incident';
@@ -98,7 +102,7 @@ export class LiveRaceFeature {
     const labels: Record<string,string> = {
       'event-red-flag':'RED FLAG','event-safety-car':'SAFETY CAR / VSC','event-yellow-flag':'YELLOW FLAG',
       'event-weather':'WEATHER UPDATE','event-incident':'INCIDENT / RETIREMENT','event-pit-stop':'PIT STOP',
-      'event-fantasy':'YOUR TEAM','event-overtake':'OVERTAKE','event-session':'SESSION UPDATE','event-race-control':'RACE CONTROL','event-general':'RACE COMMENTARY'
+      'event-fantasy':'YOUR TEAM','event-overtake':'OVERTAKE','event-session':'SESSION UPDATE','event-race-control':'RACE CONTROL','event-start':'THE START','event-traffic':'TRAFFIC','event-general':'RACE COMMENTARY'
     };
     return labels[kind] ?? 'RACE COMMENTARY';
   }
@@ -124,6 +128,8 @@ export class LiveRaceFeature {
     if (plannedSnapshot && previousSnapshot) this.recalculateLiveLap(previousSnapshot, plannedSnapshot);
     const snapshot = this.liveRaceLapSnapshot;
     if (snapshot) {
+      if (previousSnapshot) this.rollLappedCars(race, previousSnapshot, snapshot);
+      else this.rollTheStart(race, snapshot);
       const control = this.raceControlAfterLap(race, previousSnapshot, snapshot);
       this.applyLivePaceMode(snapshot);
       this.generateTeamRadio(snapshot);
@@ -479,7 +485,7 @@ export class LiveRaceFeature {
       const newNose = !neutralised && carDamage.repairWorthIt({ secondsPerLap: carDamage.repairablePace(car.damage), repairSeconds: carDamage.repairSeconds(car.damage), lapsToPlannedStop: next.lap - lap, lapsRemaining: totalLaps - lap, stopCost: pitCost });
       // The plan already holds the rivals' weather stops; this catches a car whose plan changed in the race.
       const weatherStop = rainRace && next.lap > lap + 3 && !!this.weatherStopFor({ tyre: car.tyre, fantasy: false, driver: car }, { sky, lap, laps: totalLaps, isNeutralised: neutralised, pitLoss: pitWall.expectedPitLoss(22.8, neutralised, virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR'), seed });
-      const puncture = car.trouble?.kind === 'puncture' && car.trouble.answer === 'pit' && !car.trouble.done;
+      const puncture = (car.trouble?.kind === 'puncture' || car.trouble?.kind === 'wall') && car.trouble.answer === 'pit' && !car.trouble.done;
       const reason = newNose ? 'damage' : puncture ? 'puncture' : weatherStop ? 'conditions' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
       if (!reason) continue;
       const tyre = this.stopOutsidePlan(race, car, lap);
@@ -488,6 +494,9 @@ export class LiveRaceFeature {
       this.logLiveRaceEvent(planned, race, `${car.name} pits on lap ${lap} for fresh tyres (${tyre}).`);
     }
     let stoppedCar: '' | 'breakdown' | 'crash' = '';
+    const here = this.circuitMoments(race), sand = this.sandOnLap(race, lap);
+    if (sand === 'starts') this.logLiveRaceEvent(planned, race, `SAND: the wind blows sand on the track on lap ${lap}.`);
+    const warned = (name: string) => previous.events.filter(event => event.startsWith(`TRACK LIMITS: ${name} `)).length;
     // Cars that ran wide on this lap, with their race time: nobody may pass near them.
     const ranWide = new Map<string, number>();
     const elapsedByKey = new Map<string, number>();
@@ -589,19 +598,21 @@ export class LiveRaceFeature {
         : fantasyDefend ? -0.08 : 0;
       if (fantasyAttack && attackRoll < attackChance) {
         const event = `${entry.name} attacks ${trafficAhead!.name} on lap ${lap}; tyre and pace advantage create a passing opportunity.`;
-        this.logLiveRaceEvent(planned, race, event);
-      } else if (fantasyAttack) {
-        const event = `${entry.name} tries to pass ${trafficAhead!.name} on lap ${lap}, but the defender holds position.`;
-        this.logLiveRaceEvent(planned, race, event);
+        // Once per rival: after that it is a fight, and the race wire follows it.
+        if (!previous.events.some(old => old.startsWith(`${entry.name} attacks ${trafficAhead!.name} on`))) this.logLiveRaceEvent(planned, race, event);
       } else if (fantasyDefend && random() < Math.max(0.08,Math.min(0.42,0.22+(defendingSkill-70)*0.006))) {
         const event = `${entry.name} defends against pressure from ${trafficBehind!.name} on lap ${lap}.`;
-        this.logLiveRaceEvent(planned, race, event);
+        if (!previous.events.some(old => old.startsWith(`${entry.name} defends against pressure from ${trafficBehind!.name} on`))) this.logLiveRaceEvent(planned, race, event);
       }
       // Model dirty air as a small continuous cost, not only a random event.
       // The penalty is disabled under neutralisation and reduced for a successful attack.
+      // On a long straight the tow is worth more than the dirty air costs.
+      const tow = here.includes('straights') && !neutralised && !isDnf && !rainActive && !!trafficAhead && gapAhead < 1.0;
+      if (tow && entry.fantasy && lap > 3 && !previous.events.some(event => event.startsWith(`TOW: ${entry.name} `))) this.logLiveRaceEvent(planned, race, `TOW: ${entry.name} follows ${trafficAhead!.name} on the long straights on lap ${lap}.`);
       const dirtyAirPenalty = !neutralised && trafficAhead && gapAhead < 2.5
         ? (gapAhead < 1.0 ? 0.16 : gapAhead < 1.5 ? 0.10 : 0.045)
         : 0;
+      const towGain = tow ? dirtyAirPenalty + circuitMoments.TOW_SECONDS : 0;
       const trafficPenalty = trafficAhead && gapAhead < 1.25 && !fantasyAttack && random() < 0.28 ? 0.12 + random() * 0.22 : 0;
       // Tyre condition now has a direct pace consequence in addition to age-based wear.
       // This creates a gradual late-stint fade and makes a timely stop valuable without a hard cliff.
@@ -611,8 +622,8 @@ export class LiveRaceFeature {
       const pushRisk = entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.035 : 0;
       // Worn tyres reduce braking grip: they increase lock-up likelihood in addition to lap-time loss.
       const wornTyreLockupRisk = Math.max(0, 65 - tyreConditionPercent) * 0.00065 + Math.max(0, 78 - tyreConditionPercent) * 0.00025 + Math.max(0, (tyreAge - (tyre === 'Soft' ? 14 : tyre === 'Medium' ? 22 : tyre === 'Hard' ? 34 : 12))) * 0.0012 + Math.max(0, 35 - tyreConditionPercent) * 0.0025 + Math.max(0, 20 - tyreConditionPercent) * 0.006;
-      const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes * raceWeather.wetMistakes(tyre, wet) * raceWind.windMistakes(this.windOf(race), consistencySkill, wing);
-      const windPenalty = this.windLossOf(race, entry.name, driverRating, wing);
+      const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes * raceWeather.wetMistakes(tyre, wet) * raceWind.windMistakes(this.windOf(race), consistencySkill, wing) * (sand ? 1.5 : 1);
+      const windPenalty = this.windLossOf(race, entry.name, driverRating, wing) + (sand ? circuitMoments.SAND_SECONDS[wing] : 0);
       const lockup = !neutralised && random() < (pushRisk + raceRisk.liveLockupChance(composureSkill) * mistakes + wornTyreLockupRisk);
       const spin = !lockup && !isDnf && random() < raceRisk.liveSpinChance(composureSkill, consistencySkill) * mistakes;
       const lockupPenalty = lockup ? 0.45 + random() * 0.85 : spin ? 1.8 + random() * 2.4 : 0;
@@ -631,7 +642,7 @@ export class LiveRaceFeature {
       const gearboxWearPenalty = Math.max(0, gearboxWearPercent - 55) * 0.004;
       const noise = (random() - 0.5) * (0.1 + (100 - consistencySkill) * 0.006) + lapPace.consistencyCost(consistencySkill);
       const launchEffect=lapPace.launchEffect(lap, startsSkill);
-      const lapTime = Math.max(baseLap * 0.94, baseLap + (88 - paceRating) * 0.035 + lapPace.racePaceEffect(racePaceSkill, driverRating) - (entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0) + fuelEffect + engineWearPenalty + gearboxWearPenalty + compound + degradation + tyreFadePenalty + tyreWarmupPenalty + wetPenalty + windPenalty + dirtyAirPenalty + trafficPenalty + battlePaceEffect + pushPenalty + launchEffect + lockupPenalty + puncturePenalty + safetyCarPace + damagePenalty + trouble.seconds + noise);
+      const lapTime = Math.max(baseLap * 0.94, baseLap + (88 - paceRating) * 0.035 + lapPace.racePaceEffect(racePaceSkill, driverRating) - (entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0) + fuelEffect + engineWearPenalty + gearboxWearPenalty + compound + degradation + tyreFadePenalty + tyreWarmupPenalty + wetPenalty + windPenalty + dirtyAirPenalty + trafficPenalty - towGain + battlePaceEffect + pushPenalty + launchEffect + lockupPenalty + puncturePenalty + safetyCarPace + damagePenalty + trouble.seconds + noise);
       // Pit strategy responds to the live field rather than using one fixed stop loss.
       // A stop under neutralisation is cheaper; on green-flag stops, estimate whether the car
       // rejoins into a close pack and add a modest traffic cost to represent lost clean air.
@@ -662,9 +673,10 @@ export class LiveRaceFeature {
           ranWide.set(entry.name, elapsed);
         }
       }
-      if (!isDnf && !neutralised && random() < (entry.fantasy ? 0.0035 : 0.0024)) {
+      if (!isDnf && !neutralised && random() < (entry.fantasy ? 0.0035 : 0.0024) * (here.includes('kerbs') ? 3 : 1)) {
         const event = `TRACK LIMITS: ${entry.name} receives a warning on lap ${lap} for exceeding track limits.`;
         this.logLiveRaceEvent(planned, race, event);
+        if (here.includes('kerbs') && warned(entry.name) === 1) this.logLiveRaceEvent(planned, race, `PENALTY: ${entry.name} receives a 5-second time penalty for repeated track limits on lap ${lap}.`);
       }
       if (!isDnf && lap > totalLaps * 0.72 && random() < 0.004) {
         const event = `LATE-RACE PRESSURE: ${entry.name} reports fading grip on lap ${lap}; the team is monitoring tyre temperatures.`;
@@ -745,26 +757,32 @@ export class LiveRaceFeature {
       }
     }
     if (liveOvertakes) race.overtakes = (race.overtakes ?? 0) + liveOvertakes;
-    // A breakdown that was not in the race plan gets the same answer from race control as a planned one. A spin only
-    // brings out local yellow flags, because the car drives on. A race has at most one neutralisation.
-    const hasNeutralisation = (race.raceEvents ?? []).some(event => /(?:SAFETY CAR|VIRTUAL SAFETY CAR) deployed on lap/i.test(event));
-    const response = stoppedCar && !hasNeutralisation && lap <= totalLaps - 5
-      ? raceEnvironment.neutralisationForRetirement(stoppedCar, liveCircuit.safetyCar, this.hashRandom(`live-neutralisation-${seed}-${lap}`)()) : '';
-    if (response) {
-      const deploymentEvent = `${response} deployed on lap ${lap} after a live ${stoppedCar === 'crash' ? 'collision' : 'mechanical retirement'}.`;
-      const clearAt = lap + raceEnvironment.neutralisationDuration(response);
-      const clearEvent = `Track clear on lap ${clearAt}; racing resumes.`;
-      planned.events.push(deploymentEvent);
-      race.raceEvents = [...(race.raceEvents ?? []), deploymentEvent, clearEvent];
-      for (const future of race.liveSnapshots ?? []) {
-        if (future.lap > lap && future.lap < clearAt) future.events.push(deploymentEvent);
-        if (future.lap === clearAt) future.events.push(clearEvent);
-      }
-    }
+    if (stoppedCar) this.answerStoppedCar(race, planned, stoppedCar);
     planned.entries = updated;
     // Only add events generated on this lap; prior event history is retained in order.
     planned.events = [...new Set([...previous.events, ...plannedEvents, ...planned.events.filter(event => !previous.events.includes(event))])];
     race.liveSnapshots = [...(race.liveSnapshots ?? []).slice(0, lap - 1), planned, ...(race.liveSnapshots ?? []).slice(lap)];
+  }
+  /**
+   * A breakdown or crash that was not in the race plan gets the same answer from race control as a planned one. A spin
+   * only brings out local yellow flags, because the car drives on. A race has at most one neutralisation.
+   */
+  answerStoppedCar(this: AppComponent, race: Race, planned: RaceLapSnapshot, stoppedCar: 'breakdown' | 'crash'): void {
+    const lap = planned.lap, totalLaps = race.totalLaps ?? lap;
+    const hasNeutralisation = (race.raceEvents ?? []).some(event => /(?:SAFETY CAR|VIRTUAL SAFETY CAR) deployed on lap/i.test(event));
+    if (hasNeutralisation || lap > totalLaps - 5) return;
+    const seed = race.simulationSeed ?? `f1draft-${race.round}-${race.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    const response = raceEnvironment.neutralisationForRetirement(stoppedCar, this.circuitProfileForRace(race).safetyCar, this.hashRandom(`live-neutralisation-${seed}-${lap}`)());
+    if (!response) return;
+    const deploymentEvent = `${response} deployed on lap ${lap} after a live ${stoppedCar === 'crash' ? 'collision' : 'mechanical retirement'}.`;
+    const clearAt = lap + raceEnvironment.neutralisationDuration(response);
+    const clearEvent = `Track clear on lap ${clearAt}; racing resumes.`;
+    planned.events.push(deploymentEvent);
+    race.raceEvents = [...(race.raceEvents ?? []), deploymentEvent, clearEvent];
+    for (const future of race.liveSnapshots ?? []) {
+      if (future.lap > lap && future.lap < clearAt) future.events.push(deploymentEvent);
+      if (future.lap === clearAt) future.events.push(clearEvent);
+    }
   }
   /**
    * Keeps cars in order when the following car is only marginally quicker, so live position swaps stay believable.

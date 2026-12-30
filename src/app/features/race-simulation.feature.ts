@@ -354,7 +354,8 @@ export class RaceSimulationFeature {
         const successfulPass = attemptedPass && random() < Math.min(0.82, adjustedPassChance * defendingFactor + 0.12);
         const passGain = successfulPass ? (0.12 + random() * 0.28) * passingFactor : 0;
         if (successfulPass) passAttempts.push({ attacker: entry, defender: ahead });
-        else if (attemptedPass && ahead && random() < 0.35) { raceEvents.push(`${entry.driver.name} attacks ${ahead.driver.name} on lap ${lap}, but cannot complete the pass.`); }
+        // A failed attack is not news: the race wire tells long fights. The roll stays, so the rest of the race is the same.
+        else if (attemptedPass && ahead) random();
         const consistencyNoise = (random() - 0.5) * (0.10 + (100-consistencySkill) * 0.006) + lapPace.consistencyCost(consistencySkill);
         const windMistakes = raceWind.windMistakes(wind, consistencySkill, entry.wing ?? 'medium');
         const smallMistakeChance = raceRisk.smallMistakeChance(composureSkill, consistencySkill) * windMistakes;

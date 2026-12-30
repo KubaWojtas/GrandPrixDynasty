@@ -1,5 +1,6 @@
 import * as livePitPlan from '../domain/live-pit-plan';
 import * as raceTrouble from '../domain/race-trouble';
+import * as raceControl from '../domain/race-control';
 import type { Race, RaceLapSnapshot } from '../app.models';
 import type { AppComponent } from '../app.component';
 
@@ -8,7 +9,7 @@ type Car = RaceLapSnapshot['entries'][number];
 const QUIET_LAPS = 5;
 
 const RIVAL_ANSWER: Record<raceTrouble.TroubleAnswer, string> = {
-  pit: 'The team calls him in', nurse: 'He nurses the car to his stop', cool: 'He slows down to cool the car', gap: 'He leaves a gap to get cool air',
+  easy: 'He takes it easy for a few laps', pit: 'The team calls him in', nurse: 'He nurses the car to his stop', cool: 'He slows down to cool the car', gap: 'He leaves a gap to get cool air',
   gentle: 'He drives gently to bring the car home', stop: 'The team stops the car', push: 'He keeps pushing' };
 const WISH: Record<raceTrouble.RadioWish, string> = { early: 'asks for an early stop', longer: 'wants to stay out longer', swap: 'asks to be let past a teammate' };
 const WISH_ANSWER: Record<raceTrouble.RadioAnswer, string> = { agree: 'The team agrees', refuse: 'The team says no', halfway: 'They meet halfway' };
@@ -33,13 +34,14 @@ export class RaceTroubleFeature {
     const lap = planned.lap, lapsLeft = (race.totalLaps ?? lap) - lap;
     if (lap < 4 || lapsLeft < 8) return;
     const order = entries.filter(car => car.status !== 'DNF').sort((a, b) => (a.elapsedSeconds ?? 0) - (b.elapsedSeconds ?? 0));
-    const profile = this.circuitProfileForRace(race);
+    const profile = this.circuitProfileForRace(race), here = this.circuitMoments(race);
     order.forEach((car, at) => {
       if (car.tyreAge < 1) return;
       const random = this.hashRandom(`trouble-${i.seed}-${lap}-${car.name}`), situation = this.troubleSituation(race, car, lap), ahead = order[at - 1];
       const gap = ahead ? (car.elapsedSeconds ?? 0) - (ahead.elapsedSeconds ?? 0) : Number.POSITIVE_INFINITY;
       const kind = car.trouble ? null : raceTrouble.rollTrouble(raceTrouble.troubleChances({ tyreCondition: car.tyreConditionPercent ?? 100, circuitWear: profile.tyreWear, reliability: car.reliability ?? 85,
-        engineWear: car.engineWearPercent ?? 0, gearboxWear: car.gearboxWearPercent ?? 0, hotDay: i.hotDay, close: gap < 1.5, stopIn: situation.stopIn }), random());
+        engineWear: car.engineWearPercent ?? 0, gearboxWear: car.gearboxWearPercent ?? 0, hotDay: i.hotDay, close: gap < 1.5, stopIn: situation.stopIn,
+        walls: here.includes('walls') ? raceControl.careless(this.composureOf(car)) : 0, thinAir: here.includes('thin-air') }), random());
       if (kind) {
         car.trouble = { kind, lap };
         const what = `PROBLEM: ${car.name} ${raceTrouble.TROUBLE_TEXT[kind]} on lap ${lap}.`;

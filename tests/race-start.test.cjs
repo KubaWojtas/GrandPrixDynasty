@@ -34,7 +34,9 @@ test('the grid still counts after the first lap of real races', () => {
     for (const car of game.pendingRace.liveSnapshots[0].entries) {
       if (car.status === 'DNF') continue;
       const change = Math.abs(car.startingGridPosition - car.position);
-      cars++; moved += change; biggest = Math.max(biggest, change);
+      cars++; moved += change;
+      // A car that stalls on the grid may drop to the very back.
+      if (!game.pendingRace.liveSnapshots[0].events.some(event => event.startsWith(`START: ${car.name} stalls`))) biggest = Math.max(biggest, change);
       if (car.startingGridPosition === 1 && car.position === 1) poleLeads++;
     }
   }

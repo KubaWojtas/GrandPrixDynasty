@@ -2,6 +2,8 @@ import * as carDamage from '../domain/car-damage';
 import * as lapPace from '../domain/lap-pace';
 import * as livePitPlan from '../domain/live-pit-plan';
 import * as raceControl from '../domain/race-control';
+import { SAND_LAPS, TOW_SECONDS } from '../domain/circuit-moments';
+import { describeDamage } from '../domain/car-damage';
 import * as raceTrouble from '../domain/race-trouble';
 import * as tyreLife from '../domain/tyre-life';
 import { announcedTimePenalties } from '../domain/classification';
@@ -178,16 +180,29 @@ export class RaceControlFeature {
   /** What happened to your cars on this lap or the last one that needs no answer: a restart, the stewards, a slow stop. */
   raceNotice(this: AppComponent): RaceNotice | null {
     const race = this.pendingRace, snapshot = this.liveRaceLapSnapshot, now = this.liveRaceLap;
-    if (!race || !snapshot || this.pendingRaceDecision) return null;
+    if (!race || !snapshot || this.pendingRaceDecision || this.startReport()) return null;
     for (const event of [...snapshot.events].reverse()) {
       const lap = Number(/^INVESTIGATION: .+? on lap (\d+) for/.exec(event)?.[1] ?? /on lap (\d+)/.exec(event)?.[1] ?? 0);
-      if (!lap || now - lap > 1 || !/^(RESTART|INVESTIGATION|PENALTY|NO ACTION|SLOW STOP): /.test(event)) continue;
+      if (!lap || now - lap > 1 || !/^(RESTART|INVESTIGATION|PENALTY|NO ACTION|SLOW STOP|START|CONTACT|TRAFFIC|SAND|TOW): /.test(event)) continue;
       const show = (kind: string, title: string, text: string, value: string, label: string, tone: Tone) => stable(this, 'race-notice', { kicker: `Lap ${lap} · ${kind}`, title, text, value, label, tone });
       if (event.startsWith('RESTART')) { const left = (race.totalLaps ?? now) - lap + 1; return show('Red flag', 'Standing start again', 'The cars line up in the order they had when the race was stopped.', `${left} lap${left === 1 ? '' : 's'}`, 'To the flag', ''); }
-      const car = snapshot.entries.find(entry => entry.fantasy && entry.status !== 'DNF' && event.includes(`: ${entry.name} `));
+      if (event.startsWith('SAND')) return show('Weather', 'Sand on the track', 'The wind blows sand on the track. Everybody has less grip, and a higher wing helps.', `${SAND_LAPS} laps`, 'Less grip', 'warn');
+      const touch = /^CONTACT: (.+?) and (.+?) touch on lap/.exec(event), car = snapshot.entries.find(entry => entry.fantasy && entry.status !== 'DNF' && (event.includes(`: ${entry.name} `) || touch?.[2] === entry.name));
       if (!car) continue;
       const name = surname(car.name), slow = /^SLOW STOP: .+ loses ([\d.]+) s in the pits on lap \d+ because of (.+)\.$/.exec(event);
       if (slow) return show('Pit stop', `Slow stop for ${name}`, `It was ${slow[2]}. He is now P${car.position}. A better pit crew has fewer bad stops.`, `+${slow[1]} s`, 'Longer than normal', 'warn');
+      if (touch) {
+        const hurt = car.damage?.find(item => item.lap === lap), rammed = touch[2] === car.name;
+        return show('Contact', rammed ? `${name} is hit from behind` : `${name} hits ${surname(touch[2])}`, `${rammed ? `${surname(touch[1])} ran into him. ` : ''}${hurt ? `The car has ${describeDamage(hurt)}.` : 'The car looks fine.'} He is now P${car.position}.`, hurt ? `+${hurt.secondsPerLap.toFixed(1)} s` : '0 s', hurt ? 'A lap' : 'Damage', hurt ? 'bad' : 'warn');
+      }
+      const lost = /loses ([\d.]+) s\.$/.exec(event)?.[1] ?? '';
+      if (event.startsWith('START')) return show('The start', event.includes('stalls') ? `${name} stalled on the grid` : `Slow start for ${name}`, event.includes('stalls') ? 'He joined behind the last car. He keeps his tyres and his plan.' : `Too much wheelspin off the line. He is now P${car.position}.`, `+${lost} s`, 'Lost', 'bad');
+      if (event.startsWith('TRAFFIC')) {
+        const slow = surname(/ laps (.+?) on lap/.exec(event)?.[1] ?? '');
+        if (Number(lost) > 1) return show('Traffic', `${name} is stuck behind a lapped car`, `${slow} is a lap down and lets him by late.`, `+${lost} s`, 'Lost', 'warn');
+        continue;
+      }
+      if (event.startsWith('TOW')) return show('Long straights', `${name} has a tow`, `He follows ${surname(/ follows (.+?) on the/.exec(event)?.[1] ?? '')} closely on the long straights.`, `${TOW_SECONDS} s`, 'Gained a lap', 'good');
       if (event.startsWith('INVESTIGATION')) {
         const item = raceControl.openInvestigations([event], lap)[0];
         if (item) return show('Race control', `${name} is under investigation`, `${this.offenceText(item)} The stewards decide on lap ${item.verdictLap}.`, `${raceControl.PENALTY_SECONDS} s`, 'Possible penalty', 'warn');

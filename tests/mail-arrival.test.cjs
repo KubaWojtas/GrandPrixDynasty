@@ -27,6 +27,10 @@ test('a whole season: race mail is spread, arrives before race week and never co
   game.badStopSeconds = () => 0;
   game.raceControlAfterLap = () => ({});
   game.watchPitStop = () => {};
+  // The start, lapped cars and the character of a circuit too.
+  game.rollTheStart = () => {};
+  game.rollLappedCars = () => {};
+  game.circuitMoments = () => [];
   // So does the yellow flag, which stops passes near a car that ran wide.
   const holdPositions = game.holdPositionsInDirtyAir;
   game.holdPositionsInDirtyAir = (updated, previous, overtaking, seedKey, live) => holdPositions.call(game, updated, previous, overtaking, seedKey, live && { ...live, ranWide: new Map() });

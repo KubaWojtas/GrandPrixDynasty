@@ -688,6 +688,8 @@ export class PitWallFeature {
       seen.add(event);
       // Every retirement has its own box, from liveOutList.
       if (/ retires on lap \d+/.test(event)) return;
+      // Fights have their own cards, from fightCards.
+      if (/ (attacks|tries to pass|defends against pressure from) .+ on lap/.test(event)) return;
       const text = event.toLowerCase(), kind = this.raceEventClass(event);
       const big = ['event-red-flag', 'event-safety-car', 'event-yellow-flag', 'event-weather', 'event-incident'].includes(kind) || /spin|crash/.test(text);
       if (!big && !mine(text)) return;
@@ -700,7 +702,8 @@ export class PitWallFeature {
       if (tone !== 'own' && list.some(item => item.lap === lap && item.label === label)) return;
       list.push({ lap, label, text: event, tone });
     }));
-    return stable(this, 'pw-wire', list.slice(-4).reverse());
+    // One row of four together with the fights.
+    return stable(this, 'pw-wire', list.slice(this.fightCards().length - 4).reverse());
   }
 
   /** Live race: every car that is out so far, with the lap and what stopped it. */

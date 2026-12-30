@@ -2,8 +2,8 @@
  * Problems with a car during a race that need an answer from the pit wall, and stops that go wrong. The same odds count
  * for every car on the grid. Pure functions; the caller supplies the seeded rolls.
  */
-export type TroubleKind = 'puncture' | 'engine' | 'brakes' | 'gearbox' | 'battery';
-export type TroubleAnswer = 'pit' | 'nurse' | 'cool' | 'gap' | 'gentle' | 'stop' | 'push';
+export type TroubleKind = 'puncture' | 'engine' | 'brakes' | 'gearbox' | 'battery' | 'wall';
+export type TroubleAnswer = 'easy' | 'pit' | 'nurse' | 'cool' | 'gap' | 'gentle' | 'stop' | 'push';
 export type RaceTrouble = {
   kind: TroubleKind;
   lap: number;
@@ -18,7 +18,7 @@ export type RaceTrouble = {
   /** Solved. It stays on the car, because a car gets at most one problem a race. */
   done?: boolean;
 };
-export const TROUBLE_KINDS: readonly TroubleKind[] = ['puncture', 'engine', 'brakes', 'gearbox', 'battery'];
+export const TROUBLE_KINDS: readonly TroubleKind[] = ['puncture', 'engine', 'brakes', 'gearbox', 'battery', 'wall'];
 
 type Terms = { /** Seconds a lap. */ perLap: number; /** Seconds at once. */ once: number; risk: number; /** Laps it lasts; missing means to the flag or the planned stop. */ laps?: number };
 const HOT: Partial<Record<TroubleAnswer, Terms>> = { cool: { perLap: 0.9, once: 0, risk: 0, laps: 5 }, gap: { perLap: 0, once: 2, risk: 1 / 12, laps: 10 }, push: { perLap: 0, once: 0, risk: 0.25, laps: 10 } };
@@ -26,10 +26,12 @@ const FRAGILE: Partial<Record<TroubleAnswer, Terms>> = { gentle: { perLap: 0.6, 
 const TERMS: Record<TroubleKind, Partial<Record<TroubleAnswer, Terms>>> = {
   puncture: { pit: { perLap: 0, once: 0, risk: 0 }, nurse: { perLap: 1.2, once: 0, risk: 1 / 3 }, push: { perLap: 0.4, once: 0, risk: 2 / 3 } },
   engine: HOT, brakes: HOT, gearbox: FRAGILE, battery: FRAGILE,
+  wall: { easy: { perLap: 0.6, once: 0, risk: 0.1, laps: 5 }, push: { perLap: 0, once: 0, risk: 0.25, laps: 10 }, pit: { perLap: 0, once: 0, risk: 0 } },
 };
 export function answersFor(kind: TroubleKind): TroubleAnswer[] { return Object.keys(TERMS[kind]) as TroubleAnswer[]; }
 export function termsOf(kind: TroubleKind, answer: TroubleAnswer): Terms { return TERMS[kind][answer] ?? TERMS[kind].push!; }
 
+const FIXED_AT_A_STOP: readonly TroubleKind[] = ['puncture', 'wall'];
 /** Seconds lost on the lap on which a damaged tyre gives way, on top of the stop. */
 export const BURST_SECONDS = 15;
 /** What losing the car is worth in seconds, when the engineer weighs a risk against time. */
@@ -43,7 +45,7 @@ export function engineerAnswer(kind: TroubleKind, i: TroubleSituation): TroubleA
     if (answer === 'stop') return Number.POSITIVE_INFINITY;
     // With a stop still to come, pitting now only means stopping earlier than planned.
     if (answer === 'pit') return stopPlanned ? i.stopIn * 0.25 : i.stopCost;
-    const terms = termsOf(kind, answer), laps = Math.min(terms.laps ?? Infinity, i.lapsLeft, kind === 'puncture' ? i.stopIn : Infinity);
+    const terms = termsOf(kind, answer), laps = Math.min(terms.laps ?? Infinity, i.lapsLeft, FIXED_AT_A_STOP.includes(kind) ? i.stopIn : Infinity);
     return terms.once + terms.perLap * laps + terms.risk * (kind === 'puncture' ? BURST_SECONDS + (stopPlanned ? 0 : i.stopCost) : RETIREMENT_COST);
   };
   return answersFor(kind).reduce((best, answer) => (cost(answer) < cost(best) ? answer : best));
@@ -56,7 +58,7 @@ export function rivalAnswer(kind: TroubleKind, i: TroubleSituation, roll: number
 
 /** The problem with its answer filled in. */
 export function answered(trouble: RaceTrouble, answer: TroubleAnswer, lap: number, i: TroubleSituation): RaceTrouble {
-  const terms = termsOf(trouble.kind, answer), laps = Math.max(1, Math.min(terms.laps ?? Infinity, i.lapsLeft, trouble.kind === 'puncture' ? i.stopIn : Infinity));
+  const terms = termsOf(trouble.kind, answer), laps = Math.max(1, Math.min(terms.laps ?? Infinity, i.lapsLeft, FIXED_AT_A_STOP.includes(trouble.kind) ? i.stopIn : Infinity));
   return { ...trouble, answer, until: lap + laps, risk: terms.risk };
 }
 /** A risk over several laps, as the chance on each of them. */
@@ -67,18 +69,20 @@ export function troubleOnLap(trouble: RaceTrouble | undefined, lap: number): { s
   if (!trouble?.answer || trouble.done || lap > (trouble.until ?? lap)) return { seconds: 0, failChance: 0 };
   return { seconds: termsOf(trouble.kind, trouble.answer).perLap, failChance: riskPerLap(trouble.risk ?? 0, (trouble.until ?? lap) - trouble.lap) };
 }
-/** New tyres solve a puncture and nothing else. */
-export function afterStop(trouble: RaceTrouble | undefined): RaceTrouble | undefined { return trouble?.kind === 'puncture' ? { ...trouble, done: true } : trouble; }
+/** A stop solves a puncture, and the crew repairs what the wall bent. Nothing else can be fixed there. */
+export function afterStop(trouble: RaceTrouble | undefined): RaceTrouble | undefined { return trouble && FIXED_AT_A_STOP.includes(trouble.kind) ? { ...trouble, done: true } : trouble; }
 
 /** The chance of each problem on one lap, from the state of the car and what it is going through. */
-export function troubleChances(i: { tyreCondition: number; circuitWear: number; reliability: number; engineWear: number; gearboxWear: number; hotDay: boolean; close: boolean; stopIn: number }): Record<TroubleKind, number> {
-  const weak = Math.max(0.4, 1 + (88 - i.reliability) * 0.04), close = i.close ? 1.6 : 1;
+export function troubleChances(i: { tyreCondition: number; circuitWear: number; reliability: number; engineWear: number; gearboxWear: number; hotDay: boolean; close: boolean; stopIn: number;
+  /** At a circuit with walls: how easily this driver makes a mistake, 1 for an average one. */ walls?: number; thinAir?: boolean }): Record<TroubleKind, number> {
+  const weak = Math.max(0.4, 1 + (88 - i.reliability) * 0.04), close = i.close ? 1.6 : 1, thin = i.thinAir ? 1.6 : 1;
   return {
     puncture: i.stopIn < 4 ? 0 : 0.0038 * (0.6 + (100 - i.tyreCondition) / 60) * i.circuitWear,
-    engine: 0.0024 * weak * close * (i.hotDay ? 1.8 : 1) * (1 + i.engineWear / 100),
-    brakes: 0.002 * weak * close * (i.hotDay ? 1.3 : 1),
+    engine: 0.0024 * weak * close * thin * (i.hotDay ? 1.8 : 1) * (1 + i.engineWear / 100),
+    brakes: 0.002 * weak * close * thin * (i.hotDay ? 1.3 : 1),
     gearbox: 0.0018 * weak * (1 + i.gearboxWear / 60),
     battery: 0.0017 * weak,
+    wall: 0.0016 * (i.walls ?? 0) * (0.7 + (100 - i.tyreCondition) / 100),
   };
 }
 /** Which problem a car gets on this lap, if any. */
@@ -89,11 +93,11 @@ export function rollTrouble(chances: Record<TroubleKind, number>, roll: number):
 
 /** What is wrong, after the driver's name. */
 export const TROUBLE_TEXT: Record<TroubleKind, string> = {
-  puncture: 'has a slow puncture', engine: 'has an engine that is too hot', brakes: 'has brakes that are too hot', gearbox: 'is losing gears', battery: 'has battery trouble' };
+  puncture: 'has a slow puncture', engine: 'has an engine that is too hot', brakes: 'has brakes that are too hot', gearbox: 'is losing gears', battery: 'has battery trouble', wall: 'has touched the wall' };
 /** The same as a headline. */
-export function troubleTitle(kind: TroubleKind, driver: string): string { return kind === 'engine' ? `${driver}’s engine is too hot` : kind === 'brakes' ? `${driver}’s brakes are too hot` : `${driver} ${TROUBLE_TEXT[kind]}`; }
+export function troubleTitle(kind: TroubleKind, driver: string): string { return kind === 'engine' ? `${driver}’s engine is too hot` : kind === 'brakes' ? `${driver}’s brakes are too hot` : kind === 'wall' ? `${driver} touched the wall` : `${driver} ${TROUBLE_TEXT[kind]}`; }
 /** The failure in the race log when the car gives up. A failed power unit also has to be replaced. */
-export const TROUBLE_FAILURE: Record<Exclude<TroubleKind, 'puncture'>, string> = { engine: 'power unit', brakes: 'brake', gearbox: 'gearbox', battery: 'power unit' };
+export const TROUBLE_FAILURE: Record<Exclude<TroubleKind, 'puncture'>, string> = { engine: 'power unit', brakes: 'brake', gearbox: 'gearbox', battery: 'power unit', wall: 'suspension' };
 
 /** How often a stop goes wrong. `crew` runs from 0 to 3, the level of the pit crew centre. */
 export function badStopChance(crew: number): number { return 0.075 - 0.017 * Math.max(0, Math.min(3, crew)); }

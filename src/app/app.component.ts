@@ -195,6 +195,7 @@ import { RaceWeatherFeature } from './features/race-weather.feature';
 import { RaceTroubleFeature } from './features/race-trouble.feature';
 import { RaceCallFeature } from './features/race-call.feature';
 import { RaceControlFeature } from './features/race-control.feature';
+import { AroundYouFeature } from './features/around-you.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import type { WingLevelChoice } from './features/circuit-setup.feature';
@@ -1116,6 +1117,7 @@ export interface AppComponent extends
   RaceTroubleFeature,
   RaceCallFeature,
   RaceControlFeature,
+  AroundYouFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1187,6 +1189,7 @@ applyFeatures(AppComponent, [
   RaceTroubleFeature,
   RaceCallFeature,
   RaceControlFeature,
+  AroundYouFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

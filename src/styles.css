@@ -1646,6 +1646,12 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-call-options dt{color:var(--ui-soft)}.race-call-options dd{font-weight:600;text-align:right}
 .race-call-options .ui-btn{min-height:44px;font-size:15px}
 .race-notice{--tone:#f4f5f7;display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 16px;padding:18px 24px;border:1px solid #394254;border-radius:16px;background:#0e1219;color:var(--ui-text);font:400 15px/1.45 Inter,Arial,sans-serif}
+.race-start{margin:0 0 16px;padding:24px;border:1px solid #394254;border-radius:20px;background:#0e1219;color:var(--ui-text);font:400 15px/1.45 Inter,Arial,sans-serif}
+.race-start>small{color:var(--ui-accent);font-weight:800;letter-spacing:.08em;text-transform:uppercase}.race-start h3{margin:2px 0 14px;font:800 44px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.race-start section{padding:14px 20px;border-radius:14px;background:#141922}.race-start-cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:14px}
+.race-start dl{display:flex;gap:44px;margin:4px 0 6px}.race-start dd{margin:0;font:800 34px/1.1 'Barlow Condensed',sans-serif}.race-start dt{color:var(--ui-soft);font-size:13px}
+.race-start dd.soft{color:var(--ui-soft)}.race-start dd.good{color:#4cc38a}.race-start dd.bad{color:#ff6b73}.race-start p{margin:0;color:var(--ui-soft);font-size:14px}
+.race-start h4{margin:0 0 6px;font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}.race-start-others p{padding:3px 0;font-size:15px}.race-start-others b{color:var(--ui-text)}
 .race-notice.warn{--tone:#e8b34b}.race-notice.bad{--tone:#ff6b73}.race-notice.good{--tone:#4cc38a}
 .race-notice small{display:block;color:var(--tone);font-size:13px;font-weight:700}.race-notice b{display:block;font:800 32px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}.race-notice p{margin:4px 0 0;color:var(--ui-soft)}
 .race-notice strong{color:var(--tone);font:800 40px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.race-live .race-notice strong small{margin-top:4px;color:var(--ui-soft);font:400 13px/1.3 Inter,Arial,sans-serif}
@@ -2554,7 +2560,10 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-sky-key{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ui-soft);font-size:13px}
 .pw-sky-key i{display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:3px}.pw-sky-key em{margin-left:auto;font-style:normal}
 .pw-livecars .pw-lc-grip{color:#e5b053}.pw-livecars .pw-lc-stop{color:#8fc0ee}
-.pw-planweather{grid-column:1/-1}
+.pw-planweather,.pw-moments{grid-column:1/-1}
+.pw-moments>div:last-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+.pw-moments article{padding:16px 20px;border:1px solid #2a303c;border-radius:14px;background:#141922}
+.pw-moments h3{margin:0 0 6px;font:800 26px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}.pw-moments p{margin:0;color:var(--ui-soft);font-size:15px}
 .pw-pwx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px}
 .pw-pwx>:last-child{grid-column:1/-1}
 .pw-pwx h3.pw-mini{margin:0 0 12px;font:800 13px/1.3 Inter,Arial,sans-serif}
@@ -2628,6 +2637,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .pw-wire-item.tone-bad{border-color:rgba(245,59,69,.55);background:rgba(245,59,69,.08)}.pw-wire-item.tone-bad small{color:#ff6b74}
 .pw-wire-item.tone-warn{border-color:rgba(229,176,83,.55);background:rgba(229,176,83,.08)}.pw-wire-item.tone-warn small{color:#e5b053}
 .pw-wire-item.tone-own small{color:#ff6b74}
+.pw-fight b{display:block;margin-bottom:2px;font:800 24px/1.1 'Barlow Condensed',sans-serif}.pw-fight span{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;font-weight:700}.pw-fight em{color:var(--ui-soft);font-style:normal;font-weight:400}
 .pw-linkbtn{padding:4px 10px;border:1px solid #2a303c;border-radius:99px;background:none;color:var(--ui-soft);font:700 12px Inter,sans-serif;cursor:pointer}
 .pw-linkbtn:hover{color:var(--ui-text);border-color:#3a4252}
 .pw-lc .pw-pitbtn{margin-left:auto;padding:8px 14px}
@@ -2638,8 +2648,9 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 /* Live race: the old race box gives way; its decisions and pit options open as pop-ups. */
 body:has(.pw-livestage) .destination-tabs[data-section="Season"]{display:none}
 gpd-pit-wall:has(.pw-livestage)~.race-live{display:contents}
-gpd-pit-wall:has(.pw-livestage)~.race-live>:not(.race-call):not(.pit-call-back):not(.race-notice){display:none}
+gpd-pit-wall:has(.pw-livestage)~.race-live>:not(.race-call):not(.pit-call-back):not(.race-notice):not(.race-start){display:none}
 gpd-pit-wall:has(.pw-livestage)~.race-live .race-call[role=dialog]{position:fixed;top:50%;left:50%;z-index:900;width:min(1180px,94vw);max-height:92vh;max-height:92dvh;margin:0;overflow-y:auto;box-shadow:0 0 0 100vmax rgba(5,7,10,.76),0 30px 80px rgba(0,0,0,.6);transform:translate(-50%,-50%)}
+gpd-pit-wall:has(.pw-livestage)~.race-live .race-start{position:fixed;bottom:110px;left:50%;z-index:800;width:min(980px,94vw);max-height:calc(100vh - 130px);overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:translateX(-50%);pointer-events:none}
 gpd-pit-wall:has(.pw-livestage)~.race-live .race-notice{position:fixed;bottom:120px;left:50%;z-index:800;width:min(780px,94vw);margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:translateX(-50%);pointer-events:none}
 /* Pit pop-up: one car, where a stop puts him, and three choices */
 .pit-call-back{position:fixed;inset:0;z-index:900;display:flex;padding:24px 16px;overflow-y:auto;background:rgba(5,7,10,.76)}
