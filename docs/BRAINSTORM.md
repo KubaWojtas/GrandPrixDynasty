@@ -20,11 +20,13 @@ Agreed on 2026-12-26. First designs are in Penpot (one page per ticket: GPD-61, 
 
 Start as team manager in a lower league and earn a move up to F1.
 
+Agreed on 2026-12-30: your own league is live, the others show quick results. The design is in `docs/superpowers/specs/2026-12-30-lower-leagues-design.md`. Sprint weekends (GPD-20) come first.
+
 | Ticket | Idea | Notes |
 | --- | --- | --- |
 | GPD-66 | Penpot design | Choosing a league at the start, how a lower league looks, the move up. |
 | GPD-67 | F2 as a playable league | Teams, drivers, calendar, budgets and race rules. Built so that F3 and F4 can use the same system. |
-| GPD-68 | Moving between leagues | Job offers from other leagues, building on the job offers and manager reputation the career already has. |
+| GPD-68 | Moving between leagues | Job offers from other leagues, building on the job offers and manager reputation the career already has. One step at a time; only a sister team can let you skip F3. Drivers move too, and a champion cannot stay. |
 | GPD-69 | F3 | On the system from GPD-67. |
 | GPD-70 | F4 | On the system from GPD-67. |
 
