@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const source = (require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts') + '\n' + fs.readFileSync('src/app/app.models.ts', 'utf8') + '\n' + appTemplate());
 const styles = fs.readFileSync('src/styles.css', 'utf8');
 test('Exposes sponsor fulfilment calendar and workload UI', () => {
-  assert.match(source, /<h2>This race window<\/h2>/);
+  assert.match(source, /<h2>Work before the next race<\/h2>/);
   assert.match(source, /sponsorWorkloadForWindow/);
   assert.match(source, /Plan social, 1 point/);
   assert.match(source, /Plan appearance, 2/);

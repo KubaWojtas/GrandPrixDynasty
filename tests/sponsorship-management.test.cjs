@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 
 test('Sponsorship management has its own Finances destination tab without adding HQ tabs', () => {
   assert.match(app, /class="money sponsors hq-sponsorship-panel" \[hidden\]="careerHqTab !== 'sponsors'"/);
-  assert.match(app, /<h2>Your partners<\/h2>/);
+  assert.match(app, /aria-label="Your sponsors"/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
 });
 
@@ -18,7 +18,6 @@ test('Sponsor offers include guaranteed payments, performance targets, terms and
   assert.match(app, /\(click\)="negotiateSponsor\(offer\)"/);
   assert.match(app, /finishSponsorNegotiation\(accept:boolean\)/);
   assert.match(app, /compromise terms/);
-  assert.match(app, /Paid after every Grand Prix/);
 });
 
 test('Sponsor slots are capped at one title partner and three secondary partners', () => {

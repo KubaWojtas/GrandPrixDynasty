@@ -12,7 +12,7 @@ test('Offers three priced sponsor activation deliverables', () => {
   const pricing = require('./helpers/load-ts.cjs').loadTs('src/app/domain/pricing.ts');
   assert.deepEqual(['social', 'hospitality', 'appearance'].map(pricing.sponsorActivationCost), [25_000, 100_000, 60_000]);
   assert.match(app, /deliverSponsorActivation\(deal:SponsorDeal,kind:'social'\|'hospitality'\|'appearance'\)/);
-  assert.match(app, /<h3 class="drivers-sub">Keep them happy<\/h3>/);
+  assert.match(app, /<h2>Keep \{\{ deal\.name \}\}<\/h2>/);
 });
 
 test('Sponsor activations affect satisfaction, commercial metrics and finance', () => {

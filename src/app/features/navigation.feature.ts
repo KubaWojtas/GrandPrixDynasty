@@ -52,7 +52,7 @@ export class NavigationFeature {
     if(item.tab==='history') this.activeDockSection='business';
     if(item.hqTab) {
       this.careerHqTab=item.hqTab;
-      if(['finances','cashFlow','commitments','sponsors','transactions','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
+      if(['finances','sponsors','transactions','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
       if(item.hqTab==='regulations') this.activeDockSection='season';
       if(item.hqTab==='seasonFinance' || item.hqTab==='legacy') this.activeDockSection='team';
       if(['teamOverview','drivers','staff','contracts'].includes(item.hqTab)) this.activeDockSection='team';
@@ -84,8 +84,6 @@ export class NavigationFeature {
     }
     if (section === 'business') {
       if (tab === 'finances') this.careerHqTab = 'finances';
-      else if (tab === 'cashFlow') this.careerHqTab = 'cashFlow';
-      else if (tab === 'commitments') this.careerHqTab = 'commitments';
       else if (tab === 'sponsors') this.careerHqTab = 'sponsors';
       else if (tab === 'transactions') this.careerHqTab = 'transactions';
       else if (tab === 'history') this.careerHqTab = 'finances';
@@ -114,9 +112,7 @@ export class NavigationFeature {
       {id:'team',label:'Team management',description:'Drivers, staff, contracts and team operations',category:'Screen',icon:'♟',tab:'team',hqTab:'teamOverview'},
       {id:'facilities',label:'Facilities',description:'Factory, wind tunnel, simulator and owner investment proposals',category:'Screen',icon:'⌂',tab:'team',hqTab:'team'},
       {id:'development',label:'Car development',description:'Upgrade packages and active R&D projects',category:'Screen',icon:'⚙',tab:'development',hqTab:'development'},
-      {id:'finance',label:'Finances overview',description:'Cash, income and spending this season, and career totals',category:'Screen',icon:'€',tab:'history',hqTab:'finances'},
-      {id:'finance-cashflow',label:'Cash-flow outlook',description:'Forecast next-race income and costs',category:'Screen',icon:'↗',tab:'history',hqTab:'cashFlow'},
-      {id:'finance-commitments',label:'Financial commitments',description:'Upcoming operating costs and reserve target',category:'Screen',icon:'◷',tab:'history',hqTab:'commitments'},
+      {id:'finance',label:'Finances overview',description:'Cash, the next race, and what came in and went out this season',category:'Screen',icon:'€',tab:'history',hqTab:'finances'},
       {id:'finance-transactions',label:'Transaction ledger',description:'Recent income and expenses',category:'Screen',icon:'▤',tab:'history',hqTab:'transactions'},
       {id:'sponsors',label:'Sponsors & partnerships',description:'Partner contracts, offers, targets and commercial operations',category:'Screen',icon:'◎',tab:'history',hqTab:'sponsors'},
       {id:'world',label:'F1 World',description:'Media, paddock politics, rival teams and sponsor reactions',category:'Screen',icon:'🌐',tab:'career',hqTab:'seasonFinance'},

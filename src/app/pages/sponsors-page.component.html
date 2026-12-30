@@ -7,31 +7,34 @@
               <p class="ui-soft market-gap">Matching raises their pay but also what they expect. Letting go ends their payments.</p>
             </section>
 
-            <div class="ui-tabs" role="tablist" aria-label="Sponsors">
-              <button type="button" role="tab" [attr.aria-selected]="g.sponsorTab === 'partners'" (click)="g.sponsorTab = 'partners'">Partners</button>
-              <button type="button" role="tab" [attr.aria-selected]="g.sponsorTab === 'offers'" (click)="g.sponsorTab = 'offers'">Offers <small *ngIf="g.sponsorOffers.length">{{ g.sponsorOffers.length }}</small></button>
-              <button type="button" role="tab" [attr.aria-selected]="g.sponsorTab === 'business'" (click)="g.sponsorTab = 'business'">Fans &amp; brand</button>
+            <ng-container *ngIf="g.sponsorTab === 'partners'">
+            <div class="sponsor-places" role="group" aria-label="Your sponsors">
+              <ng-container *ngFor="let place of g.sponsorPlaces()">
+                <button type="button" class="sponsor-place" *ngIf="place.deal as deal" [class.at-risk]="g.sponsorSatisfaction(deal) < 40" [attr.aria-pressed]="g.chosenSponsor()?.id === deal.id" (click)="g.sponsorChoice = deal.id">
+                  <strong>{{ deal.name }}</strong><span>{{ place.tier === 'title' ? 'Title sponsor' : 'Partner' }}. {{ deal.remainingRaces }} race{{ deal.remainingRaces === 1 ? '' : 's' }} left.</span><span>{{ g.shortMoney(deal.basePayment) }} a race, {{ g.shortMoney(deal.performanceBonus) }} for {{ g.sponsorTargetShort(deal.target) | lowercase }}</span>
+                  <span class="market-line"><small>Satisfaction</small><b>{{ g.sponsorSatisfaction(deal) }}</b></span><span class="ui-bar"><span [style.width.%]="g.sponsorSatisfaction(deal)" [class.low]="g.sponsorSatisfaction(deal) < 40" [class.high]="g.sponsorSatisfaction(deal) >= 65"></span></span>
+                  <span class="sponsor-state"><em>{{ g.sentence(g.sponsorSatisfactionLabel(deal) | lowercase) }}</em>{{ g.sponsorCardNote(deal) }}</span>
+                </button>
+                <div class="sponsor-place sponsor-free" *ngIf="!place.deal"><strong>Free spot</strong><span>{{ place.tier === 'title' ? 'For a title sponsor, who pays the most.' : 'For a partner.' }} Sign one of the offers below.</span></div>
+              </ng-container>
             </div>
 
-            <div class="market-split" role="tabpanel" *ngIf="g.sponsorTab === 'partners'">
-              <div class="market-main">
-                <section class="ui-card" aria-label="Your partners"><div class="ui-head"><h2>Your partners</h2><small>{{ g.sponsorContracts.length }} of 4 · {{ g.shortMoney(g.sponsorGuaranteedIncome) }} a race guaranteed</small></div>
-                  <div class="market-junior" *ngFor="let deal of g.sponsorContracts">
-                    <div class="ui-row"><strong class="market-rating" [class.money-warn]="g.sponsorSatisfaction(deal) < 40">{{ g.sponsorSatisfaction(deal) }}</strong>
-                      <div><b>{{ deal.name }}</b><small>{{ deal.tier === 'title' ? 'Title partner' : 'Partner' }} · {{ g.sponsorCategoryLabel(g.sponsorCategory(deal)) }} · {{ g.sentence(g.sponsorSatisfactionLabel(deal) | lowercase) }} · {{ deal.remainingRaces }} race{{ deal.remainingRaces === 1 ? '' : 's' }} left</small><small>{{ g.shortMoney(deal.basePayment) }} a race, plus {{ g.shortMoney(deal.performanceBonus) }} when {{ g.sponsorWhen(deal.target) }}</small><small class="market-warn" *ngIf="deal.remainingRaces <= 3">Contract ending: time to talk about renewing.</small></div>
-                      <div class="ui-actions market-row-actions"><button type="button" class="ui-link" (click)="g.openSections['sponsor-' + deal.id] = !g.openSections['sponsor-' + deal.id]" [attr.aria-expanded]="!!g.openSections['sponsor-' + deal.id]">{{ g.openSections['sponsor-' + deal.id] ? 'Less' : 'Manage' }}</button></div>
-                    </div>
-                    <div class="market-more" *ngIf="g.openSections['sponsor-' + deal.id] || deal.remainingRaces <= 3">
-                      <div class="market-line"><small>Satisfaction · {{ deal.lastTargetMet === undefined ? 'hit the target to keep them confident' : deal.lastTargetMet ? 'last target met, bonus earned' : (deal.consecutiveMisses || 0) + ' target' + ((deal.consecutiveMisses || 0) === 1 ? '' : 's') + ' missed in a row' }}</small><b>{{ g.sponsorSatisfaction(deal) }}</b></div>
-                      <span class="ui-bar"><span [style.width.%]="g.sponsorSatisfaction(deal)" [class.low]="g.sponsorSatisfaction(deal) < 40" [class.high]="g.sponsorSatisfaction(deal) >= 65"></span></span>
-                      <small>{{ deal.termRaces - deal.remainingRaces }} of {{ deal.termRaces }} races done.</small>
+            <div class="money-columns">
+              <section class="ui-card" aria-label="Sponsor offers"><div class="ui-head"><h2>Offers</h2><small>{{ g.sponsorOffers.length }} sponsor{{ g.sponsorOffers.length === 1 ? '' : 's' }}</small></div>
+                <table class="sponsor-offers" *ngIf="g.sponsorOffers.length"><thead><tr><th>Sponsor</th><th>Each race</th><th>Bonus</th><th>For</th><th>Races</th><th aria-label="Action"></th></tr></thead>
+                  <tbody><tr *ngFor="let offer of g.sponsorOffers"><th scope="row">{{ offer.name }}<small>{{ offer.tier === 'title' ? 'Title sponsor' : 'Partner' }}{{ offer.negotiated ? ', terms agreed' : '' }}</small></th><td data-label="Each race"><b>{{ g.shortMoney(offer.basePayment) }}</b></td><td data-label="Bonus"><b class="ui-soft">{{ g.shortMoney(offer.performanceBonus) }}</b></td><td data-label="For">{{ g.sponsorTargetShort(offer.target) }}</td><td data-label="Races">{{ offer.termRaces }}</td>
+                    <td><button type="button" class="ui-btn" *ngIf="!offer.negotiated" (click)="g.negotiateSponsor(offer)" [attr.aria-label]="'Talk to ' + offer.name">Talk</button><button type="button" class="ui-btn" *ngIf="offer.negotiated" (click)="g.signSponsor(offer)" [disabled]="!g.canSignSponsor(offer)">{{ g.signSponsorLabel(offer) }}</button></td></tr></tbody></table>
+                <p class="ui-soft" *ngIf="!g.sponsorOffers.length">{{ g.sponsorContracts.length === 4 ? 'Every spot is filled. New offers come when a contract ends.' : 'No offers now. New ones come after a race.' }}</p>
+              </section>
 
-                      <ng-container *ngIf="deal.remainingRaces <= 3">
-                        <h3 class="drivers-sub">Renewal: {{ g.sponsorRenewalRisk(deal) | lowercase }}</h3>
-                        <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveSponsorRenewal(deal, 'guaranteed')" [disabled]="!g.canResolveSponsorRenewal(deal)">Safe money, 8 races</button><button type="button" class="ui-btn ui-btn-main" (click)="g.resolveSponsorRenewal(deal, 'balanced')" [disabled]="!g.canResolveSponsorRenewal(deal)">Balanced, 10 races</button><button type="button" class="ui-btn" (click)="g.resolveSponsorRenewal(deal, 'performance')" [disabled]="!g.canResolveSponsorRenewal(deal)">Mostly bonus, 12 races</button><button type="button" class="ui-link" (click)="g.resolveSponsorRenewal(deal, 'walk-away')" [disabled]="!g.canResolveSponsorRenewal(deal)">Don't renew</button></div>
-                        <small *ngIf="deal.renewalNotice">Last time: {{ deal.renewalNotice }}</small>
-                      </ng-container>
-
+              <section class="ui-card" *ngIf="g.chosenSponsor() as deal; else noSponsor" [attr.aria-label]="'Keep ' + deal.name"><div class="ui-head"><h2>Keep {{ deal.name }}</h2><small>{{ g.paddockActionsAvailable ? 'Each once a race' : 'Between weekends' }}</small></div>
+                  <div class="sponsor-care"><div><b>Social content</b><small>Satisfaction +5, fans +2</small></div><button type="button" class="ui-btn" attr.aria-label="Social content for {{ deal.name }}: {{ g.sponsorActivationButton(deal,'social') }}" (click)="g.deliverSponsorActivation(deal,'social')" [disabled]="!g.canDeliverSponsorActivation(deal,'social')">{{ g.sponsorActivationButton(deal,'social') }}</button></div>
+                  <div class="sponsor-care"><div><b>Driver appearance</b><small>Satisfaction +8, fans +4. Tires your drivers</small></div><button type="button" class="ui-btn" attr.aria-label="Driver appearance for {{ deal.name }}: {{ g.sponsorActivationButton(deal,'appearance') }}" (click)="g.deliverSponsorActivation(deal,'appearance')" [disabled]="!g.canDeliverSponsorActivation(deal,'appearance')">{{ g.sponsorActivationButton(deal,'appearance') }}</button></div>
+                  <div class="sponsor-care"><div><b>Hospitality</b><small>Satisfaction +7, reputation +2</small></div><button type="button" class="ui-btn" attr.aria-label="Hospitality for {{ deal.name }}: {{ g.sponsorActivationButton(deal,'hospitality') }}" (click)="g.deliverSponsorActivation(deal,'hospitality')" [disabled]="!g.canDeliverSponsorActivation(deal,'hospitality')">{{ g.sponsorActivationButton(deal,'hospitality') }}</button></div>
+                  <div class="sponsor-renewal" *ngIf="deal.remainingRaces <= 3"><h3>Renew the deal</h3><small>{{ g.sponsorRenewalRisk(deal) }}.</small><small *ngIf="deal.renewalNotice">Last time: {{ deal.renewalNotice }}</small>
+                    <div><button type="button" class="ui-btn" (click)="g.resolveSponsorRenewal(deal, 'guaranteed')" [disabled]="!g.canResolveSponsorRenewal(deal)">Safe money, 8 races</button><button type="button" class="ui-btn" (click)="g.resolveSponsorRenewal(deal, 'balanced')" [disabled]="!g.canResolveSponsorRenewal(deal)">Balanced, 10 races</button><button type="button" class="ui-btn" (click)="g.resolveSponsorRenewal(deal, 'performance')" [disabled]="!g.canResolveSponsorRenewal(deal)">Mostly bonus, 12 races</button><button type="button" class="ui-btn" (click)="g.resolveSponsorRenewal(deal, 'walk-away')" [disabled]="!g.canResolveSponsorRenewal(deal)">Do not renew</button></div></div>
+                  <button type="button" class="ui-link sponsor-more" (click)="g.openSections['sponsor-' + deal.id] = !g.openSections['sponsor-' + deal.id]" [attr.aria-expanded]="!!g.openSections['sponsor-' + deal.id]">{{ g.openSections['sponsor-' + deal.id] ? 'Show less' : 'Clause, review, planning and exclusivity' }}</button>
+                    <div class="market-more" *ngIf="g.openSections['sponsor-' + deal.id]">
                       <h3 class="drivers-sub">Extra clause: {{ deal.commercialClause ? (g.sponsorClauseLabel(deal.commercialClause) | lowercase) : 'none' }}</h3>
                       <small *ngIf="deal.commercialClause">Pays {{ g.shortMoney(deal.commercialClauseBonus || 0) }} more when met · missed {{ deal.commercialClauseMisses || 0 }} time{{ (deal.commercialClauseMisses || 0) === 1 ? '' : 's' }}. More upside, more pressure.</small>
                       <div class="ui-actions" *ngIf="!deal.commercialClause"><button type="button" class="ui-btn" (click)="g.attachSponsorClause(deal,'points')" [disabled]="!g.canAttachSponsorClause(deal)">Points</button><button type="button" class="ui-btn" (click)="g.attachSponsorClause(deal,'top5')" [disabled]="!g.canAttachSponsorClause(deal)">Top five</button><button type="button" class="ui-btn" (click)="g.attachSponsorClause(deal,'podium')" [disabled]="!g.canAttachSponsorClause(deal)">Podium</button></div>
@@ -40,10 +43,8 @@
                       <small>{{ deal.performanceReviewYear === g.seasonYear ? (deal.renewalAdjustment || 0) > 0 ? 'Their renewal offer will be 8% better.' : (deal.renewalAdjustment || 0) < 0 ? 'Their renewal offer will be 12% worse.' : 'Normal renewal terms.' : 'Once a season: see how they feel before renewal.' }}</small>
                       <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.reviewSponsorPerformance(deal)" [disabled]="!g.canReviewSponsorPerformance(deal)">{{ g.sponsorReviewLabel(deal) }}</button></div>
 
-                      <h3 class="drivers-sub">Keep them happy</h3>
-                      <small>Once per sponsor each race window. Social: +5 satisfaction, +2 fans. Hospitality: +7 and +2 reputation. Driver appearance: +8 and +4 fans, but tires your drivers a little.</small>
-                      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.deliverSponsorActivation(deal,'social')" [disabled]="!g.canDeliverSponsorActivation(deal,'social')">{{ g.sponsorActivationButton(deal,'social') }}</button><button type="button" class="ui-btn" (click)="g.deliverSponsorActivation(deal,'hospitality')" [disabled]="!g.canDeliverSponsorActivation(deal,'hospitality')">{{ g.sponsorActivationButton(deal,'hospitality') }}</button><button type="button" class="ui-btn" (click)="g.deliverSponsorActivation(deal,'appearance')" [disabled]="!g.canDeliverSponsorActivation(deal,'appearance')">{{ g.sponsorActivationButton(deal,'appearance') }}</button></div>
-                      <small>Or plan it for this window, so the team can fit it around the race:</small>
+                      <h3 class="drivers-sub">Plan and priority</h3>
+                      <small>Plan an activity for this race, so the team can fit it around the work:</small>
                       <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.planSponsorActivation(deal,'social')" [disabled]="!g.canPlanSponsorActivation(deal,'social')">Plan social, 1 point</button><button type="button" class="ui-btn" (click)="g.planSponsorActivation(deal,'hospitality')" [disabled]="!g.canPlanSponsorActivation(deal,'hospitality')">Plan hospitality, 2</button><button type="button" class="ui-btn" (click)="g.planSponsorActivation(deal,'appearance')" [disabled]="!g.canPlanSponsorActivation(deal,'appearance')">Plan appearance, 2</button></div>
                       <div class="ui-switch sponsor-priority" role="group" aria-label="Priority"><button type="button" [attr.aria-pressed]="g.sponsorPriority(deal.id) === 'critical'" (click)="g.sponsorPriority(deal.id) !== 'critical' && g.setSponsorFulfilmentPriority(deal,'critical')">High priority</button><button type="button" [attr.aria-pressed]="g.sponsorPriority(deal.id) === 'standard'" (click)="g.sponsorPriority(deal.id) !== 'standard' && g.setSponsorFulfilmentPriority(deal,'standard')">Normal</button><button type="button" [attr.aria-pressed]="g.sponsorPriority(deal.id) === 'low'" (click)="g.sponsorPriority(deal.id) !== 'low' && g.setSponsorFulfilmentPriority(deal,'low')">Low</button></div>
 
@@ -51,59 +52,38 @@
                       <small>{{ deal.categoryExclusivity ? 'They pay ' + (deal.exclusivityPremium || 10) + '% more; you cannot sign another brand in their category.' : g.sponsorCategoryConflicts(deal).length ? 'End one of these deals before offering exclusivity.' : 'Offer exclusivity for 10% more money; you then cannot sign rivals in their category.' }}</small>
                       <div class="ui-actions"><button type="button" class="ui-btn" *ngIf="!deal.categoryExclusivity" (click)="g.negotiateSponsorExclusivity(deal)" [disabled]="!g.canNegotiateSponsorExclusivity(deal)">Offer exclusivity, +10%</button><button type="button" class="ui-btn" *ngIf="deal.categoryExclusivity" (click)="g.removeSponsorExclusivity(deal)">Remove exclusivity</button><button type="button" class="ui-link" *ngFor="let conflict of g.sponsorCategoryConflicts(deal)" (click)="g.endConflictingSponsor(deal, conflict)">End {{ conflict.name }}</button></div>
                     </div>
-                  </div>
-                  <div class="sponsors-empty" *ngIf="!g.sponsorContracts.length"><p class="ui-soft">No sponsors yet. Each one pays every race, plus a bonus when you hit their target.</p><button type="button" class="ui-btn ui-btn-main" (click)="g.sponsorTab = 'offers'">See offers</button></div>
-                  <p class="ui-soft market-gap" *ngIf="g.sponsorContracts.length">Paid after every Grand Prix. Bonuses use your best finishing driver. Up to {{ g.shortMoney(g.sponsorBonusOpportunity) }} in bonuses a race.</p>
-                </section>
-              </div>
+              </section>
+              <ng-template #noSponsor><section class="ui-card" aria-label="No sponsors"><div class="ui-head"><h2>Your sponsors</h2></div><p class="ui-soft">No sponsors yet. Each one pays every race, plus a bonus when you hit its target.</p></section></ng-template>
+            </div>
 
-              <div class="market-side">
+            <div class="sponsor-panels">
+              <section class="ui-card" aria-label="Work before the next race"><div class="ui-head"><h2>Work before the next race</h2></div>
+                <div class="sponsor-load"><span>Team</span><span class="sponsor-steps" aria-hidden="true"><i *ngFor="let step of [1, 2, 3, 4]" [class.on]="step <= g.sponsorWorkloadForWindow"></i></span><b [class.money-warn]="g.sponsorWorkloadForWindow > 4">{{ g.sponsorWorkloadForWindow }} of 4</b></div>
+                <div class="sponsor-load"><span>Drivers</span><span class="sponsor-steps" aria-hidden="true"><i *ngFor="let step of [1, 2, 3]" [class.on]="step <= g.sponsorDriverLoadForWindow"></i></span><b [class.money-warn]="g.sponsorDriverLoadForWindow > 3">{{ g.sponsorDriverLoadForWindow }} of 3</b></div>
+                  <div class="ui-row" *ngFor="let plan of g.sponsorActivationPlans.slice(-6).reverse()"><div><b>{{ plan.sponsorName }}: {{ g.sponsorActivationLabel(plan.kind) | lowercase }}</b><small>{{ plan.year }}, round {{ plan.round }} · {{ plan.status }}{{ plan.delegated ? ', delegated' : '' }}</small></div><button type="button" class="ui-link" *ngIf="plan.status === 'planned' && plan.year === g.seasonYear && plan.round === g.nextRound && plan.kind !== 'appearance'" (click)="g.delegateSponsorActivation(plan)" [disabled]="!g.canDelegateSponsorActivation(plan)">{{ g.sponsorDelegateLabel(!!plan.delegated) }}</button></div>
+                <p class="ui-soft">Above 4, race preparation suffers.</p>
+              </section>
+              <section class="ui-card" aria-label="Who can take this over"><div class="ui-head"><h2>Who can take this over</h2><small *ngIf="g.staffRoster.sportingDirector">{{ g.sponsorDelegationReliability() }}% reliable</small></div>
+                <h3>{{ g.staffRoster.sportingDirector ? g.staffRoster.sportingDirector.name + ', sporting director' : 'No sporting director' }}</h3>
+                <p class="ui-soft">{{ g.staffRoster.sportingDirector ? 'Commercial skill ' + g.sponsorStaffSkill() + '. Better after training. Planned work you hand over is done before the race. Successful work builds skill.' : 'Hire one to hand over planned sponsor work.' }}</p>
+                <button type="button" class="ui-btn" *ngIf="g.staffRoster.sportingDirector" (click)="g.trainSponsorCommercialStaff()" [disabled]="!g.canTrainSponsorCommercialStaff()">{{ g.sponsorTrainingLabel() }}</button>
+              </section>
+              <section class="ui-card" aria-label="Fans and brand"><div class="ui-head"><h2>Fans and brand</h2></div>
+                <p class="ui-soft">More fans and a better name bring richer sponsors.</p>
+                <button type="button" class="ui-btn" (click)="g.sponsorTab = 'business'">Open fans and brand</button>
+              </section>
                 <section class="ui-card" *ngIf="g.openSponsorAgreements().length" aria-label="What you agreed"><div class="ui-head"><h2>What you agreed</h2></div>
                   <div class="ui-row" *ngFor="let agreed of g.sponsorAgreementLines()"><div><b>{{ agreed.text }}</b><small>{{ agreed.who }} · {{ agreed.state }}</small></div></div>
-                </section>
-                <section class="ui-card" aria-label="This race window"><div class="ui-head"><h2>This race window</h2><small>{{ g.seasonYear }}, round {{ g.nextRound }}</small></div>
-                  <div class="market-line"><small>Team workload</small><b [class.money-warn]="g.sponsorWorkloadForWindow > 4">{{ g.sponsorWorkloadForWindow }} of 4</b></div>
-                  <div class="market-line"><small>Driver workload</small><b [class.money-warn]="g.sponsorDriverLoadForWindow > 3">{{ g.sponsorDriverLoadForWindow }} of 3</b></div>
-                  <div class="market-line"><small>Planned · done</small><b>{{ g.sponsorActivationPlansForWindow('planned').length }} · {{ g.sponsorActivationPlansForWindow('delivered').length }}</b></div>
-                  <div class="ui-row" *ngFor="let plan of g.sponsorActivationPlans.slice(-6).reverse()"><div><b>{{ plan.sponsorName }}: {{ g.sponsorActivationLabel(plan.kind) | lowercase }}</b><small>{{ plan.year }}, round {{ plan.round }} · {{ plan.status }}{{ plan.delegated ? ', delegated' : '' }}</small></div><button type="button" class="ui-link" *ngIf="plan.status === 'planned' && plan.year === g.seasonYear && plan.round === g.nextRound && plan.kind !== 'appearance'" (click)="g.delegateSponsorActivation(plan)" [disabled]="!g.canDelegateSponsorActivation(plan)">{{ g.sponsorDelegateLabel(!!plan.delegated) }}</button></div>
-                  <p class="ui-soft market-gap">Keep team workload at 4 or less so race preparation doesn't suffer.</p>
-                </section>
-                <section class="ui-card" aria-label="Staff help"><div class="ui-head"><h2>Staff help</h2><small>{{ g.sponsorDelegationReliability() }}% reliable</small></div>
-                  <div class="market-line"><small>Sporting director</small><b>{{ g.staffRoster.sportingDirector?.name || 'None' }}</b></div>
-                  <div class="market-line"><small>Commercial skill</small><b>{{ g.sponsorStaffSkill() }}</b></div>
-                  <p class="ui-soft market-gap">Delegated work happens by itself when the window closes, if the check succeeds and you can pay for it. Successful work builds skill; a miss hurts the partner and staff confidence.</p>
-                  <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.trainSponsorCommercialStaff()" [disabled]="!g.canTrainSponsorCommercialStaff()">{{ g.sponsorTrainingLabel() }}</button></div>
                 </section>
                 <section class="ui-card" *ngIf="g.sponsorNews.length || g.sponsorActivationNews.length" aria-label="Sponsor news"><div class="ui-head"><h2>Sponsor news</h2></div>
                   <div class="ui-row" *ngFor="let item of g.sponsorNews.slice(0,4)"><div><small>{{ item }}</small></div></div>
                   <div class="ui-row" *ngFor="let item of g.sponsorActivationNews.slice(0,4)"><div><small>{{ item }}</small></div></div>
                 </section>
-              </div>
             </div>
+            </ng-container>
 
-            <div class="market-split" role="tabpanel" *ngIf="g.sponsorTab === 'offers'">
-              <div class="market-main">
-                <section class="ui-card" aria-label="Sponsor offers"><div class="ui-head"><h2>Offers</h2><small>Negotiate once, then sign</small></div>
-                  <div class="ui-row sponsors-offer" *ngFor="let offer of g.sponsorOffers">
-                    <div><b>{{ offer.name }}</b><small>{{ offer.tier === 'title' ? 'Title partner' : 'Partner' }} · {{ offer.termRaces }} races · bonus when {{ g.sponsorWhen(offer.target) }}</small><small>{{ g.shortMoney(offer.basePayment) }} a race guaranteed, {{ g.shortMoney(offer.performanceBonus) }} bonus{{ offer.negotiated ? ' · negotiated: more guaranteed, smaller bonus' : '' }}</small></div>
-                    <div class="ui-actions market-row-actions"><button type="button" class="ui-btn" (click)="g.negotiateSponsor(offer)" [disabled]="offer.negotiated">{{ offer.negotiated ? 'Negotiated' : 'Negotiate' }}</button><button type="button" class="ui-btn ui-btn-main" (click)="g.signSponsor(offer)" [disabled]="!g.canSignSponsor(offer)">{{ g.signSponsorLabel(offer) }}</button></div>
-                  </div>
-                  <p class="ui-soft" *ngIf="!g.sponsorOffers.length">Every slot is filled. New offers come when a contract ends.</p>
-                  <p class="ui-soft market-gap" *ngIf="g.sponsorOffers.length">Negotiating swaps part of the bonus for more guaranteed money. The target stays the same.</p>
-                </section>
-              </div>
-              <div class="market-side">
-                <section class="ui-card" aria-label="Your standing"><div class="ui-head"><h2>How brands see you</h2></div>
-                  <div class="market-line"><small>Sponsor reputation</small><b>{{ g.sponsorReputation }}</b></div>
-                  <span class="ui-bar"><span [style.width.%]="g.sponsorReputation" [class.low]="g.sponsorReputation < 40" [class.high]="g.sponsorReputation >= 65"></span></span>
-                  <div class="market-line market-gap"><small>Brand image</small><b>{{ g.careerSponsorBrandImage }}</b></div>
-                  <span class="ui-bar"><span [style.width.%]="g.careerSponsorBrandImage" [class.low]="g.careerSponsorBrandImage < 40" [class.high]="g.careerSponsorBrandImage >= 65"></span></span>
-                  <p class="ui-soft market-gap">Better standing brings better offers. Work on it under Fans &amp; brand.</p>
-                </section>
-              </div>
-            </div>
-
-            <div class="market-split" role="tabpanel" *ngIf="g.sponsorTab === 'business'">
+            <button type="button" class="ui-btn sponsors-back" *ngIf="g.sponsorTab === 'business'" (click)="g.sponsorTab = 'partners'">Back to the sponsors</button>
+            <div class="market-split" *ngIf="g.sponsorTab === 'business'">
               <div class="market-main">
                 <section class="ui-card" aria-label="Fans and merchandise"><div class="ui-head"><h2>Fans &amp; merchandise</h2><small>Between weekends, once a round each</small></div>
                   <div class="drivers-facts money-facts"><div><small>Fans</small><b>{{ g.commercialFanPopularity }}</b></div><div><small>Merchandise</small><b>{{ g.commercialMerchandiseLevel }} of 3</b></div><div><small>Appeal</small><b>{{ g.commercialAppeal }}</b></div><div><small>Sponsor interest</small><b>{{ g.commercialBiddingHeat }}</b></div></div>
@@ -129,6 +109,13 @@
                 </section>
               </div>
               <div class="market-side">
+                <section class="ui-card" aria-label="Your standing"><div class="ui-head"><h2>How brands see you</h2></div>
+                  <div class="market-line"><small>Sponsor reputation</small><b>{{ g.sponsorReputation }}</b></div>
+                  <span class="ui-bar"><span [style.width.%]="g.sponsorReputation" [class.low]="g.sponsorReputation < 40" [class.high]="g.sponsorReputation >= 65"></span></span>
+                  <div class="market-line market-gap"><small>Brand image</small><b>{{ g.careerSponsorBrandImage }}</b></div>
+                  <span class="ui-bar"><span [style.width.%]="g.careerSponsorBrandImage" [class.low]="g.careerSponsorBrandImage < 40" [class.high]="g.careerSponsorBrandImage >= 65"></span></span>
+                  <p class="ui-soft market-gap">Better standing brings better offers. The actions on this page raise it.</p>
+                </section>
                 <section class="ui-card" aria-label="Rival approaches"><div class="ui-head"><h2>Rival approaches</h2></div>
                   <p class="ui-soft">Rivals can tempt your partners with richer deals. Check between race weekends.</p>
                   <div class="ui-actions market-gap"><button type="button" class="ui-btn" (click)="g.generateRivalSponsorApproaches()" [disabled]="!g.canGenerateRivalSponsorApproaches()">{{ g.rivalSponsorCheckLabel() }}</button></div>

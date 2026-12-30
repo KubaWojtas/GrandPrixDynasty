@@ -4,8 +4,6 @@
           <section class="season regulations-page regulation-management-panel" [hidden]="g.careerHqTab !== 'regulations'" aria-label="Regulations" gpdRegulationsPage [g]="g"></section>
           <section class="money sponsors hq-sponsorship-panel" [hidden]="g.careerHqTab !== 'sponsors'" aria-label="Sponsors" gpdSponsorsPage [g]="g"></section>
           <section class="money hq-finance-panel" [hidden]="g.careerHqTab !== 'finances'" aria-label="Financial overview" gpdFinanceOverview [g]="g"></section>
-          <section class="money hq-finance-panel finance-single-view" [hidden]="g.careerHqTab !== 'cashFlow'" aria-label="Cash flow" gpdCashFlow [g]="g"></section>
-          <section class="money hq-finance-panel finance-single-view" [hidden]="g.careerHqTab !== 'commitments'" aria-label="Commitments" gpdCommitments [g]="g"></section>
           <section class="money hq-finance-panel" [hidden]="g.careerHqTab !== 'transactions'" aria-label="Transactions" gpdTransactions [g]="g"></section>
           <section class="car-page career-management-panel" *ngIf="g.careerHqTab === 'development' && (g.activeTab === 'career' || (g.activeDockSection === 'car' && g.activeTab === 'development'))" aria-label="Car" gpdCarPage [g]="g"></section>
         

@@ -80,8 +80,6 @@ export class DockFeature {
       const sponsorAlerts = count('business:sponsors');
       return [
         page('finances', 'Overview', '€', 0, `Budget ${Math.round(this.careerBudget / 1e6)}M`, this.careerHqTab === 'finances'),
-        page('cashFlow', 'Cash flow', '↗', 0, 'Income and spending per race', this.careerHqTab === 'cashFlow'),
-        page('commitments', 'Commitments', '◷', 0, 'Salaries and fixed costs', this.careerHqTab === 'commitments'),
         page('sponsors', 'Sponsors', '◎', sponsorAlerts, sponsorAlerts ? `${sponsorAlerts} sponsor${sponsorAlerts === 1 ? '' : 's'} need attention` : `${this.sponsorContracts.length} active deal${this.sponsorContracts.length === 1 ? '' : 's'}`, this.careerHqTab === 'sponsors'),
         page('transactions', 'Transactions', '▤', 0, 'Every payment in and out', this.careerHqTab === 'transactions'),
       ];

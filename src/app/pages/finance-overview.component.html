@@ -1,18 +1,36 @@
 
-            <div class="market-split">
-              <div class="market-main">
-                <section class="ui-card" aria-label="Your money"><div class="ui-head"><h2>Your money</h2><small [class.money-warn]="g.careerBudget < 5000000">{{ g.careerBudget < 2000000 ? 'Low reserve' : g.careerBudget < 5000000 ? 'Watch your spending' : 'Healthy reserve' }}</small></div>
-                  <div class="drivers-facts money-facts"><div><small>Cash now</small><b>{{ g.shortMoney(g.careerBudget) }}</b></div><div><small>Earned so far</small><b>{{ g.shortMoney(g.careerTotalIncome) }}</b></div><div><small>Spent so far</small><b>{{ g.shortMoney(g.careerTotalExpenses) }}</b></div><div><small>Overall</small><b [class.money-in]="g.financeNetChange >= 0" [class.money-out]="g.financeNetChange < 0">{{ g.financeNetChange >= 0 ? '+' : '−' }}{{ g.shortMoney(g.financeNetChange < 0 ? -g.financeNetChange : g.financeNetChange) }}</b></div></div>
-                  <p class="ui-soft market-gap organisation-cost-note">Your organisation is about {{ g.organisationHeadcount | number }} people and a factory, costing {{ g.shortMoney(g.organisationAnnualCost) }} a season on top of drivers and race costs. It grows towards your car's level each season.</p>
-                </section>
-              </div>
-              <div class="market-side">
-                <section class="ui-card" aria-label="This season"><div class="ui-head"><h2>This season</h2><small>{{ g.seasonYear }}</small></div>
-                  <div class="market-line"><small>Income</small><b class="money-in">+{{ g.shortMoney(g.seasonIncome) }}</b></div>
-                  <div class="market-line"><small>Spending</small><b>−{{ g.shortMoney(g.seasonExpenses) }}</b></div>
-                  <div class="market-line money-total"><small>Net</small><b [class.money-in]="g.seasonIncome >= g.seasonExpenses" [class.money-out]="g.seasonIncome < g.seasonExpenses">{{ g.seasonIncome >= g.seasonExpenses ? '+' : '−' }}{{ g.shortMoney(g.seasonIncome >= g.seasonExpenses ? g.seasonIncome - g.seasonExpenses : g.seasonExpenses - g.seasonIncome) }}</b></div>
-                  <p class="ui-soft market-gap">Prize money comes after each Grand Prix. Salaries and running costs are paid per race; parts and R&amp;D when they start.</p>
-                </section>
-              </div>
+            <div class="money-columns">
+              <section class="ui-card" aria-label="The next race" *ngIf="g.nextRaceMoney() as race"><div class="ui-head"><h2>{{ race.title }}</h2><small [class]="race.net >= 0 ? 'money-in' : 'money-warn'">{{ race.note }}</small></div>
+                <div class="money-flow"><div class="money-flow-head"><h3>Money in</h3><b>{{ g.shortMoney(race.totalIn) }}</b></div>
+                  <div class="money-parts" aria-hidden="true"><i *ngFor="let part of race.income" [style.width.%]="part.percent"></i></div>
+                  <dl><div *ngFor="let part of race.income"><dt>{{ part.label }}</dt><dd>{{ g.shortMoney(part.amount) }}</dd></div></dl></div>
+                <div class="money-flow money-flow-out"><div class="money-flow-head"><h3>Money out</h3><b>{{ g.shortMoney(race.totalOut) }}</b></div>
+                  <div class="money-parts" aria-hidden="true"><i *ngFor="let part of race.costs" [style.width.%]="part.percent"></i></div>
+                  <dl><div *ngFor="let part of race.costs"><dt>{{ part.label }}</dt><dd>{{ g.shortMoney(part.amount) }}</dd></div></dl></div>
+                <p class="ui-soft">Prize money is the least you can get. Points, bonuses and accidents are not in this estimate.</p>
+              </section>
+
+              <section class="ui-card money-season" aria-label="This season"><div class="ui-head"><h2>This season</h2><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} races</small></div>
+                <div class="money-season-line"><span>Earned</span><b>{{ g.shortMoney(g.seasonIncome) }}</b><i class="in" [style.width.%]="g.seasonSharePercent(g.seasonIncome)"></i></div>
+                <div class="money-season-line"><span>Spent</span><b>{{ g.shortMoney(g.seasonExpenses) }}</b><i class="out" [style.width.%]="g.seasonSharePercent(g.seasonExpenses)"></i></div>
+                <div class="money-season-total"><span>Result</span><b [class]="g.seasonNetChange >= 0 ? 'money-in' : 'money-warn'">{{ g.signedMoney(g.seasonNetChange) }}</b></div>
+                <h3>Where it went</h3>
+                <div class="market-line"><small>New parts, under the cost cap</small><b>{{ g.shortMoney(g.costCapSpent) }}</b></div>
+                <div class="market-line"><small>Everything else</small><b>{{ g.shortMoney(g.seasonOtherSpending()) }}</b></div>
+                <p class="ui-soft organisation-cost-note">The factory and its {{ g.organisationHeadcount | number }} people cost {{ g.shortMoney(g.organisationAnnualCost) }} a season. That grows with the level of your car.</p>
+              </section>
+            </div>
+
+            <div class="money-columns">
+              <section class="ui-card" aria-label="The last races"><div class="ui-head"><h2>{{ g.lastRacesMoney().length === 1 ? 'Last race' : 'Last two races' }}</h2></div>
+                <div class="money-race" *ngFor="let race of g.lastRacesMoney()"><div><b>{{ race.title }}</b><small [class]="race.net >= 0 ? 'money-in' : 'money-warn'">Result {{ g.signedMoney(race.net) }}</small></div>
+                  <div class="money-race-bars"><span><i class="in" [style.width.%]="race.percentIn"></i><em>{{ g.shortMoney(race.totalIn) }} in</em></span><span><i class="out" [style.width.%]="race.percentOut"></i><em>{{ g.shortMoney(race.totalOut) }} out</em></span></div></div>
+                <p class="ui-soft" *ngIf="!g.lastRacesMoney().length">Your first race fills this list.</p>
+              </section>
+
+              <section class="ui-card" aria-label="Watch out" [class.money-watch]="g.financeWatch().length"><div class="ui-head"><h2>Watch out</h2><small class="money-warn" *ngIf="g.financeWatch().length">{{ g.financeWatch().length }} thing{{ g.financeWatch().length === 1 ? '' : 's' }}</small></div>
+                <div class="money-watch-item" *ngFor="let item of g.financeWatch()"><h3>{{ item.title }}</h3><p>{{ item.text }}</p><button type="button" class="ui-btn" *ngIf="item.button" (click)="g.navigateDock('business','sponsors')">{{ item.button }}</button></div>
+                <p class="ui-soft" *ngIf="!g.financeWatch().length">Nothing now. You have more than the reserve, and no sponsor is about to leave.</p>
+              </section>
             </div>
           

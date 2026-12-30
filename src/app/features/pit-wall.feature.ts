@@ -120,6 +120,7 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab === 'development' && this.carViewTab === 'spec') return 'car';
     if (this.activeTab === 'development' && this.carViewTab === 'development') return 'cap';
+    if (this.activeTab === 'history' && this.activeDockSection === 'business') return this.careerHqTab === 'sponsors' ? 'sponsors' : this.careerHqTab === 'transactions' ? 'ledger' : 'funds';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
     if (stage === 'practice' || stage === 'qualifying') return 'circuit-track';

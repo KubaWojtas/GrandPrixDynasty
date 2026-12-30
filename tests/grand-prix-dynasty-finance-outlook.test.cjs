@@ -27,6 +27,5 @@ test('finance outlook uses conservative prize floor and current known race costs
 test('finance outlook preserves reserve guidance and is explicitly informational', () => {
   assert.match(app, /readonly financeReserveTarget = 5_000_000/);
   assert.match(app, /get discretionaryInvestmentHeadroom\(\): number \{ return Math\.max\(0,this\.careerBudget-this\.financeReserveTarget\); \}/);
-  assert.match(app, /does not reserve or spend money automatically/);
-  assert.match(app, /Bonuses, championship money/);
+  assert.match(app, /not in this estimate/);
 });

@@ -65,5 +65,5 @@ test('Uses the single finance entry point for budget, totals and transaction his
   assert.match(body, /this\.careerBudget = Math\.max\(0, this\.careerBudget \+ \(type === 'income' \? value : -value\)\)/);
   assert.match(body, /this\.careerTotalIncome \+= value/);
   assert.match(body, /this\.seasonIncome \+= value/);
-  assert.match(body, /this\.careerTransactions = \[\{round,label,amount:value,type\}, \.\.\.this\.careerTransactions\]\.slice\(0,40\)/);
+  assert.match(body, /this\.careerTransactions = \[\{round,label,amount:value,type\}, \.\.\.this\.careerTransactions\]\.slice\(0,LEDGER_LIMIT\)/);
 });

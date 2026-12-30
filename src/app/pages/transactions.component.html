@@ -1,6 +1,9 @@
 
-            <section class="ui-card" aria-label="Recent transactions"><div class="ui-head"><h2>Recent transactions</h2><small>{{ g.careerTransactions.length }}</small></div>
-              <div class="ui-row" *ngFor="let transaction of g.careerTransactions"><div><b>{{ transaction.label }}</b><small>Round {{ transaction.round }} · {{ transaction.type === 'income' ? 'income' : 'cost' }}</small></div><strong class="money-amount" [class.money-in]="transaction.type === 'income'">{{ transaction.type === 'income' ? '+' : '−' }}{{ transaction.amount | currency:'EUR':'symbol':'1.0-0' }}</strong></div>
-              <p class="ui-soft" *ngIf="!g.careerTransactions.length">Nothing yet. Your first race starts the list.</p>
-            </section>
+            <div class="ledger">
+              <section class="ui-card ledger-race" *ngFor="let race of g.ledgerView()" [attr.aria-label]="race.title"><header><h2>{{ race.title }}</h2><b [class]="race.net >= 0 ? 'money-in' : 'money-warn'">{{ race.net >= 0 ? '+' : '−' }}{{ (race.net >= 0 ? race.net : -race.net) | currency:'EUR':'symbol':'1.0-0' }}</b></header>
+                <div class="ledger-in" *ngIf="race.income.length"><h3>Money in</h3><p *ngFor="let row of race.income"><span>{{ row.label }}<ng-container *ngIf="row.detail">: {{ row.detail }}</ng-container></span><b class="money-in">+{{ row.amount | currency:'EUR':'symbol':'1.0-0' }}</b></p></div>
+                <div class="ledger-out" *ngIf="race.expense.length"><h3>Money out</h3><p *ngFor="let row of race.expense"><span>{{ row.label }}<ng-container *ngIf="row.detail">: {{ row.detail }}</ng-container></span><b>−{{ row.amount | currency:'EUR':'symbol':'1.0-0' }}</b></p></div>
+              </section>
+            </div>
+            <p class="ui-soft ledger-note">{{ g.careerTransactions.length ? 'The game keeps your last ' + limit + ' payments. Older races drop off the list.' : 'Nothing yet. Your first race starts the list.' }}</p>
           

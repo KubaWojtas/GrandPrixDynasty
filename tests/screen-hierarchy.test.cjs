@@ -19,5 +19,4 @@ test('Applies compact spacing and denser metrics to shared management screens', 
 
 test('Retains responsive layouts for the HQ and finance metrics', () => {
   assert.match(css, /@media\(max-width:760px\)/);
-  assert.match(css, /@media\(max-width:480px\)/);
 });

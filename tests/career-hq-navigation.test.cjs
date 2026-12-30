@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Career HQ groups management into four focused tabs', () => {
-  assert.match(app, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance' \| 'finances' \| 'cashFlow' \| 'commitments' \| 'sponsors' \| 'transactions' \| 'regulations' \| 'drivers' \| 'staff' \| 'contracts' = 'overview'/);
+  assert.match(app, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance' \| 'finances' \| 'sponsors' \| 'transactions' \| 'regulations' \| 'drivers' \| 'staff' \| 'contracts' = 'overview'/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
   assert.match(app, /class="dock-label">Home/);
   for (const tab of ['overview', 'team', 'development']) {
@@ -27,8 +27,8 @@ test('Team & Drivers includes driver contracts and engine/gearbox maintenance ac
 });
 
 test('Finance tab contains budget metrics and a transaction ledger', () => {
-  assert.match(app, /<h2>Your money<\/h2>/);
-  assert.match(app, /<h2>Recent transactions<\/h2>/);
+  assert.match(app, /<h2>This season<\/h2>/);
+  assert.match(app, /let race of ledgerView\(\)/);
   assert.match(app, /careerTransactions/);
 });
 

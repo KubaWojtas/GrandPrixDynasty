@@ -1,3 +1,4 @@
+import { LEDGER_LIMIT } from './ledger';
 import { savedConditions, savedLevels } from './buildings';
 import { isStaffRole } from './staff-roles';
 import { newWorkPlan, NORMAL_SPLIT, sliderStep, type WorkPlan, type WorkSplit } from './next-car';
@@ -193,7 +194,7 @@ export const restoreSaved = {
   costCapSpent(parsed: any) { return Math.max(0,Number(parsed.costCapSpent)||0); },
   rivalTeamProfiles(parsed: any) { return parsed.rivalTeamProfiles && typeof parsed.rivalTeamProfiles === 'object' ? Object.fromEntries(Object.entries(parsed.rivalTeamProfiles).filter(([key,value]:any) => typeof key === 'string' && value && ['engine','aero','chassis','reliability'].includes(value.focus)).map(([key,value]:any) => [key,{focus:value.focus,plan:parsed.carParts?(Array.isArray(value.plan)?value.plan:[]).filter((step:any)=>validChoice(step)).slice(0,40):oldRivalPlan(value.plan),planSize:Math.max(0,Math.min(40,Math.floor(Number(value.planSize)||0))),budget:Math.max(0,Number(value.budget)||0),adaptedYear:Math.max(2025,Math.floor(Number(value.adaptedYear)||2026)),lastDecision:typeof value.lastDecision==='string'?value.lastDecision.slice(0,240):'Engineering group reviewing its next upgrade.'}])) : {}; },
   rivalPaddockNews(parsed: any) { return Array.isArray(parsed.rivalPaddockNews) ? parsed.rivalPaddockNews.filter((item:any)=>typeof item==='string').slice(0,8) : []; },
-  careerTransactions(parsed: any) { return Array.isArray(parsed.careerTransactions) ? parsed.careerTransactions.slice(0,40) : []; },
+  careerTransactions(parsed: any) { return Array.isArray(parsed.careerTransactions) ? parsed.careerTransactions.slice(0,LEDGER_LIMIT) : []; },
   sponsorOfferSequence(parsed: any) { return Number.isInteger(parsed.sponsorOfferSequence) ? Math.max(0,parsed.sponsorOfferSequence) : 0; },
   sponsorReputation(parsed: any) { return Number.isFinite(parsed.sponsorReputation) ? Math.max(0,Math.min(100,Number(parsed.sponsorReputation))) : 50; },
   sponsorNews(parsed: any) { return Array.isArray(parsed.sponsorNews) ? parsed.sponsorNews.filter((item:any) => typeof item === 'string').slice(0,10) : []; },

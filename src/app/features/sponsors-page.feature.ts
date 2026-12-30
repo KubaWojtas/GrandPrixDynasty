@@ -1,7 +1,10 @@
 import type { AppComponent } from '../app.component';
 import type { SponsorDeal, SponsorTarget } from '../app.models';
+import { countWord } from '../domain/words';
+import { stable } from './dock.feature';
 
-export type SponsorTab = 'partners' | 'offers' | 'business';
+export type SponsorTab = 'partners' | 'business';
+export type SponsorPlace = { tier: 'title' | 'secondary'; deal: SponsorDeal | null };
 type Activation = 'social' | 'hospitality' | 'appearance';
 
 /** Plain button labels for the Sponsors page. The game rules stay in the existing features. */
@@ -27,12 +30,36 @@ export class SponsorsPageFeature {
     return 'Check for approaches';
   }
 
-  /** Deliver an activation for one partner now. */
+  /** The price of an activation for one partner, or why it cannot be done now. */
   sponsorActivationButton(this: AppComponent, deal: SponsorDeal, kind: Activation): string {
-    const cost = { social: 25000, hospitality: 100000, appearance: 60000 }[kind];
-    if (this.sponsorActivationActionsUsed.includes(this.sponsorActivationKey(deal, kind))) return 'Done this window';
-    if (this.careerBudget < cost) return 'Not enough money';
-    return { social: 'Social content, €25k', hospitality: 'Hospitality, €100k', appearance: 'Driver appearance, €60k' }[kind];
+    if (this.sponsorActivationActionsUsed.includes(this.sponsorActivationKey(deal, kind))) return 'Done';
+    return this.shortMoney(this.sponsorActivationCost(kind));
+  }
+
+  /** One title sponsor and three partners; a place without a deal is free. */
+  sponsorPlaces(this: AppComponent): SponsorPlace[] {
+    const partners = this.sponsorContracts.filter(deal => deal.tier === 'secondary');
+    return stable(this, 'sponsor-places', [
+      { tier: 'title' as const, deal: this.sponsorContracts.find(deal => deal.tier === 'title') ?? null },
+      ...[0, 1, 2].map(i => ({ tier: 'secondary' as const, deal: partners[i] ?? null })),
+    ]);
+  }
+
+  /** The sponsor whose details are open: the one you picked, or the least happy one. */
+  chosenSponsor(this: AppComponent): SponsorDeal | null {
+    return this.sponsorContracts.find(deal => deal.id === this.sponsorChoice)
+      ?? [...this.sponsorContracts].sort((a, b) => this.sponsorSatisfaction(a) - this.sponsorSatisfaction(b))[0] ?? null;
+  }
+
+  sponsorTargetShort(this: AppComponent, target: SponsorTarget): string {
+    return target === 'points' ? 'Points' : target === 'top5' ? 'A top five' : 'A podium';
+  }
+
+  /** The state of a deal in a few words, for its card. */
+  sponsorCardNote(this: AppComponent, deal: SponsorDeal): string {
+    if (deal.remainingRaces <= 3) return 'Contract ending';
+    const missed = deal.consecutiveMisses || 0;
+    return deal.lastTargetMet === undefined ? 'No race yet' : deal.lastTargetMet ? 'Hit its last target' : missed > 1 ? `Missed ${countWord(missed)} targets in a row` : 'Missed its last target';
   }
 
   /** Hand a planned activation to the sporting director. */

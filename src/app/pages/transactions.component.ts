@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
+import { LEDGER_LIMIT } from '../domain/ledger';
 
 /**
  * The recent transactions.
@@ -13,6 +14,7 @@ import type { AppComponent } from '../app.component';
   templateUrl: './transactions.component.html'
 })
 export class TransactionsComponent {
+  readonly limit = LEDGER_LIMIT;
   /** The game: state, numbers and actions. */
   @Input({ required: true }) g!: AppComponent;
 }

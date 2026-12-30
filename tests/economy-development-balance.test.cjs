@@ -13,8 +13,8 @@ test('next-race outlook includes guaranteed sponsorship and the live merchandise
   assert.match(app, /get projectedNextRaceMerchandiseRevenue\(\): number \{ return finance\.merchandiseRevenue\(\{fanPopularity:this\.commercialFanPopularity,sponsorBrandImage:this\.careerSponsorBrandImage,merchandiseLevel:this\.commercialMerchandiseLevel,appeal:this\.commercialAppeal,teamReputation:this\.teamReputation\}\); \}/);
   assert.match(app, /get projectedNextRaceKnownIncome\(\): number \{ return this\.projectedNextRacePrizeFloor\+this\.projectedNextRaceGuaranteedSponsorship\+this\.projectedNextRaceMerchandiseRevenue; \}/);
   assert.match(app, /get projectedNextRaceNet\(\): number \{ return finance\.netChange\(this\.projectedNextRaceKnownIncome,this\.projectedNextRaceKnownCosts\); \}/);
-  assert.match(app, /Money in: at least €\{\{ projectedNextRacePrizeFloor/);
-  assert.match(app, /Bonuses, championship money, new signings, extra tests, replacement parts and accidents aren't in it/);
+  assert.match(app, /Prize money is the least you can get/);
+  assert.match(app, /Points, bonuses and accidents are not in this estimate/);
 });
 
 test('nobody can buy every part twice in one season, and rivals pay the same prices', () => {

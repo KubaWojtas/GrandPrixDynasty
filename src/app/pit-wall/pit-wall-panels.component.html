@@ -37,6 +37,11 @@
         <div class="page-hero-side side-cap" *ngSwitchCase="'cap'"><p><b>{{ g.shortMoney(g.costCapLeft) }}</b><span>left under the {{ g.seasonYear }} cost cap</span></p>
           <span class="ui-bar"><span [style.width.%]="g.costCapPercent" [class.low]="g.costCapPercent >= 90"></span></span>
           <small>{{ g.shortMoney(g.costCapSpent) }} spent of {{ g.shortMoney(g.costCap - g.carLimitCut()) }}. Wages, buildings and drivers do not count.</small><small *ngIf="g.carLimitNote()">{{ g.carLimitNote() }}</small></div>
+        <div class="page-hero-side side-cap side-funds" *ngSwitchCase="'funds'"><p><b [class]="g.discretionaryInvestmentHeadroom ? 'tone-good' : 'tone-warn'">{{ g.shortMoney(g.discretionaryInvestmentHeadroom) }}</b><span>free to spend on parts, drivers or buildings</span></p>
+          <div class="funds-bar"><span class="keep" [style.width.%]="g.reservePercent()">Keep {{ g.shortMoney(g.financeReserveTarget) }}</span><span class="free" *ngIf="g.discretionaryInvestmentHeadroom">Free {{ g.shortMoney(g.discretionaryInvestmentHeadroom) }}</span></div>
+          <small>Below {{ g.shortMoney(g.financeReserveTarget) }} you risk not paying for repairs and wages.</small></div>
+        <div class="page-hero-side side-cap" *ngSwitchCase="'sponsors'"><p><b>{{ g.shortMoney(g.sponsorGuaranteedIncome) }}</b><span>guaranteed every race</span></p><small *ngIf="g.sponsorBonusOpportunity">Up to {{ g.shortMoney(g.sponsorBonusOpportunity) }} more when you hit every target.</small></div>
+        <div class="page-hero-side side-ledger" *ngSwitchCase="'ledger'" role="group" aria-label="Which payments"><button type="button" class="ui-btn" [attr.aria-pressed]="g.ledgerFilter === 'all'" (click)="g.ledgerFilter = 'all'">All</button><button type="button" class="ui-btn" [attr.aria-pressed]="g.ledgerFilter === 'income'" (click)="g.ledgerFilter = 'income'">In</button><button type="button" class="ui-btn" [attr.aria-pressed]="g.ledgerFilter === 'expense'" (click)="g.ledgerFilter = 'expense'">Out</button></div>
         </ng-container>
 </ng-container>
 <ng-container *ngIf="view === 'flow'">

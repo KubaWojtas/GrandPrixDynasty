@@ -29,7 +29,7 @@ test('Saves and restores skills and training history', () => {
   assert.match(source, /parsed\.sponsorStaffTrainingUsedYears/);
 });
 test('Exposes a commercial staff development panel', () => {
-  assert.match(source, /<h2>Staff help<\/h2>/);
+  assert.match(source, /<h2>Who can take this over<\/h2>/);
   assert.match(source, /trainSponsorCommercialStaff\(\)" \[disabled\]="!canTrainSponsorCommercialStaff\(\)">\{\{ sponsorTrainingLabel\(\) \}\}/);
   assert.match(source, /return 'Train, €125k'/);
   assert.match(styles, /Sponsor fulfilment priorities and staff delegation/);

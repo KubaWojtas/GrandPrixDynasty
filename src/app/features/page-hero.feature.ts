@@ -43,9 +43,11 @@ export class PageHeroFeature {
     }
     if (tab === 'history') {
       if (dock === 'season') return hero('Season', 'Regulations & technical cycles', 'The rules', 'What changes and when');
-      if (hq === 'sponsors') return hero('Business', 'Sponsors & partnerships', 'Sponsors', 'Who pays you and what they expect');
+      if (hq === 'sponsors') { const { title, sub } = this.sponsorHeadline(); return hero('Finances', '', title, sub); }
+      if (hq === 'transactions') return hero('Finances', '', 'In and out', 'What was paid at each race');
       if (hq === 'seasonFinance') return hero('Season', 'Career & season history', 'Career', 'Every season you have run this team');
-      return hero('Business', 'Finances', 'The money', 'Budget, income and what you have promised to pay');
+      const { title, sub } = this.financeHeadline();
+      return hero('Finances', '', title, sub);
     }
     if (tab === 'standings') return hero('Season', 'Championship standings', 'Standings', 'Where every team and driver stands');
     if (tab === 'analysis') return hero('Season', 'Season performance analysis', 'Statistics', 'How the season has gone, race by race');
@@ -125,14 +127,6 @@ export class PageHeroFeature {
     if (tab === 'development' && this.carViewTab === 'regulations') return null;
     if (tab === 'development') return tiles([car, reliability, { kicker: 'New parts', value: String(this.developmentProjects.length), note: 'In development' }]);
     if (tab === 'history' && dock === 'season') return null;
-    if (tab === 'history') {
-      const net = this.careerTotalIncome - this.careerTotalExpenses;
-      return tiles([
-        { kicker: 'Cash', value: this.shortMoney(this.careerBudget), note: 'Available now' },
-        { kicker: 'Earned', value: this.shortMoney(this.careerTotalIncome), note: 'This career' },
-        { kicker: 'Net', value: `${net >= 0 ? '+' : ''}${this.shortMoney(net)}`, note: 'Income minus spending', tone: net >= 0 ? 'good' : 'accent' },
-      ]);
-    }
     if (tab === 'standings' || tab === 'analysis') return tiles([
       { kicker: 'Position', value: own >= 0 && this.completedRaces.length ? `P${own + 1}` : '–', note: 'Constructors' },
       { kicker: 'Points', value: String(points), note: `${this.completedRaces.length} of ${this.seasonRaceCount} races` },

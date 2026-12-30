@@ -178,6 +178,7 @@ import { NewsFeature } from './features/news.feature';
 import { DriversPageFeature, type DriversTab } from './features/drivers-page.feature';
 import { MarketPageFeature, type MarketTab } from './features/market-page.feature';
 import { CarPageFeature } from './features/car-page.feature';
+import { FinancesPageFeature, type LedgerFilter } from './features/finances-page.feature';
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
 import { YourJobFeature } from './features/your-job.feature';
@@ -236,7 +237,7 @@ export class AppComponent {
   notificationSnoozedHistory: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'snoozed'}[] = [];
   commandPaletteQuery = '';
   commandPaletteIndex = 0;
-  careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'legacy' | 'finances' | 'cashFlow' | 'commitments' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
   facilities: Record<BuildingKey, number> = noBuildings();
   facilityCondition: Record<BuildingKey, number> = newConditions();
   facilityMaintenanceLastYear = 0;
@@ -375,7 +376,7 @@ export class AppComponent {
   developmentProjects: DevelopmentProject[] = [];
   developmentReports: DevelopmentReport[] = [];
   developmentProjectSequence = 0;
-  // Legacy-compatible HQ type retained for existing template checks: careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'finances' | 'cashFlow' | 'commitments' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  // Legacy-compatible HQ type retained for existing template checks: careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'finances' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
   developmentPriority: UpgradeKey | 'balanced' = 'balanced';
   developmentPriorityYear = 0;
   readonly developmentPriorityOptions: {key: UpgradeKey | 'balanced'; label: string}[] = [{key:'balanced',label:'Balanced'},{key:'engine',label:'Power unit'},{key:'aero',label:'Aero'},{key:'chassis',label:'Chassis'},{key:'reliability',label:'Reliability'}];
@@ -879,6 +880,9 @@ export class AppComponent {
   marketTab: MarketTab = 'drivers';
   staffTab: 'staff' | 'hire' | 'commercial' = 'staff';
   sponsorTab: SponsorTab = 'partners';
+  /** The sponsor whose details are open on the Sponsors page; empty shows the least happy one. */
+  sponsorChoice = '';
+  ledgerFilter: LedgerFilter = 'all';
   historyTab: HistoryTab = 'reputation';
   teamRadioMessages: TeamRadioMessage[] = [];
   strategyPlannerOpen = false;
@@ -1087,6 +1091,7 @@ export interface AppComponent extends
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
+  FinancesPageFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
   YourJobFeature,
@@ -1152,6 +1157,7 @@ applyFeatures(AppComponent, [
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
+  FinancesPageFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
   YourJobFeature,
