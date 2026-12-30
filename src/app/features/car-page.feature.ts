@@ -1,3 +1,4 @@
+import { weightStep } from '../domain/buildings';
 import { areaNames, bigChangeName, ruleAreas } from '../domain/rule-calendar';
 import type { AppComponent } from '../app.component';
 import type { DevelopmentProject, DevelopmentReport, FantasyAsset } from '../app.models';
@@ -174,7 +175,7 @@ export class CarPageFeature {
     // The year of a season ends in December; a winter day in January already belongs to the last weeks.
     const fullMonths = year > this.seasonYear ? 0 : 11 - month;
     const expected = nextCar.nextCarSeconds(work + daysLeft * nextCar.dayOfNextCarWork(now, place, daysInMonth, help) + fullMonths * nextCar.dayOfNextCarWork(coming, place, 1, help));
-    const runs = this.withAeroHead(nextCar.tunnelRuns(place)), runsThis = this.withAeroHead(nextCar.runsThisYear(coming, place));
+    const runs = this.ownTunnelRuns(nextCar.tunnelRuns(place)), runsThis = this.ownTunnelRuns(nextCar.runsThisYear(coming, place));
     const until = month < 6 && !this.seasonComplete && year === this.seasonYear ? 'until 1 July' : 'until the new season';
     return stable(this, 'work-view', {
       month: monthName(new Date(Date.UTC(year, month + 1, 1))), split: { ...coming }, runs, runsThis, runsNext: runs - runsThis,
@@ -232,17 +233,17 @@ export class CarPageFeature {
   /** Everything in the window where you choose the risk of a new part. */
   partChoiceView(this: AppComponent, choice: PartChoice): PartChoiceView {
     const info = carParts.partInfo(choice.part), price = carParts.partPrice(choice);
-    const weeks = weeksUntilFitted([...this.developmentProjects.filter(item => !item.onlyOne), { id: 'new', progress: 0, stages: this.partPlan(choice) }])['new'];
+    const weeks = weeksUntilFitted([...this.developmentProjects.filter(item => !item.onlyOne), { id: 'new', progress: 0, stages: this.partPlan(choice) }], this.factoryPlaces())['new'];
     const ready = new Date(Date.parse(this.careerCalendarDateIso) + weeks * 7 * 86_400_000).toISOString().slice(0, 10), { seconds } = this.partPromise(choice);
     const tracks = this.calendar.flatMap((race, index) => index >= this.completedRaces.length && (this.calendarDateIsoForRound(index + 1) ?? '') >= ready ? [this.circuitProfileForRace(race)] : []).slice(0, 4).map(circuit => {
       const factor = carParts.trackFactor(info.place, circuit);
       return { name: circuit.shortName, gain: signedSeconds(-seconds * factor), width: Math.round(factor / BEST_TRACK * 100) };
     });
     return stable(this, 'part-choice', {
-      group: this.developmentProjects.length + 1, name: info.name, about: info.about, canBeReliable: !!info.canBeReliable, tracks: seconds ? tracks : [],
+      group: this.developmentProjects.length + 1, name: info.name, about: info.key === 'weight' ? `${weightStep(this.facilities.factory) === 3 ? 'Three' : 'Two'} kilos a step, down to the minimum weight.` : info.about, canBeReliable: !!info.canBeReliable, tracks: seconds ? tracks : [],
       risks: (Object.keys(carParts.PART_RISKS) as PartRisk[]).map(key => {
         const option = { ...choice, risk: key }, { label, about } = carParts.PART_RISKS[key];
-        return { key, label, about, gain: this.partGain(this.partPromise(option)), fails: this.partFailurePercent({ risk: key, tested: false, failedTests: 0 }), price: this.shortMoney(carParts.partPrice(option)) };
+        return { key, label, about, gain: this.partGain(this.partPromise(option)), fails: this.partFailurePercent({ part: choice.part, risk: key, tested: false, failedTests: 0 }), price: this.shortMoney(carParts.partPrice(option)) };
       }),
       ready: tracks.length ? `Ready in about ${weeks} weeks. A failed test costs two weeks more.` : `Ready in about ${weeks} weeks, after the last race. Part of it helps next year's car.`,
       capAfter: this.shortMoney(Math.max(0, this.costCapLeft - price)), budgetAfter: this.shortMoney(Math.max(0, this.careerBudget - price)), problem: this.partProblem(choice),

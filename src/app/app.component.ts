@@ -1,3 +1,4 @@
+import { BUILDINGS, newConditions, noBuildings, type BuildingKey } from './domain/buildings';
 import { INBOX_CATEGORIES } from './domain/career-inbox';
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, NgZone } from '@angular/core';
@@ -236,20 +237,16 @@ export class AppComponent {
   commandPaletteQuery = '';
   commandPaletteIndex = 0;
   careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'legacy' | 'finances' | 'cashFlow' | 'commitments' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
-  facilities: Record<'simulator'|'windTunnel'|'pitCrew', number> = {simulator:0, windTunnel:0, pitCrew:0};
-  facilityCondition: Record<'simulator'|'windTunnel'|'pitCrew', number> = {simulator:100,windTunnel:100,pitCrew:100};
+  facilities: Record<BuildingKey, number> = noBuildings();
+  facilityCondition: Record<BuildingKey, number> = newConditions();
   facilityMaintenanceLastYear = 0;
   staffHiddenProfiles: Record<string,{trait:string;developmentModifier:number;mentoringModifier:number}> = {};
-  facilityConstruction: Partial<Record<'simulator'|'windTunnel'|'pitCrew',{targetLevel:number;daysRemaining:number;startedOn:string}>> = {};
-  facilityProposals: Partial<Record<'simulator'|'windTunnel'|'pitCrew',{targetLevel:number;cost:number;submittedOn:string;decisionDaysRemaining:number;status:'pending'|'approved'|'rejected'|'deferred';ownerNote:string}>> = {};
+  facilityConstruction: Partial<Record<BuildingKey,{targetLevel:number;daysRemaining:number;startedOn:string}>> = {};
+  facilityProposals: Partial<Record<BuildingKey,{targetLevel:number;cost:number;submittedOn:string;decisionDaysRemaining:number;status:'pending'|'approved'|'rejected'|'deferred';ownerNote:string}>> = {};
   facilityTalk: FacilityTalk | null = null;
   readonly partStageCards = [{key:'analysis',label:'ANALYSIS'},{key:'manufacturing',label:'FACTORY'},{key:'testing',label:'TEST'}] as const;
   facilityProposalHistory: {facility:string;targetLevel:number;cost:number;year:number;decision:'approved'|'rejected'|'deferred';note:string}[] = [];
-  readonly facilityCards: {key:'simulator'|'windTunnel'|'pitCrew';icon:string;department:string;name:string;description:string}[] = [
-    {key:'simulator',icon:'◉',department:'DRIVER PERFORMANCE',name:'Driver-in-loop simulator',description:'Better correlation work and repeatable virtual laps help both drivers extract more pace.'},
-    {key:'windTunnel',icon:'⌁',department:'AERODYNAMICS',name:'Wind tunnel & CFD lab',description:'More accurate development correlation narrows the range of outcomes from new car packages.'},
-    {key:'pitCrew',icon:'⚡',department:'RACE OPERATIONS',name:'Pit crew training centre',description:'Repeated drills improve wheel-gun work, release timing and the team’s pit-stop execution.'}
-  ];
+  readonly facilityCards = BUILDINGS;
 
   /** The button last pressed with the mouse. It keeps the focus, but Space still continues the career. */
   mousePressed: Element | null = null;

@@ -54,7 +54,7 @@ export const PART_RISKS: Record<PartRisk, { label: string; gain: number; fail: n
 /** Each further part of the same kind in a season gives this share of the one before. */
 const REPEAT = 0.85;
 const RELIABILITY_POINTS = 3;
-const KG_PER_STEP = 2;
+export const KG_PER_STEP = 2;
 const MOST_OVERWEIGHT = 8;
 const SUSPENSION_WEAR = 0.97;
 /** How strongly the character of a circuit counts, for each point away from the average. */
@@ -76,10 +76,10 @@ export function partCategory(choice: Pick<PartChoice, 'part' | 'forReliability'>
 export const partPrice = (choice: Pick<PartChoice, 'part' | 'risk'>): number => Math.round(partInfo(choice.part).cost * PART_RISKS[choice.risk].cost);
 
 /** What a part promises when it is ordered, with the parts of this season that are already on the car. */
-export function partPromise(choice: PartChoice, fitted: readonly Pick<FittedPart, 'part'>[], kgToSave: number): PartPromise {
+export function partPromise(choice: PartChoice, fitted: readonly Pick<FittedPart, 'part'>[], kgToSave: number, kgPerStep = KG_PER_STEP): PartPromise {
   const size = PART_RISKS[choice.risk].gain * REPEAT ** fitted.filter(item => item.part === choice.part).length;
   if (partCategory(choice) === 'reliability') return { seconds: 0, reliability: round(RELIABILITY_POINTS * size, 2), kg: 0 };
-  const kg = choice.part === 'weight' ? Math.max(0, Math.min(KG_PER_STEP, kgToSave)) : 0;
+  const kg = choice.part === 'weight' ? Math.max(0, Math.min(kgPerStep, kgToSave)) : 0;
   return { seconds: round(partInfo(choice.part).seconds * size * (choice.part === 'weight' ? kg / KG_PER_STEP : 1), 4), reliability: 0, kg };
 }
 

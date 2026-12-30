@@ -12,13 +12,10 @@ test('main content is centered on desktop and mobile with icon dock', () => {
   assert.match(css, /@media\(max-width:700px\)\{\.app-shell > \.main\{margin-left:auto!important;margin-right:auto!important;width:100%!important/);
 });
 
-test('Career HQ exposes the persistent facilities tab and three upgrade tracks', () => {
-  assert.match(app, /<h2>Facilities<\/h2>/);
-  assert.match(app, /careerHqTab !== 'team'.*?<h2>Facilities<\/h2>/s);
-  assert.match(app, /Driver-in-loop simulator/);
-  assert.match(app, /Wind tunnel & CFD lab/);
-  assert.match(app, /Pit crew training centre/);
-  assert.match(app, /upgradeFacility\(facility\.key\)/);
+test('Career HQ exposes the persistent facilities tab and seven buildings', () => {
+  assert.match(app, /careerHqTab !== 'team'.*?facilitiesView\(\)/s);
+  assert.equal(require('./helpers/load-ts.cjs').loadTs('src/app/domain/buildings.ts').BUILDINGS.length, 7);
+  assert.match(app, /upgradeFacility\(card\.key\)/);
 });
 
 test('facility upgrades charge the career ledger and persist in local save data', () => {
@@ -26,12 +23,12 @@ test('facility upgrades charge the career ledger and persist in local save data'
   assert.match(app, /facilityConstruction\[key\]=\{targetLevel:proposal\.targetLevel,daysRemaining:days/);
   assert.match(app, /decideFacilityProposal/);
   assert.match(app, /facilities:this\.facilities/);
-  assert.match(app, /this\.facilities = \{simulator:Math\.max\(0,Math\.min\(3,Number\(parsed\.facilities\?\.simulator\)\|\|0\)\)/);
+  assert.match(app, /savedLevels\(parsed\.facilities\)/);
 });
 
-test('facility benefits are connected to pace, R&D quality and pit-stop timing', () => {
-  assert.match(app, /return this\.facilities\.simulator \* 0\.008/);
-  assert.match(app, /1 \+ \(rawQualityEstimate - 1\) \* \(1 - this\.facilities\.windTunnel \* 0\.12 \* \(\(this\.facilityCondition\.windTunnel\?\?100\)\/100\)\)/);
+test('facility benefits are connected to parts, Friday practice and pit-stop timing', () => {
+  assert.match(app, /buildings\.buildingPartGain\(choice\.part/);
+  assert.match(app, /fridayGain\(this\.facilityPower\('simulator'\)\)/);
   assert.match(app, /entry\.fantasy \? this\.ownPitFactor\(\) : 1/);
   assert.match(app, /pitWall\.pitCrewFactor\(this\.facilities\.pitCrew, this\.facilityCondition\.pitCrew/);
 });

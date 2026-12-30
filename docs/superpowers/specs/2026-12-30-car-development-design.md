@@ -94,12 +94,20 @@ Each has three levels. The owner still decides, with at most two buildings a sea
 | Building | Price | Days | What a level gives |
 | --- | --- | --- | --- |
 | Wind tunnel | €2.8M, €4.2M, €5.8M | 56, 70, 84 | 4% more gain from aero parts, 3 points less chance to fail |
-| CFD computer centre (new) | €1.8M, €2.8M, €4.0M | 28, 42, 56 | 8% more tunnel runs, 8% shorter analysis of aero parts |
+| CFD computer centre (new) | €1.8M, €2.8M, €4.0M | 28, 42, 56 | 8% more tunnel runs. From level 2: a week less analysis for aero parts |
 | Factory (new) | €3.0M, €4.6M, €6.5M | 56, 70, 84 | Level 1: two parts in the factory at once. Level 2: a week less in the factory. Level 3: 3 kg a step instead of 2 |
 | Suspension rig (new) | €1.6M, €2.6M, €3.8M | 28, 42, 56 | 5% more gain from suspension and brakes, 2% less tyre wear, 3 points less chance to fail |
 | Simulator | €2.2M, €3.4M, €4.8M | 35, 49, 63 | 10% more from Friday practice, 2 points less chance to fail for every part. No free lap time any more |
 | Engine test bench (new) | €3.2M, €4.8M, €6.6M | 56, 70, 84 | 5% more gain from combustion, battery and gearbox, 3 points less chance to fail. Works teams only |
 | Pit crew centre | €1.4M, €2.4M, €3.8M | 28, 42, 56 | 4% faster stops, as now |
+
+Decided while building (GPD-106):
+
+- Weeks are whole, so an analysis that is 8% shorter would do nothing at level 1. The week now comes in one step at level 2.
+- That week, and a smaller spread in the quality of new parts, used to come from the wind tunnel. The wind tunnel now gives what the table says. It still helps next year's car a little.
+- The wind tunnel, the suspension rig and the engine test bench only help the tests of their own parts. The simulator helps every part.
+- An old building helps a little less with everything that is a percentage. What the factory gives does not depend on its condition.
+- One season of steady development with every building at the highest level brings 0.56 s instead of 0.42 s for Haas, and 0.60 s instead of 0.50 s for Ferrari (five careers each). With every building at level 1 it is 0.52 s and 0.55 s.
 
 ## Rivals
 

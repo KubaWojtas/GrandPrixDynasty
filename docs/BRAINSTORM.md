@@ -17,7 +17,6 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-76 | Create your character | Before a career starts you make a manager with a style and ten stats: Negotiating, Sponsors, Engineering, Setup work, Race calls, Driver coaching, Youth, Scouting, People and Board. Each stat changes something in the game. Penpot design first. |
 | GPD-77 | Your own new team in the career | Start with a team you make yourself instead of an existing one. Penpot design first. |
 | GPD-78 | Start a career unemployed | Begin without a team and wait for job offers. Best after GPD-65, when small teams can hire you. Penpot design first. |
-| GPD-79 | Car pages in the pit wall style | Penpot design approved on 2026-12-26. Car, Development, Rivals and Rules are built and online. The Facilities tab is the last one. |
 | GPD-80 | Finances pages in the pit wall style | Penpot design approved on 2026-12-26. Three tabs instead of five: Overview, Sponsors, Transactions. Cash flow and Commitments repeat the Overview. |
 | GPD-81 | Season pages in the pit wall style | Penpot design approved on 2026-12-26. Two tabs instead of six: Calendar and Standings (with the statistics). Board and Career move to Team (GPD-92). Regulations is only under Car. |
 | GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
@@ -52,7 +51,7 @@ Play the career with other people. Needs accounts and cloud saves first (GPD-55)
 
 ### GPD-84: Two cars, one team (epic)
 
-Agreed on 2026-12-26: a new way to develop the car. Each month you divide the engineers and the wind tunnel time between this year's car and next year's car. This replaces buying levels and packages. The design is in `docs/superpowers/specs/2026-12-30-car-development-design.md`. The first tickets (GPD-85 to GPD-92 and GPD-105) are done. Steps 4 and 5 of the design are still open: four new buildings, and the rules for building or buying an engine.
+Agreed on 2026-12-26: a new way to develop the car. Each month you divide the engineers and the wind tunnel time between this year's car and next year's car. This replaces buying levels and packages. The design is in `docs/superpowers/specs/2026-12-30-car-development-design.md`. The first tickets (GPD-85 to GPD-92 and GPD-105) are done. Step 4, the four new buildings, is GPD-106. Step 5 is still open: the rules for building or buying an engine.
 
 
 ## How the templates are organised (GPD-40)
@@ -83,6 +82,8 @@ GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile),
 ## Current brainstorm
 
 Merged on 2026-12-30: GPD-85 (design of the two-car development), GPD-105 (seconds a lap everywhere, a wider field), GPD-87 (ten car parts), GPD-86 and GPD-88 (divide the work over two cars, tunnel time by championship place), GPD-92 ("Your job" in Team), GPD-89 and GPD-90 (eight staff jobs) and GPD-91 (real rule changes up to 2030). Still to measure: whether a small team can pay for all eight staff, and how much a full staff helps.
+
+Finished after that: GPD-106 (seven buildings, four of them new) and GPD-79 (the last car page, Facilities, in the pit wall style).
 
 _Topic:_ GPD-23, agents ask for a few days to review an offer
 

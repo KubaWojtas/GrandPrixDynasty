@@ -1,3 +1,4 @@
+import { fridayGain } from '../domain/buildings';
 import * as practice from '../domain/friday-practice';
 import * as setup from '../domain/car-setup';
 import * as lapPace from '../domain/lap-pace';
@@ -113,7 +114,7 @@ export class FridayPracticeFeature {
       const driver = asset.displayName || asset.name;
       const programme = engineer ? this.engineerPracticeProgramme(seat) : this.practicePlanFor(seat);
       const feedbackSkill = this.driverAttributeValue(driver, 'feedback', asset.rating);
-      const outcome = practice.sessionShare(practice.runProgramme(programme, feedbackSkill, this.hashRandom(`friday-practice-${key}-${seat}-${driver}`)));
+      const outcome = practice.sessionShare(practice.runProgramme(programme, feedbackSkill, this.hashRandom(`friday-practice-${key}-${seat}-${driver}`)), fridayGain(this.facilityPower('simulator')));
       const unit = this.powerUnitState(asset);
       unit.engineWearPercent = Math.min(99, unit.engineWearPercent + outcome.engineWearPercent);
       // A failure in a session the player runs can kill the engine: the next session waits for a new one.

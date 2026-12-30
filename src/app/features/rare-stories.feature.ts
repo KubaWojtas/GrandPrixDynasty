@@ -1,3 +1,4 @@
+import { BUILDING_KEYS, buildingInfo, type BuildingKey } from '../domain/buildings';
 import { Component } from '@angular/core';
 import * as rules from '../domain/storylines';
 import type { LetterPart, RunningStory, StoryOption } from '../domain/storylines';
@@ -8,8 +9,6 @@ import { ENGINE_COSTS, engineWord, otherEngines, RARE_ODDS, RARE_REST_SEASONS, R
 import type { AppComponent } from '../app.component';
 import type { CareerMail } from '../app.models';
 
-type BuildingKey = 'simulator' | 'windTunnel' | 'pitCrew';
-const BUILDINGS: Record<BuildingKey, string> = { simulator: 'simulator', windTunnel: 'wind tunnel', pitCrew: 'pit crew centre' };
 /** Two names each, because the first may own the team already. */
 const BUYERS: Record<string, string[]> = { title: ['Goldcrest Sports Group', 'Silverline Racing Partners'], broke: ['Second Lap Capital', 'Fresh Start Investments'] };
 const CATEGORY: Record<string, CareerMail['category']> = { 'rare-fire': 'board', 'rare-engine': 'technical', 'rare-takeover': 'board', 'rare-star': 'drivers' };
@@ -46,7 +45,7 @@ export class RareStoriesFeature {
     if (this.seasonComplete || this.careerDismissed || this.pendingManagerTakeover || this.completedRaces.length < 3 || this.racesLeftThisSeason() < 6) return null;
     const dice = (sides: number) => this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${kind}|which`, sides);
     if (kind === 'rare-fire') {
-      const open = (Object.keys(BUILDINGS) as BuildingKey[]).filter(key => this.facilities[key] > 0 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending');
+      const open = BUILDING_KEYS.filter(key => this.facilities[key] > 0 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending');
       if (!open.length) return null;
       const about = open[dice(open.length)], level = this.facilities[about];
       // The price of the level that is lost.
@@ -102,7 +101,7 @@ export class RareStoriesFeature {
     const fire = story.kind === 'rare-fire', engines = story.kind === 'rare-engine' ? otherEngines(story.about!) : [], strong = engines[0] ?? '', cheap = engines[engines.length - 1] ?? '';
     const days = fire ? this.facilityConstructionDays(story.about as BuildingKey) : 0;
     return {
-      building: fire ? BUILDINGS[story.about as BuildingKey] : '', rebuild: roundTo(story.amount * 0.5, 10_000), fast: story.amount, insurance: roundTo(story.amount * 0.4, 10_000), days, fastDays: Math.ceil(days / 2), ownerPays: dice('owner pays') < this.boardConfidence * 0.7,
+      building: fire ? buildingInfo(story.about as BuildingKey).inText : '', rebuild: roundTo(story.amount * 0.5, 10_000), fast: story.amount, insurance: roundTo(story.amount * 0.4, 10_000), days, fastDays: Math.ceil(days / 2), ownerPays: dice('owner pays') < this.boardConfidence * 0.7,
       supplier: story.about ?? '', strong, cheap, strongWord: strong ? engineWord(story.about!, strong) : '', cheapWord: cheap ? engineWord(story.about!, cheap) : '', keeps: dice('keeps') < 45, nextYear: this.seasonYear + 1,
       buyer: story.person, confidence: this.boardConfidence,
       name: story.person, seatDriver: story.other ?? '', salary: story.amount, lowSalary: roundTo(story.amount * 0.8, 100_000), lowers: dice('lowers') < 45,

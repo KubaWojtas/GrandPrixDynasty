@@ -13,7 +13,7 @@ test('Facility upgrades are calendar construction projects, not instant level ch
   assert.match(ts, /project\.daysRemaining=Math\.max\(0,project\.daysRemaining-1\)/);
   assert.match(ts, /construction completed/);
   assert.match(ts, /facilityConstruction:this\.facilityConstruction/);
-  assert.match(html, /Being built/);
+  assert.match(ts, /Being built/);
 });
 test('Facility completion is an important calendar event', () => {
   assert.match(ts, /facility\.name\} · construction complete/);

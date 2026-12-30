@@ -25,7 +25,7 @@ test('new team receives its own budget, development baseline and facilities', ()
   assert.match(app, /const newBudget=Math\.max\(7_000_000/);
   assert.match(app, /this\.careerBudget=newBudget/);
   assert.match(app, /this\.swapManagedCar\(previousTeam,target\.name\)/);
-  assert.match(app, /this\.facilities=\{simulator:/);
+  assert.match(app, /this\.facilities=\{\.\.\.noBuildings\(\),simulator:/);
   assert.match(app, /this\.developmentProjects=\[\]/);
 });
 

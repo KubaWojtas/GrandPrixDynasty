@@ -9,7 +9,7 @@ const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('upgrades count once, through the car rating, for the player as for rivals', () => {
   assert.doesNotMatch(app, /upgradeLapGains|upgradePaceGain/);
-  assert.match(app, /get managedCarLapTimeGain\(\): number \{ return this\.facilities\.simulator/);
+  assert.match(app, /get managedCarLapTimeGain\(\): number \{ return Math\.max\(0,this\.staffEffectiveRating\('raceEngineer'\)-60\)/);
   assert.match(app, /entry\.fantasy && this\.careerStarted \? this\.managedCarLapTimeGain : 0/);
 });
 

@@ -1,3 +1,4 @@
+import { noBuildings } from '../domain/buildings';
 import type {
   ManagerJobOffer,
   PendingManagerTakeover,
@@ -139,7 +140,7 @@ export class BoardAndOwnershipFeature {
     });
     this.careerBudget=newBudget;this.careerTotalIncome=0;this.careerTotalExpenses=0;this.seasonIncome=0;this.seasonExpenses=0;this.seasonEndBonus=0;this.careerTransactions=[];
     this.swapManagedCar(previousTeam,target.name);
-    this.facilities={simulator:Math.max(0,Math.min(3,Math.floor((target.rating-70)/9))),windTunnel:Math.max(0,Math.min(3,Math.floor((target.rating-72)/8))),pitCrew:Math.max(0,Math.min(3,Math.floor((target.rating-68)/10)))};
+    this.facilities={...noBuildings(),simulator:Math.max(0,Math.min(3,Math.floor((target.rating-70)/9))),windTunnel:Math.max(0,Math.min(3,Math.floor((target.rating-72)/8))),pitCrew:Math.max(0,Math.min(3,Math.floor((target.rating-68)/10)))};
     // What you signed and started for the old team stays there.
     this.preContractAgreements=this.preContractAgreements.filter(item=>item.status!=='pending');this.facilityConstruction={};this.facilityProposals={};
     this.developmentProjects=[];this.developmentReports=[];this.developmentProjectSequence=0;

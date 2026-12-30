@@ -2,8 +2,8 @@ import { AVERAGE_SKILL } from './lap-pace';
 
 /**
  * How a new car part is made. Every part goes through analysis, manufacturing and testing, counted in weeks. Each area
- * of the car has its own analysis group, but the factory and the test rig take one part at a time, so parts wait for
- * each other. A part that fails its test goes back to the factory.
+ * of the car has its own analysis group, but the test rig takes one part at a time, and so does the factory until it is
+ * built up, so parts wait for each other. A part that fails its test goes back to the factory.
  */
 
 /** Weeks of analysis, manufacturing and testing. */
@@ -23,7 +23,7 @@ const MAX_FAILED_TESTS = 2;
 /** The plan for a part that normally takes this many weeks; `weeksSaved` comes from priorities and better tools, and `time` is how many
  * times the normal time the analysis takes with the engineers there are. */
 export function partStages(i: { weeks: number; weeksSaved: number; time?: number; factoryWeeksSaved?: number }): PartStages {
-  return [Math.max(1, Math.round((i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS) * (i.time ?? 1)) - i.weeksSaved), MANUFACTURING_WEEKS - (i.factoryWeeksSaved ?? 0), TESTING_WEEKS];
+  return [Math.max(1, Math.round((i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS) * (i.time ?? 1)) - i.weeksSaved), Math.max(1, MANUFACTURING_WEEKS - (i.factoryWeeksSaved ?? 0)), TESTING_WEEKS];
 }
 
 /** The same plan a week shorter: a week less analysis, or a week less in the factory when the analysis is nearly over. */
@@ -44,22 +44,21 @@ export function stageOf(part: Part): { stage: PartStage; done: number; weeks: nu
 }
 
 /** The parts somebody works on this week. The factory and the test rig first finish the part they started. */
-export function partsAtWork(parts: Part[]): Set<string> {
+export function partsAtWork(parts: Part[], factoryPlaces = 1): Set<string> {
   const working = new Set(parts.filter(part => stageOf(part).stage === 'analysis').map(part => part.id));
-  for (const station of ['manufacturing', 'testing']) {
-    const waiting = parts.filter(part => stageOf(part).stage === station);
-    const next = waiting.reduce<Part | null>((best, part) => !best || stageOf(part).done > stageOf(best).done ? part : best, null);
-    if (next) working.add(next.id);
+  for (const [station, places] of [['manufacturing', factoryPlaces], ['testing', 1]] as const) {
+    const waiting = parts.filter(part => stageOf(part).stage === station).sort((a, b) => stageOf(b).done - stageOf(a).done);
+    for (const part of waiting.slice(0, places)) working.add(part.id);
   }
   return working;
 }
 
 /** In how many weeks each part is on the car when every test is passed, including the waiting time. */
-export function weeksUntilFitted(parts: Part[]): Record<string, number> {
+export function weeksUntilFitted(parts: Part[], factoryPlaces = 1): Record<string, number> {
   const weeks: Record<string, number> = {};
   let open = parts.map(part => ({ ...part }));
   for (let week = 1; open.length && week < 60; week++) {
-    const working = partsAtWork(open);
+    const working = partsAtWork(open, factoryPlaces);
     for (const part of open) if (working.has(part.id)) part.progress++;
     for (const part of open) if (part.progress >= partWeeks(part.stages)) weeks[part.id] = week;
     open = open.filter(part => weeks[part.id] === undefined);
@@ -72,10 +71,10 @@ export function feedbackHelp(feedback: number): number {
   return (feedback - AVERAGE_SKILL) * 0.005;
 }
 
-/** The chance that a part fails its test. Better tools, a better technical director and extra tests lower it; `risk` is the choice between safe and bold. */
-export function testFailureChance(i: { windTunnel: number; simulator: number; director: number; feedback: number; extraTests: boolean; failedTests: number; risk?: number; factoryHelp?: number }): number {
+/** The chance that a part fails its test. `ownBuilding` is the building for this kind of part. Better tools, a better technical director and extra tests lower it; `risk` is the choice between safe and bold. */
+export function testFailureChance(i: { ownBuilding: number; simulator: number; director: number; feedback: number; extraTests: boolean; failedTests: number; risk?: number; factoryHelp?: number }): number {
   if (i.failedTests >= MAX_FAILED_TESTS) return 0;
-  const chance = 0.34 - i.windTunnel * 0.03 - i.simulator * 0.02 - Math.max(0, i.director - 60) * 0.002 - (i.factoryHelp ?? 0) - feedbackHelp(i.feedback);
+  const chance = 0.34 - i.ownBuilding * 0.03 - i.simulator * 0.02 - Math.max(0, i.director - 60) * 0.002 - (i.factoryHelp ?? 0) - feedbackHelp(i.feedback);
   return Math.max(0.06, chance) * (i.risk ?? 1) * (i.extraTests ? 0.5 : 1);
 }
 

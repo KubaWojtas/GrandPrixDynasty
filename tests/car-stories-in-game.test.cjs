@@ -300,7 +300,7 @@ test('new part: other screens leave the finished part alone', () => {
 });
 
 test('a head start always saves a week, and lasts eight races even over the winter', () => {
-  const { game } = career(); game.facilities.windTunnel = 2; game.careerRebuildPhilosophyYear = game.seasonYear; game.careerRebuildPhilosophy = 'facilities'; game.developmentPriorityYear = game.seasonYear; game.developmentPriority = 'aero';
+  const { game } = career(); game.facilities.cfd = 2; game.careerRebuildPhilosophyYear = game.seasonYear; game.careerRebuildPhilosophy = 'facilities'; game.developmentPriorityYear = game.seasonYear; game.developmentPriority = 'aero';
   const plain = part(game, 0), weeks = plain.duration; assert.equal(plain.stages[0], 1); game.developmentProjects = [];
   game.giveHeadStart('aero', 25); game.seasonYear++; game.careerRebuildPhilosophyYear++; game.developmentPriorityYear++;
   assert.equal(part(game, 0).duration, weeks - 1);

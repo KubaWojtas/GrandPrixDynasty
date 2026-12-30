@@ -1,3 +1,4 @@
+import { tunnelRunsGain } from '../domain/buildings';
 import { areaNames, ruleAreas } from '../domain/rule-calendar';
 import { nextCarHelp, tunnelHelp } from '../domain/staff-roles';
 import { carSeconds } from '../domain/car-seconds';
@@ -72,15 +73,16 @@ export class CarSeasonFeature {
     return at < 0 ? order.length : at + 1;
   }
 
-  /** Tunnel runs with what your head of aerodynamics adds. */
-  withAeroHead(this: AppComponent, runs: number): number { return Math.round(runs * tunnelHelp(this.staffEffectiveRating('headOfAero'))); }
+  /** How many times the normal tunnel work you get from your head of aerodynamics and your computers. */
+  ownTunnelHelp(this: AppComponent): number { return tunnelHelp(this.staffEffectiveRating('headOfAero')) * tunnelRunsGain(this.facilityPower('cfd')); }
+  ownTunnelRuns(this: AppComponent, runs: number): number { return Math.round(runs * this.ownTunnelHelp()); }
 
-  /** What your heads of department add to the work on next year's car. */
-  nextCarHelp(this: AppComponent) { return { engineers: nextCarHelp(this.staffEffectiveRating('chiefDesigner')), tunnel: tunnelHelp(this.staffEffectiveRating('headOfAero')) }; }
+  /** What your heads of department and computers add to the work on next year's car. */
+  nextCarHelp(this: AppComponent) { return { engineers: nextCarHelp(this.staffEffectiveRating('chiefDesigner')), tunnel: this.ownTunnelHelp() }; }
 
   /** Tunnel runs your team can still use for this year's car this month. */
   tunnelRunsLeft(this: AppComponent): number {
-    return Math.max(0, this.withAeroHead(nextCar.runsThisYear(this.workPlan.now, this.tunnelPlace(this.selectedCareerConstructorName))) - this.workPlan.runsUsed);
+    return Math.max(0, this.ownTunnelRuns(nextCar.runsThisYear(this.workPlan.now, this.tunnelPlace(this.selectedCareerConstructorName))) - this.workPlan.runsUsed);
   }
 
   /** You move a slider: the choice starts on the first day of next month. */

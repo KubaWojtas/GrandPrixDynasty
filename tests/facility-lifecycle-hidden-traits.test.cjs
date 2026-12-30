@@ -36,7 +36,7 @@ test('facility condition deteriorates annually and maintenance restores conditio
   assert.match(ts, /annual maintenance/);
   assert.match(ts, /facilityCondition\[key\]=Math\.min\(100/);
   assert.match(ts, /facilityCondition:this\.facilityCondition/);
-  assert.match(html, /facilityConditionLabel\(facility\.key\)/);
+  assert.match(ts, /this\.facilityConditionLabel\(key\)/);
 });
 
 test('hidden talent and facility state are persisted and migrated safely', () => {

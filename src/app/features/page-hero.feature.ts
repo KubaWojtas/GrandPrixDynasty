@@ -29,7 +29,7 @@ export class PageHeroFeature {
     }
     if (tab === 'team') {
       if (this.isContractsDestination()) return hero('Team', 'Contracts', 'Contracts', 'Who is signed, for how long and for how much');
-      if (dock === 'car' && hq === 'team') return hero('Car', 'Facilities', 'Facilities', 'The factory, wind tunnel and simulator behind the car');
+      if (dock === 'car' && hq === 'team') { const { title, sub } = this.facilitiesHeadline(); return hero('Car', 'Facilities', title, sub); }
       return hero('Team', 'Team management', 'The team', 'Your drivers, key staff and academy at a glance');
     }
     if (tab === 'drivers') return hero('Team', 'Driver management', 'Drivers', 'Your race seats, their form, mood and how they get on');
@@ -107,7 +107,7 @@ export class PageHeroFeature {
       ].sort((a, b) => Number(a.value) - Number(b.value)).slice(0, 2).map(item => ({ ...item, tone: Number(item.value) <= this.seasonRaceCount ? 'warn' as HeroTone : 'good' as HeroTone }));
       return rows.length ? { kind: 'countdown', items: rows } : null;
     }
-    if (tab === 'team' && dock === 'car') return tiles([car, reliability]);
+    if (tab === 'team' && dock === 'car') return null;
     if (tab === 'team') return tiles([
       car,
       { kicker: 'Drivers', value: n(driverAverage), note: 'Average rating', tone: toneOf(driverAverage, 85, 75) },

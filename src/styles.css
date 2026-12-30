@@ -1437,9 +1437,16 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 
 /* Facilities */
 .facilities{display:grid;gap:20px}.facilities[hidden]{display:none}
-.facility{display:grid;gap:8px;padding-bottom:14px}.facility .market-warn{margin:0}
-.facility>.ui-row{align-items:center}.facility .market-row-actions>small{color:var(--ui-soft);font:500 13px/1.3 Inter,Arial,sans-serif}
-@media(max-width:760px){.facilities{gap:12px}}
+.facility-group h2{margin:0 0 10px;font:800 13px/1.4 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.facility-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.facility-cards-wide{grid-template-columns:repeat(3,minmax(0,1fr))}
+.facility{display:flex;flex-direction:column;gap:12px;padding:18px 20px;border:1px solid transparent;border-radius:14px;background:var(--pw-panel)}
+.facility svg{align-self:center;width:100%;max-width:284px;height:auto;fill:none;stroke:#a9b2c1;stroke-width:3}.facility .facility-detail{stroke:#5cb8ff}
+.facility-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.app-shell>.main .facility h3{margin:0;font:700 28px/1.1 'Barlow Condensed',sans-serif;letter-spacing:0;text-transform:none}
+.facility-levels{display:flex;flex:none;gap:2px}.facility-levels i{width:30px;height:8px;border-radius:99px;background:#2a3140}.facility-levels .built{background:#5cb8ff}.facility-levels .building{background:var(--ui-warn)}
+.facility p{margin:-8px 0 0;color:var(--ui-soft);font-size:14px}.facility-fact small,.facility-fact b{display:block}.facility-fact small{color:var(--ui-soft);font-size:13px}.facility-fact b{font-size:14px;font-weight:600}.facility-next b{color:var(--ui-good)}.facility-closed .facility-next b{color:var(--ui-soft)}
+.app-shell>.main .facility-note{margin:0;color:var(--ui-soft);font-size:14px}.facility .market-warn{color:var(--ui-warn);font-size:13px}.facility-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto}.facility-foot strong{font:700 24px/1.1 'Barlow Condensed',sans-serif}.facility-foot .ui-btn{min-height:42px}
+@media(max-width:1200px){.facility-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.facilities{gap:12px}.facility-cards{grid-template-columns:minmax(0,1fr);gap:10px}.facility{gap:10px;padding:14px 16px}.facility svg,.facility>p,.facility-open .facility-now{display:none}.facility-closed{border-color:#2c3442;background:none}.facility-foot .ui-btn{min-height:44px;min-width:180px}}
 
 /* Finances */
 .money{display:grid;gap:20px}.money[hidden]{display:none}

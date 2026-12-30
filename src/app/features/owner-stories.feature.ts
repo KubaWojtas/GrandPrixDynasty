@@ -1,3 +1,4 @@
+import { BUILDING_KEYS, buildingInfo, HIGHEST_LEVEL, type BuildingKey } from '../domain/buildings';
 import { Component } from '@angular/core';
 import { agreementLetter, OWNER_STORIES, PLAN_PLACES, PLAN_SEASONS, type AgreementOutcome, type OwnerFacts } from '../domain/owner-stories';
 import { costText, placeText } from '../domain/owner-money-text';
@@ -6,9 +7,7 @@ import type { OwnerAgreement, RunningStory } from '../domain/storylines';
 import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver, StaffRole } from '../app.models';
 
-type BuildingKey = 'simulator' | 'windTunnel' | 'pitCrew';
 const OWNER = 'Office of the Owner';
-const BUILDINGS: Record<BuildingKey, string> = { simulator: 'simulator', windTunnel: 'wind tunnel', pitCrew: 'pit crew centre' };
 const OBJECTIVE_PLACE = { top10: 10, top6: 6, top3: 3, title: 1 } as const;
 /** Below this the board calls a hearing, so an owner story never pushes confidence under it. */
 const SAFE_CONFIDENCE = 36;
@@ -113,7 +112,7 @@ export class OwnerStoriesFeature {
 
   /** The building the owner would pay for: this one when it is still free, or else the lowest one. */
   ownerBuilding(this: AppComponent, preferred = ''): string {
-    const free = (Object.keys(BUILDINGS) as BuildingKey[]).filter(key => this.facilities[key] < 3 && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending' && this.burnedBuilding() !== key);
+    const free = BUILDING_KEYS.filter(key => this.facilities[key] < HIGHEST_LEVEL && this.canUseBuilding(key) && !this.facilityConstruction[key] && this.facilityProposals[key]?.status !== 'pending' && this.burnedBuilding() !== key);
     return free.find(key => key === preferred) ?? free.sort((a, b) => this.facilities[a] - this.facilities[b])[0] ?? '';
   }
 
@@ -126,7 +125,7 @@ export class OwnerStoriesFeature {
       amount: story.amount, easyAmount: roundTo100k(story.amount * 0.6), softens: this.ownerSoftens(story),
       confidence: this.boardConfidence, onCourse: position <= OBJECTIVE_PLACE[this.boardSeasonGoal], years: this.ownershipTenureYears,
       buyer: this.ownerBuyer(story), driver: story.kind === 'owner-driver' ? story.about ?? '' : '', seatDriver: story.other ?? '',
-      building: story.kind === 'owner-plan' ? BUILDINGS[this.ownerBuilding(story.about) as BuildingKey] ?? '' : '',
+      building: story.kind === 'owner-plan' && this.ownerBuilding(story.about) ? buildingInfo(this.ownerBuilding(story.about) as BuildingKey).inText : '',
       canSave: this.costCapLeft >= story.amount, payable: Math.min(story.amount, this.ownerFreeMoney()),
     };
   }

@@ -16,7 +16,7 @@ function career() {
   saveForReal(base);
   const game = reopen(base);
   game.save = () => {};
-  Object.assign(game, { careerBudget: 60_000_000, boardConfidence: 80, facilities: { simulator: 0, windTunnel: 0, pitCrew: 0 }, facilityConstruction: {}, facilityProposals: {}, investorOfferStatus: 'none', ownershipSaleStatus: 'none', careerSeasonHistory: [{ year: 2026, finalPosition: 1, driverStandings: [] }], managerEmployerStartYear: 2025 });
+  Object.assign(game, { careerBudget: 60_000_000, boardConfidence: 80, facilities: { ...game.facilities, simulator: 0, windTunnel: 0, pitCrew: 0 }, facilityConstruction: {}, facilityProposals: {}, investorOfferStatus: 'none', ownershipSaleStatus: 'none', careerSeasonHistory: [{ year: 2026, finalPosition: 1, driverStandings: [] }], managerEmployerStartYear: 2025 });
   for (const mail of game.careerMail) if (mail.action) mail.action.resolved = true;
   return game;
 }
@@ -56,7 +56,7 @@ test('a driver whose contract ended does not come back in the other car', () => 
 
 test('the dice of a season are independent of each other', () => {
   const game = career(), patterns = new Set(), causes = {}, buildings = {}, bad = {};
-  game.facilities = { simulator: 1, windTunnel: 1, pitCrew: 0 };
+  game.facilities = { ...game.facilities, simulator: 1, windTunnel: 1, pitCrew: 0 };
   let engines = 0;
   for (let id = 0; id < 1200; id++) {
     game.careerSaveId = `career-${id}`;

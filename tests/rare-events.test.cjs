@@ -55,7 +55,7 @@ saveForReal(base);
 function career() {
   const game = reopen(base);
   game.save = () => {};
-  Object.assign(game, { careerBudget: 60_000_000, boardConfidence: 80, facilities: { simulator: 0, windTunnel: 0, pitCrew: 0 }, facilityConstruction: {}, facilityProposals: {}, investorOfferStatus: 'none', ownershipSaleStatus: 'none', careerSeasonHistory: [] });
+  Object.assign(game, { careerBudget: 60_000_000, boardConfidence: 80, facilities: { ...game.facilities, simulator: 0, windTunnel: 0, pitCrew: 0 }, facilityConstruction: {}, facilityProposals: {}, investorOfferStatus: 'none', ownershipSaleStatus: 'none', careerSeasonHistory: [] });
   for (const mail of game.careerMail) if (mail.action) mail.action.resolved = true;
   return game;
 }

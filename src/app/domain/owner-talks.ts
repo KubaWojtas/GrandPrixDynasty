@@ -1,9 +1,10 @@
+import type { BuildingKey } from './buildings';
+
 /**
  * Talks with the owner about a new building. The manager picks an argument and may ask the owner to pay half. The owner
  * looks at their trust in the manager, their own plans for the team, the money and what was already built this season.
  */
 
-export type BuildingKey = 'simulator' | 'windTunnel' | 'pitCrew';
 export type OwnerMandate = 'growth' | 'profitability' | 'rebuild';
 export type BuildingCase = 'performance' | 'future' | 'finance';
 export type BuildingFunding = 'team' | 'shared';
@@ -17,7 +18,7 @@ export const DAYS_AFTER_A_NO = 28;
 
 /** The argument that fits the owner's plan for the team, and the one that fits the building. */
 const MANDATE_CASE: Record<OwnerMandate, BuildingCase> = { growth: 'performance', profitability: 'finance', rebuild: 'future' };
-const BUILDING_CASE: Record<BuildingKey, BuildingCase> = { pitCrew: 'performance', windTunnel: 'future', simulator: 'finance' };
+const BUILDING_CASE: Record<BuildingKey, BuildingCase> = { pitCrew: 'performance', factory: 'performance', windTunnel: 'future', suspensionRig: 'future', engineBench: 'future', simulator: 'finance', cfd: 'finance' };
 
 export const OWNER_WISH: Record<OwnerMandate, string> = {
   growth: 'I want this team to move up, and soon.',

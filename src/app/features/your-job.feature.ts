@@ -65,7 +65,7 @@ export class YourJobFeature {
         : chosenNow ? 'Next season'
         : !this.canChooseCareerRebuildPhilosophy ? 'Between races'
         : this.careerBudget < plan.cost ? 'Not enough money'
-        : plan.key === 'facilities' && this.facilities.simulator >= 3 && this.facilities.windTunnel >= 3 ? 'Nothing left to build'
+        : plan.key === 'facilities' && this.everyBuildingDone ? 'Nothing left to build'
         : (plan.key === 'performance' || plan.key === 'reliability') && this.costCapLeft < plan.cost ? 'Over the cost cap'
         : plan.key === 'performance' && !this.partForArea('aero', plan.cost) && !this.partForArea('chassis', plan.cost) ? 'No room for a part'
         : '';

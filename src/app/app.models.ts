@@ -3,7 +3,8 @@ import type { GuidePlace } from './domain/guide-mails';
 import type { CarDamage } from './domain/car-damage';
 import type { DevelopmentStep, FittedPart, PartChoice, PartPromise } from './domain/car-parts';
 import type { DriverMind } from './domain/driver-mindset';
-import type { BuildingFunding, BuildingKey, OwnerAnswer } from './domain/owner-talks';
+import type { BuildingFunding, OwnerAnswer } from './domain/owner-talks';
+import type { BuildingKey } from './domain/buildings';
 import type { PartStages } from './domain/part-development';
 import type { WeatherCall } from './domain/race-weather';
 import type { InboxCategory } from './domain/career-inbox';
@@ -81,7 +82,7 @@ export type RivalEmergencyCoverRecord = { id:string; year:number; round:number; 
 export type CareerMailAction = { kind:'agent-reply'|'transfer-choice'|'scout-driver'|'academy-scout'|'academy-recruit'|'sponsor-sign'|'regulation-review'|'paddock-action'|'driver-market'|'rival-review'|'driver-contract-counteroffer'|'sponsor-renewal'|'academy-development'|'rival-engineering-response'|'rival-driver-approach'|'rival-driver-offer'|'driver-demand'|'star-retention-choice'|'agent-media-response'|'driver-media-response'|'driver-discipline'|'driver-release-request'|'story'; /** The answers to a story mail. */ options?:{key:string;label:string}[]; targetId?:string; label:string; resolved?:boolean; expired?:boolean; declined?:boolean; result?:string; rivalTeam?:string; offerAmount?:number; countered?:boolean; driverResponse?:'demands'|'accepted'|'refused'|'waiting'; negotiationRound?:number; waitingForRace?:boolean; lastNegotiationNote?:string; demandDriverName?:string; demandAnnualSalary?:number; demandRole?:'number-one'|'equal'|'number-two'; demandYears?:number; agreedAnnualSalary?:number; agreedRole?:'number-one'|'equal'|'number-two'; agreedYears?:number; driverProspectNote?:string; releaseBuyout?:number; }
 export type ManagerJobOffer = { id:string; team:string; annualSalary:number; years:number; objective:'top10'|'top6'|'top3'|'title'; message:string; };
 export type PendingManagerTakeover = { team:string; annualSalary:number; years:number; objective:ManagerObjective; previousTeam:string; acceptedYear:number; wasDismissed:boolean };
-export type ManagerEmployerHistory = { team:string; startYear:number; endYear:number; exitReason:string; finalPosition:number|null; teamPoints:number; budgetAtDeparture:number; upgrades?:{engine?:number;aero:number;chassis:number;reliability:number}; facilities:{simulator:number;windTunnel:number;pitCrew:number}; drivers:string[] };
+export type ManagerEmployerHistory = { team:string; startYear:number; endYear:number; exitReason:string; finalPosition:number|null; teamPoints:number; budgetAtDeparture:number; upgrades?:{engine?:number;aero:number;chassis:number;reliability:number}; facilities:Record<BuildingKey,number>; drivers:string[] };
 export type ManagerObjective = ManagerJobOffer['objective'];
 export type ManagerBoardPersonality = 'patient'|'demanding'|'commercial';
 export type CareerMail = { id:string; seasonYear:number; round:number; dateLabel:string; category:InboxCategory|'training'|'management'; sender:string; subject:string; body:string; read:boolean; eventKey?:string; action?:CareerMailAction; reportText?:string; respondByRound?:number; /** A mail that explains a part of the game, and the page it is about. */ guide?:GuidePlace; /** Set while the mail is on its way: the day it reaches the inbox. */ arrivesIso?:string; /** Earlier messages of the conversation, oldest first. */ thread?:{from:'them'|'you';text:string}[]; digestItems?:{sender:string;subject:string;body:string}[]; repeatCount?:number; };

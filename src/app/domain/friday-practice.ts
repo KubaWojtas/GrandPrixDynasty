@@ -105,9 +105,9 @@ export function addOutcome(total: PracticeOutcome | null, session: PracticeOutco
   };
 }
 
-/** A session's share of an outcome: a third of the gain; laps and wear as run. */
-export function sessionShare(outcome: PracticeOutcome): PracticeOutcome {
-  return { ...outcome, qualifyingGain: outcome.qualifyingGain * SESSION_SHARE, raceGain: outcome.raceGain * SESSION_SHARE, wetSetup: 1 - (1 - outcome.wetSetup) * SESSION_SHARE * 2 };
+/** A session's share of an outcome: a third of the gain; laps and wear as run. `help` is what your simulator adds. */
+export function sessionShare(outcome: PracticeOutcome, help = 1): PracticeOutcome {
+  return { ...outcome, qualifyingGain: outcome.qualifyingGain * SESSION_SHARE * help, raceGain: outcome.raceGain * SESSION_SHARE * help, wetSetup: 1 - (1 - outcome.wetSetup) * SESSION_SHARE * 2 };
 }
 
 /** The programme a rival team runs. Wet running only when rain is likely. */

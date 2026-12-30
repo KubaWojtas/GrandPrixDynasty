@@ -27,9 +27,9 @@ test('bigger parts need longer analysis, and savings never skip it', () => {
 });
 
 test('better tools, staff and extra tests lower the chance of a failed test', () => {
-  const chance = change => parts.testFailureChance({ windTunnel: 0, simulator: 0, director: 60, feedback: 84, extraTests: false, failedTests: 0, ...change });
-  for (const change of [{ windTunnel: 3 }, { simulator: 3 }, { director: 90 }, { extraTests: true }]) assert.ok(chance(change) < chance({}), JSON.stringify(change));
-  assert.ok(chance({ windTunnel: 3, simulator: 3, director: 99 }) > 0, 'there is always some risk');
+  const chance = change => parts.testFailureChance({ ownBuilding: 0, simulator: 0, director: 60, feedback: 84, extraTests: false, failedTests: 0, ...change });
+  for (const change of [{ ownBuilding: 3 }, { simulator: 3 }, { director: 90 }, { extraTests: true }]) assert.ok(chance(change) < chance({}), JSON.stringify(change));
+  assert.ok(chance({ ownBuilding: 3, simulator: 3, director: 99 }) > 0, 'there is always some risk');
   assert.equal(chance({ failedTests: 2 }), 0, 'no part fails for ever');
 });
 

@@ -1,4 +1,4 @@
-// The Facilities page: three buildings, what they give you, and the owner meeting.
+// The Facilities page: seven buildings, what they give you, and the owner meeting.
 const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,16 +17,15 @@ test('the Car dock opens Facilities', () => {
   assert.ok(start > 0);
 });
 
-test('every building has a row with its level, condition and effect', () => {
+test('every building has a card with its level, what it gives and its price', () => {
   const game = newCareer('Williams', 5);
-  assert.equal(game.facilityCards.length, 3);
-  for (const card of game.facilityCards) assert.match(game.facilityConditionLabel(card.key), /% condition$/);
-  for (const value of ['facilityConditionLabel(facility.key)', 'facilityEffect(facility.key)', 'facilityCost(facility.key)', 'facilityTalkProblem(facility.key) as problem'])
+  assert.equal(game.facilitiesView().flatMap(group => group.cards).length, 7);
+  for (const value of ['card.levels', 'card.nowLabel', 'card.now', 'card.next', 'card.price', 'card.warning', 'drawings[card.key]'])
     assert.ok(page.includes(value), value);
 });
 
 test('the owner meeting still starts from the page', () => {
-  assert.ok(page.includes('(click)="upgradeFacility(facility.key)"'));
+  assert.ok(page.includes('(click)="upgradeFacility(card.key)"'));
 });
 
 test('the page hides properly and uses the shared look', () => {
