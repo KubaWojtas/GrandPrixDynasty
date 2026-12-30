@@ -3,6 +3,7 @@ import type { UpgradeKey, DevelopmentProject, CareerRebuildPhilosophy } from '..
 import type { AppComponent } from '../app.component';
 import * as carParts from '../domain/car-parts';
 import type { FittedPart, PartChoice, PartKey, PartRisk } from '../domain/car-parts';
+import { analysisTime } from '../domain/next-car';
 import * as ownerTalks from '../domain/owner-talks';
 import type { BuildingCase, BuildingFunding } from '../domain/owner-talks';
 import * as partDevelopment from '../domain/part-development';
@@ -109,6 +110,9 @@ export class CarDevelopmentFeature {
     if (this.partBanned(choice.part)) return 'The FIA does not allow a new one this season.';
     if (choice.part === 'weight' && !this.carWeightLeft(this.selectedCareerConstructorName)) return 'The car is at the minimum weight.';
     if (this.developmentProjects.length >= 3) return 'All three engineering groups are busy.';
+    if (!this.workPlan.now.engineers) return 'No engineers work on this year\'s car this month.';
+    const { runs } = carParts.partInfo(choice.part), left = this.tunnelRunsLeft();
+    if (runs > left) return `Needs ${runs} tunnel runs. You have ${left} left this month.`;
     return this.canSpendOnCar(cost) ? '' : this.carSpendingProblem(cost);
   }
   /** The part the team would start in an area now, or nothing when that is not possible. */
@@ -173,7 +177,7 @@ export class CarDevelopmentFeature {
   partPlan(this: AppComponent, choice: PartChoice): partDevelopment.PartStages {
     const facilities = this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities';
     const focus = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === carParts.partCategory(choice);
-    return partDevelopment.partStages({weeks:carParts.partInfo(choice.part).weeks,weeksSaved:(facilities ? 1 : 0) + (focus ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0)});
+    return partDevelopment.partStages({weeks:carParts.partInfo(choice.part).weeks,time:analysisTime(this.workPlan.now.engineers),weeksSaved:(facilities ? 1 : 0) + (focus ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0)});
   }
   /** Starts the analysis of a part. `paid` is for work that was already paid for in another way. */
   launchPart(this: AppComponent, choice: PartChoice, paid = false): void {
@@ -190,6 +194,7 @@ export class CarDevelopmentFeature {
     if (!paid) this.recordCarSpending(`R&D project launched · ${name}`, carParts.partPrice(choice));
     const started: DevelopmentProject = {id:`${this.seasonYear}-${this.nextRound}-${choice.part}-${this.developmentProjectSequence++}`,part:choice.part,risk:choice.risk,forReliability:category === 'reliability',...promise,category,startedYear:this.seasonYear,startedRound:this.nextRound,duration:partDevelopment.partWeeks(stages),progress:0,workdays:0,tested:false,qualityEstimate,stages,failedTests:0,...(headStart ? {headStart} : {})};
     this.developmentProjects = [...this.developmentProjects, started];
+    this.workPlan.runsUsed += carParts.partInfo(choice.part).runs;
     this.toast = `${name}: analysis has started. On the car in about ${partDevelopment.weeksUntilFitted(this.developmentProjects)[started.id]} weeks if it passes its test.`;
   }
   /** You ordered a part. */

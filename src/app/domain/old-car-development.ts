@@ -58,7 +58,6 @@ export function oldPartsRefund(saved: any): number {
 export function oldRivalPlan(plan: unknown): DevelopmentStep[] {
   const used: Record<string, number> = {};
   return (Array.isArray(plan) ? plan : []).slice(0, 40).flatMap((step): DevelopmentStep[] => {
-    if (step === 'rebuild') return ['rebuild'];
     const category = step === 'package' ? 'aero' : CATEGORIES.find(key => key === step);
     if (!category) return [];
     const options = choicesFor(category).filter(choice => choice.part !== 'weight');

@@ -6,6 +6,8 @@
 const { loadTs } = require('../tests/helpers/load-ts.cjs');
 const design = loadTs('src/app/domain/car-design.ts');
 const parts = loadTs('src/app/domain/car-parts.ts');
+const next = loadTs('src/app/domain/next-car.ts');
+const MONTHS = 11;
 
 const TEAMS = { McLaren: 94, Ferrari: 93, 'Red Bull Racing': 92, Mercedes: 90, 'Aston Martin': 84, Williams: 83, 'Racing Bulls': 81, Haas: 80, Alpine: 79, Audi: 78 };
 const RESERVE = 1_500_000;
@@ -30,31 +32,29 @@ function playGrid(seed, seasons = 10) {
     if (major) nextChange += design.yearsToNextMajorChange(random());
     const shares = {};
     for (const team of teams) {
-      if (season) team.design = design.winterDesign(team.design, parts.workOf(team.fitted));
+      if (season) {
+        // Every team divides its work the normal way; its place decides the tunnel time.
+        const work = MONTHS * 30 * next.dayOfNextCarWork(next.NORMAL_SPLIT, team.place, 30);
+        team.design = design.winterDesign(team.design, parts.workOf(team.fitted), next.nextCarWork(work, major, next.newCarQuality(random())));
+      }
       team.fitted = [];
       const overweight = parts.startingOverweight(random());
-      let rebuildCost;
       if (major) {
         const group = design.ruleChangeGroup(team.name, major);
         shares[group] ??= design.ruleChangeShare(random());
         team.design = design.applyRuleChange(team.design, major, shares[group]);
-        rebuildCost = design.rebuildCost(team.name, major);
       }
       const before = design.carRating(team.design);
       team.budget += design.rivalDevelopmentIncome(team.place);
-      const plan = parts.planParts({ budget: team.budget - RESERVE, costCap: design.COST_CAP, appetite: team.appetite, overweight, risk: () => 'normal', rebuildCost, delayRebuild: random() < 0.2 });
+      const plan = parts.planParts({ budget: team.budget - RESERVE, costCap: design.COST_CAP, appetite: team.appetite, overweight, risk: () => 'normal', monthlyRuns: next.runsThisYear(next.NORMAL_SPLIT, team.place) });
       team.budget -= plan.cost;
       team.spent = plan.cost;
-      team.rebuilt = plan.steps.includes('rebuild');
-      for (const step of plan.steps) {
-        if (step === 'rebuild') team.design = design.rebuiltDesign(team.design, major, random());
-        else team.fitted.push({ part: step.part, ...parts.partPromise(step, team.fitted, parts.kgLeft(overweight, team.fitted)) });
-      }
+      for (const step of plan.steps) team.fitted.push({ part: step.part, ...parts.partPromise(step, team.fitted, parts.kgLeft(overweight, team.fitted)) });
       team.rating = design.carRating(team.design, parts.workOf(team.fitted));
       team.result = (before + team.rating) / 2 + (random() - 0.5) * 2;
     }
     const order = [...teams].sort((a, b) => b.result - a.result);
-    history.push({ major, teams: order.map((team, index) => ({ name: team.name, rating: team.rating, parts: team.fitted.length, budget: team.budget, spent: team.spent, rebuilt: team.rebuilt, moved: Math.abs(team.place - index - 1) })) });
+    history.push({ major, teams: order.map((team, index) => ({ name: team.name, rating: team.rating, parts: team.fitted.length, budget: team.budget, spent: team.spent, moved: Math.abs(team.place - index - 1) })) });
     order.forEach((team, index) => { team.place = index + 1; });
   }
   return history;

@@ -56,7 +56,7 @@ test('the wind of a weekend is fixed, leaves the rain alone, and a later day can
 test('strong wind makes a race slower and messier, and a calm race stays as it was', () => {
   const total = strength => {
     let time = 0, trouble = 0;
-    for (let seed = 1; seed <= 8; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const game = windyCareer(seed, strength);
       startNextRace(game, false);
       const race = game.pendingRace;

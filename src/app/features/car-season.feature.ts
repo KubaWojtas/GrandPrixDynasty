@@ -5,6 +5,7 @@ import type { CarWork, DevelopmentStep, PartRisk } from '../domain/car-parts';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 import type { CarArea, CarDesign } from '../domain/car-design';
+import * as nextCar from '../domain/next-car';
 import { RIVAL_DELAY_RACES, RIVAL_FAILURE_CHANCE, feedbackHelp } from '../domain/part-development';
 
 /**
@@ -50,13 +51,59 @@ export class CarSeasonFeature {
     this.costCapSpent += Math.max(0, Math.round(cost));
   }
 
+  /** The division of the work a team uses this month. Rivals follow their character, and start early when big new rules come. */
+  workSplitOf(this: AppComponent, teamName: string): nextCar.WorkSplit {
+    if (teamName === this.selectedCareerConstructorName) return this.workPlan.now;
+    const philosophy = this.rivalTeamPhilosophy(teamName), specialist = philosophy === 'Regulation specialist';
+    const share = philosophy === 'Aggressive developer' ? 70 : specialist || philosophy === 'Budget-conscious builder' ? 50 : 60;
+    const percent = share - (this.upcomingRegulation.major ? specialist ? 20 : 10 : 0);
+    return { engineers: percent, tunnel: percent };
+  }
+
+  /** The place that decides a team's tunnel time: from the standings of last season or of 1 July, or else from the cars. */
+  tunnelPlace(this: AppComponent, teamName: string): number {
+    const last = this.careerSeasonHistory.filter(season => season.year < this.seasonYear).sort((a, b) => b.year - a.year)[0]?.constructorStandings;
+    const order = this.workPlan.order.length ? this.workPlan.order
+      : last?.length ? [...last].sort((a, b) => b.points - a.points).map(row => row.name)
+      : [...this.constructors].sort((a, b) => b.rating - a.rating).map(team => team.name);
+    const at = order.indexOf(teamName);
+    return at < 0 ? order.length : at + 1;
+  }
+
+  /** Tunnel runs your team can still use for this year's car this month. */
+  tunnelRunsLeft(this: AppComponent): number {
+    return Math.max(0, nextCar.runsThisYear(this.workPlan.now, this.tunnelPlace(this.selectedCareerConstructorName)) - this.workPlan.runsUsed);
+  }
+
+  /** You move a slider: the choice starts on the first day of next month. */
+  setWorkSplit(this: AppComponent, key: keyof nextCar.WorkSplit, percent: number): void {
+    this.workPlan.coming = { ...this.workPlan.coming, [key]: nextCar.sliderStep(percent) };
+  }
+
+  /** One day of work on next year's car, for every team. A new month brings new tunnel runs and your new choice. */
+  workOnNextCars(this: AppComponent, date: Date): void {
+    if (!this.careerStarted) return;
+    if (date.getUTCDate() === 1) {
+      this.workPlan.now = { ...this.workPlan.coming };
+      this.workPlan.runsUsed = 0;
+      if (date.getUTCMonth() === 6 && !this.seasonComplete) this.workPlan.order = this.championshipStandings.map(row => row.name);
+    }
+    const daysInMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+    for (const { name } of this.constructors) {
+      this.workPlan.work[name] = (this.workPlan.work[name] ?? 0) + nextCar.dayOfNextCarWork(this.workSplitOf(name), this.tunnelPlace(name), daysInMonth);
+    }
+  }
+
   /** Builds every team's new car for the season, after the new rules are known. Also resets the cost cap. */
   buildCarsForNewSeason(this: AppComponent, year: number): void {
     this.costCapSpent = 0;
     const rule = this.currentRegulation.year === year && this.currentRegulation.major ? this.currentRegulation : null;
     for (const team of this.constructors) {
       const own = team.name === this.selectedCareerConstructorName;
-      let design = carDesign.winterDesign(this.carDesignOf(team.name), this.carWorkOf(team.name));
+      const quality = nextCar.newCarQuality(own ? this.ownNewCarSuccess(year) : this.hashRandom(`${this.careerSaveId}|new-car|${year}|${team.name}`)());
+      const work = this.workPlan.work[team.name] ?? 0;
+      if (own) this.announceNewCar(work, quality);
+      let design = carDesign.winterDesign(this.carDesignOf(team.name), this.carWorkOf(team.name), nextCar.nextCarWork(work, rule?.category as CarArea | undefined, quality));
       const engine = this.storylines.engines[team.name];
       if (engine?.from === year) design = carDesign.withNewEngine(design, engine.before, engine.supplier);
       if (rule) {
@@ -69,6 +116,7 @@ export class CarSeasonFeature {
     }
     this.movePromisesToNewCar();
     this.carParts = {};
+    this.workPlan = { ...this.workPlan, order: [], work: {} };
     if (rule) this.announceRuleChange(rule.category as CarArea);
   }
 
@@ -91,12 +139,21 @@ export class CarSeasonFeature {
     const rank = byLoss.indexOf(own) + 1;
     this.rivalPaddockNews = [`New ${label} rules: ${byLoss[0]} loses the most (about ${carSeconds(lost(byLoss[0])).toFixed(2)} s a lap), ${byLoss.at(-1)} the least.`, ...this.rivalPaddockNews].slice(0, 12);
     this.addCareerMail('management', 'Technical director', `${this.currentRegulation.title}: our car after the rule change`,
-      `The new rules cost us about ${carSeconds(lost(own)).toFixed(2)} s a lap in ${label}, which is number ${rank} of ${byLoss.length} on the list of biggest losses. ${byLoss[0]} is hit hardest and ${byLoss.at(-1)} least. A rebuild costs €${(this.regulationAdaptationCost / 1_000_000).toFixed(1)}m and wins back between 10% and 95% of that. It counts towards the €${(this.costCap / 1_000_000).toFixed(0)}m cost cap, so it leaves less for the rest of the car.`);
+      `The new rules cost us about ${carSeconds(lost(own)).toFixed(2)} s a lap in ${label}, which is number ${rank} of ${byLoss.length} on the list of biggest losses. ${byLoss[0]} is hit hardest and ${byLoss.at(-1)} least. The work we did on this car last year is already in it, and it counted one and a half times in this area. New parts have to do the rest.`);
   }
 
-  /** How well the player's rebuild works out, from 0 to 1: partly luck, partly the technical team and wind tunnel. */
-  ownRebuildSuccess(this: AppComponent): number {
-    const random = this.hashRandom(`${this.careerSaveId}|rebuild|${this.currentRegulation.year}|${this.selectedCareerConstructorName}`)();
+  /** Tells you what last year's work brought, and whether the car does what was promised. */
+  announceNewCar(this: AppComponent, work: number, quality: number): void {
+    const promised = nextCar.nextCarSeconds(work), real = promised * quality;
+    if (promised < 0.005) return;
+    const verdict = quality > 1.15 ? 'The car is better than we expected' : quality < 0.85 ? 'The car is worse than we expected' : 'The car does about what we expected';
+    this.addCareerMail('management', 'Technical director', `Our new car for ${this.seasonYear}`,
+      `Last year's work on this car promised ${promised.toFixed(2)} s a lap. ${verdict}: it found ${real.toFixed(2)} s. Every team built a new car this winter, so what counts is how much the others found.`);
+  }
+
+  /** How well your new car works out, from 0 to 1: partly luck, partly the technical team and wind tunnel. */
+  ownNewCarSuccess(this: AppComponent, year: number): number {
+    const random = this.hashRandom(`${this.careerSaveId}|new-car|${year}|${this.selectedCareerConstructorName}`)();
     const director = Math.max(0, Math.min(40, this.staffEffectiveRating('technicalDirector') - 55)) / 40;
     return Math.max(0, Math.min(1, random * 0.6 + director * 0.2 + this.facilities.windTunnel / 3 * 0.2));
   }
@@ -107,15 +164,13 @@ export class CarSeasonFeature {
     const appetite = { engine: 0.85 + random() * 0.3, aero: 0.85 + random() * 0.3, chassis: 0.85 + random() * 0.3, reliability: 0.6 + random() * 0.3 };
     appetite[focus] *= 1.3;
     if (philosophy === 'Reliability-first operation') appetite.reliability *= 1.6;
-    const rule = this.currentRegulation.year === year && this.currentRegulation.major ? this.currentRegulation : null;
     const careful = philosophy === 'Budget-conscious builder' ? 0.85 : 1;
     // Aggressive teams take more risk with their parts; careful ones take less.
     const [bold, safe] = philosophy === 'Aggressive developer' ? [0.5, 0] : ['Reliability-first operation', 'Budget-conscious builder'].includes(philosophy) ? [0.05, 0.3] : [0.15, 0.15];
     const risk = (): PartRisk => { const roll = random(); return roll < bold ? 'bold' : roll < bold + safe ? 'safe' : 'normal'; };
-    const delayRebuild = random() < (philosophy === 'Aggressive developer' ? 0.5 : philosophy === 'Regulation specialist' ? 0 : 0.2);
     const plan = carParts.planParts({
       budget: Math.max(0, profile.budget - 2_000_000) * careful, costCap: carDesign.COST_CAP, appetite, risk, overweight: this.carWeightLeft(teamName),
-      rebuildCost: rule ? carDesign.rebuildCost(teamName, rule.category as CarArea, this.engineSupplierOf(teamName, year)) : undefined, delayRebuild,
+      monthlyRuns: nextCar.runsThisYear(this.workSplitOf(teamName), this.tunnelPlace(teamName)),
     });
     profile.budget -= plan.cost;
     profile.plan = plan.steps;
@@ -141,23 +196,17 @@ export class CarSeasonFeature {
     const profile = this.rivalTeamProfiles[teamName];
     if (!profile?.plan?.length) return [];
     const done = profile.planSize - profile.plan.length;
-    const planned = (races: number) => carDesign.stepsDelivered(profile.planSize, races, this.seasonRaceCount);
+    const planned = (races: number) => carDesign.stepsDelivered(profile.planSize, races, this.seasonRaceCount, nextCar.rivalPace(this.workSplitOf(teamName).engineers));
     const steps: DevelopmentStep[] = [];
     for (const step of profile.plan) {
       const index = done + steps.length;
-      // A redesign for new rules is winter work. Other parts can fail their test, and then they come later.
-      const failed = this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-test|${index}`)() < RIVAL_FAILURE_CHANCE * (step === 'rebuild' ? 1 : carParts.PART_RISKS[step.risk].fail) - feedbackHelp(this.teamFeedback(teamName));
-      if (!(step === 'rebuild' && index === 0) && planned(failed ? completedRaces - RIVAL_DELAY_RACES : completedRaces) <= index) break;
+      // A part can fail its test, and then it comes later.
+      const failed = this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-test|${index}`)() < RIVAL_FAILURE_CHANCE * carParts.PART_RISKS[step.risk].fail - feedbackHelp(this.teamFeedback(teamName));
+      if (planned(failed ? completedRaces - RIVAL_DELAY_RACES : completedRaces) <= index) break;
       steps.push(step);
     }
     profile.plan = profile.plan.slice(steps.length);
     steps.forEach((step, index) => {
-      if (step === 'rebuild') {
-        const success = this.hashRandom(`${this.careerSaveId}|rebuild|${this.currentRegulation.year}|${teamName}`)();
-        this.carDesigns[teamName] = carDesign.rebuiltDesign(this.carDesignOf(teamName), this.currentRegulation.category as CarArea, success);
-        profile.adaptedYear = this.currentRegulation.year;
-        return;
-      }
       const parts = this.carPartsOf(teamName), promise = carParts.partPromise(step, parts, this.carWeightLeft(teamName));
       const quality = 0.9 + this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-quality|${done + index}`)() * 0.2;
       this.carParts[teamName] = [...parts, { part: step.part, seconds: Math.round(promise.seconds * quality * 10_000) / 10_000, reliability: Math.round(promise.reliability * quality * 10) / 10, kg: promise.kg }];
@@ -172,7 +221,7 @@ export class CarSeasonFeature {
       if (team.name === this.selectedCareerConstructorName) continue;
       const steps = this.deliverRivalPlan(team.name, completedRaces);
       if (!steps.length) continue;
-      const names = steps.map(step => step === 'rebuild' ? 'its redesign for the new rules' : carParts.partInfo(step.part).news);
+      const names = steps.map(step => carParts.partInfo(step.part).news);
       delivered.push(`${team.name} brings ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ` : ''}${names[names.length - 1]}`);
     }
     if (delivered.length) this.rivalPaddockNews = [`For the next race ${delivered.join('. ')}.`, ...this.rivalPaddockNews].slice(0, 12);

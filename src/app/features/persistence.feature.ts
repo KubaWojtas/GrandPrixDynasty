@@ -191,6 +191,7 @@ export class PersistenceFeature {
   restoreCarDesigns(this: AppComponent, parsed: any): void {
     this.carDesigns = restoreSaved.carDesigns(parsed);
     this.carParts = restoreSaved.carParts(parsed);
+    this.workPlan = restoreSaved.workPlan(parsed);
     this.costCapSpent = restoreSaved.costCapSpent(parsed);
     if (parsed && !parsed.carParts) this.convertOldCars(parsed);
   }
@@ -212,6 +213,13 @@ export class PersistenceFeature {
   }
 
   /** Restores the technical regulations of a started career, generating any that are missing or out of date. */
+  /** A save from before next year's car could still have a rebuild for the new rules to pay for. Every car gets half of it for free. */
+  finishOldRebuilds(this: AppComponent): void {
+    const area = this.currentRegulation.category as carDesign.CarArea;
+    for (const [team, design] of Object.entries(this.carDesigns)) if (design.lost > 0) this.carDesigns[team] = carDesign.halfRebuilt(design, area);
+    this.currentRegulation.adapted = true;
+  }
+
   restoreRegulations(this: AppComponent, parsed: any): void {
     if (this.careerStarted) {
           const sanitizeRegulation = (item:any): TechnicalRegulation | null => {
@@ -224,6 +232,7 @@ export class PersistenceFeature {
           if (this.currentRegulation.year !== this.seasonYear) this.currentRegulation=this.seasonYear > this.startSeason ? this.generateRegulation(this.seasonYear) : this.baselineRegulation();
           if (this.upcomingRegulation.year !== this.seasonYear+1) this.upcomingRegulation=this.generateRegulation(this.seasonYear+1); this.ensureRivalProfiles(this.seasonYear);
           this.restoreCarDesigns(parsed);
+          if (parsed && !parsed.workPlan && this.currentRegulation.major) this.finishOldRebuilds();
         }
   }
 

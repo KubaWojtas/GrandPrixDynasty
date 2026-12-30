@@ -7,10 +7,10 @@ import { ENGINE_POWER, TEAM_DOWNFORCE_BIAS, TEAM_ENGINE_SUPPLIER } from './circu
  * A car has three performance areas. Each area has a design value on the car-rating scale, and the parts of this
  * season on top of it (see car-parts.ts). Over the winter part of that work flows into the new car and every design
  * loses some ground, so a team has to keep developing to stay where it is. Every few years a major rule change
- * throws away part of one area, and rebuilding it uses up money that fits under the cost cap.
+ * throws away part of one area. Work on next year's car (see next-car.ts) prepares a team for it.
  */
 export type CarArea = 'engine' | 'aero' | 'chassis';
-/** `lost` is what the current major rule change took from the affected area; a rebuild wins part of it back.
+/** `lost` is what the current major rule change took from the affected area.
  * `reliability` is what the reliability work of earlier seasons is still worth, in points. */
 export type CarDesign = { engine: number; aero: number; chassis: number; lost: number; reliability?: number };
 
@@ -22,26 +22,23 @@ export const AREA_WEIGHT: Record<CarArea, number> = { engine: 0.3, aero: 0.42, c
 export const COST_CAP = 40_000_000;
 
 /** Share of a season's parts that carries over into the next car. */
-const CARRY_OVER = 0.6;
+const CARRY_OVER = 0.4;
 const RELIABILITY_CARRY_OVER = 0.5;
 /** Every winter a design falls this far back towards AGEING_LEVEL: last year's ideas are copied or outdated. */
-const AGEING = 0.22;
+const AGEING = 0.13;
 const AGEING_LEVEL = 73;
+/** Everybody builds a new car, so standing still costs this many points of design on top. */
+const WINTER_LOSS = 2;
 const LOWEST_DESIGN = 60;
 const HIGHEST_DESIGN = 104;
 
 /**
  * A major change costs every car some rating points, plus more the better its area was: up to 0.55 points for every
- * point above this level. A rebuild is worth more than its price in upgrades on average, but not for everybody.
+ * point above this level.
  */
 const RULE_CHANGE_LEVEL = 64;
 const RULE_CHANGE_BASE_POINTS = 1;
 const RULE_CHANGE_POINTS_PER_POINT = 0.55;
-/** A rebuild wins back between 10% and 95% of what the rule change took, depending on how good the new idea is. */
-const REBUILD_RECOVERY = { worst: 0.1, best: 0.95 };
-export const REBUILD_COST = 12_000_000;
-/** Teams that buy their engine only redesign the installation around it. */
-const CUSTOMER_REBUILD_SHARE = 0.6;
 const WORKS_ENGINE_TEAM: Record<string, string> = {
   Mercedes: 'Mercedes', Ferrari: 'Ferrari', 'Red Bull Ford': 'Red Bull Racing', Honda: 'Aston Martin', Audi: 'Audi',
 };
@@ -80,12 +77,12 @@ export function powerLean(design: CarDesign): number {
   return Math.tanh((design.engine - design.aero) / 14) * 0.8;
 }
 
-/** The design a team starts the next season with. This season's parts are now part of it. */
-export function winterDesign(design: CarDesign, work: CarWork): CarDesign {
+/** The design a team starts the next season with: part of this season's parts, and the work done on `next` year's car. */
+export function winterDesign(design: CarDesign, work: CarWork, next: CarWork = noWork()): CarDesign {
   const car: CarDesign = { ...design, lost: 0, reliability: Math.round(((design.reliability ?? 0) + work.reliability) * RELIABILITY_CARRY_OVER * 10) / 10 };
   for (const area of CAR_AREAS) {
-    const developed = design[area] + work[area] / AREA_WEIGHT[area] * CARRY_OVER;
-    car[area] = clampDesign(developed - (developed - AGEING_LEVEL) * AGEING);
+    const developed = design[area] + work[area] / AREA_WEIGHT[area] * CARRY_OVER + next[area] / AREA_WEIGHT[area];
+    car[area] = clampDesign(developed - (developed - AGEING_LEVEL) * AGEING - WINTER_LOSS);
   }
   return car;
 }
@@ -104,10 +101,9 @@ export function applyRuleChange(design: CarDesign, area: CarArea, share: number)
   return { ...design, [area]: design[area] - lost, lost };
 }
 
-/** The design after the rebuild for the current major rule change. `success` (0 to 1) is how good the new idea is. */
-export function rebuiltDesign(design: CarDesign, area: CarArea, success: number): CarDesign {
-  const recovery = REBUILD_RECOVERY.worst + (REBUILD_RECOVERY.best - REBUILD_RECOVERY.worst) * clamp(success, 0, 1);
-  return { ...design, [area]: clampDesign(design[area] + design.lost * recovery), lost: 0 };
+/** Saves from before next year's car could have a rebuild waiting. That costs nothing now and wins back half. */
+export function halfRebuilt(design: CarDesign, area: CarArea): CarDesign {
+  return { ...design, [area]: clampDesign(design[area] + design.lost / 2), lost: 0 };
 }
 
 /** Whether this supplier builds its engines for another team first. */
@@ -117,12 +113,6 @@ export const buysItsEngine = (teamName: string, supplier: string | undefined): b
 const NEW_ENGINE_POINTS = 0.75;
 export function withNewEngine(design: CarDesign, before: string, after: string): CarDesign {
   return { ...design, engine: clampDesign(design.engine + (ENGINE_POWER[after] - ENGINE_POWER[before]) * NEW_ENGINE_POINTS) };
-}
-
-/** What the rebuild costs a team. An engine rebuild is cheaper for teams that buy their engine. */
-export function rebuildCost(teamName: string, area: CarArea, supplier: string | undefined = TEAM_ENGINE_SUPPLIER[teamName]): number {
-  const customer = area === 'engine' && buysItsEngine(teamName, supplier);
-  return Math.round(REBUILD_COST * (customer ? CUSTOMER_REBUILD_SHARE : 1));
 }
 
 /**
@@ -151,9 +141,9 @@ export function rivalDevelopmentIncome(position: number): number {
   return Math.round((40_000_000 - (clamp(position, 1, 11) - 1) * 1_200_000) / 100_000) * 100_000;
 }
 
-/** How many steps of a plan are on the car after a number of completed races: a few at the start, the last at 80%. */
-export function stepsDelivered(planned: number, completedRaces: number, seasonRaces: number): number {
-  const progress = clamp(completedRaces / Math.max(1, seasonRaces * 0.8), 0, 1);
+/** How many steps of a plan are on the car after a number of completed races: a few at the start, the last at 80%. A higher `pace` is slower. */
+export function stepsDelivered(planned: number, completedRaces: number, seasonRaces: number, pace = 1): number {
+  const progress = clamp(completedRaces / Math.max(1, seasonRaces * 0.8 * pace), 0, 1);
   return Math.round(planned * (0.15 + progress * 0.85));
 }
 

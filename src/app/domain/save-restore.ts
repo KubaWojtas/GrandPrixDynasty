@@ -1,3 +1,4 @@
+import { newWorkPlan, NORMAL_SPLIT, sliderStep, type WorkPlan, type WorkSplit } from './next-car';
 import { isPart, PART_RISKS, type FittedPart } from './car-parts';
 import { oldRivalPlan } from './old-car-development';
 import type { DriverAttributeKey } from '../app.models';
@@ -45,6 +46,14 @@ function restoreCarParts(saved: any): Record<string, FittedPart[]> {
   const amount = (value: any, most: number) => Math.max(0, Math.min(most, Number(value) || 0));
   return Object.fromEntries(Object.entries(saved).filter(([, list]) => Array.isArray(list)).map(([team, list]: any) => [team,
     list.filter((item: any) => isPart(item?.part)).slice(0, 60).map((item: any) => ({ part: item.part, seconds: amount(item.seconds, 0.3), reliability: amount(item.reliability, 6), kg: amount(item.kg, 8), ...(item.checked ? { checked: true } : {}) }))]));
+}
+
+function restoreWorkPlan(saved: any): WorkPlan {
+  const plan = newWorkPlan();
+  if (!saved || typeof saved !== 'object') return plan;
+  const split = (value: any): WorkSplit => ({ engineers: sliderStep(value?.engineers ?? NORMAL_SPLIT.engineers), tunnel: sliderStep(value?.tunnel ?? NORMAL_SPLIT.tunnel) });
+  const work = Object.entries(saved.work ?? {}).filter(([, value]) => Number.isFinite(value)).map(([team, value]: any) => [team, Math.max(0, Math.min(5, value))]);
+  return { now: split(saved.now), coming: split(saved.coming), runsUsed: Math.max(0, Math.min(500, Number(saved.runsUsed) || 0)), order: Array.isArray(saved.order) ? saved.order.filter((name: any) => typeof name === 'string').slice(0, 20) : [], work: Object.fromEntries(work) };
 }
 
 /** Whether a saved value is a part somebody ordered. */
@@ -178,8 +187,9 @@ export const restoreSaved = {
   developmentPriorityYear(parsed: any) { return Number.isInteger(parsed.developmentPriorityYear) ? Math.max(0,parsed.developmentPriorityYear) : 0; },
   carDesigns(parsed: any) { return parsed.carDesigns && typeof parsed.carDesigns === 'object' ? Object.fromEntries(Object.entries(parsed.carDesigns).filter(([,value]:any) => value && ['engine','aero','chassis'].every(area => Number.isFinite(value[area]))).map(([key,value]:any) => [key,{engine:Math.max(60,Math.min(104,value.engine)),aero:Math.max(60,Math.min(104,value.aero)),chassis:Math.max(60,Math.min(104,value.chassis)),lost:Math.max(0,Math.min(40,Number(value.lost)||0)),reliability:Math.max(0,Math.min(20,Number(value.reliability)||0))}])) : {}; },
   carParts(parsed: any) { return restoreCarParts(parsed.carParts); },
+  workPlan(parsed: any) { return restoreWorkPlan(parsed.workPlan); },
   costCapSpent(parsed: any) { return Math.max(0,Number(parsed.costCapSpent)||0); },
-  rivalTeamProfiles(parsed: any) { return parsed.rivalTeamProfiles && typeof parsed.rivalTeamProfiles === 'object' ? Object.fromEntries(Object.entries(parsed.rivalTeamProfiles).filter(([key,value]:any) => typeof key === 'string' && value && ['engine','aero','chassis','reliability'].includes(value.focus)).map(([key,value]:any) => [key,{focus:value.focus,plan:parsed.carParts?(Array.isArray(value.plan)?value.plan:[]).filter((step:any)=>step==='rebuild'||validChoice(step)).slice(0,40):oldRivalPlan(value.plan),planSize:Math.max(0,Math.min(40,Math.floor(Number(value.planSize)||0))),budget:Math.max(0,Number(value.budget)||0),adaptedYear:Math.max(2025,Math.floor(Number(value.adaptedYear)||2026)),lastDecision:typeof value.lastDecision==='string'?value.lastDecision.slice(0,240):'Engineering group reviewing its next upgrade.'}])) : {}; },
+  rivalTeamProfiles(parsed: any) { return parsed.rivalTeamProfiles && typeof parsed.rivalTeamProfiles === 'object' ? Object.fromEntries(Object.entries(parsed.rivalTeamProfiles).filter(([key,value]:any) => typeof key === 'string' && value && ['engine','aero','chassis','reliability'].includes(value.focus)).map(([key,value]:any) => [key,{focus:value.focus,plan:parsed.carParts?(Array.isArray(value.plan)?value.plan:[]).filter((step:any)=>validChoice(step)).slice(0,40):oldRivalPlan(value.plan),planSize:Math.max(0,Math.min(40,Math.floor(Number(value.planSize)||0))),budget:Math.max(0,Number(value.budget)||0),adaptedYear:Math.max(2025,Math.floor(Number(value.adaptedYear)||2026)),lastDecision:typeof value.lastDecision==='string'?value.lastDecision.slice(0,240):'Engineering group reviewing its next upgrade.'}])) : {}; },
   rivalPaddockNews(parsed: any) { return Array.isArray(parsed.rivalPaddockNews) ? parsed.rivalPaddockNews.filter((item:any)=>typeof item==='string').slice(0,8) : []; },
   careerTransactions(parsed: any) { return Array.isArray(parsed.careerTransactions) ? parsed.careerTransactions.slice(0,40) : []; },
   sponsorOfferSequence(parsed: any) { return Number.isInteger(parsed.sponsorOfferSequence) ? Math.max(0,parsed.sponsorOfferSequence) : 0; },

@@ -31,6 +31,7 @@ test('your suspension does not change the wear of a rival, his own does', () => 
   const kind = liveRace(6), hard = liveRace(0);
   const race = kind.pendingRace, rival = kind.liveRaceLapSnapshot.entries.find(entry => !entry.fantasy);
   assert.equal(kind.raceTyreWear(race, rival), hard.raceTyreWear(race, rival));
+  kind.carParts[rival.team] = [];
   const before = kind.raceTyreWear(race, rival);
   kind.carParts[rival.team] = [{ part: 'suspension', seconds: 0, reliability: 0, kg: 0 }];
   assert.ok(kind.raceTyreWear(race, rival) < before);

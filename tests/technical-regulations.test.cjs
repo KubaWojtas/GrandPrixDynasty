@@ -17,7 +17,7 @@ test('technical regulations have a dedicated tab under Season without adding HQ 
 test('a deterministic next-season regulation is announced in advance and activated at season rollover', () => {
   assert.match(app, /generateRegulation\(year:number, previousTitle\?:string\)/);
   assert.match(app, /this\.upcomingRegulation=this\.generateRegulation\(this\.seasonYear\+1\)/);
-  assert.match(app, /this\.currentRegulation = \{\.\.\.this\.upcomingRegulation, adapted:false\}/);
+  assert.match(app, /this\.currentRegulation = \{\.\.\.this\.upcomingRegulation, adapted:!!this\.upcomingRegulation\.major\}/);
   assert.match(app, /this\.upcomingRegulation = this\.generateRegulation\(this\.seasonYear \+ 1\)/);
 });
 

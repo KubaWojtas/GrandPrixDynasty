@@ -63,7 +63,7 @@ export const SAVED_FIELDS: readonly string[] = [
   'facilityCondition', 'facilityMaintenanceLastYear', 'staffHiddenProfiles', 'facilityConstruction',
   'facilityProposals', 'facilityProposalHistory', 'developmentProjects',
   'developmentReports', 'developmentProjectSequence', 'developmentPriority',
-  'developmentPriorityYear', 'carDesigns', 'carParts', 'costCapSpent', 'rivalTeamProfiles', 'rivalPaddockNews', 'careerTransactions',
+  'developmentPriorityYear', 'carDesigns', 'carParts', 'workPlan', 'costCapSpent', 'rivalTeamProfiles', 'rivalPaddockNews', 'careerTransactions',
   'driverContracts', 'preContractAgreements', 'careerDriverMarket', 'driverMarketNews', 'driverTransferHistory',
   'rivalScoutingNews', 'rivalScoutingProcessedYears', 'driverMarketSequence', 'marketNegotiationDriverId',
   'marketNegotiationStep', 'marketNegotiationOfferAnnual', 'marketNegotiationYears',

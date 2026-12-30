@@ -240,8 +240,7 @@ export class RivalsAndLegacyFeature {
       const label=this.packageCategoryLabel(focus).toLowerCase();
       if(rule?.major){
         const area=this.packageCategoryLabel(rule.category).toLowerCase();
-        const rebuilt=profile.adaptedYear===year,planned=profile.plan.includes('rebuild');
-        decision+=rebuilt?`Rebuilt its ${area} for the new rules at once. `:planned?`Starts the year with the old ${area} and rebuilds it later. `:`Cannot pay for a full ${area} rebuild this year. `;
+        decision+=`Built a new car for the new ${area} rules. `;
       }
       decision+=`Spends €${millions(spent)}m of the €${millions(this.costCap)}m cost cap, with ${label} as its priority.`;
       if(strategyReset) decision+=' After two difficult seasons, management reviewed its approach.';
@@ -351,7 +350,7 @@ export class RivalsAndLegacyFeature {
     const self = this as unknown as AppComponent;
     return self.constructors.filter(team => team.name !== self.selectedCareerConstructorName).map(team => {
       const profile = self.rivalTeamProfiles[team.name] ?? self.defaultRivalProfile(team.name, self.seasonYear);
-      const regulationStatus = self.currentRegulation.year <= self.startSeason || profile.adaptedYear === self.currentRegulation.year ? 'Adapted' : 'Studying new rules';
+      const regulationStatus = self.currentRegulation.year <= self.startSeason || self.currentRegulation.major || profile.adaptedYear === self.currentRegulation.year ? 'Adapted' : 'Studying new rules';
       return {name:team.name,color:team.color,rating:self.rivalRating(team.name,team.rating),development:self.rivalRating(team.name,team.rating)-carDesign.carRating(self.carDesignOf(team.name)),focus:profile.focus,regulationStatus,budget:profile.budget,lastDecision:profile.lastDecision};
     }).sort((a,b)=>b.rating-a.rating || a.name.localeCompare(b.name));
   }

@@ -11,7 +11,7 @@ test('Ship a deterministic ten-season rival/regulation stress harness', () => {
   const result = spawnSync(process.execPath, [path.join(root, 'scripts/multi-season-balance-lab.cjs')], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /100 deterministic seeds × 10 seasons × 10 rival teams/);
-  assert.match(result.stdout, /regulation adaptation and non-adaptation paths/);
+  assert.match(result.stdout, /in normal winters and after major rule changes/);
 });
 
 test('rival development and regulation effects remain bounded in the live simulator', () => {

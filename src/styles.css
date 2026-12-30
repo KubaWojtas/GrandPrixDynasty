@@ -1372,6 +1372,15 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 .car-drawing .car-helmet{fill:#f1f3f6}
 .car-drawing .car-halo{fill:none;stroke:#d5dae2;stroke-width:4;stroke-linecap:round}
 .car-drawing .car-flap{fill:none;stroke:var(--car);stroke-width:5;stroke-linecap:round}
+/* Dividing the work between this year's and next year's car */
+.car-work{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:16px}.car-work .ui-card{margin:0}
+.car-slider{margin-bottom:22px}.car-slider h3{margin:0;font:600 16px/1.4 Inter,Arial,sans-serif}.car-slider p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin:2px 0 0;font-size:14px}.car-slider p span{color:var(--ui-soft)}
+.car-slider input{display:block;width:100%;height:44px;margin:0;background:linear-gradient(to right,var(--car) var(--value),#2a3240 var(--value)) center/100% 8px no-repeat;-webkit-appearance:none;appearance:none;cursor:pointer}
+.car-slider input::-webkit-slider-runnable-track{height:44px;background:transparent}.car-slider input::-moz-range-track{height:44px;background:transparent}
+.car-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:11px;border:0;border-radius:50%;background:#fff}.car-slider input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+.car-slider input:focus{outline:none}.car-slider input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--ui-accent)}.car-slider input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--ui-accent)}
+.car-next h2{margin:0;font:700 13px/1.3 Inter,Arial,sans-serif;text-transform:uppercase}.car-next p{margin:0 0 12px}.car-next .car-next-found{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin-top:8px}.car-next-found strong{color:var(--ui-good);font:700 54px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap}
+@media(max-width:900px){.car-work{grid-template-columns:1fr;gap:12px}.car-slider{margin-bottom:10px}}
 .car-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .car-group{display:flex;flex-direction:column;gap:6px}.car-group h2{margin:0;font:700 13px/1.3 Inter,Arial,sans-serif;text-transform:uppercase}.car-group h3{margin:0;font:700 30px/1.1 'Barlow Condensed',sans-serif}.car-group p{margin:0}
 .car-group.free{border-color:var(--ui-line);background:#0b0e14}
@@ -1383,7 +1392,7 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 .car-part{display:flex;flex-direction:column;gap:4px;min-width:0;padding:16px;border:1px solid transparent;border-radius:12px;background:var(--ui-raised)}.car-part.closed{border-color:var(--ui-line);background:#0b0e14}
 .car-part h3{margin:0;font:600 16px/1.3 Inter,Arial,sans-serif}.car-part small{color:var(--ui-soft);font-size:13px}.car-part small.car-warn{color:var(--ui-warn)}.car-part p{margin:0}
 .car-part-gain{display:grid;gap:2px}.car-part-gain strong{color:var(--ui-good);font:700 38px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap}.car-part.closed .car-part-gain strong{color:var(--ui-soft)}
-.car-part-price{font-weight:600}.car-part .ui-btn{width:100%;margin-top:auto}
+.car-part-price{display:flex;flex-wrap:wrap;gap:2px 16px;font-weight:600}.car-part-price span{color:var(--ui-soft);font-weight:400;font-size:14px}.car-part .ui-btn{width:100%;margin-top:auto}
 .side-cap{flex-direction:column;gap:10px;width:min(508px,42vw)}.side-cap p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:0;color:var(--ui-soft);font-size:16px}.side-cap b{color:var(--ui-text);font:700 60px/1 'Barlow Condensed',sans-serif}.side-cap .ui-bar{height:16px;margin:0;background:#2a3240}.side-cap small{color:var(--ui-soft);font-size:14px}
 .part-choice{display:grid;gap:18px;width:min(980px,100%);max-height:min(92vh,960px);overflow:auto;padding:30px 36px;border:1px solid #303947;border-radius:20px;background:#0d1219;color:var(--ui-text)}
 .part-choice header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.part-choice header small{color:var(--ui-accent);font-size:13px;font-weight:700;text-transform:uppercase}.part-choice header h2{margin:2px 0 4px;font:800 60px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}.part-choice header p{margin:0;color:var(--ui-soft)}

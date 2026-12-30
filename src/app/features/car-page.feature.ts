@@ -5,6 +5,7 @@ import type { CarArea } from '../domain/car-design';
 import * as carParts from '../domain/car-parts';
 import type { PartChoice, PartKey, PartRisk } from '../domain/car-parts';
 import { carSeconds, signedSeconds } from '../domain/car-seconds';
+import * as nextCar from '../domain/next-car';
 import { weeksUntilFitted } from '../domain/part-development';
 import { placeWord } from '../domain/draft-season';
 import * as allocation from '../domain/power-unit-allocation';
@@ -15,7 +16,12 @@ export type CarGridRow = { name: string; color: string; own: boolean; place: num
 export type CarTrack = { width: number; height: number; cars: { name: string; color: string; own: boolean; x: number; lane: number }[]; ticks: { x: number; label: string }[] };
 
 /** One of the ten parts on the development page. `problem` says why it cannot start now. */
-export type PartCard = { key: PartKey; name: string; line: string; busy: boolean; gain: string; nextTrack: string; price: string; problem: string };
+export type PartCard = { key: PartKey; name: string; line: string; busy: boolean; gain: string; nextTrack: string; price: string; runs: string; problem: string };
+/** The sliders for this year's and next year's car. `month` is the month in which the choice starts. */
+export type WorkView = {
+  month: string; split: nextCar.WorkSplit; runs: number; runsThis: number; runsNext: number; thisMonth: string;
+  year: number; found: string; forecast: string; forecastSeconds: number; tunnelNote: string;
+};
 export type PartRiskCard = { key: PartRisk; label: string; about: string; gain: string; fails: number; price: string };
 export type PartChoiceView = {
   group: number; name: string; about: string; canBeReliable: boolean; risks: PartRiskCard[]; ready: string;
@@ -152,6 +158,25 @@ export class CarPageFeature {
     return promise.reliability ? `+${promise.reliability.toFixed(1).replace('.0', '')} reliability` : signedSeconds(-promise.seconds);
   }
 
+  /** Everything on the two cards about dividing the work. */
+  workView(this: AppComponent): WorkView {
+    const own = this.selectedCareerConstructorName, place = this.tunnelPlace(own), { now, coming } = this.workPlan, date = new Date(`${this.careerCalendarDateIso}T12:00:00Z`);
+    const monthName = (value: Date) => value.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    const year = date.getUTCFullYear(), month = date.getUTCMonth(), work = this.workPlan.work[own] ?? 0;
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate(), daysLeft = daysInMonth - date.getUTCDate();
+    // The year of a season ends in December; a winter day in January already belongs to the last weeks.
+    const fullMonths = year > this.seasonYear ? 0 : 11 - month;
+    const expected = nextCar.nextCarSeconds(work + daysLeft * nextCar.dayOfNextCarWork(now, place, daysInMonth) + fullMonths * nextCar.dayOfNextCarWork(coming, place, 1));
+    const runs = nextCar.tunnelRuns(place), runsThis = nextCar.runsThisYear(coming, place);
+    const until = month < 6 && !this.seasonComplete && year === this.seasonYear ? 'until 1 July' : 'until the new season';
+    return stable(this, 'work-view', {
+      month: monthName(new Date(Date.UTC(year, month + 1, 1))), split: { ...coming }, runs, runsThis, runsNext: runs - runsThis,
+      thisMonth: `${monthName(date)}: ${now.engineers}% of the engineers on this year's car, and ${this.tunnelRunsLeft()} tunnel runs left for it.`,
+      year: this.seasonYear + 1, found: signedSeconds(-nextCar.nextCarSeconds(work)), forecast: signedSeconds(-expected), forecastSeconds: expected,
+      tunnelNote: `You count as P${place}, so you get ${nextCar.tunnelPercent(place)}% of the normal tunnel time ${until}.`,
+    });
+  }
+
   /** The ten parts, with what each would bring if you started it now. */
   partCards(this: AppComponent): PartCard[] {
     const own = this.selectedCareerConstructorName, fitted = this.carPartsOf(own), kg = this.carWeightLeft(own), circuit = this.nextCircuitProfile;
@@ -159,7 +184,7 @@ export class CarPageFeature {
       const choice: PartChoice = { part: part.key, risk: 'normal', forReliability: false }, { seconds } = this.partPromise(choice);
       const busy = this.developmentProjects.some(project => project.part === part.key), number = this.sentence(placeWord(fitted.filter(item => item.part === part.key).length + 1));
       return {
-        key: part.key, name: part.name, busy, gain: signedSeconds(-seconds), nextTrack: signedSeconds(-seconds * carParts.trackFactor(part.place, circuit)), price: this.shortMoney(part.cost),
+        key: part.key, name: part.name, busy, gain: signedSeconds(-seconds), nextTrack: signedSeconds(-seconds * carParts.trackFactor(part.place, circuit)), price: this.shortMoney(part.cost), runs: part.runs ? `${part.runs} runs` : 'No runs',
         line: busy ? 'Being made' : part.key === 'weight' ? `${number} this season, ${kg} kg left` : `${number} this season`, problem: this.partProblem(choice),
       };
     }));

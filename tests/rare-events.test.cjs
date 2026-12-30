@@ -118,7 +118,7 @@ test('engine: the new one is in the car next season, not before', () => {
   const game = career(), next = game.seasonYear + 1, budget = game.careerBudget; game.startStory('', 'rare-engine'); assert.equal(mailOf(game).sender, 'Mercedes'); assert.equal(mailOf(game).category, 'technical'); answer(game, 'cheap');
   assert.equal(ended(game), 'cheap'); assert.equal(game.careerBudget, budget - 1_000_000); assert.equal(game.engineSupplierOf('Williams'), 'Mercedes'); assert.equal(game.engineSupplierOf('Williams', next), 'Audi');
   assert.match(game.playerCarFitSummary, /^Mercedes power unit.*From \d+ you race with Audi\.$/); assert.ok(!game.rareStoryStart('rare-engine'), 'not twice');
-  const same = career(), rivals = game.carDesignOf('Haas').engine; game.buildCarsForNewSeason(next); same.buildCarsForNewSeason(next);
+  const same = career(), rivals = game.carDesignOf('Haas').engine; same.careerSaveId = game.careerSaveId; same.workPlan = structuredClone(game.workPlan); game.buildCarsForNewSeason(next); same.buildCarsForNewSeason(next);
   assert.ok(Math.abs(same.carDesigns.Williams.engine - game.carDesigns.Williams.engine - 6) < 0.01, 'eight points of power'); assert.ok(rivals); assert.equal(game.carDesigns.Haas.engine, same.carDesigns.Haas.engine);
   game.seasonYear = next; assert.match(game.playerCarFitSummary, /^Audi power unit/); assert.doesNotMatch(game.playerCarFitSummary, /From/);
   game.buildCarsForNewSeason(next + 1); same.buildCarsForNewSeason(next + 1); assert.ok(same.carDesigns.Williams.engine - game.carDesigns.Williams.engine < 6, 'only once');

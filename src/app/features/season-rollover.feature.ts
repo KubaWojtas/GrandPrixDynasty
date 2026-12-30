@@ -1,5 +1,3 @@
-import { carSeconds, signedSeconds } from '../domain/car-seconds';
-import type { CarArea } from '../domain/car-design';
 import * as teamCosts from '../domain/team-costs';
 import type {
   UpgradeKey,
@@ -13,9 +11,9 @@ import * as carDesign from '../domain/car-design';
 
 /** The big rule changes that come every two to four years. Each throws away part of one area of every car. */
 const MAJOR_RULES: Record<carDesign.CarArea, { title: string; description: string }> = {
-  engine: { title: 'New power-unit formula', description: 'The engine rules change completely. Part of every power unit is no longer legal, and teams with the same supplier share the same fate. The engine has to be rebuilt.' },
-  aero: { title: 'New aerodynamic concept', description: 'New rules for wings and floor make part of every aerodynamic design illegal. Cars that relied on downforce lose the most. The aero package has to be rebuilt.' },
-  chassis: { title: 'New chassis and suspension rules', description: 'New dimensions, weight and suspension rules make part of every chassis unusable. The platform has to be rebuilt.' },
+  engine: { title: 'New power-unit formula', description: 'The engine rules change completely. Part of every power unit is no longer legal, and teams with the same supplier share the same fate.' },
+  aero: { title: 'New aerodynamic concept', description: 'New rules for wings and floor make part of every aerodynamic design illegal. Cars that relied on downforce lose the most.' },
+  chassis: { title: 'New chassis and suspension rules', description: 'New dimensions, weight and suspension rules make part of every chassis unusable.' },
 };
 
 /**
@@ -84,7 +82,7 @@ export class SeasonRolloverFeature {
     this.settleOwnerWishes();
     this.settleSponsorDrivers();
     for(const relation of Object.values(this.driverRelations)){relation.talksThisSeason=0;}
-    this.currentRegulation = {...this.upcomingRegulation, adapted:false};
+    this.currentRegulation = {...this.upcomingRegulation, adapted:!!this.upcomingRegulation.major};
     this.upcomingRegulation = this.generateRegulation(this.seasonYear + 1);
     for (const junior of this.academyRoster) junior.academySeasons += 1;
     this.buildCarsForNewSeason(this.seasonYear);
@@ -118,7 +116,7 @@ export class SeasonRolloverFeature {
     ];
     const seed=this.hash(`${this.careerSaveId}|technical-regulations|${year}`);
     const area=this.majorRuleChange(year);
-    if(area)return {...MAJOR_RULES[area],category:area,efficiency:1,adaptationCost:carDesign.REBUILD_COST,major:true,id:`technical-regulation-${year}-${seed.toString(16)}`,year,adapted:false};
+    if(area)return {...MAJOR_RULES[area],category:area,efficiency:1,adaptationCost:0,major:true,id:`technical-regulation-${year}-${seed.toString(16)}`,year,adapted:false};
     const previous=previousTitle ?? this.currentRegulation?.title;
     let profile=profiles[seed % profiles.length];
     if (profiles.length > 1 && profile.title === previous) profile=profiles[(seed+1)%profiles.length];
@@ -137,9 +135,7 @@ export class SeasonRolloverFeature {
     if (!this.canAdaptCurrentRegulation) { this.toast = this.currentRegulation.adapted ? 'Your current technical rules have already been addressed.' : this.seasonComplete ? 'Continue into the next season before adapting the design.' : this.liveRaceActive || this.pendingRace || this.qualifyingRound === this.nextRound || !!this.qualifyingStage ? 'Design adaptation is only available between race weekends.' : this.carSpendingProblem(this.regulationAdaptationCost); setTimeout(() => this.toast='',3500); return; }
     const cost=this.regulationAdaptationCost;
     this.recordCarSpending(`Technical regulation adaptation · ${this.currentRegulation.title}`,cost);
-    const ratingBefore=this.effectiveConstructorRating;
-    if(this.currentRegulation.major)this.carDesigns[this.selectedCareerConstructorName]=carDesign.rebuiltDesign(this.carDesignOf(this.selectedCareerConstructorName),this.currentRegulation.category as carDesign.CarArea,this.ownRebuildSuccess());
-    this.currentRegulation.adapted=true; this.addCareerChronicle(this.seasonYear,'regulations',`Technical adaptation completed: ${this.currentRegulation.title}`,`${this.packageCategoryLabel(this.currentRegulation.category)} adaptation cost €${cost.toLocaleString('en-GB')}. Rebuilding philosophy expertise contributed to the adaptation programme.`); this.save(); this.toast=this.currentRegulation.major?`Rebuild finished: ${signedSeconds(carSeconds(ratingBefore-this.effectiveConstructorRating))} a lap.`:`Design adaptation completed. ${this.packageCategoryLabel(this.currentRegulation.category)} effectiveness restored to ${Math.round(this.regulationEfficiency(this.currentRegulation.category)*100)}%.`; setTimeout(()=>this.toast='',4000);
+    this.currentRegulation.adapted=true; this.addCareerChronicle(this.seasonYear,'regulations',`Technical adaptation completed: ${this.currentRegulation.title}`,`${this.packageCategoryLabel(this.currentRegulation.category)} adaptation cost €${cost.toLocaleString('en-GB')}. Rebuilding philosophy expertise contributed to the adaptation programme.`); this.save(); this.toast=`Design adaptation completed. ${this.packageCategoryLabel(this.currentRegulation.category)} effectiveness restored to ${Math.round(this.regulationEfficiency(this.currentRegulation.category)*100)}%.`; setTimeout(()=>this.toast='',4000);
   }
 
   /** Three seasons of strategic choices build technical expertise instead of resetting every January. */
@@ -156,9 +152,7 @@ export class SeasonRolloverFeature {
     const facilitiesExpertise=self.recentTechnicalPlanCount('facilities');
     const disciplineExpertise=self.currentRegulation.category==='reliability'?self.recentTechnicalPlanCount('reliability'):self.currentRegulation.category==='aero'||self.currentRegulation.category==='chassis'?self.recentTechnicalPlanCount('performance'):0;
     const discount=Math.min(0.24,facilitiesExpertise*0.06+disciplineExpertise*0.04);
-    // A team that buys its engine pays less for new engine rules than the manufacturer.
-    const share=self.currentRegulation.major?carDesign.rebuildCost(self.selectedCareerConstructorName,self.currentRegulation.category as CarArea,self.engineSupplierOf(self.selectedCareerConstructorName))/carDesign.REBUILD_COST:1;
-    return Math.round(self.currentRegulation.adaptationCost*share*(1-discount)/50_000)*50_000;
+    return Math.round(self.currentRegulation.adaptationCost*(1-discount)/50_000)*50_000;
   }
   get regulationExpertiseSummary(): string {
     const self = this as unknown as AppComponent;
@@ -170,5 +164,5 @@ export class SeasonRolloverFeature {
     if(discipline)parts.push(`${self.currentRegulation.category==='reliability'?'Reliability':'Performance'} expertise from ${discipline} recent season(s)`);
     return `${parts.join(' and ')} reduces this adaptation bill to ${self.regulationAdaptationCost.toLocaleString('en-GB')} EUR.`;
   }
-  get canAdaptCurrentRegulation(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && self.currentRegulation.year > self.startSeason && !self.currentRegulation.adapted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage && self.careerBudget >= self.regulationAdaptationCost && self.costCapLeft >= self.regulationAdaptationCost; }
+  get canAdaptCurrentRegulation(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && self.currentRegulation.year > self.startSeason && !self.currentRegulation.major && !self.currentRegulation.adapted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage && self.careerBudget >= self.regulationAdaptationCost && self.costCapLeft >= self.regulationAdaptationCost; }
 }

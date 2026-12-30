@@ -16,8 +16,8 @@ export class SeasonPageFeature {
   regulationButtonLabel(this: AppComponent): string {
     const rule = this.currentRegulation;
     if (rule.year === this.startSeason) return 'Nothing to adapt';
-    if (rule.adapted) return rule.major ? 'Rebuild done' : 'Adapted';
-    return (rule.major ? 'Rebuild, ' : 'Adapt, ') + this.shortMoney(this.regulationAdaptationCost);
+    if (rule.adapted) return 'Adapted';
+    return 'Adapt, ' + this.shortMoney(this.regulationAdaptationCost);
   }
 
   /** A rival's move in the order since last time. */

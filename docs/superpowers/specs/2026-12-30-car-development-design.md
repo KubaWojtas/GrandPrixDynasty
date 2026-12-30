@@ -64,18 +64,20 @@ A failed part goes back to the factory for two weeks, as now. A part that passes
 - On the first day of each month you set two sliders in steps of 10%: engineers and wind tunnel. If you do nothing, last month's choice stays.
 - **Engineers on this year's car** decide how fast the analysis goes. At 60% it takes the normal time. The weeks are multiplied by 60 divided by the percentage, but never by less than 0.7 or more than 2. At 0% no new part can start.
 - **Tunnel runs** are needed for the four aero parts and are used when a part starts. Runs you do not use are lost at the end of the month.
-- **Next year's car** gains 0.09 s for a month in which everything goes to it, and less in proportion. The two sliders each count for half. Putting 30% in it all season gives about 0.27 s.
+- A choice starts on the first day of the next month.
+- **Next year's car** gains about 0.13 s for the first month in which everything goes to it. The two sliders each count for half, and the tunnel half grows with the team's tunnel time. The more is found, the harder the next tenth is: 30% all season gives about 0.25 s, everything about 0.38 s. Without this limit, giving up every season was the best choice.
+- **The real car** turns out between 40% and 160% of what was promised. For your team the technical director and the wind tunnel improve the odds, as they did for the old rebuild.
 - In the season before a big rule change, work on next year's car counts one and a half times for the area that changes.
 - Work already done on next year's car stays with the team when you change jobs.
 
 ### The winter
 
-Today 60% of a season's work flows into the next car. That becomes 40%, and the work on next year's car comes on top. The ageing of designs and the effect of a big rule change stay as they are. The rebuild after a rule change disappears: preparing next year's car takes its place.
+Today 60% of a season's work flows into the next car. That becomes 40%, and the work on next year's car comes on top. The effect of a big rule change stays as it is. Designs age more slowly (13% instead of 22% towards the average) and every car loses two points of design, because otherwise the field shrank to 0.4 s in eight seasons. The rebuild after a rule change disappears: preparing next year's car takes its place.
 
 ## Wind tunnel time (GPD-88)
 
 - A normal team has 160 runs a month. The champion gets 70% of that, every place lower gets 5% more, and tenth place or lower gets 115%.
-- The place is taken again on 1 January and 1 July.
+- The place is taken again for the new season and on 1 July.
 - In real life seventh place is 100%, with 320 runs in two months, so these are the real numbers.
 
 ## Engines
@@ -149,6 +151,17 @@ Results for the ten parts (GPD-87), again 55 careers of three seasons that start
 | Titles for the best team (Mercedes) | 85% |
 
 The ten parts change how you develop, not how the field is spread. The title check still fails and waits for GPD-88.
+
+Results with the divided work and the tunnel time (GPD-86 and GPD-88), 55 careers of four seasons that start in 2027:
+
+| Check | Result |
+| --- | --- |
+| Best to worst car, start of seasons 1 to 4 | 1.36, 1.25, 1.23 and 1.21 s, in single careers as low as 0.63 s |
+| A rival gains in a season | 0.36 s, just under the goal of 0.4 s |
+| The slowest car at the start scores points | 30% of seasons, just under the goal of a third |
+| Titles for Mercedes, seasons 1 to 4 | 95%, 71%, 56% and 42% |
+
+Over the first three seasons Mercedes wins 74% instead of 85%. The goal of 60% is reached from the third season on. The first season follows from the real strength of the cars and drivers in 2027. On a simulated grid, a team that puts everything into one of the two cars always falls back; between 20% and 60% on this year's car does best.
 
 ## Approaches considered
 

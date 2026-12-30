@@ -150,6 +150,7 @@ import { CarSeasonFeature } from './features/car-season.feature';
 import * as carDesign from './domain/car-design';
 import type { CarDesign } from './domain/car-design';
 import type { FittedPart, PartChoice } from './domain/car-parts';
+import { newWorkPlan, type WorkPlan } from './domain/next-car';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
 import { AgentAnswersFeature } from './features/agent-answers.feature';
@@ -364,6 +365,8 @@ export class AppComponent {
   carDesigns: Record<string, CarDesign> = {};
   /** The parts fitted to each team's car this season (see domain/car-parts.ts). */
   carParts: Record<string, FittedPart[]> = {};
+  /** How the work is divided between this year's and next year's car (see domain/next-car.ts). */
+  workPlan: WorkPlan = newWorkPlan();
   /** The part you are choosing the risk for, while that window is open. */
   partChoice: PartChoice | null = null;
   readonly costCap = carDesign.COST_CAP;

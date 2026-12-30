@@ -29,6 +29,21 @@
             </div>
 
             <ng-container *ngIf="g.carViewTab === 'development'">
+              <div class="car-work" *ngIf="g.workView() as work">
+                <section class="ui-card" aria-label="Divide the work"><div class="ui-head"><h2>Divide the work in {{ work.month }}</h2><small>Starts on the first day of the month</small></div>
+                  <div class="car-slider"><h3 id="car-slider-engineers">Engineers</h3><p><b>This year's car {{ work.split.engineers }}%</b><span>Next year's car {{ 100 - work.split.engineers }}%</span></p>
+                    <input type="range" min="0" max="100" step="10" aria-labelledby="car-slider-engineers" [attr.aria-valuetext]="'This year\'s car ' + work.split.engineers + '%'" [style.--value.%]="work.split.engineers" [style.--car]="g.carColor()" [value]="work.split.engineers" (input)="g.setWorkSplit('engineers', $any($event.target).valueAsNumber)" (change)="g.save()"></div>
+                  <div class="car-slider"><h3 id="car-slider-tunnel">Wind tunnel, {{ work.runs }} runs</h3><p><b>This year's car {{ work.runsThis }} runs</b><span>Next year's car {{ work.runsNext }} runs</span></p>
+                    <input type="range" min="0" max="100" step="10" aria-labelledby="car-slider-tunnel" [attr.aria-valuetext]="'This year\'s car ' + work.runsThis + ' runs'" [style.--value.%]="work.split.tunnel" [style.--car]="g.carColor()" [value]="work.split.tunnel" (input)="g.setWorkSplit('tunnel', $any($event.target).valueAsNumber)" (change)="g.save()"></div>
+                  <p class="ui-soft">{{ work.thisMonth }}</p>
+                </section>
+                <section class="ui-card car-next" aria-label="Next year's car"><h2>Next year's car</h2>
+                  <p class="car-next-found"><strong>{{ work.found }}</strong><span>a lap found for the {{ work.year }} car so far</span></p>
+                  <p>If you keep dividing the work like this, it becomes about {{ work.forecast }} before the winter. The real car can turn out better or worse.</p>
+                  <p class="ui-soft" *ngIf="g.upcomingRegulation.major">Work on {{ g.packageCategoryLabel(g.upcomingRegulation.category) | lowercase }} counts one and a half times, because of the new rules.</p>
+                  <p class="ui-soft">{{ work.tunnelNote }}</p>
+                </section>
+              </div>
               <div class="car-groups" aria-label="Engineering groups">
                 <ng-container *ngFor="let group of [0, 1, 2]">
                   <section class="ui-card car-group" *ngIf="g.developmentProjects[group] as project" [attr.aria-label]="'Group ' + (group + 1)"><h2>Group {{ group + 1 }}</h2>
@@ -45,12 +60,12 @@
                 <div class="car-parts">
                   <article class="car-part" *ngFor="let part of g.partCards()" [class.closed]="part.problem"><h3>{{ part.name }}</h3><small [class.car-warn]="part.busy">{{ part.line }}</small>
                     <p class="car-part-gain"><strong>{{ part.gain }}</strong><small>Next track {{ part.nextTrack }}</small></p>
-                    <p class="car-part-price">{{ part.price }}</p>
+                    <p class="car-part-price"><b>{{ part.price }}</b><span>{{ part.runs }}</span></p>
                     <button type="button" class="ui-btn" *ngIf="!part.problem" [attr.aria-label]="'Choose the risk for: ' + part.name" (click)="g.openPartChoice(part.key)">Choose the risk</button>
                     <small class="car-part-problem" *ngIf="part.problem">{{ part.problem }}</small>
                   </article>
                 </div>
-                <p class="ui-soft market-gap">Each further part of the same kind in a season gives 15% less. Over the winter part of the work carries into the new car.</p>
+                <p class="ui-soft market-gap">Each further part of the same kind in a season gives 15% less. Over the winter 40% of what your parts bring carries into the new car.</p>
               </section>
 
               <section class="ui-card" aria-label="Season focus"><div class="ui-head"><h2>Season focus</h2><small>{{ g.developmentPriorityYear === g.seasonYear ? 'Set for this season' : 'Once a season, €500k' }}</small></div>
@@ -86,8 +101,8 @@
               <div class="market-main">
                 <section class="ui-card" aria-label="This year's rules"><div class="ui-head"><h2>{{ g.currentRegulation.title }}</h2><small>{{ g.currentRegulation.year }} rules</small></div>
                   <p class="ui-soft">{{ g.currentRegulation.description }}</p>
-                  <div class="drivers-facts market-gap"><div><small>{{ g.currentRegulation.major ? 'Change' : 'Development efficiency' }}</small><b>{{ g.currentRegulation.major ? 'Major, ' + (g.packageCategoryLabel(g.currentRegulation.category) | lowercase) : (g.currentRegulation.efficiency * 100).toFixed(0) + '%' }}</b></div><div><small>{{ g.currentRegulation.major ? 'Rebuild cost' : 'Adapting costs' }}</small><b>{{ g.shortMoney(g.regulationAdaptationCost) }}</b></div><div><small>Your car</small><b [class.car-warn]="!g.currentRegulation.adapted">{{ g.currentRegulation.adapted ? 'Adapted' : 'Not adapted' }}</b></div></div>
-                  <div class="ui-actions market-gap" *ngIf="g.canAdaptCurrentRegulation"><button type="button" class="ui-btn" [class.ui-btn-main]="g.canAdaptCurrentRegulation" (click)="g.adaptToCurrentRegulation()">{{ g.currentRegulation.major ? 'Rebuild' : 'Adapt the design' }}, {{ g.shortMoney(g.regulationAdaptationCost) }}</button></div>
+                  <div class="drivers-facts market-gap"><div><small>{{ g.currentRegulation.major ? 'Change' : 'Development efficiency' }}</small><b>{{ g.currentRegulation.major ? 'Major, ' + (g.packageCategoryLabel(g.currentRegulation.category) | lowercase) : (g.currentRegulation.efficiency * 100).toFixed(0) + '%' }}</b></div><div *ngIf="!g.currentRegulation.major"><small>Adapting costs</small><b>{{ g.shortMoney(g.regulationAdaptationCost) }}</b></div><div><small>Your car</small><b [class.car-warn]="!g.currentRegulation.adapted">{{ g.currentRegulation.adapted ? 'Adapted' : 'Not adapted' }}</b></div></div>
+                  <div class="ui-actions market-gap" *ngIf="g.canAdaptCurrentRegulation"><button type="button" class="ui-btn" [class.ui-btn-main]="g.canAdaptCurrentRegulation" (click)="g.adaptToCurrentRegulation()">Adapt the design, {{ g.shortMoney(g.regulationAdaptationCost) }}</button></div>
                 </section>
               </div>
               <div class="market-side">

@@ -67,8 +67,8 @@ test('a rival spends its money on the parts it likes, inside the cost cap', () =
   const keen = parts.planParts({ budget: 12_000_000, costCap: 40_000_000, appetite: { ...flat, engine: 3 }, overweight: 0, risk: () => 'normal' });
   assert.ok(keen.steps.every(step => parts.partCategory(step) === 'engine'));
   assert.deepEqual(parts.planParts({ budget: 0, costCap: 40_000_000, appetite: flat, overweight: 0, risk: () => 'normal' }), { steps: [], cost: 0 });
-  const rebuild = parts.planParts({ budget: 40_000_000, costCap: 40_000_000, appetite: flat, overweight: 0, risk: () => 'normal', rebuildCost: 12_000_000 });
-  assert.equal(rebuild.steps[0], 'rebuild'); assert.ok(rebuild.cost <= 40_000_000);
+  const few = parts.planParts({ budget: 40_000_000, costCap: 40_000_000, appetite: flat, overweight: 0, risk: () => 'normal', monthlyRuns: 40 });
+  assert.ok(few.steps.some(step => step.part === 'frontWing') && few.steps.every(step => step.part !== 'floor'), 'a floor needs more runs than there are in a month');
 });
 
 test('levels and packages of an older save become points and money back', () => {
@@ -81,5 +81,5 @@ test('levels and packages of an older save become points and money back', () => 
   assert.equal(old.oldPartsRefund({}), 0);
   const rival = old.oldRivalWork({ engine: 1, aero: 0, chassis: 1, reliability: 1 }, 1.2);
   near(rival.engine, 1.3); near(rival.aero, 0.4); near(rival.chassis, 1.2); assert.equal(rival.reliability, 2);
-  assert.deepEqual(old.oldRivalPlan(['rebuild', 'aero', 'aero', 'reliability', 'x']).map(step => step.part ?? step), ['rebuild', 'frontWing', 'sidepods', 'gearbox']);
+  assert.deepEqual(old.oldRivalPlan(['rebuild', 'aero', 'aero', 'reliability', 'x']).map(step => step.part ?? step), ['frontWing', 'sidepods', 'gearbox']);
 });

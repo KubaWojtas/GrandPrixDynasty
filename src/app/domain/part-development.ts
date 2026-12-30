@@ -20,9 +20,10 @@ const REPAIR_WEEKS = 2;
 /** After this many failed tests the team knows the part well enough to make it work. */
 const MAX_FAILED_TESTS = 2;
 
-/** The plan for a part that normally takes this many weeks; `weeksSaved` comes from priorities and better tools. */
-export function partStages(i: { weeks: number; weeksSaved: number }): PartStages {
-  return [Math.max(1, i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS - i.weeksSaved), MANUFACTURING_WEEKS, TESTING_WEEKS];
+/** The plan for a part that normally takes this many weeks; `weeksSaved` comes from priorities and better tools, and `time` is how many
+ * times the normal time the analysis takes with the engineers there are. */
+export function partStages(i: { weeks: number; weeksSaved: number; time?: number }): PartStages {
+  return [Math.max(1, Math.round((i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS) * (i.time ?? 1)) - i.weeksSaved), MANUFACTURING_WEEKS, TESTING_WEEKS];
 }
 
 /** The same plan a week shorter: a week less analysis, or a week less in the factory when the analysis is nearly over. */
@@ -91,7 +92,7 @@ export const RIVAL_DELAY_RACES = 2;
 export function restoredPlan(saved: any): { stages: PartStages; duration: number; progress: number; failedTests: number } {
   const old = Math.max(2, Math.min(4, Number(saved.duration) || 2));
   const valid = Array.isArray(saved.stages) && saved.stages.length === 3 && saved.stages[2] > 0
-    && saved.stages.every((weeks: any) => Number.isInteger(weeks) && weeks >= 0 && weeks <= 8);
+    && saved.stages.every((weeks: any) => Number.isInteger(weeks) && weeks >= 0 && weeks <= 10);
   const stages: PartStages = valid ? [saved.stages[0], saved.stages[1], saved.stages[2]] : [old - 2, 1, 1];
   const duration = partWeeks(stages);
   const whole = (value: unknown) => Math.max(0, Math.floor(Number(value) || 0));

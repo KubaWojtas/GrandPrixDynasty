@@ -11,6 +11,8 @@ export type PartCategory = 'engine' | 'aero' | 'chassis' | 'reliability';
 export type PartPlace = 'corners' | 'straights' | 'everywhere';
 export type CarPart = {
   key: PartKey; name: string; area: 'engine' | 'aero' | 'chassis'; seconds: number; cost: number; weeks: number; place: PartPlace;
+  /** Wind tunnel runs it uses when the work starts. */
+  runs: number;
   /** Can be made for reliability instead of lap time. */
   canBeReliable?: true;
   /** After "Ferrari brings". */
@@ -24,20 +26,20 @@ export type PartPromise = { seconds: number; reliability: number; kg: number };
 export type FittedPart = PartPromise & { part: PartKey; checked?: true };
 /** What this season's parts add to a car: rating points per area, and reliability points. */
 export type CarWork = { engine: number; aero: number; chassis: number; reliability: number };
-/** One step of a rival's season plan. 'rebuild' answers a major rule change. */
-export type DevelopmentStep = PartChoice | 'rebuild';
+/** One step of a rival's season plan. */
+export type DevelopmentStep = PartChoice;
 
 export const CAR_PARTS: readonly CarPart[] = [
-  { key: 'floor', name: 'Floor and diffuser', area: 'aero', seconds: 0.12, cost: 7_400_000, weeks: 8, place: 'corners', news: 'a new floor', about: 'Most of the grip in fast corners.' },
-  { key: 'frontWing', name: 'Front wing', area: 'aero', seconds: 0.07, cost: 4_400_000, weeks: 6, place: 'corners', news: 'a new front wing', about: 'Helps the car turn in.' },
-  { key: 'rearWing', name: 'Rear wing and active aero', area: 'aero', seconds: 0.07, cost: 4_400_000, weeks: 6, place: 'straights', news: 'a new rear wing', about: 'Less drag on the straights.' },
-  { key: 'sidepods', name: 'Sidepods and cooling', area: 'aero', seconds: 0.05, cost: 3_600_000, weeks: 6, place: 'everywhere', canBeReliable: true, news: 'new sidepods', about: 'Cleaner air, or a cooler engine.' },
-  { key: 'suspension', name: 'Suspension', area: 'chassis', seconds: 0.06, cost: 3_800_000, weeks: 7, place: 'everywhere', news: 'a new suspension', about: 'More grip, and 3% less tyre wear.' },
-  { key: 'weight', name: 'Weight saving', area: 'chassis', seconds: 0.06, cost: 3_600_000, weeks: 5, place: 'everywhere', news: 'a lighter car', about: 'Two kilos a step, down to the minimum weight.' },
-  { key: 'brakes', name: 'Brakes', area: 'chassis', seconds: 0.03, cost: 2_000_000, weeks: 5, place: 'everywhere', news: 'new brakes', about: 'Later braking.' },
-  { key: 'combustion', name: 'Combustion engine', area: 'engine', seconds: 0.10, cost: 6_600_000, weeks: 9, place: 'straights', canBeReliable: true, news: 'a new combustion engine', about: 'More power, or a stronger engine.' },
-  { key: 'battery', name: 'Battery and software', area: 'engine', seconds: 0.06, cost: 3_900_000, weeks: 6, place: 'straights', canBeReliable: true, news: 'a new battery', about: 'Electric power for longer.' },
-  { key: 'gearbox', name: 'Gearbox', area: 'engine', seconds: 0.03, cost: 2_000_000, weeks: 7, place: 'everywhere', canBeReliable: true, news: 'a new gearbox', about: 'Faster shifts, or fewer failures.' },
+  { key: 'floor', name: 'Floor and diffuser', area: 'aero', seconds: 0.12, cost: 7_400_000, weeks: 8, runs: 60, place: 'corners', news: 'a new floor', about: 'Most of the grip in fast corners.' },
+  { key: 'frontWing', name: 'Front wing', area: 'aero', seconds: 0.07, cost: 4_400_000, weeks: 6, runs: 40, place: 'corners', news: 'a new front wing', about: 'Helps the car turn in.' },
+  { key: 'rearWing', name: 'Rear wing and active aero', area: 'aero', seconds: 0.07, cost: 4_400_000, weeks: 6, runs: 35, place: 'straights', news: 'a new rear wing', about: 'Less drag on the straights.' },
+  { key: 'sidepods', name: 'Sidepods and cooling', area: 'aero', seconds: 0.05, cost: 3_600_000, weeks: 6, runs: 30, place: 'everywhere', canBeReliable: true, news: 'new sidepods', about: 'Cleaner air, or a cooler engine.' },
+  { key: 'suspension', name: 'Suspension', area: 'chassis', seconds: 0.06, cost: 3_800_000, weeks: 7, runs: 0, place: 'everywhere', news: 'a new suspension', about: 'More grip, and 3% less tyre wear.' },
+  { key: 'weight', name: 'Weight saving', area: 'chassis', seconds: 0.06, cost: 3_600_000, weeks: 5, runs: 0, place: 'everywhere', news: 'a lighter car', about: 'Two kilos a step, down to the minimum weight.' },
+  { key: 'brakes', name: 'Brakes', area: 'chassis', seconds: 0.03, cost: 2_000_000, weeks: 5, runs: 0, place: 'everywhere', news: 'new brakes', about: 'Later braking.' },
+  { key: 'combustion', name: 'Combustion engine', area: 'engine', seconds: 0.10, cost: 6_600_000, weeks: 9, runs: 0, place: 'straights', canBeReliable: true, news: 'a new combustion engine', about: 'More power, or a stronger engine.' },
+  { key: 'battery', name: 'Battery and software', area: 'engine', seconds: 0.06, cost: 3_900_000, weeks: 6, runs: 0, place: 'straights', canBeReliable: true, news: 'a new battery', about: 'Electric power for longer.' },
+  { key: 'gearbox', name: 'Gearbox', area: 'engine', seconds: 0.03, cost: 2_000_000, weeks: 7, runs: 0, place: 'everywhere', canBeReliable: true, news: 'a new gearbox', about: 'Faster shifts, or fewer failures.' },
 ];
 export const partInfo = (key: PartKey): CarPart => CAR_PARTS.find(part => part.key === key)!;
 export const isPart = (key: unknown): key is PartKey => CAR_PARTS.some(part => part.key === key);
@@ -117,7 +119,7 @@ export const choicesFor = (category: PartCategory): PartChoice[] => AREA_ORDER[c
 
 /**
  * Plans a rival's season: it keeps buying the best value for money, weighed by what the team believes in, until its
- * budget or the cost cap runs out. A rebuild comes first unless the team chooses to delay it.
+ * budget or the cost cap runs out.
  */
 export function planParts(i: {
   budget: number;
@@ -126,20 +128,19 @@ export function planParts(i: {
   appetite: Record<PartCategory, number>;
   /** Kilos the car can still lose. */
   overweight: number;
+  /** Tunnel runs a month for this year's car. A part that needs more cannot be made. */
+  monthlyRuns?: number;
   risk: () => PartRisk;
-  rebuildCost?: number;
-  delayRebuild?: boolean;
 }): { steps: DevelopmentStep[]; cost: number } {
   const available = Math.min(i.costCap, Math.max(0, i.budget));
-  const rebuild = i.rebuildCost !== undefined && i.rebuildCost <= available;
-  let cost = rebuild ? i.rebuildCost! : 0, kg = i.overweight;
+  let cost = 0, kg = i.overweight;
   const steps: DevelopmentStep[] = [], bought: PartChoice[] = [];
   for (;;) {
     const risk = i.risk();
     let best: { choice: PartChoice; price: number; value: number; kg: number } | null = null;
     for (const part of CAR_PARTS) for (const forReliability of part.canBeReliable ? [false, true] : [false]) {
       const choice: PartChoice = { part: part.key, risk, forReliability }, price = partPrice(choice);
-      if (cost + price > available) continue;
+      if (cost + price > available || part.runs > (i.monthlyRuns ?? Infinity)) continue;
       const promise = partPromise(choice, bought, kg);
       const value = (promise.seconds + promise.reliability * RELIABILITY_WORTH) / price * i.appetite[partCategory(choice)];
       if (value > 0 && (!best || value > best.value)) best = { choice, price, value, kg: promise.kg };
@@ -148,6 +149,5 @@ export function planParts(i: {
     steps.push(best.choice); bought.push(best.choice);
     cost += best.price; kg -= best.kg;
   }
-  if (rebuild) steps.splice(i.delayRebuild ? Math.ceil(steps.length / 2) : 0, 0, 'rebuild');
   return { steps, cost };
 }
