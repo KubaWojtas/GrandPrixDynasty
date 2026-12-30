@@ -36,6 +36,8 @@ export class FreeAgentFeature {
     this.backUpLegacySave();
     this.manager = manager; this.managerReady = false; this.managerDraft = newManagerDraft();
     this.setOwnTeam(null);
+    // The name on a backup or a cloud save; signing puts the name of the team here.
+    this.teamName = 'No team';
     this.showF1Grid();
     this.applyStartSeason(FIRST_YEAR);
     this.seasonYear = FIRST_YEAR;

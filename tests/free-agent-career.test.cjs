@@ -1,6 +1,8 @@
 // A career that starts without a team, in the real game: waiting, signing in every league, and taking over a team during the season.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { freshGame, reopen, saveForReal, loadDomain, browserStore } = require('./helpers/real-game.cjs');
 const { goalPlace, rankOf, quickTable, f1Table, seatsOf, ownerMoney } = loadDomain('league-seasons');
 
@@ -78,6 +80,28 @@ for (const [league, team, rounds] of [['F4', 'Trident', 7], ['F3', 'DAMS', 10], 
     assert.equal(game.completedRaces.length, rounds);
   });
 }
+
+test('a backup, a cloud save and the search key work without a team', () => {
+  const game = searching(50), uploads = [];
+  // The browser holds an older save: with a full storage it stays behind.
+  saveForReal(game);
+  game.waitWithoutTeam();
+  const backup = JSON.parse(game.currentSaveText());
+  assert.equal(backup.careerCalendarDateIso, '2027-02-02');
+  assert.ok(backup.freeAgent);
+
+  game.cloudToken = 'token'; game.cloudBusy = false;
+  game.http = { post: (url, body) => { uploads.push(body); return { subscribe() {} }; } };
+  game.saveCareerToCloud();
+  assert.equal(uploads.length, 1, game.cloudMessage);
+  assert.ok(uploads[0].payload.freeAgent);
+  assert.equal(uploads[0].name, 'No team');
+
+  const page = fs.readFileSync(path.join(__dirname, '../src/app/pages/account-dialog.component.html'), 'utf8');
+  assert.match(page, /exportCareerSave\(\)" \[disabled\]="!g\.careerStarted && !g\.freeAgent"/);
+  const app = fs.readFileSync(path.join(__dirname, '../src/app/app.component.ts'), 'utf8');
+  assert.match(app, /event\.key === '\/' && !typing && \(this\.careerStarted \|\| this\.freeAgent\)/);
+});
 
 test('you sign in F1, and the other leagues race on', () => {
   const game = offered(searching(75), 'F1', 'Cadillac');

@@ -88,7 +88,7 @@ export class PersistenceFeature {
     this.saveFailing = false;
   }
   /** The career as it is right now, so an export or upload is never older than what the player sees. */
-  currentSaveText(this: AppComponent): string | null { return this.careerStarted ? saveLoad.buildSavePayload(this) : localStorage.getItem(saveLoad.SAVE_KEY); }
+  currentSaveText(this: AppComponent): string | null { return this.careerStarted || this.freeAgent ? saveLoad.buildSavePayload(this) : localStorage.getItem(saveLoad.SAVE_KEY); }
 
   exportCareerSave(this: AppComponent): void {
     try {

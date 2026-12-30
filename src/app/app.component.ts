@@ -340,7 +340,7 @@ export class AppComponent {
       this.dismissRaceSummary();
       return;
     }
-    if (event.key === '/' && !typing && this.careerStarted && !this.commandPaletteOpen) {
+    if (event.key === '/' && !typing && (this.careerStarted || this.freeAgent) && !this.commandPaletteOpen) {
       event.preventDefault();
       this.openCommandPalette();
     }

@@ -56,7 +56,7 @@ export class CloudSaveFeature {
   }
   saveCareerToCloud(this: AppComponent): void {
     if (!this.cloudToken || this.cloudBusy) return;
-    if (!this.careerStarted) { this.cloudMessage = 'Start or restore a career before uploading a career snapshot.'; return; }
+    if (!this.careerStarted && !this.freeAgent) { this.cloudMessage = 'Start or restore a career before uploading a career snapshot.'; return; }
     let raw = '';
     try { this.save(); raw = this.currentSaveText() || ''; } catch { this.cloudMessage = 'Could not read a valid local career save.'; return; }
     if (!raw || !saveLoad.isValidCareerSaveText(raw)) { this.cloudMessage = 'There is no valid local career to upload yet. Start or restore a career first.'; return; }
