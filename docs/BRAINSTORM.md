@@ -19,8 +19,6 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-78 | Start a career unemployed | Begin without a team and wait for job offers. Best after GPD-65, when small teams can hire you. Penpot design first. |
 | GPD-80 | Finances pages in the pit wall style | Penpot design approved on 2026-12-26. Three tabs instead of five: Overview, Sponsors, Transactions. Cash flow and Commitments repeat the Overview. |
 | GPD-81 | Season pages in the pit wall style | Penpot design approved on 2026-12-26. Two tabs instead of six: Calendar and Standings (with the statistics). Board and Career move to Team (GPD-92). Regulations is only under Car. |
-| GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
-| GPD-83 | A career that starts in 2027 has a manager contract from 2026 | The contract shows 2026 to 2028. It should start in the season the career starts: 2027 to 2029. |
 
 ## Epics: new ways to play
 
@@ -83,7 +81,7 @@ GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile),
 
 Merged on 2026-12-30: GPD-85 (design of the two-car development), GPD-105 (seconds a lap everywhere, a wider field), GPD-87 (ten car parts), GPD-86 and GPD-88 (divide the work over two cars, tunnel time by championship place), GPD-92 ("Your job" in Team), GPD-89 and GPD-90 (eight staff jobs) and GPD-91 (real rule changes up to 2030). Still to measure: whether a small team can pay for all eight staff, and how much a full staff helps.
 
-Finished after that: GPD-106 (seven buildings, four of them new) and GPD-79 (the last car page, Facilities, in the pit wall style).
+Finished after that: GPD-106 (seven buildings, four of them new) and GPD-79 (the last car page, Facilities, in the pit wall style), GPD-82 (the next race estimate counts the workforce and the factory) and GPD-83 (a career from 2027 has a contract from 2027, also in older saves).
 
 _Topic:_ GPD-23, agents ask for a few days to review an offer
 

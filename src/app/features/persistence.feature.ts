@@ -349,6 +349,9 @@ export class PersistenceFeature {
   /** Team reputation, board goals and the manager contract. */
   restoreBoardAndManagerContract(this: AppComponent, parsed: any): void {
     this.teamReputation = restoreSaved.teamReputation(parsed); this.boardSeasonGoal = restoreSaved.boardSeasonGoal(parsed);this.boardConfidence = restoreSaved.boardConfidence(parsed);this.boardPoorSeasons = restoreSaved.boardPoorSeasons(parsed);this.careerDismissed = restoreSaved.careerDismissed(parsed);this.boardLastReviewYear = restoreSaved.boardLastReviewYear(parsed);this.managerAnnualSalary = restoreSaved.managerAnnualSalary(parsed);this.managerContractYears = restoreSaved.managerContractYears(parsed);this.managerContractStartYear=Math.max(2026,Math.floor(Number(parsed.managerContractStartYear)||this.seasonYear));this.managerContractEndYear=Math.max(this.managerContractStartYear,Math.floor(Number(parsed.managerContractEndYear)||this.managerContractStartYear+this.managerContractYears-1));this.managerMidseasonReviewYear = restoreSaved.managerMidseasonReviewYear(parsed);this.managerContractNotice = restoreSaved.managerContractNotice(parsed);this.managerBoardPersonality = restoreSaved.managerBoardPersonality(parsed);this.boardGovernanceStatus = restoreSaved.boardGovernanceStatus(parsed);this.boardGovernanceType = restoreSaved.boardGovernanceType(parsed);this.boardGovernanceYear = restoreSaved.boardGovernanceYear(parsed);this.boardGovernanceReason = restoreSaved.boardGovernanceReason(parsed);this.boardGovernanceOutcome = restoreSaved.boardGovernanceOutcome(parsed);this.managerImprovementPlanYear = restoreSaved.managerImprovementPlanYear(parsed);
+    // Careers that started in 2027 were once saved with a contract from 2026.
+    const early = this.startSeason - this.managerContractStartYear;
+    if (early > 0) { this.managerContractStartYear += early; this.managerContractEndYear += early; }
   }
 
   /** Investors, ownership, succession and sale state. */
