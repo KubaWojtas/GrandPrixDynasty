@@ -66,45 +66,22 @@
             </div>
           </section>
           </div>
-          <section class="race-call" *ngIf="g.pendingRaceDecision as decision" role="dialog" aria-modal="true" aria-labelledby="raceDecisionTitle">
-            <small>Lap {{ decision.lap }} · your call<ng-container *ngFor="let asset of g.fantasyDriverAssets"> · {{ asset.displayName || asset.name }}</ng-container></small>
-            <h3 id="raceDecisionTitle">{{ decision.title }}</h3>
-            <p>{{ decision.description }}</p>
-            <ng-container *ngIf="decision.kind === 'safety-car'">
-              <div class="money-note"><b>Engineer: {{ g.neutralisedPitCall('safety-car') }}</b><small>{{ g.safetyCarPitAdvice() }}</small></div>
-              <div class="race-call-options">
-                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','pit')" (click)="g.applyRaceDecision('pit')"><b>Box both drivers</b><small>Both pay the smaller pit loss. Good when both need tyres, but they may rejoin in traffic.</small></button>
-                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','pit-leader')" (click)="g.applyRaceDecision('pit-leader')"><b>Box the leading driver only</b><small>Fresh tyres for your lead car; the other stays out.</small></button>
-                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','pit-trailer')" (click)="g.applyRaceDecision('pit-trailer')"><b>Box the trailing driver only</b><small>Fresh tyres for the car behind; the leader keeps track position.</small></button>
-                <button type="button" [class.pick]="g.isRecommendedPitChoice('safety-car','stay')" (click)="g.applyRaceDecision('stay')"><b>Stay out</b><small>Both keep their tyres and their places.</small></button>
-              </div>
-            </ng-container>
-            <ng-container *ngIf="decision.kind === 'vsc'">
-              <div class="money-note"><b>Engineer: {{ g.neutralisedPitCall('vsc') }}</b><small>{{ g.vscPitAdvice() }}</small></div>
-              <div class="race-call-options">
-                <button type="button" [class.pick]="g.isRecommendedPitChoice('vsc','pit')" (click)="g.applyRaceDecision('pit')"><b>Pit both drivers</b><small>You still lose time, but usually less than under green flags.</small></button>
-                <button type="button" [class.pick]="g.isRecommendedPitChoice('vsc','stay')" (click)="g.applyRaceDecision('stay')"><b>Stay out</b><small>Keep your places and wait for a Safety Car or a better window.</small></button>
-              </div>
-            </ng-container>
-            <div class="race-call-options" *ngIf="decision.kind === 'rain'">
-              <button type="button" *ngFor="let option of g.rainDecisionOptions(); let first = first" [class.pick]="first" (click)="g.applyRaceDecision(option.choice)"><b>{{ option.title }}</b><small>{{ option.text }}</small></button>
-            </div>
-            <div class="race-call-options" *ngIf="decision.kind === 'damage'">
-              <button type="button" class="pick" (click)="g.applyRaceDecision('repair')"><b>Pit for a new front wing</b><small>Costs a stop now and wins back about {{ g.wingRepairGain(decision.driverName) | number:'1.1-1' }} s every lap.</small></button>
-              <button type="button" (click)="g.applyRaceDecision('limp')"><b>Stay out with damage</b><small>Keep the place for now, but the car keeps losing time.</small></button>
-            </div>
-            <div class="race-call-options" *ngIf="decision.kind === 'strategy'">
-              <button type="button" class="pick" (click)="g.resolveEngineerStrategy('undercut')"><b>Box now, try the undercut</b><small>Fresh tyres now to attack the car ahead. Depends on traffic and tyre warm-up.</small></button>
-              <button type="button" (click)="g.resolveEngineerStrategy('stay')"><b>Stay out</b><small>Keep your place and look again next lap.</small></button>
-              <button type="button" (click)="g.resolveEngineerStrategy('overcut')"><b>Try the overcut</b><small>Push on these tyres and stop later. Risky if they are already worn.</small></button>
-            </div>
-            <div class="race-call-options" *ngIf="decision.kind === 'team-orders'">
-              <button type="button" class="pick" (click)="g.applyRaceDecision('hold')"><b>Hold position</b><small>Less chance of the two touching; the order stays.</small></button>
-              <button type="button" (click)="g.applyRaceDecision('race')"><b>Let them race</b><small>Both can fight, with about a 1 in 10 chance of contact.</small></button>
-              <button type="button" (click)="g.applyRaceDecision('help')"><b>Help the leading driver</b><small>The driver behind gives up time to help the other.</small></button>
-              <button type="button" *ngIf="g.driverContractPolitics && (g.driverContractPolitics.phase === 'conflict' || g.driverContractPolitics.phase === 'transfer-demand')" (click)="g.applyRaceDecision('ignore')"><b>Let the unhappy driver ignore orders</b><small>They may gain a place, but contact (about 1 in 4) and more garage tension are likelier.</small></button>
+          <section class="race-call" *ngIf="g.raceCall() as call" role="dialog" aria-modal="true" aria-labelledby="raceDecisionTitle">
+            <small class="page-hero-kicker">{{ call.kicker }}</small>
+            <h3 id="raceDecisionTitle">{{ call.title }}</h3>
+            <p>The race is paused while you decide.</p>
+            <div class="race-call-facts"><div><small>{{ call.from }}</small><b>{{ call.headline }}</b><span *ngIf="call.detail">{{ call.detail }}</span></div>
+              <dl><div *ngFor="let fact of call.facts"><dd [ngClass]="fact.tone">{{ fact.value }}</dd><dt>{{ fact.label }}</dt></div></dl></div>
+            <div class="race-call-options">
+              <section *ngFor="let option of call.options" [class.pick]="option.pick" [attr.aria-label]="option.title">
+                <h4>{{ option.title }}</h4><span class="pit-call-pick" *ngIf="option.pick">Engineer's pick</span>
+                <p>{{ option.text }}</p>
+                <dl><div *ngFor="let row of option.rows"><dt>{{ row.label }}</dt><dd [ngClass]="row.tone">{{ row.value }}</dd></div></dl>
+                <button type="button" class="ui-btn" [class.ui-btn-main]="option.pick" (click)="g.answerRaceCall(option.choice)">{{ option.button }}</button>
+              </section>
             </div>
           </section>
+          <section class="race-notice" *ngIf="g.slowStopNotice() as notice" role="status"><div><small>{{ notice.kicker }}</small><b>{{ notice.title }}</b><p>{{ notice.text }}</p></div><strong>{{ notice.lost }}<small>Longer than normal</small></strong></section>
           <ng-container *ngIf="g.liveRaceView === 'race'">
             <p class="ui-soft" *ngIf="g.liveRaceLap === 0">The cars are on the grid. The race runs by itself and stops whenever you have a call to make.</p>
             <ng-container *ngIf="g.liveRaceLap > 0">

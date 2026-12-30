@@ -22,6 +22,9 @@ test('a whole season: race mail is spread, arrives before race week and never co
   game.startCarStory = () => false;
   // The principals of the other teams change races too. With average ones the races are the old ones.
   game.principalOf = () => ({ name: 'Average', style: 'allrounder', stats: new Proxy({}, { get: () => 5 }) });
+  // Problems with the cars change races as well.
+  game.rollRaceTroubles = () => {};
+  game.badStopSeconds = () => 0;
   let spread = 0;
   for (let guard = 0; !game.seasonComplete && guard < 40; guard++) {
     const round = game.nextRound;
@@ -47,8 +50,8 @@ test('a whole season: race mail is spread, arrives before race week and never co
   assert.ok(spread > 10, `${spread} mails were spread`);
   assert.equal(new Set(game.careerMail.map(mail => mail.id)).size, game.careerMail.length);
   // The same races as before mail was spread: showing mail later changes nothing on track.
-  const [A, V, N, R, H] = ['Kimi Antonelli', 'Max Verstappen', 'Lando Norris', 'George Russell', 'Lewis Hamilton'];
-  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, R, N, R, R, A, V, A, N, A, V, A, A, R, R, V, H, V, A, V, R, V, V]);
+  const [A, V, N, R, L] = ['Kimi Antonelli', 'Max Verstappen', 'Lando Norris', 'George Russell', 'Charles Leclerc'];
+  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, R, N, R, R, A, V, N, N, V, V, A, A, A, R, N, L, N, A, V, R, V, V]);
   // The last race: the rest arrives in the winter.
   hold(game, 'winter', nextDay(nextDay(game.calendarDateIsoForRound(game.seasonRaceCount))));
   game.beginCareerOffseason();

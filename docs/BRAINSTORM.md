@@ -8,6 +8,8 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
+| GPD-108 | Race control | Red flag with free tyre changes and a new standing start, local yellow flags, penalties for a jump start, unsafe release or speeding in the pit lane, and investigations with a verdict a few laps later. Penpot design first. |
+| GPD-109 | More happening around you | First-lap contact, stalled cars and slow getaways, lapped cars that cost the leaders time, moments that belong to a circuit, and fewer "attacks but cannot pass" messages. |
 | GPD-55 | Login and cloud saves with Firebase | Own login design in Penpot first. Firebase Authentication and Firestore replace the Spring Boot backend for players. Automatic sync between devices is a later ticket. |
 | GPD-25 | Drivers retire and can come back years later | For example retiring at 28 for family reasons, returning at 32. |
 | GPD-26 | Retired drivers return as staff | Links to GPD-25. |
@@ -75,7 +77,7 @@ GPD-1 to GPD-17, GPD-27 (live race map, built in GPD-36), GPD-24 (team profile),
 
 Merged on 2026-12-30: GPD-85 (design of the two-car development), GPD-105 (seconds a lap everywhere, a wider field), GPD-87 (ten car parts), GPD-86 and GPD-88 (divide the work over two cars, tunnel time by championship place), GPD-92 ("Your job" in Team), GPD-89 and GPD-90 (eight staff jobs) and GPD-91 (real rule changes up to 2030). Still to measure: whether a small team can pay for all eight staff, and how much a full staff helps.
 
-Finished after that: GPD-106 (seven buildings, four of them new) and GPD-79 (the last car page, Facilities, in the pit wall style), GPD-82 (the next race estimate counts the workforce and the factory) and GPD-83 (a career from 2027 has a contract from 2027, also in older saves), GPD-80 (the Finances pages in the pit wall style: Overview, Sponsors and Transactions), GPD-81 (the Season pages: Calendar and Standings, with the statistics in Standings and the rules only under Car), GPD-21 (the season-end overview in the pit wall style), GPD-76 (your own manager with a style and ten stats that grow by results, and the same ten stats for the principals of the other teams), GPD-77 (build your own team: a twelfth team with your name, colour, engine and two free drivers), GPD-22 (a new board goal every winter and a final warning before you lose your job; the rivals stay as they are).
+Finished after that: GPD-106 (seven buildings, four of them new) and GPD-79 (the last car page, Facilities, in the pit wall style), GPD-82 (the next race estimate counts the workforce and the factory) and GPD-83 (a career from 2027 has a contract from 2027, also in older saves), GPD-80 (the Finances pages in the pit wall style: Overview, Sponsors and Transactions), GPD-81 (the Season pages: Calendar and Standings, with the statistics in Standings and the rules only under Car), GPD-21 (the season-end overview in the pit wall style), GPD-76 (your own manager with a style and ten stats that grow by results, and the same ten stats for the principals of the other teams), GPD-77 (build your own team: a twelfth team with your name, colour, engine and two free drivers), GPD-22 (a new board goal every winter and a final warning before you lose your job; the rivals stay as they are), GPD-107 (race problems that need your call: punctures, heat, gearbox and battery trouble, team radio and slow stops, for your cars and the rivals, with one pop-up for every race question).
 
 _Topic:_ GPD-23, agents ask for a few days to review an offer
 

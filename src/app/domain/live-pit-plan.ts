@@ -138,3 +138,19 @@ export function liveStopReason(i: {
   const lapsOnOldTyres = Math.min(i.next.lap, i.totalLaps) - i.lap;
   return shouldChangeWornTyres({ tyre: i.tyre, tyreAge: i.tyreAge, wear: i.wear, laps: lapsOnOldTyres, pitLoss: i.pitLoss }) ? 'worn-tyres' : null;
 }
+
+/**
+ * Moves the stop planned for lap `from` to lap `to`; any later stop stays where it is. `tyre` is what the car is on now.
+ * Returns the race-log lines of the old stop, already removed from the coming laps.
+ */
+export function moveStop(laps: readonly PlannedLap[], car: CarKey, from: number, to: number, stopsMade: number, tyre: string): string[] {
+  const newTyre = carOn(laps.find(planned => planned.lap === from), car)?.tyre ?? tyre;
+  const before = new Set(laps.find(planned => planned.lap === from - 1)?.events ?? []);
+  const cancelled = (laps.find(planned => planned.lap === from)?.events ?? []).filter(event => !before.has(event) && event.includes(car.name) && /pits on lap|^PIT EXIT:|^PIT WALL:|^STRATEGY:/.test(event));
+  for (const planned of laps) {
+    const entry = planned.lap >= Math.min(from, to) && planned.lap < Math.max(from, to) ? carOn(planned, car) : undefined;
+    if (entry) { entry.pitStops = stopsMade + (to < from ? 1 : 0); entry.tyre = to < from ? newTyre : tyre; }
+    if (planned.lap >= from) planned.events = planned.events.filter(event => !cancelled.includes(event));
+  }
+  return cancelled;
+}

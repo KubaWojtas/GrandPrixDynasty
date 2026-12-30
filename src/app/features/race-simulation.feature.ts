@@ -377,7 +377,7 @@ export class RaceSimulationFeature {
         entry.tyreAge++;
 
         // Reliability and driver error can cause retirements; risk is intentionally low for strong/reliable cars.
-        const failureChance = raceRisk.failureChance(entry.reliability);
+        const failureChance = raceRisk.failureChance(entry.reliability) * raceRisk.SUDDEN_FAILURES;
         const incidentChance = raceRisk.incidentChance(composureSkill) * mistakeFactor(minds[entry.driver.name]) * raceWeather.wetMistakes(entry.tyre, wet) * windMistakes;
         if (lap < laps && random() < failureChance) { entry.status = 'DNF'; entry.incident = 'Mechanical failure'; raceEvents.push(`${entry.driver.name} retires on lap ${lap} with a ${raceRisk.mechanicalFailureCause(this.hash(`${entry.driver.name}-${lap}-${laps}-${race.name}`))} failure.`); }
         else if (lap < laps && random() < incidentChance) { entry.status = 'DNF'; entry.incident = 'Driver incident'; raceEvents.push(`${entry.driver.name} retires on lap ${lap} after a driver incident.`); }

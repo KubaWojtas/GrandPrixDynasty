@@ -21,6 +21,8 @@ function describe(detail: string): { cause: string; explanation: string } {
   if (/^after a driver incident$/.test(detail)) return { cause: 'Crash', explanation: 'The driver made a mistake and could not continue. Composure and a calmer race pace lower the risk.' };
   const suspension = /^with broken suspension\s*(.*)$/.exec(detail);
   if (suspension) return { cause: 'Broken suspension', explanation: `Contact damage broke the suspension${suspension[1] ? ` ${suspension[1]}` : ''}.` };
+  const saved = /^to save the (.+)$/.exec(detail);
+  if (saved) return { cause: `${capitalise(saved[1])} trouble`, explanation: `The team stopped the car to save the ${saved[1]}.` };
   return { cause: capitalise(detail.replace(/^(with|after) (an? )?/, '')), explanation: '' };
 }
 

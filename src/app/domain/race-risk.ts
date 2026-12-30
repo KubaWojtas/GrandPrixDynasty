@@ -66,6 +66,9 @@ export function failureChance(reliability: number): number {
   return 0.00005 + Math.max(0, 100 - reliability) * 0.00005;
 }
 
+/** The share of breakdowns that strikes without warning. The others start as a problem the pit wall can answer; see race-trouble.ts. */
+export const SUDDEN_FAILURES = 0.4;
+
 /**
  * Extra failure chance per lap in a live race, only for an engine past 70% wear. The normal breakdowns are already in the
  * race plan, so rolling for them again would make cars less reliable when you watch a race than when you simulate it.

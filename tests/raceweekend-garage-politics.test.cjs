@@ -14,8 +14,7 @@ test('active garage conflict generates driver radio messages during close race b
 
 test('race decision explains contract politics and offers a defiance choice only during an active dispute', () => {
   assert.match(ts, /Garage politics reaches the track/);
-  assert.match(html, /applyRaceDecision\('ignore'\)/);
-  assert.match(html, /Let the unhappy driver ignore orders/);
+  assert.match(ts, /\.\.\.\(unhappy \? \[option\('ignore', 'Let him ignore orders'/);
 });
 
 test('ignoring team orders changes race outcome and records relationship consequences', () => {

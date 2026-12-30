@@ -192,6 +192,8 @@ import { DriverRelationshipsFeature } from './features/driver-relationships.feat
 import { PageHeroFeature } from './features/page-hero.feature';
 import { PitWallFeature } from './features/pit-wall.feature';
 import { RaceWeatherFeature } from './features/race-weather.feature';
+import { RaceTroubleFeature } from './features/race-trouble.feature';
+import { RaceCallFeature } from './features/race-call.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import type { WingLevelChoice } from './features/circuit-setup.feature';
@@ -1110,6 +1112,8 @@ export interface AppComponent extends
   PageHeroFeature,
   PitWallFeature,
   RaceWeatherFeature,
+  RaceTroubleFeature,
+  RaceCallFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1178,6 +1182,8 @@ applyFeatures(AppComponent, [
   PageHeroFeature,
   PitWallFeature,
   RaceWeatherFeature,
+  RaceTroubleFeature,
+  RaceCallFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

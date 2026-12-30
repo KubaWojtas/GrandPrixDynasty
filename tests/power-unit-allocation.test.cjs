@@ -57,5 +57,5 @@ test('teammates rarely touch when allowed to race', () => {
   assert.match(finish, /const TEAMMATE_CONTACT_RACING = 0\.1;/);
   assert.match(finish, /const TEAMMATE_CONTACT_DEFIANT = 0\.25;/);
   assert.match(finish, /raceSeed\(\) < \(defiance \? TEAMMATE_CONTACT_DEFIANT : TEAMMATE_CONTACT_RACING\)/);
-  assert.match(appTemplate(), /about a 1 in 10 chance of contact/);
+  assert.match(read('src/app/features/race-call.feature.ts'), /'1 in 10 that they touch'/);
 });

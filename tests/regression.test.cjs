@@ -19,7 +19,7 @@ test('Race weekend retains tyre compounds, pit stops and strategic choices', () 
   assert.match(source, /type Compound = 'Soft'\|'Medium'\|'Hard'\|'Intermediate'\|'Wet'/);
   assert.match(source, /plannedStops/);
   assert.match(source, /pitLaps/);
-  assert.match(source, /applyRaceDecision\('pit'\)/);
+  assert.match(source, /answerRaceCall\(option\.choice\)/);
 });
 
 test('Live race exposes pace and battle controls', () => {

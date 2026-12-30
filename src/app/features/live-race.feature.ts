@@ -11,6 +11,7 @@ import * as raceEnvironment from '../domain/race-environment';
 import * as raceWeather from '../domain/race-weather';
 import * as raceWind from '../domain/race-wind';
 import * as raceRisk from '../domain/race-risk';
+import * as raceTrouble from '../domain/race-trouble';
 import type {
   RaceLapSnapshot,
   TeamRadioMessage,
@@ -72,6 +73,9 @@ export class LiveRaceFeature {
     if (/yellow flag|yellow flags|caution/.test(text)) return 'event-yellow-flag';
     if (/ pits on lap /.test(text)) return 'event-pit-stop';
     if (/^wind: /.test(text)) return 'event-weather';
+    if (/^(problem|burst tyre): /.test(text)) return 'event-incident';
+    if (/^slow stop: /.test(text)) return 'event-pit-stop';
+    if (/^radio: /.test(text)) return 'event-general';
     if (/rain|drizzle|wet conditions|intermediate|weather|slick tyres/.test(text)) return 'event-weather';
     if (/retires|retirement|mechanical failure|driver incident|dnf/.test(text)) return 'event-incident';
     if (/completes an aggressive overtake|completes an overtake|overtake/.test(text)) return 'event-overtake';
@@ -135,6 +139,7 @@ export class LiveRaceFeature {
         damagedCar.damage = damagedCar.damage!.map(item => ({ ...item, reported: true }));
         this.openRaceDecision('damage', `DAMAGE: ${damagedCar.name} has ${carDamage.describeDamage(damagedCar.damage.find(item => item.part === 'front-wing')!)}.`);
       }
+      else if (this.askAboutTrouble(snapshot)) { /* The question is open. */ }
       else if (teamEvent) this.openRaceDecision('team-orders', teamEvent);
       else if (strategyOpportunity) { this.strategyPromptMade = true; if (!snapshot.events.includes(strategyOpportunity)) snapshot.events.push(strategyOpportunity); this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), strategyOpportunity]; this.openRaceDecision('strategy', strategyOpportunity); }
     }
@@ -387,13 +392,13 @@ export class LiveRaceFeature {
   boxOwnCar(this: AppComponent, car: RaceLapSnapshot['entries'][number], lap: number, chosenTyre?: string, neutralisation = ''): string {
     const race = this.pendingRace;
     if (!race) return car.tyre;
-    const stop = this.pitStopSeconds(car, neutralisation);
+    const stop = this.pitStopSeconds(car, neutralisation) + this.badStopSeconds(race.liveSnapshots![lap - 1], race, car);
     const tyre = this.stopOutsidePlan(race, car, lap, chosenTyre);
     const rejoin = (car.elapsedSeconds ?? 0) + stop;
     const others = (race.liveSnapshots?.[lap - 1]?.entries ?? []).filter(other => other.name !== car.name && other.status !== 'DNF' && other.elapsedSeconds != null);
     const traffic = neutralisation ? 0 : Math.max(0, 4.5 - Math.min(4.5, ...others.map(other => Math.abs((other.elapsedSeconds ?? 0) - rejoin)))) * 0.22;
     car.elapsedSeconds = rejoin + traffic;
-    car.tyre = tyre; car.tyreAge = 0; car.tyreConditionPercent = 100; car.damage = carDamage.afterStop(car.damage);
+    car.tyre = tyre; car.tyreAge = 0; car.tyreConditionPercent = 100; car.damage = carDamage.afterStop(car.damage); car.trouble = raceTrouble.afterStop(car.trouble);
     return tyre;
   }
   /** Puts the cars of a lap back in order after a decision changed their times. */
@@ -468,11 +473,12 @@ export class LiveRaceFeature {
       const newNose = !neutralised && carDamage.repairWorthIt({ secondsPerLap: carDamage.repairablePace(car.damage), repairSeconds: carDamage.repairSeconds(car.damage), lapsToPlannedStop: next.lap - lap, lapsRemaining: totalLaps - lap, stopCost: pitCost });
       // The plan already holds the rivals' weather stops; this catches a car whose plan changed in the race.
       const weatherStop = rainRace && next.lap > lap + 3 && !!this.weatherStopFor({ tyre: car.tyre, fantasy: false, driver: car }, { sky, lap, laps: totalLaps, isNeutralised: neutralised, pitLoss: pitWall.expectedPitLoss(22.8, neutralised, virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR'), seed });
-      const reason = newNose ? 'damage' : weatherStop ? 'conditions' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
+      const puncture = car.trouble?.kind === 'puncture' && car.trouble.answer === 'pit' && !car.trouble.done;
+      const reason = newNose ? 'damage' : puncture ? 'puncture' : weatherStop ? 'conditions' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
       if (!reason) continue;
       const tyre = this.stopOutsidePlan(race, car, lap);
       if (reason === 'damage') this.logLiveRaceEvent(planned, race, `${car.name} is called in early to replace the damaged front wing.`);
-      else this.logLiveRaceEvent(planned, race, pitWall.pitWallEvent(reason === 'neutralisation' || reason === 'conditions' ? reason : 'tyre-limit', car.name, liveNeutralisation));
+      else if (reason !== 'puncture') this.logLiveRaceEvent(planned, race, pitWall.pitWallEvent(reason === 'neutralisation' || reason === 'conditions' ? reason : 'tyre-limit', car.name, liveNeutralisation));
       this.logLiveRaceEvent(planned, race, `${car.name} pits on lap ${lap} for fresh tyres (${tyre}).`);
     }
     let stoppedCar: '' | 'breakdown' | 'crash' = '';
@@ -489,7 +495,12 @@ export class LiveRaceFeature {
       const hurt = carDamage.damageEffects(prior.damage, hotDay);
       const failureChance = raceRisk.wornEngineFailureChance(reliability, priorEngineWear);
       const failureRoll = !alreadyDnf && lap < totalLaps ? random() : 1;
-      const dynamicFailure = failureRoll < failureChance + hurt.overheating;
+      // A problem the pit wall has answered: what it costs on this lap, and whether the car gives up.
+      const trouble = raceTrouble.troubleOnLap(alreadyDnf ? undefined : prior.trouble, lap);
+      const troubleFails = trouble.failChance > 0 && lap < totalLaps && this.hashRandom(`trouble-lap-${seed}-${lap}-${entry.name}`)() < trouble.failChance;
+      const brokenPart = troubleFails && prior.trouble!.kind !== 'puncture' ? raceTrouble.TROUBLE_FAILURE[prior.trouble!.kind] : '';
+      const burst = troubleFails && !brokenPart;
+      const dynamicFailure = failureRoll < failureChance + hurt.overheating || !!brokenPart;
       const isDnf = alreadyDnf || dynamicFailure;
       // Aggressive tyre-risk curve: above 80% tyre wear (20% condition), failure risk becomes severe.
       // Staying out on a near-dead tyre is intentionally a gamble, not a viable default strategy.
@@ -499,7 +510,7 @@ export class LiveRaceFeature {
       const punctureRisk = alreadyDnf || scheduled.pitStops > prior.pitStops ? 0 : tyreLife.punctureRisk(priorTyreCondition);
       // A tyre that was cut in a collision has to come off now; one that is worn out may fail.
       const cutTyre = !alreadyDnf && !!prior.damage?.some(item => item.part === 'tyre');
-      const puncture = !alreadyDnf && scheduled.pitStops <= prior.pitStops && (random() < punctureRisk || cutTyre);
+      const puncture = !alreadyDnf && scheduled.pitStops <= prior.pitStops && (random() < punctureRisk || cutTyre || burst);
       const scheduledStops = scheduled.pitStops;
       const plannedPit = scheduledStops > prior.pitStops;
       const pitScheduled = plannedPit || puncture;
@@ -513,7 +524,7 @@ export class LiveRaceFeature {
       const nameStress = this.hash(entry.powerUnitKey ?? entry.name) % 9;
       const driverStress = Math.max(0, 90 - (prior.driverRating ?? entry.driverRating ?? 80)) * 0.003;
       const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + 0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.22 : 0) + (hotDay ? 0.12 : 0));
-      const gearboxWearPercent = Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0));
+      const gearboxWearPercent = brokenPart === 'gearbox' ? 100 : Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0));
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
       const wing = this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy);
       const liveWing = circuitProfiles.WING_SETUPS[wing];
@@ -597,8 +608,9 @@ export class LiveRaceFeature {
       const lockup = !neutralised && random() < (pushRisk + raceRisk.liveLockupChance(composureSkill) * mistakes + wornTyreLockupRisk);
       const spin = !lockup && !isDnf && random() < raceRisk.liveSpinChance(composureSkill, consistencySkill) * mistakes;
       const lockupPenalty = lockup ? 0.45 + random() * 0.85 : spin ? 1.8 + random() * 2.4 : 0;
-      const puncturePenalty = puncture && !cutTyre ? 1.8 + random() * 1.4 : 0;
-      if (puncture && !cutTyre) {
+      const puncturePenalty = puncture && !cutTyre ? 1.8 + random() * 1.4 + (burst ? raceTrouble.BURST_SECONDS : 0) : 0;
+      if (puncture && burst) this.logLiveRaceEvent(planned, race, `BURST TYRE: ${entry.name}'s damaged tyre gives way on lap ${lap} and he crawls back to the pits.`);
+      else if (puncture && !cutTyre) {
         const event = `${entry.name} suffers a puncture on lap ${lap} from critically worn tyres and makes an unscheduled stop.`;
         this.logLiveRaceEvent(planned, race, event);
       }
@@ -611,7 +623,7 @@ export class LiveRaceFeature {
       const gearboxWearPenalty = Math.max(0, gearboxWearPercent - 55) * 0.004;
       const noise = (random() - 0.5) * (0.1 + (100 - consistencySkill) * 0.006) + lapPace.consistencyCost(consistencySkill);
       const launchEffect=lapPace.launchEffect(lap, startsSkill);
-      const lapTime = Math.max(baseLap * 0.94, baseLap + (88 - paceRating) * 0.035 + lapPace.racePaceEffect(racePaceSkill, driverRating) - (entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0) + fuelEffect + engineWearPenalty + gearboxWearPenalty + compound + degradation + tyreFadePenalty + tyreWarmupPenalty + wetPenalty + windPenalty + dirtyAirPenalty + trafficPenalty + battlePaceEffect + pushPenalty + launchEffect + lockupPenalty + puncturePenalty + safetyCarPace + damagePenalty + noise);
+      const lapTime = Math.max(baseLap * 0.94, baseLap + (88 - paceRating) * 0.035 + lapPace.racePaceEffect(racePaceSkill, driverRating) - (entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0) + fuelEffect + engineWearPenalty + gearboxWearPenalty + compound + degradation + tyreFadePenalty + tyreWarmupPenalty + wetPenalty + windPenalty + dirtyAirPenalty + trafficPenalty + battlePaceEffect + pushPenalty + launchEffect + lockupPenalty + puncturePenalty + safetyCarPace + damagePenalty + trouble.seconds + noise);
       // Pit strategy responds to the live field rather than using one fixed stop loss.
       // A stop under neutralisation is cheaper; on green-flag stops, estimate whether the car
       // rejoins into a close pack and add a modest traffic cost to represent lost clean air.
@@ -624,7 +636,7 @@ export class LiveRaceFeature {
       const rejoinTrafficPenalty = pitScheduled && !neutralised && nearestRejoinGap < 4.5
         ? (4.5 - nearestRejoinGap) * 0.22 * (entry.fantasy && this.careerStarted ? trafficHelp(this.staffEffectiveRating('headOfStrategy')) : 1)
         : 0;
-      const pitLoss = basePitLoss + rejoinTrafficPenalty + (pitScheduled ? carDamage.repairSeconds(prior.damage) : 0);
+      const pitLoss = basePitLoss + rejoinTrafficPenalty + (pitScheduled ? carDamage.repairSeconds(prior.damage) + (isDnf ? 0 : this.badStopSeconds(planned, race, entry)) : 0);
       if (pitScheduled && rejoinTrafficPenalty > 0.15) {
         const trafficEvent = `${entry.name} rejoins in traffic after a pit stop; estimated lost time ${rejoinTrafficPenalty.toFixed(1)}s.`;
         this.logLiveRaceEvent(planned, race, trafficEvent);
@@ -650,12 +662,12 @@ export class LiveRaceFeature {
         this.logLiveRaceEvent(planned, race, event);
       }
       if (dynamicFailure) {
-        const event = `${entry.name} retires on lap ${lap} with a ${failureRoll < hurt.overheating ? 'cooling' : raceRisk.mechanicalFailureCause(this.hash(`${seed}-${entry.name}-${lap}`))} failure.`;
+        const event = `${entry.name} retires on lap ${lap} with a ${brokenPart ? brokenPart : failureRoll < hurt.overheating ? 'cooling' : raceRisk.mechanicalFailureCause(this.hash(`${seed}-${entry.name}-${lap}`))} failure.`;
         this.logLiveRaceEvent(planned, race, event);
         this.withdrawFromPlan(race, entry, lap);
         stoppedCar = 'breakdown';
       }
-      const car: RaceLapSnapshot['entries'][number] = {...entry, elapsedSeconds:elapsed, tyre, tyreAge, tyreConditionPercent, fuelPercent, engineWearPercent, gearboxWearPercent, pitStops:Math.max(prior.pitStops, scheduledStops + (puncture && !plannedPit ? 1 : 0)), status:isDnf ? 'DNF' : 'Finished', damage:pitScheduled ? carDamage.afterStop(prior.damage) : prior.damage, paceRating, driverRating, reliability, baseLapSeconds:baseLap};
+      const car: RaceLapSnapshot['entries'][number] = {...entry, elapsedSeconds:elapsed, tyre, tyreAge, tyreConditionPercent, fuelPercent, engineWearPercent, gearboxWearPercent, pitStops:Math.max(prior.pitStops, scheduledStops + (puncture && !plannedPit ? 1 : 0)), status:isDnf ? 'DNF' : 'Finished', damage:pitScheduled ? carDamage.afterStop(prior.damage) : prior.damage, trouble:pitScheduled ? raceTrouble.afterStop(prior.trouble) : prior.trouble, radioLap:prior.radioLap, radioWish:prior.radioWish, paceRating, driverRating, reliability, baseLapSeconds:baseLap};
       if (!isDnf && !neutralised) {
         // Running wide can cost more than time, and now and then a car picks up debris or takes too much kerb.
         const offTrack = this.hashRandom(`damage-${seed}-${lap}-${entry.name}`);
@@ -671,6 +683,7 @@ export class LiveRaceFeature {
     // Dirty air: a faster car directly behind only gets past when it is clearly quicker or finds an opening.
     // How often an opening appears depends on how easy the circuit is to overtake on, so Monaco stays processional.
     if (!neutralised && this.holdPositionsInDirtyAir(updated, previous.entries, liveCircuit.overtaking, `${seed}-${lap}`, { planned, race, wet: rainActive })) stoppedCar = 'crash';
+    if (!neutralised) this.rollRaceTroubles(planned, race, updated, { seed, hotDay, dry: !rainRace });
     updated.sort((a,b) => {
       if ((a.status === 'DNF') !== (b.status === 'DNF')) return a.status === 'DNF' ? 1 : -1;
       return (a.elapsedSeconds ?? Number.MAX_SAFE_INTEGER) - (b.elapsedSeconds ?? Number.MAX_SAFE_INTEGER);

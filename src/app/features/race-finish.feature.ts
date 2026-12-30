@@ -5,6 +5,7 @@ import * as pitWall from '../domain/pit-wall';
 import * as raceEngineer from '../domain/race-engineer';
 import type { RainChoice } from './race-weather.feature';
 import type {
+  RaceDecision,
   Result,
   Race } from '../app.models';
 import type { AppComponent, RacePlaybackSpeed } from '../app.component';
@@ -46,8 +47,8 @@ export class RaceFinishFeature {
         : kind === 'damage'
           ? {kind, event, lap:this.liveRaceLap, title:'Front-wing damage reported', description:`${damagedName ?? 'One of your drivers'} has a damaged front wing and loses about ${this.wingRepairGain(damagedName).toFixed(1)}s a lap. Fit a new one in the pits, or stay out and live with it.`, driverName:damagedName}
           : kind === 'team-orders'
-            ? {kind, event, lap:this.liveRaceLap, title:this.driverContractPolitics && ['conflict','transfer-demand'].includes(this.driverContractPolitics.phase) ? 'Garage politics reaches the track' : 'Your drivers are fighting', description:this.driverContractPolitics && ['conflict','transfer-demand'].includes(this.driverContractPolitics.phase) ? `${this.driverContractPolitics.affectedDriver} feels overlooked in favour of ${this.driverContractPolitics.favouredDriver}. A strict order may be ignored; letting them race risks contact, while backing the lead car may deepen the dispute.` : 'They are close on track. Choose whether to protect the order, let them race, or ask the trailing driver to support the other.'}
-            : {kind, event, lap:this.liveRaceLap, title:'Race engineer: strategy window', description:`${strategyDriver ?? 'Your driver'} is close to the car ahead with an ageing tyre set. The engineer has checked the interval, tyre ages and remaining distance. Compare the options below; the outcome will depend on pit loss, traffic and the pace on fresh tyres.`, driverName:strategyDriver};
+            ? {kind, event, lap:this.liveRaceLap, title:this.driverContractPolitics && ['conflict','transfer-demand'].includes(this.driverContractPolitics.phase) ? 'Garage politics reaches the track' : 'Your drivers are fighting', description:this.driverContractPolitics && ['conflict','transfer-demand'].includes(this.driverContractPolitics.phase) ? `${this.driverContractPolitics.affectedDriver} feels overlooked in favour of ${this.driverContractPolitics.favouredDriver}. A strict order may be ignored; letting them race risks contact, while backing the lead car may deepen the dispute.` : 'They are close on track. Keep the order, or let them fight for it?'}
+            : {kind, event, lap:this.liveRaceLap, title:`${strategyDriver?.split(' ').slice(-1)[0] ?? 'Your driver'} can try an undercut`, description:'He is close to the car ahead and his tyres are getting old. A stop now could win the place.', driverName:strategyDriver};
   }
   /** The engineer's call for each of your running cars, in race order. The rules live in domain/pit-wall.ts. */
   neutralisedPitCallsForCars(this: AppComponent): pitWall.PitCall[] {
@@ -221,22 +222,28 @@ export class RaceFinishFeature {
   letEngineerDecide(this: AppComponent): void {
     const decision = this.pendingRaceDecision, race = this.pendingRace;
     if (!decision || !race) return;
-    const cars = (this.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a,b) => a.position-b.position);
-    const planned = (car: typeof cars[number] | undefined) => car ? livePitPlan.nextPlannedStop(race.liveSnapshots ?? [], car, decision.lap + 1, car.pitStops, car.tyre).lap - decision.lap : Number.POSITIVE_INFINITY;
-    const subject = cars.find(car => car.name === decision.driverName);
-    const situation: raceEngineer.EngineerSituation = { cars, lapsRemaining: (race.totalLaps ?? 0) - decision.lap,
-      lapsToPlannedStop: decision.kind === 'rain' ? Math.max(...this.carsForRainCall().map(planned), 0) : planned(subject) };
+    const { situation, subject } = this.engineerSituation(decision, race);
     switch (decision.kind) {
       case 'safety-car': case 'vsc': return this.applyRaceDecision(raceEngineer.neutralisationCall(situation));
       case 'damage': return this.applyRaceDecision(raceEngineer.damageCall({ ...situation, damage: subject?.damage }));
       case 'strategy': return this.resolveEngineerStrategy(raceEngineer.undercutCall(situation));
       case 'team-orders': return this.applyRaceDecision('hold');
+      case 'trouble': case 'radio': return this.answerRaceCall(this.raceCall()?.options.find(option => option.pick)?.choice ?? 'push');
       case 'rain': {
         if (raceEngineer.rainCall(situation) === 'box') return this.applyRaceDecision(this.rainDecisionOptions()[0].choice);
         this.handledRaceDecisionKeys = [...this.handledRaceDecisionKeys, `rain:${decision.lap}`];
         this.pendingRaceDecision = null;
       }
     }
+  }
+  /** What the engineer looks at before he answers a question, and the car it is about. */
+  engineerSituation(this: AppComponent, decision: RaceDecision, race: Race) {
+    const cars = (this.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a,b) => a.position-b.position);
+    const planned = (car: typeof cars[number] | undefined) => car ? livePitPlan.nextPlannedStop(race.liveSnapshots ?? [], car, decision.lap + 1, car.pitStops, car.tyre).lap - decision.lap : Number.POSITIVE_INFINITY;
+    const subject = cars.find(car => car.name === decision.driverName);
+    const situation: raceEngineer.EngineerSituation = { cars, lapsRemaining: (race.totalLaps ?? 0) - decision.lap,
+      lapsToPlannedStop: decision.kind === 'rain' ? Math.max(...this.carsForRainCall().map(planned), 0) : planned(subject) };
+    return { situation, subject };
   }
   stopAutoRace(this: AppComponent): void { this.startLights = 0; if (this.autoRaceHandle) { clearInterval(this.autoRaceHandle); this.autoRaceHandle = null; } }
   finishRace(this: AppComponent): void {

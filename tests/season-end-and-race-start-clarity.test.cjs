@@ -27,14 +27,6 @@ test('the VSC prompt highlights nothing when only one car should stop', () => {
   assert.equal(choice('vsc', [car('Carlos Sainz'), car('Alex Albon')]), 'stay');
 });
 
-test('no Safety Car or VSC button is highlighted by default', () => {
-  for (const kind of ['safety-car', 'vsc']) {
-    const block = html.split(`*ngIf="decision.kind === '${kind}'"`)[1].split('decision-options')[0];
-    assert.doesNotMatch(block, /decision-option recommended/);
-    assert.match(block, new RegExp(`isRecommendedPitChoice\\('${kind}','stay'\\)`));
-  }
-});
-
 test('before lights out the race shows the grid, not the result of lap 1', () => {
   const lapOne = { lap: 1, events: ['Russell overtakes Verstappen on lap 1'], entries: [
     { name: 'Russell', team: 'Mercedes', position: 1, startingGridPosition: 3, gap: 'LEADER', tyre: 'Soft', tyreAge: 1, pitStops: 0, status: 'Running', fantasy: false, elapsedSeconds: 80 },

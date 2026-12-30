@@ -25,7 +25,7 @@ test('qualifying, grid and race plan are calm cards', () => {
 
 test('live race keeps its controls and decisions', () => {
   assert.match(race, /class="ui-card race-live"/);
-  for (const call of ['autoRace()', 'skipToNextDecision()', 'finishRace()', 'setRacePlaybackSpeed(speed)', 'toggleStrategyPlanner()', 'boxFromPopup()', "stayOutFromPopup('stay')", "stayOutFromPopup('overcut')", "applyRaceDecision('pit')", "resolveEngineerStrategy('undercut')", 'handleRadioAction(radio)']) assert.ok(race.includes(call), call);
+  for (const call of ['autoRace()', 'skipToNextDecision()', 'finishRace()', 'setRacePlaybackSpeed(speed)', 'toggleStrategyPlanner()', 'boxFromPopup()', "stayOutFromPopup('stay')", "stayOutFromPopup('overcut')", 'answerRaceCall(option.choice)', 'handleRadioAction(radio)']) assert.ok(race.includes(call), call);
   assert.doesNotMatch(race, />[A-Z][A-Z ]{6,}</);
 });
 
@@ -34,7 +34,7 @@ test('race styles live in their own section', () => {
 });
 
 test('race decisions, radio and the post-race window use the calm look', () => {
-  assert.match(race, /<section class="race-call" \*ngIf="pendingRaceDecision as decision" role="dialog"/);
+  assert.match(race, /<section class="race-call" \*ngIf="raceCall\(\) as call" role="dialog"/);
   assert.match(race, /class="race-radio" aria-label="Race engineer team radio"/);
   assert.match(race, /class="ui-table compact-timing-table"/);
   assert.doesNotMatch(race, /class="panel-inset|class="decision-option|class="team-radio-panel/);

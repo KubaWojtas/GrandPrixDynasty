@@ -104,6 +104,17 @@ const RULES: Rule[] = [
   { pattern: /^TYRE CRITICAL: (.+?) has only (\d+)%/i, tone: 'incident', lines: [m => `${m[1]} is on tyres with ${m[2]}% left. This is on a knife edge.`] },
   { pattern: /^LATE-RACE PRESSURE: (.+?) reports fading grip/i, tone: 'battle', lines: [m => `${lastName(m[1])} is struggling for grip as the laps run down.`] },
   { pattern: /^TEAMMATES RUNNING CLOSE: (.+?) and (.+?) are fighting/i, tone: 'battle', lines: [m => `Team-mate battle! ${lastName(m[1])} and ${lastName(m[2])} are inches apart.`] },
+  { pattern: /^PROBLEM: (.+?) (has a slow puncture|has an engine that is too hot|has brakes that are too hot|is losing gears|has battery trouble) on lap \d+\.(.*)$/i, tone: 'incident', lines: [
+    m => `Trouble! ${m[1]} ${m[2]}.${m[3]}`,
+    m => `${m[1]} ${m[2]}!${m[3]}`,
+  ] },
+  { pattern: /^BURST TYRE: (.+?)'s damaged tyre/i, tone: 'incident', lines: [m => `The tyre of ${m[1]} lets go! It is a slow lap back to the pits on three wheels.`] },
+  { pattern: /^SLOW STOP: (.+?) loses ([\d.]+) s in the pits on lap \d+ because of (.+)\.$/i, tone: 'pit', lines: [
+    m => `Problems in the pit lane: ${m[3]} costs ${m[1]} ${m[2]} seconds.`,
+    m => `${lastName(m[1])} is still standing there! It is ${m[3]}, and ${m[2]} seconds are gone.`,
+  ] },
+  { pattern: /^RADIO: (.+?) (asks for an early stop|wants to stay out longer|asks to be let past a teammate) on lap \d+\. (.+)$/i, tone: 'battle', lines: [m => `Radio from ${m[1]}, who ${m[2]}. ${m[3]}`] },
+  { pattern: /^(.+?) retires on lap \d+ to save the (.+?)\.$/i, tone: 'retirement', lines: [m => `${m[1]} rolls into the garage. The team stops the car to save the ${m[2]}.`] },
   { pattern: /^STRATEGY: (.+?) stays out/i, tone: 'pit', lines: [m => `${m[1]} stays out. The team is gambling on track position.`] },
 ];
 
