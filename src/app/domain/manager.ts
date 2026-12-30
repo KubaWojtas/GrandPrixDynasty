@@ -70,6 +70,12 @@ export const spreadPoints = (style: ManagerStyle, points: number): ManagerStats 
 /** The best stats first. */
 export const strongest = (stats: ManagerStats, count = 3): typeof MANAGER_STATS[number][] => [...MANAGER_STATS].sort((a, b) => stats[b.key] - stats[a.key]).slice(0, count);
 
+/** The best three in words: "youth, driver coaching and scouting". */
+export function strongestText(stats: ManagerStats): string {
+  const [a, b, c] = strongest(stats).map(stat => stat.name.toLowerCase());
+  return `${a}, ${b} and ${c}`;
+}
+
 /** From -1 for a stat of 0, through 0 for an average one, to 1 for a stat of 10. */
 export const edge = (value: number): number => (Math.max(0, Math.min(MAX_STAT, value)) - AVERAGE_STAT) / AVERAGE_STAT;
 export const driverAsk = (value: number): number => 1 - edge(value) * 0.06;

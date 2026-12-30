@@ -1,4 +1,5 @@
 import { signedSeconds } from '../domain/car-seconds';
+import { MANAGER_STATS, strongestText, styleName, totalPoints } from '../domain/manager';
 import type { AppComponent } from '../app.component';
 import { realTeamRecord, type RealTeam } from '../domain/team-history';
 
@@ -17,6 +18,8 @@ export type TeamProfileView = {
   overview: Fact[];
   /** The plan and the board, in words; empty for your own team. */
   plan: Fact[];
+  /** Who leads the team; null for your own team when the career has no manager. */
+  principal: { name: string; about: string; stats: { name: string; value: number }[] } | null;
   drivers: Person[]; staff: Person[];
   money: Fact[]; sponsors: string[];
   real: RealTeam | null;
@@ -94,6 +97,11 @@ export class TeamProfileFeature {
       { label: 'Latest move', value: intel.lastDecision || 'Nothing announced yet.' },
     ] : [];
 
+    const leader = own ? this.manager : this.principalOf(name);
+    const principal = leader && {
+      name: leader.name, about: `${styleName(leader.style)}${totalPoints(leader.stats) ? `, strongest in ${strongestText(leader.stats)}` : ''}`,
+      stats: MANAGER_STATS.map(stat => ({ name: stat.name, value: leader.stats[stat.key] }))
+    };
     const drivers: Person[] = own
       ? this.fantasyDriverAssets.map((asset, seat) => ({ name: asset.displayName || asset.name, role: seat === 0 ? 'Car 1' : 'Car 2', rating: asset.rating }))
       : team.drivers.map((driver, seat) => ({ name: driver.name, role: seat === 0 ? 'Car 1' : 'Car 2', rating: driver.rating }));
@@ -133,6 +141,6 @@ export class TeamProfileFeature {
       if (intel) you.push(`If you ever join them: ${intel.opportunity} ${intel.risk}`);
     }
 
-    return { name, color: team.color, own, gap: !speed || speed.place === 1 ? 'Fastest' : signedSeconds(speed.toBest), reliability: team.reliability, standing, position: this.completedRaces.length && row ? index + 1 : null, points: row?.points ?? 0, overview, plan, drivers, staff, money: moneyFacts, sponsors, real, totals, seasons: seasons.slice().reverse(), you };
+    return { name, color: team.color, own, gap: !speed || speed.place === 1 ? 'Fastest' : signedSeconds(speed.toBest), reliability: team.reliability, standing, position: this.completedRaces.length && row ? index + 1 : null, points: row?.points ?? 0, overview, plan, principal, drivers, staff, money: moneyFacts, sponsors, real, totals, seasons: seasons.slice().reverse(), you };
   }
 }

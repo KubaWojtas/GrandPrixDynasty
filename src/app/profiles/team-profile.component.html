@@ -15,6 +15,10 @@
       <button type="button" role="tab" [attr.aria-selected]="g.teamProfileTab === 'history'" (click)="g.teamProfileTab = 'history'">History and you</button>
     </div></div>
     <div class="driver-profile-grid" role="tabpanel" aria-label="Overview" *ngIf="g.teamProfileTab === 'overview'">
+      <section class="ui-card team-principal" aria-label="Team principal" *ngIf="team.principal as principal"><div class="ui-head"><h3>Team principal</h3><small>The white mark is an average team principal</small></div>
+        <b>{{ principal.name }}</b><p>{{ principal.about }}</p>
+        <ul><li *ngFor="let stat of principal.stats"><span>{{ stat.name }}</span><i aria-hidden="true" [style.--value.%]="stat.value * 10"></i><strong>{{ stat.value }}</strong></li></ul>
+      </section>
       <div class="driver-profile-story">
         <section class="ui-card" aria-label="Drivers"><div class="ui-head"><h3>Drivers</h3></div>
           <div class="ui-row" *ngFor="let driver of team.drivers"><strong class="market-rating">{{ driver.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.role }}</small></div></div>

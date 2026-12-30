@@ -173,3 +173,16 @@ test('your career adds up over the seasons', () => {
   assert.deepEqual(facts, { Seasons: '2', Races: '3', Wins: '1', Podiums: '2', 'Best finish': 'P1', 'Best season': 'P4' });
   assert.deepEqual(game.managerCareer().teams, ['Williams, 2026 to now']);
 });
+
+test('the team profile shows who leads the team, with ten stats', () => {
+  const game = withStats(7);
+  game.openTeamProfile('Ferrari');
+  const { principal } = game.teamProfileView();
+  assert.deepEqual([principal.name, principal.about], ['Fred Vasseur', 'Talent builder, strongest in youth, driver coaching and scouting']);
+  assert.deepEqual(principal.stats.map(stat => [stat.name, stat.value]), m.MANAGER_STATS.map(stat => [stat.name, game.principalOf('Ferrari').stats[stat.key]]));
+  game.openTeamProfile('Williams');
+  assert.equal(game.teamProfileView().principal.name, 'Sam de Vries', 'your own team has you');
+  game.manager = null;
+  assert.equal(game.teamProfileView().principal, null, 'a career without a manager shows nobody');
+  assert.match(require('node:fs').readFileSync('src/app/profiles/team-profile.component.html', 'utf8'), /aria-label="Team principal" \*ngIf="team\.principal as principal"/);
+});

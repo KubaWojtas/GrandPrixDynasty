@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
-import { strongest, styleName, type ManagerStats, type ManagerStyle } from '../domain/manager';
+import { strongest, strongestText, styleName, type ManagerStats, type ManagerStyle } from '../domain/manager';
 
 /** The white paddock pass with your name, team and best stats. */
 @Component({
@@ -20,7 +20,7 @@ export class ManagerPassComponent {
 
   get styleName(): string { return styleName(this.style); }
   get best() { return strongest(this.stats); }
-  get bestText(): string { const [a, b, c] = this.best.map(stat => stat.name.toLowerCase()); return `${a}, ${b} and ${c}`; }
+  get bestText(): string { return strongestText(this.stats); }
   /** A beginner with nothing yet has no best stats. */
   get hasStats(): boolean { return this.best.some(stat => this.stats[stat.key] > 0); }
   /** The first name on its own line. */
