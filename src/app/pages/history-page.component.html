@@ -1,11 +1,5 @@
 
-            <div class="ui-tabs" role="tablist" aria-label="Career history">
-              <button type="button" role="tab" [attr.aria-selected]="g.historyTab === 'reputation'" (click)="g.historyTab = 'reputation'">Reputation</button>
-              <button type="button" role="tab" [attr.aria-selected]="g.historyTab === 'story'" (click)="g.historyTab = 'story'">The story <small *ngIf="g.activeCareerMediaPrompt && !g.activeCareerMediaPrompt.resolved">1</small></button>
-              <button type="button" role="tab" [attr.aria-selected]="g.historyTab === 'records'" (click)="g.historyTab = 'records'">Records</button>
-            </div>
-
-            <div class="market-split" role="tabpanel" *ngIf="g.historyTab === 'reputation'">
+            <div class="market-split" *ngIf="g.historyTab === 'reputation'">
               <div class="market-main">
                 <section class="ui-card" aria-label="How the paddock sees you"><div class="ui-head"><h2>How the paddock sees you</h2><small>{{ g.teamReputation >= 75 ? 'Established' : g.teamReputation >= 45 ? 'Building' : 'Under pressure' }}</small></div>
                   <div class="drivers-facts money-facts"><div><small>Team</small><b>{{ g.teamReputation }}</b></div><div><small>Sponsors</small><b>{{ g.sponsorReputation }}</b></div><div><small>Media</small><b>{{ g.careerMediaReputation }}</b></div><div><small>Pressure</small><b [class.money-warn]="g.careerTeamIdentity.pressure >= 70">{{ g.careerTeamIdentity.pressure }}</b></div></div>
@@ -30,7 +24,7 @@
               </div>
             </div>
 
-            <div class="market-split" role="tabpanel" *ngIf="g.historyTab === 'story'">
+            <div class="market-split" *ngIf="g.historyTab === 'story'">
               <div class="market-main">
                 <section class="ui-card" aria-label="Media room"><div class="ui-head"><h2>Media room</h2><button type="button" class="ui-btn" (click)="g.holdPreRacePressConference()" [disabled]="!g.canManageTeamOrders || g.careerPressConferenceUsedThisRound">{{ g.careerPressConferenceUsedThisRound ? 'Press conference held' : 'Hold a press conference' }}</button></div>
                   <ng-container *ngIf="g.activeCareerMediaPrompt as prompt">
@@ -65,7 +59,7 @@
               </div>
             </div>
 
-            <div class="market-split hall-of-fame-panel" role="tabpanel" *ngIf="g.historyTab === 'records'">
+            <div class="market-split hall-of-fame-panel" *ngIf="g.historyTab === 'records'">
               <div class="market-main">
                 <section class="ui-card" aria-label="Hall of fame"><div class="ui-head"><h2>Hall of fame</h2><small>{{ g.careerSeasonHistory.length + (g.completedRaces.length ? 1 : 0) }} season{{ g.careerSeasonHistory.length + (g.completedRaces.length ? 1 : 0) === 1 ? '' : 's' }}</small></div>
                   <div class="drivers-facts money-facts"><div><small>Most team titles</small><b>{{ g.hallOfFameConstructorChampions[0]?.titles || 0 }}</b><small>{{ g.hallOfFameConstructorChampions[0]?.name || 'No champion yet' }}</small></div><div><small>Most driver titles</small><b>{{ g.hallOfFameDriverChampions[0]?.titles || 0 }}</b><small>{{ g.hallOfFameDriverChampions[0]?.name || 'No champion yet' }}</small></div><div><small>Most wins</small><b>{{ g.hallOfFameRaceWinners[0]?.wins || 0 }}</b><small>{{ g.hallOfFameRaceWinners[0]?.name || 'No wins yet' }}</small></div><div><small>Your best season</small><b>{{ g.hallOfFameBestTeamSeason?.points || 0 }}</b><small>{{ g.hallOfFameBestTeamSeason?.year ? g.hallOfFameBestTeamSeason?.year + ', ' + g.hallOfFameBestTeamSeason?.positionLabel : 'In progress' }}</small></div></div>

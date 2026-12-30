@@ -4,7 +4,7 @@ import { stable } from './dock.feature';
 export type PageHero = { section: string; page: string; title: string; sub: string; race: boolean; green?: boolean };
 export type HeroTone = 'good' | 'warn' | 'accent' | 'soft';
 export type PageHeroItem = { kicker: string; title?: string; value: string; note: string; tone?: HeroTone };
-export type PageHeroSide = { kind: 'tiles' | 'drivers' | 'staff' | 'countdown'; items: PageHeroItem[] };
+export type PageHeroSide = { kind: 'tiles' | 'numbers' | 'drivers' | 'staff' | 'countdown'; items: PageHeroItem[] };
 export type RaceStep = { label: string; note: string; state: 'done' | 'now' | 'next' };
 export type PageHeroFact = { label: string; value: string; tone?: 'good' | 'warn' | 'accent' };
 
@@ -22,8 +22,8 @@ export class PageHeroFeature {
     const hero = (section: string, page: string, title: string, sub: string, race = false): PageHero => ({ section, page, title, sub, race });
     const team = this.selectedCareerConstructor?.name || this.teamName;
     if (tab === 'career') {
-      if (hq === 'legacy') return hero('Season', 'Board & your job', 'Your job', 'What the board and the owner think of your work');
-      if (hq === 'seasonFinance') return hero('Season', 'Career history', 'Career', 'Every season you have run this team');
+      if (hq === 'legacy') { const { title, sub } = this.boardHeadline(); return hero('Team', 'Your job', title, sub); }
+      if (hq === 'seasonFinance') return hero('Team', 'Your job', 'Career', 'Your name in the paddock and every season you have run this team');
       const home = this.homeHeroTitle();
       return hero(this.seasonComplete ? 'Home' : `Round ${this.nextRound} of ${this.seasonRaceCount}`, this.seasonComplete ? team : `${this.nextRace.name} Grand Prix`, home.title, home.sub, true);
     }
@@ -81,11 +81,11 @@ export class PageHeroFeature {
     const car: PageHeroItem = { kicker: 'Car', ...this.carGapNote() };
     const reliability: PageHeroItem = { kicker: 'Reliability', value: `${n(this.effectiveReliability)}%`, note: this.homeEngineNote() || 'Engines healthy', tone: toneOf(this.effectiveReliability, 85, 70) };
     if (tab === 'race') return null;
-    if (tab === 'career' && hq === 'legacy') return tiles([
-      { kicker: 'Board', value: n(this.boardConfidence), note: this.homeBoardMood(), tone: toneOf(this.boardConfidence, 60, 40) },
-      { kicker: 'Job security', value: n(this.managerJobSecurityScore), note: 'Board, results and reputation', tone: toneOf(this.managerJobSecurityScore, 60, 40) },
-      { kicker: 'Reputation', value: n(this.managerReputationScore), note: 'Across the paddock' },
-    ]);
+    if (tab === 'career' && hq === 'legacy') return { kind: 'numbers', items: [
+      { kicker: 'Confidence in you', note: '', value: n(this.boardConfidence), tone: toneOf(this.boardConfidence, 60, 40) },
+      { kicker: 'Job security', note: '', value: n(this.managerJobSecurityScore), tone: toneOf(this.managerJobSecurityScore, 60, 40) },
+      { kicker: 'Reputation', note: '', value: n(this.managerReputationScore) },
+    ] };
     if (tab === 'career' && hq === 'seasonFinance' || tab === 'history' && hq === 'seasonFinance') return tiles([
       { kicker: 'Seasons', value: String(this.careerSeasonHistory.length + 1), note: `In charge since ${this.seasonYear - this.careerSeasonHistory.length}` },
       { kicker: 'This season', value: own >= 0 ? `P${own + 1}` : '–', note: `${points} points` },

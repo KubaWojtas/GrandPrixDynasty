@@ -44,7 +44,7 @@ export class HomeFeature {
   buildHomeDecisions(this: AppComponent): HomeDecision[] {
     const list: HomeDecision[] = [];
     const add = (key: string, title: string, detail: string, action: string, urgent: boolean, place: HomePlace) => list.push({ key, title, detail, action, urgent, place });
-    const board: HomePlace = { section: 'season', tab: 'careerLegacy' };
+    const board: HomePlace = { section: 'team', tab: 'careerLegacy' };
     if (this.careerDismissed) {
       const offers = this.managerJobOffers.length;
       add('job', 'You need a new team', offers ? `${offers} team${offers === 1 ? ' wants' : 's want'} to talk to you` : 'Look for a new opening', 'See offers', true, board);

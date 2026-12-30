@@ -19,8 +19,8 @@ test('Presents three ownership agendas and board faction support in the career U
   assert.match(source, /Racing growth/);
   assert.match(source, /setInvestorMandate\('profitability'\)">Profit/);
   assert.match(source, /Long rebuild/);
-  assert.match(source, /Racing side<\/small><b>\{\{ investorSportingFactionSupport \}\}/);
-  assert.match(source, /Business side<\/small><b>\{\{ investorCommercialFactionSupport \}\}/);
+  assert.match(source, /Racing side<\/b><b>\{\{ investorSportingFactionSupport \}\}/);
+  assert.match(source, /Business side<\/b><b>\{\{ investorCommercialFactionSupport \}\}/);
 });
 
 test('Limits mandate changes to one decision before the first race each season', () => {

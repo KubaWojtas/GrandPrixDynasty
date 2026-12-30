@@ -40,8 +40,8 @@ test('Rejecting a takeover has a distinct confidence and pressure consequence', 
 });
 
 test('Exposes ownership decisions in the career UI and records the chronicle', () => {
-  assert.match(source, /<h2>Owners &amp; investors<\/h2>/);
-  assert.match(source, /Brief the investors/);
+  assert.match(source, /<h2>The owner<\/h2>/);
+  assert.match(source, /Brief the owner/);
   assert.match(source, /Accept the money/);
   assert.match(source, /resolveInvestorOffer\('reject'\)">Turn it down/);
   assert.match(source, /'Ownership decision'/);

@@ -10,7 +10,7 @@ test('Gives Team, Development and History dedicated navigation destinations', ()
   assert.match(app, /activeTab === 'career' \|\| activeTab === 'team' \|\| activeTab === 'drivers' \|\| activeTab === 'staff' \|\| activeTab === 'development' \|\| activeTab === 'history'/);
   assert.match(app, /careerHqTab='development'/);
   assert.match(app, /careerHqTab = 'seasonFinance'/);
-  assert.match(app, /navigateDock\('season','careerHistory'\)/);
+  assert.match(app, /navigateDock\('team','careerLegacy'\)/);
 });
 
 test('The race debrief is on the results page; reports in older saves stay readable', () => {

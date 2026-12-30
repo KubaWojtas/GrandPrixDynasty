@@ -37,7 +37,7 @@ test('career history splits into reputation, story and records', () => {
 test('board decisions come first and every board action is kept', () => {
   const board = html.slice(html.indexOf('class="season board-page"'));
   assert.ok(board.indexOf('aria-label="Decisions"') < board.indexOf('aria-label="The board"'));
-  for (const call of ["resolveBoardGovernance('request-review')", "resolveInvestorOffer('accept')", 'holdInvestorBriefing()', "setInvestorMandate('rebuild')", 'negotiateManagerContract()', 'submitManagerJobCounteroffer()', 'waitForManagerJobOffers()', "setCareerRebuildPhilosophy('performance')"]) assert.ok(board.includes(call), call);
+  for (const call of ["resolveBoardGovernance('request-review')", "resolveInvestorOffer('accept')", 'holdInvestorBriefing()', "setInvestorMandate('rebuild')", 'negotiateManagerContract()', 'submitManagerJobCounteroffer()', 'waitForManagerJobOffers()', "setCareerRebuildPhilosophy(plan.key)"]) assert.ok(board.includes(call), call);
 });
 
 test('season labels are plain words', () => {

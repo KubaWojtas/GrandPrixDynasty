@@ -21,10 +21,10 @@ test('Keeps the seven agreed main dock destinations', () => {
   for (const selector of ['gpd-hq-dock-item','gpd-inbox-dock-item','gpd-team-dock-item','gpd-car-dock-item','gpd-finances-dock-item','gpd-season-dock-item','gpd-search-dock-item']) assert.ok(html.includes(selector), selector);
 });
 
-test('Career History is reachable from Season, not the HQ subsection strip', () => {
+test('Career history is reachable from Your job in Team, not the HQ subsection strip', () => {
   const html = appTemplate();
   const ts = require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts'));
-  assert.match(html, /navigateDock\('season','careerHistory'\)/);
+  assert.match(html, /openJobView\('records'\)/);
   assert.match(ts, /tab === 'careerHistory'[\s\S]*careerHqTab = 'seasonFinance'/);
   assert.doesNotMatch(html, /Season &amp; Finance <small>Calendar, history &amp; budget/);
 });

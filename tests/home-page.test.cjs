@@ -33,7 +33,7 @@ test('the board page holds the offers, and is not the hidden part of Home', () =
   assert.ok(board.indexOf('aria-label="Decisions"') < board.indexOf('aria-label="The board"'), 'decisions come first');
   assert.ok(board.indexOf('board-offers') < board.indexOf('aria-label="Season plan"'), 'offers before the plan');
   const game = newCareer('Williams', 5);
-  assert.ok(game.dockSubPages('season').some(page => page.tab === 'careerLegacy'));
+  assert.ok(game.dockSubPages('team').some(page => page.tab === 'careerLegacy'));
 });
 
 test('a department dispute leads to the page with the choices', () => {

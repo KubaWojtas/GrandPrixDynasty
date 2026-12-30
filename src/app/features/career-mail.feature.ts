@@ -359,7 +359,7 @@ export class CareerMailFeature {
   }
   careerMailReportLines(this: AppComponent, mail:CareerMail): string[] { return mail.reportText ? mail.reportText.split('\n') : []; }
   openCareerMail(this: AppComponent, id:string): void { const mail=this.careerMail.find(item=>item.id===id);if(mail){mail.read=true;this.expandedCareerMailId=id;}this.save(); }
-  continueSeasonFromCareerHq(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted)return;this.activeTab='career';if(this.careerDismissed){this.navigateDock('season','careerLegacy');this.toast='Your previous appointment has ended. Choose one of the offers below.';this.save();return;}this.startNewYear(); }
+  continueSeasonFromCareerHq(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted)return;this.activeTab='career';if(this.careerDismissed){this.openJobView('board');this.toast='Your previous appointment has ended. Choose one of the offers below.';this.save();return;}this.startNewYear(); }
   markInboxRead(this: AppComponent): void { this.careerMail=this.careerMail.map(mail=>mail.arrivesIso?mail:({...mail,read:true}));this.save(); }
 
   /** What the player sees in the inbox: no mail that is still on its way, and no paddock stories (those are on the News page). */

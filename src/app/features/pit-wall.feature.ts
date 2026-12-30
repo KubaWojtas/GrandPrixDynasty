@@ -278,7 +278,7 @@ export class PitWallFeature {
     if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
     if (tab === 'staff') list.push({ key: 'hire', label: 'Hire staff' });
     if (tab === 'market') list.push({ key: 'drivers', label: 'Your drivers' });
-    if (tab === 'team' && hq === 'teamOverview') list.push({ key: 'board', label: 'Board & your job' });
+    if (tab === 'team' && hq === 'teamOverview') list.push({ key: 'board', label: 'Your job' });
     if (tab === 'team' && this.isContractsDestination()) list.push({ key: 'drivers', label: 'Your drivers' });
     return stable(this, 'pw-actions', list);
   }
@@ -295,7 +295,7 @@ export class PitWallFeature {
     else if (key === 'market') this.navigateDock('team', 'market');
     else if (key === 'drivers') this.navigateDock('team', 'drivers');
     else if (key === 'hire') { this.navigateDock('team', 'staff'); this.staffTab = 'hire'; }
-    else if (key === 'board') this.navigateDock('season', 'careerLegacy');
+    else if (key === 'board') this.openJobView('board');
     else if (key === 'readall') this.markInboxRead();
     else if (key === 'engineer') this.runFridayPractice(true);
     else if (key === 'ask-engineer') this.askEngineerSetups();

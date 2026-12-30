@@ -178,6 +178,7 @@ import { MarketPageFeature, type MarketTab } from './features/market-page.featur
 import { CarPageFeature } from './features/car-page.feature';
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
+import { YourJobFeature } from './features/your-job.feature';
 import { DriverProfileFeature } from './features/driver-profile.feature';
 import { StaffProfileFeature } from './features/staff-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
@@ -1093,6 +1094,7 @@ export interface AppComponent extends
   CarPageFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
+  YourJobFeature,
   DriverProfileFeature,
   StaffProfileFeature,
   TeamProfileFeature,
@@ -1157,6 +1159,7 @@ applyFeatures(AppComponent, [
   CarPageFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
+  YourJobFeature,
   DriverProfileFeature,
   StaffProfileFeature,
   TeamProfileFeature,

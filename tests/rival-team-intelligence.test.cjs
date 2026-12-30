@@ -39,7 +39,7 @@ test('rival assessments distinguish rebuild opportunities from competitive moves
 
 test('the dossier is explicitly collapsible and describes estimates honestly', () => {
   assert.match(app, /what their board wants\. Estimates\./);
-  assert.match(app, /<h2>Other teams<\/h2>/);
+  assert.match(app, />Other teams<\/h3>/);
 });
 
 test('rival intelligence styling adapts to mobile layouts and remains in the main stylesheet', () => {

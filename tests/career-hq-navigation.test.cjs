@@ -15,7 +15,7 @@ test('Career HQ groups management into four focused tabs', () => {
     assert.match(app, new RegExp(`careerHqTab === '${tab}'`));
   }
   assert.match(app, /class="dock-label">Team/);
-  assert.match(app, /navigateDock\('season','careerHistory'\)/);
+  assert.match(app, /navigateDock\('team','careerLegacy'\)/);
   assert.match(app, /class="car-page career-management-panel" \*ngIf="careerHqTab === 'development'/);
   assert.match(app, /class="money hq-finance-panel" \[hidden\]="careerHqTab !== 'finances'"/);
   assert.match(css, /\.career-management-panel\{grid-column:1\/\-1\}/);

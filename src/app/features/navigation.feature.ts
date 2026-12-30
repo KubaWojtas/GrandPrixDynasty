@@ -52,7 +52,8 @@ export class NavigationFeature {
     if(item.hqTab) {
       this.careerHqTab=item.hqTab;
       if(['finances','cashFlow','commitments','sponsors','transactions','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
-      if(item.hqTab==='seasonFinance' || item.hqTab==='legacy' || item.hqTab==='regulations') this.activeDockSection='season';
+      if(item.hqTab==='regulations') this.activeDockSection='season';
+      if(item.hqTab==='seasonFinance' || item.hqTab==='legacy') this.activeDockSection='team';
       if(['teamOverview','drivers','staff','contracts'].includes(item.hqTab)) this.activeDockSection='team';
       if(item.hqTab==='team') this.activeDockSection='car';
       if(item.hqTab==='development') this.activeDockSection='car';
@@ -90,8 +91,8 @@ export class NavigationFeature {
     }
     if (section === 'season' && tab === 'history') this.careerHqTab = 'regulations';
     if (section === 'season' && tab === 'world') { this.activeTab = 'career'; this.careerHqTab = 'world'; }
-    if (section === 'season' && tab === 'careerLegacy') { this.activeTab = 'career'; this.careerHqTab = 'legacy'; }
-    if (section === 'season' && tab === 'careerHistory') { this.activeTab = 'career'; this.careerHqTab = 'seasonFinance'; }
+    if (section === 'team' && tab === 'careerLegacy') { this.activeTab = 'career'; this.careerHqTab = 'legacy'; }
+    if (section === 'team' && tab === 'careerHistory') { this.activeTab = 'career'; this.careerHqTab = 'seasonFinance'; }
     this.expandedDockGroup = '';
   }
 
@@ -118,7 +119,7 @@ export class NavigationFeature {
       {id:'finance-transactions',label:'Transaction ledger',description:'Recent income and expenses',category:'Screen',icon:'▤',tab:'history',hqTab:'transactions'},
       {id:'sponsors',label:'Sponsors & partnerships',description:'Partner contracts, offers, targets and commercial operations',category:'Screen',icon:'◎',tab:'history',hqTab:'sponsors'},
       {id:'world',label:'F1 World',description:'Media, paddock politics, rival teams and sponsor reactions',category:'Screen',icon:'🌐',tab:'career',hqTab:'seasonFinance'},
-      {id:'career-legacy',label:'Board & your job',description:'Season goal, your contract, job offers and owners',category:'Screen',icon:'★',tab:'career',hqTab:'legacy'},
+      {id:'career-legacy',label:'Your job',description:'Season goal, your contract, job offers and owners',category:'Screen',icon:'★',tab:'career',hqTab:'legacy'},
       {id:'regulations',label:'Regulations & technical cycles',description:'Season rule changes, adaptation and rival technical direction',category:'Screen',icon:'⚖',tab:'history',hqTab:'regulations'},
       {id:'drivers',label:'Drivers',description:'Morale, relationships, training and comparisons',category:'Screen',icon:'♙',tab:'drivers',hqTab:'drivers'},
       {id:'staff',label:'Staff & leadership',description:'Ambitions, retention, reviews and succession',category:'Screen',icon:'★',tab:'staff'},

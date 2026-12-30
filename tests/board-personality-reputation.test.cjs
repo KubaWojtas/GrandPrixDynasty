@@ -22,7 +22,7 @@ test('board personality changes the confidence response to results', () => {
   assert.match(app, /managerBoardPersonality==='demanding'\?6:0/);
 });
 test('manager reputation is visible with contextual standing labels', () => {
-  assert.match(app, /Reputation \{\{ managerReputationScore \}\}/);
+  assert.match(app, /kicker: 'Reputation', note: '', value: n\(this\.managerReputationScore\)/);
   assert.match(app, /get managerReputationLabel\(\)/);
   assert.match(app, /Elite paddock reputation/);
   assert.match(app, /Building credibility/);

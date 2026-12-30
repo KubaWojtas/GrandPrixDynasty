@@ -57,12 +57,14 @@ export class DockFeature {
     const alerts = this.dockAlertCounts();
     const count = (key: string) => alerts[key] ?? 0;
     const page = (tab: string, label: string, icon: string, badge: number, note: string, active: boolean, carView?: string): DockSubPage => ({ section, tab, carView, label, icon, badge, note, active });
+    const boardCalls = Number(this.canResolveBoardGovernance) + Number(this.investorOfferStatus === 'pending') + Number(this.managerJobOffers.length > 0);
     if (section === 'team') return [
       page('team', 'Overview', '▦', 0, 'Line-up, leadership and board confidence', this.activeTab === 'team' && this.careerHqTab === 'teamOverview'),
       page('drivers', 'Drivers', '♙', count('team:drivers'), count('team:drivers') ? 'A driver needs your attention' : 'Morale, form and relationships', this.activeTab === 'drivers'),
       page('staff', 'Staff', '★', count('team:staff'), this.staffCareerMoves.length ? `${this.staffCareerMoves.length} outside offer${this.staffCareerMoves.length === 1 ? '' : 's'} for your staff` : 'Key personnel and succession', this.activeTab === 'staff'),
       page('market', 'Academy & market', '⇄', count('team:market'), this.marketNegotiationTalk ? 'Transfer talks in progress' : 'Scouting, academy and transfers', this.activeTab === 'market'),
       page('contracts', 'Contracts', '▤', this.expiringTeamContractCount, this.expiringTeamContractCount ? `${this.expiringTeamContractCount} contract${this.expiringTeamContractCount === 1 ? '' : 's'} expiring` : 'All agreements secured', this.activeTab === 'team' && this.isContractsDestination()),
+      page('careerLegacy', 'Your job', '♜', boardCalls, boardCalls ? 'The board or another team waits for an answer' : 'Season goal, contract, reputation and records', this.jobView() !== null),
     ];
     if (section === 'car') {
       const onCar = this.activeTab === 'development';
@@ -84,15 +86,12 @@ export class DockFeature {
         page('transactions', 'Transactions', '▤', 0, 'Every payment in and out', this.careerHqTab === 'transactions'),
       ];
     }
-    const boardCalls = Number(this.canResolveBoardGovernance) + Number(this.investorOfferStatus === 'pending') + Number(this.managerJobOffers.length > 0);
     const decision = this.activeCalendarDecisionEvent;
     // The race weekend is not listed: it opens by itself in race week.
     return [
       page('calendar', 'Calendar', '▦', decision && !decision.resolved ? 1 : 0, decision && !decision.resolved ? 'A calendar decision is waiting' : this.seasonComplete ? 'Season finished' : this.calendarDaysUntilRaceWeekend === 0 ? `${this.nextRace.name} GP · race week now` : `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, this.activeTab === 'calendar'),
       page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Championship tables', this.activeTab === 'standings'),
       page('analysis', 'Statistics', '▥', 0, 'Season data and trends', this.activeTab === 'analysis'),
-      page('careerHistory', 'Career history', '★', 0, 'Past seasons and legacy', this.activeTab === 'career' && this.careerHqTab === 'seasonFinance'),
-      page('careerLegacy', 'Board & your job', '♜', boardCalls, boardCalls ? 'The board or another team waits for an answer' : 'Season goal, contract and owners', this.activeTab === 'career' && this.careerHqTab === 'legacy'),
       page('history', 'Regulations', '⚖', 0, 'Sporting and technical rules', this.activeTab === 'history' && this.careerHqTab === 'regulations'),
     ];
   }
@@ -281,7 +280,7 @@ export class DockFeature {
       case 'transfer-choice': { const choice = this.transferChoiceWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (choice?.mailId) this.openCareerMail(choice.mailId); break; }
       case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }
       case 'dispute': this.openDepartmentDispute(); return;
-      case 'job-offers': this.navigateDock('season', 'careerLegacy'); setTimeout(() => document.querySelector('.manager-job-market')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
+      case 'job-offers': this.openJobView('board'); setTimeout(() => document.querySelector('.board-offers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
       case 'calendar-decision': this.navigateDock('season', 'calendar'); break;
       case 'to-grid': this.navigateDock('season', 'race'); this.showGridAfterQualifying(); break;
       case 'strategy': this.navigateDock('season', 'race'); this.openStrategyScreen(); break;
