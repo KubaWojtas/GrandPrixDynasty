@@ -7,7 +7,7 @@ const source = (require('./helpers/component-source.cjs').readComponent(path.joi
 
 test('Race engine remains deterministic for a fixed race seed', () => {
   assert.match(source, /Stable seed: same race, roster and grid produce the same race weekend outcome/);
-  assert.match(source, /hashRandom\(`race-engine-stage3-\$\{round\}-\$\{race\.name\}\$\{this\.raceSeasonSeedSuffix\}`\)/);
+  assert.match(source, /hashRandom\(`\$\{sprintSeed\}race-engine-stage3-\$\{round\}-\$\{race\.name\}\$\{this\.raceSeasonSeedSuffix\}`\)/);
 });
 
 test('Race engine accounts for driver, constructor and reliability ratings', () => {
@@ -43,5 +43,5 @@ test('Career restore validates navigation and battle mode values', () => {
 test('Season awards and race history remain data-driven from completed races', () => {
   assert.match(source, /get seasonAwards\(/);
   assert.match(source, /this\.completedRaces/);
-  assert.match(source, /get fantasyTotal\(\): number \{ return this\.completedRaces\.reduce/);
+  assert.match(source, /get fantasyTotal\(\): number \{ return this\.scoredRaces\(\)\.reduce/);
 });

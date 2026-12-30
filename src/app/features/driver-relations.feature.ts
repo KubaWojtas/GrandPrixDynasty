@@ -86,7 +86,7 @@ export class DriverRelationsFeature {
   driverHealthPenalty(this: AppComponent, name:string): number { return this.driverHealthStatuses[name]?.lapPenalty ?? 0; }
   driverHealthLabel(this: AppComponent, status:DriverHealthStatus): string { return `${status.severity.toUpperCase()} ${status.condition.toUpperCase()}`; }
 
-  get canManageTeamOrders(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage; }
+  get canManageTeamOrders(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && !self.seasonComplete && !self.liveRaceActive && !self.pendingRace && self.qualifyingRound !== self.nextRound && !self.qualifyingStage && !self.sprintRaced(); }
   get driverRetentionBattle(): {name:string;rating:number;salary:number;yearsLeft:number;trust:number;morale:number;rivalInterest:number;risk:number;status:'URGENT'|'ACTIVE'|'SECURE';reason:string}[] {
     const self = this as unknown as AppComponent;
     return self.fantasyDriverAssets.map(driver=>{

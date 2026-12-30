@@ -182,6 +182,10 @@ export class DockFeature {
     }
     const injured = this.driverNeedingCover();
     if (injured && this.calendarDaysUntilRaceWeekend === 0 && this.qualifyingRound !== this.nextRound) return { key: 'cover', label: 'Choose a reserve', hint: `${injured} cannot race`, icon: '⚠', urgent: true };
+    if (this.sprintPending() && this.qualifyingRound === this.nextRound) {
+      if (this.qualifyingResultPending()) return { key: 'to-grid', label: 'Go to the sprint', hint: `First on the grid: ${this.qualifyingDisplayResults[0]?.name ?? '—'}`, icon: '🏁', urgent: false };
+      return { key: 'start-race', label: 'Start the sprint', hint: `${this.sprintLaps()} laps, live`, icon: '🏁', urgent: true };
+    }
     if (this.qualifyingRound === this.nextRound) {
       if (this.qualifyingResultPending()) return { key: 'to-grid', label: 'Go to the grid', hint: `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}`, icon: '🏁', urgent: false };
       if (!this.strategyScreenOpen || this.activeTab !== 'race') return { key: 'strategy', label: 'Set strategy', hint: `Tyres and pit stops for ${this.nextRace.name} GP`, icon: '◐', urgent: false };
@@ -198,11 +202,11 @@ export class DockFeature {
       // Name the part that can be swapped for free, not just the most worn one.
       if (worn) { const state = this.powerUnitState(worn); const part = freeEngine(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
     }
-    if (this.qualifyingStage) return { key: 'q-session', label: `Start Q${this.qualifyingStage}`, hint: `${this.nextRace.name} GP · one session at a time`, icon: '⏱', urgent: false };
+    if (this.qualifyingStage) return { key: 'q-session', label: `Start ${this.sprintPending() ? 'SQ' : 'Q'}${this.qualifyingStage}`, hint: this.sprintPending() ? `${this.nextRace.name} GP · sprint qualifying` : `${this.nextRace.name} GP · one session at a time`, icon: '⏱', urgent: false };
     if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Continue', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
     if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return { key: 'practice', label: `Run ${this.nextPracticeSession().short}`, hint: `${this.nextRace.name} GP · ${this.nextPracticeSession().day}`, icon: '⏱', urgent: false };
     if (this.gameMode === 'casual') return { key: 'casual-race', label: 'Race weekend', hint: `Simulate the ${this.nextRace.name} GP`, icon: '🏁', urgent: false };
-    if (this.gameMode === 'realistic') return { key: 'q-session', label: 'Start Q1', hint: `${this.nextRace.name} GP · Q1, Q2 and Q3`, icon: '⏱', urgent: false };
+    if (this.gameMode === 'realistic') return { key: 'q-session', label: this.sprintPending() ? 'Start SQ1' : 'Start Q1', hint: this.sprintPending() ? `${this.nextRace.name} GP · sprint qualifying` : this.sprintRaced() ? 'Sets the grid for Sunday' : `${this.nextRace.name} GP · Q1, Q2 and Q3`, icon: '⏱', urgent: false };
     return { key: 'qualifying', label: 'Run qualifying', hint: `${this.nextRace.name} GP · Q1 to Q3`, icon: '⏱', urgent: false };
   }
 

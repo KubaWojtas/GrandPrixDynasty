@@ -20,6 +20,7 @@ const ownCareer = ({ name = 'Polder Racing', engine = 'Honda', seed = 7, year = 
     game.startOwnTeam();
   } finally { Math.random = random; }
   game.save = () => {};
+  game.sprintsFrom = 9999;
   return game;
 };
 

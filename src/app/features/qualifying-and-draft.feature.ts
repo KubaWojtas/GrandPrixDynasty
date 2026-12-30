@@ -1,3 +1,4 @@
+import { SPRINT_MEDIUM_SECONDS } from '../domain/sprint-weekends';
 import { windLoss } from '../domain/race-wind';
 import { enginePenaltyFor, gearboxPenaltyFor, engineReplacementCost, gearboxReplacementCost } from '../domain/power-unit-allocation';
 
@@ -41,6 +42,9 @@ export class QualifyingAndDraftFeature {
       // Live through the calendar up to race day, as advancing day by day would.
       const raceDay = this.calendarDateIsoForRound(this.nextRound);
       if (raceDay) this.simulateCalendarDaysTo(raceDay);
+      this.playSprintOut();
+      // Saturday can cost an engine as well.
+      for (const asset of this.fantasyDriverAssets) if (this.powerUnitState(asset).engineBroken) this.replaceEngineForSeasonSimulation(asset);
       while (this.qualifyingRound !== this.nextRound) {
         const before = `${this.qualifyingRound}|${this.qualifyingStage}`;
         this.toast = '';
@@ -88,20 +92,20 @@ export class QualifyingAndDraftFeature {
   /** Run the next qualifying session only (Q1, Q2 or Q3), so the player sees who goes through. */
   runQualifyingSession(this: AppComponent): void {
     if (!this.qualifyingReady()) return;
-    const stage = this.qualifyingStage || 1;
+    const stage = this.qualifyingStage || 1, seed = this.sprintSeed(), q = seed ? 'SQ' : 'Q', session = seed ? 'sprint qualifying' : 'qualifying';
     this.runQualifying();
     // A car still in qualifying can lose its engine on its last run: the next session waits for a new one.
     let failed = '';
     if (this.qualifyingRound !== this.nextRound) {
       for (const row of this.currentQualifyingSessionResults.filter(item => item.fantasy && !item.status.startsWith('Eliminated'))) {
         const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === row.name);
-        if (asset && this.hashRandom(`quali-engine-${this.seasonYear}-${this.nextRound}-q${stage}-${row.name}`)() < QUALIFYING_FAILURE_CHANCE) { this.powerUnitState(asset).engineBroken = true; failed = row.name; }
+        if (asset && this.hashRandom(`${seed}quali-engine-${this.seasonYear}-${this.nextRound}-q${stage}-${row.name}`)() < QUALIFYING_FAILURE_CHANCE) { this.powerUnitState(asset).engineBroken = true; failed = row.name; }
       }
       if (failed) this.save();
     }
-    const rain = stage === 1 && this.sessionWet('q') ? 'Rain in qualifying: a wet track mixes the order. ' : '';
-    this.toast = rain + (failed ? `Q${stage} done, but ${failed}'s engine failed on the last run. Fit a new one before Q${stage + 1}.`
-      : this.qualifyingRound === this.nextRound ? `${this.nextRace.name} qualifying complete · starting grid is ready` : `Q${stage} done · see who goes through`);
+    const rain = stage === 1 && this.sessionWet(seed ? 'sq' : 'q') ? `Rain in ${session}: a wet track mixes the order. ` : '';
+    this.toast = rain + (failed ? `${q}${stage} done, but ${failed}'s engine failed on the last run. Fit a new one before ${q}${stage + 1}.`
+      : this.qualifyingRound === this.nextRound ? `${this.nextRace.name} ${session} complete · starting grid is ready` : `${q}${stage} done · see who goes through`);
     setTimeout(() => this.toast = '', 3000);
   }
   runFullQualifying(this: AppComponent): void {
@@ -132,17 +136,18 @@ export class QualifyingAndDraftFeature {
     if (!this.draftComplete || this.seasonComplete || this.qualifyingRound === this.nextRound) return;
     if (this.blockedByDriverContracts()) return;
     const race = this.nextRace;
+    const sprint = this.sprintPending(), seed = this.sprintSeed(), q = sprint ? 'SQ' : 'Q';
     if (this.qualifyingStage === 0) {
       // Friday comes first: a Friday nobody ran is run now, with the plan or the engineer's choice.
       this.ensureFridayPractice();
-      const random = this.hashRandom(`qualifying-${this.nextRound}-${race.name}-realistic${this.raceSeasonSeedSuffix}`);
+      const random = this.hashRandom(`${seed}qualifying-${this.nextRound}-${race.name}-realistic${this.raceSeasonSeedSuffix}`);
       const lapBase = this.circuitLapSeconds(race.name);
       // Qualifying is wet or dry, rolled from Saturday's real chance of rain. A wet session is slower for
       // everyone, more for a car without a wet setup, and mixes the order up.
-      const qualifyingWet = this.sessionWet('q');
+      const qualifyingWet = this.sessionWet(sprint ? 'sq' : 'q');
       const qualifyingWeatherPenalty = qualifyingWet ? 3.2 : 0;
       const qualifyingWeatherNoise = qualifyingWet ? 0.45 : 0.08;
-      const wind = this.trueWeekendForecast[1]?.wind ?? 0;
+      const wind = this.trueWeekendForecast[sprint ? 0 : 1]?.wind ?? 0;
       const windPenalty = (name: string, rating: number, team: string, fantasy: boolean) => windLoss(wind, this.driverAttributeValue(name, 'consistency', rating), this.wingLevelFor(team, fantasy));
       const candidates: QualifyingCandidate[] = [];
       for (const team of this.constructors) for (const driver of team.drivers) {
@@ -156,7 +161,7 @@ export class QualifyingAndDraftFeature {
         const driverWeatherPenalty=qualifyingWeatherPenalty*this.rivalPracticeWetSetup(team.name)*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(qualifyingWet,wetSkill);
         candidates.push({name:driver.name,team:team.name,rating:driver.rating,teamRating:rivalTeamRating,reliability,fantasy:false,pace,lapSeconds:lapBase + (100-pace)*.035 + this.rivalLapTimeAdjustment(driver.name) + driverWeatherPenalty + windPenalty(driver.name, driver.rating, team.name, false) + (random()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
       }
-      const fantasyRandom = this.hashRandom(`qualifying-${this.nextRound}-${race.name}-fantasy-realistic${this.raceSeasonSeedSuffix}`);
+      const fantasyRandom = this.hashRandom(`${seed}qualifying-${this.nextRound}-${race.name}-fantasy-realistic${this.raceSeasonSeedSuffix}`);
       for (const asset of this.fantasyDriverAssets) {
         const historicalTeam = this.historicalConstructorSeasons.find(t=>t.name===asset.constructorName && t.season===asset.season);
         const currentTeam = this.constructors.find(t=>t.name===asset.constructorName) ?? this.constructors.find(t=>t.drivers.some(d=>d.name===asset.name)) ?? this.constructors[0];
@@ -179,13 +184,17 @@ export class QualifyingAndDraftFeature {
     }
     const stage = this.qualifyingStage;
     const eligible = this.qualifyingPool.filter(c => !c.eliminated);
-    const random = this.hashRandom(`qualifying-session-${this.nextRound}-${race.name}-q${stage}${this.raceSeasonSeedSuffix}`);
-    // Two fast laps per session, and the better one counts. Every session starts afresh.
-    const timed = eligible.map(c => ({...c, sessionLap:c.lapSeconds + (Math.min(random(),random())-.5)*(stage===3 ? .24 : .48)})).sort((a,b)=>a.sessionLap-b.sessionLap);
-    // Modern 24-entry combined field: eliminate seven in both Q1 and Q2, leaving ten for Q3.
-    const eliminateCount = (stage === 1 || stage === 2) ? Math.min(7, Math.max(0, timed.length - (stage === 1 ? 10 : 10))) : 0;
+    const random = this.hashRandom(`${seed}qualifying-session-${this.nextRound}-${race.name}-q${stage}${this.raceSeasonSeedSuffix}`);
+    // Two fast laps per session, and the better one counts. Every session starts afresh. Sprint sessions are shorter: one fast lap, on
+    // medium tyres until the last one.
+    const bestRun = () => sprint ? random() : Math.min(random(),random());
+    const tyreSeconds = sprint && stage < 3 ? SPRINT_MEDIUM_SECONDS : 0;
+    const timed = eligible.map(c => ({...c, sessionLap:c.lapSeconds + tyreSeconds + (bestRun()-.5)*(stage===3 ? .24 : .48)})).sort((a,b)=>a.sessionLap-b.sessionLap);
+    // Ten cars reach Q3; the others drop out in equal numbers: six and six with 22 cars, seven and seven with 24.
+    const over = Math.max(0, timed.length - 10);
+    const eliminateCount = stage === 1 ? Math.ceil(over / 2) : stage === 2 ? over : 0;
     const eliminatedNames = new Set(timed.slice(timed.length-eliminateCount).map(c=>`${c.name}|${c.fantasy}`));
-    const sessionResults: Result[] = timed.map((c,i)=>({name:c.name,team:c.team,position:i+1,points:0,status:eliminatedNames.has(`${c.name}|${c.fantasy}`) ? `Eliminated Q${stage}` : stage===3 ? 'Q3' : 'Advanced',gap:this.formatLapTime(c.sessionLap),fantasy:c.fantasy}));
+    const sessionResults: Result[] = timed.map((c,i)=>({name:c.name,team:c.team,position:i+1,points:0,status:eliminatedNames.has(`${c.name}|${c.fantasy}`) ? `Eliminated ${q}${stage}` : stage===3 ? `${q}3` : 'Advanced',gap:this.formatLapTime(c.sessionLap),fantasy:c.fantasy}));
     for (const c of this.qualifyingPool) {
       const result = sessionResults.find(r=>r.name===c.name && r.fantasy===c.fantasy);
       if (result) {
@@ -198,7 +207,7 @@ export class QualifyingAndDraftFeature {
     if (stage === 3) this.q3Results = sessionResults;
     if (stage < 3) {
       this.qualifyingStage = stage + 1;
-      this.save(); this.toast = `Q${stage} complete · ${eliminateCount} entries eliminated`; setTimeout(()=>this.toast='',3000); return;
+      this.save(); this.toast = `${q}${stage} complete · ${eliminateCount} entries eliminated`; setTimeout(()=>this.toast='',3000); return;
     }
     // Final grid: Q3 order first, then Q2 eliminations, then Q1 eliminations.
     const finalOrder = [
@@ -210,7 +219,7 @@ export class QualifyingAndDraftFeature {
     this.qualifyingResults = finalOrder.filter(r=>!r.fantasy).map(r=>({...r,position:finalOrder.indexOf(r)+1,status:'Qualified'}));
     this.fantasyQualifyingResults = finalOrder.filter(r=>r.fantasy).map(r=>({...r,position:finalOrder.indexOf(r)+1,status:'Qualified'}));
     this.qualifyingRound = this.nextRound; this.qualifyingStage = 3; this.save();
-    this.toast = `${race.name} qualifying complete · pole: ${finalOrder[0]?.name ?? '—'}`; setTimeout(()=>this.toast='',3500);
+    this.toast = `${race.name} ${sprint ? 'sprint qualifying' : 'qualifying'} complete · pole: ${finalOrder[0]?.name ?? '—'}`; setTimeout(()=>this.toast='',3500);
   }
   circuitLapSeconds(this: AppComponent, name: string): number { return circuits.circuitLapSeconds(name); }
   formatLapTime(this: AppComponent, seconds: number): string { return circuits.formatLapTime(seconds); }
@@ -309,8 +318,8 @@ export class QualifyingAndDraftFeature {
   removePick(this: AppComponent, index: number): void { if (this.completedRaces.length) { this.draftMessage='Your roster cannot be changed after the season has started. Start a new draft after the season ends.'; return; } this.fantasyRoster=this.fantasyRoster.slice(0,index); this.draftStep=index; this.qualifyingResults=[]; this.fantasyQualifyingResults=[]; this.qualifyingRound=0; this.qualifyingStage=0; this.qualifyingPool=[]; this.qualifyingSessionResults=[]; this.q1Results=[]; this.q2Results=[]; this.q3Results=[]; this.draftMessage=`Pick ${index+1} and any later picks cleared. Continue drafting from this slot.`; if (index < 2) this.generateRandomDriverOffer(); else if (index === 2) this.generatePrincipalOptions(); else this.generateEngineOptions(); this.save(); }
 
   /** Whether a session is wet: rolled once per session from the real chance of rain that day. */
-  sessionWet(this: AppComponent, session: 'fp1' | 'fp2' | 'fp3' | 'q'): boolean {
-    const day = session === 'fp1' || session === 'fp2' ? 0 : 1;
+  sessionWet(this: AppComponent, session: 'fp1' | 'fp2' | 'fp3' | 'sq' | 'q'): boolean {
+    const day = session === 'fp1' || session === 'fp2' || session === 'sq' ? 0 : 1;
     const chance = this.trueWeekendForecast[day]?.rainChance ?? 0;
     return this.hashRandom(`session-weather-${this.seasonYear}-${this.nextRound}-${session}`)() < chance / 100;
   }

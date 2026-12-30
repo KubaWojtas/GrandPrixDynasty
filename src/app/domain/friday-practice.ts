@@ -25,6 +25,9 @@ export const PRACTICE_SESSIONS: readonly { label: string; short: string; day: st
   { label: 'Practice 3', short: 'FP3', day: 'Saturday' },
 ];
 
+/** The one session of a sprint weekend. */
+export const ONLY_PRACTICE = { label: 'Practice', short: 'practice', day: 'Friday' };
+
 /** Each session brings this share of a programme's full gain. */
 export const SESSION_SHARE = 1 / 3;
 

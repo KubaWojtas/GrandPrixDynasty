@@ -30,7 +30,7 @@ export class FridayPracticeFeature {
   }
   /** The next session: FP1, FP2 or FP3 (the last one once all have run). */
   nextPracticeSession(this: AppComponent): typeof practice.PRACTICE_SESSIONS[number] {
-    return practice.PRACTICE_SESSIONS[Math.min(2, this.practiceSessionsRun())];
+    return this.sprintWeekendNow() ? practice.ONLY_PRACTICE : practice.PRACTICE_SESSIONS[Math.min(2, this.practiceSessionsRun())];
   }
   practiceRainChance(this: AppComponent): number {
     return Math.max(0, ...this.weekendForecast.map(day => day.rainChance));
@@ -102,7 +102,7 @@ export class FridayPracticeFeature {
     }
     const state = this.fridayPracticeNow();
     const index = state.session;
-    const info = practice.PRACTICE_SESSIONS[index];
+    const info = this.nextPracticeSession();
     const key = `${this.seasonYear}-${this.nextRound}-s${index}`;
     const byEngineer = engineer || this.fantasyDriverAssets.every((_, seat) => !state.plan[seat]);
     // Every car runs the setup it has now; the engineer sets up the ones left to him.
@@ -131,7 +131,7 @@ export class FridayPracticeFeature {
       return { driver: run.driver, outcome, report: run.car.report };
     });
     state.session = index + 1;
-    state.ran = state.session >= practice.PRACTICE_SESSIONS.length;
+    state.ran = state.session >= this.practiceSessionTotal();
     state.engineerChose = (index === 0 || state.engineerChose) && byEngineer;
     // The plan stays for the next session until the player changes it.
     state.plan = state.plan.slice(0, runs.length);
@@ -148,7 +148,7 @@ export class FridayPracticeFeature {
     if (quiet) return;
     const broken = this.failedEngineCars()[0];
     this.toast = broken ? `${info.short} done, but ${broken.displayName || broken.name}'s engine failed. Fit a new one before the next session.`
-      : `${info.short} done at ${this.nextRace.name}. ${state.ran ? 'Practice is over: qualifying is next.' : 'The drivers have told the engineers how the car feels.'}`;
+      : `${info.short} done at ${this.nextRace.name}. ${state.ran ? `Practice is over: ${this.sprintWeekendNow() ? 'sprint qualifying' : 'qualifying'} is next.` : 'The drivers have told the engineers how the car feels.'}`;
     setTimeout(() => this.toast = '', 3500);
   }
   /** Cars whose engine has failed: the weekend waits until they have a new one. */
@@ -187,7 +187,9 @@ export class FridayPracticeFeature {
   }
   latestSessionLabel(this: AppComponent): string {
     const log = this.fridayPracticeView()?.log ?? [];
-    return log.length ? practice.PRACTICE_SESSIONS[log[log.length - 1].session - 1].short : '';
+    if (!log.length) return '';
+    const last = log[log.length - 1].session;
+    return this.sprintWeekendNow() ? (last > 1 ? 'Sprint' : practice.ONLY_PRACTICE.label) : practice.PRACTICE_SESSIONS[last - 1].short;
   }
   /** Seconds a lap your car gained in practice, for qualifying or the race. */
   practiceGainFor(this: AppComponent, driverName: string, session: 'qualifying' | 'race'): number {
@@ -211,7 +213,9 @@ export class FridayPracticeFeature {
   rivalPracticeGain(this: AppComponent, teamName: string, session: 'qualifying' | 'race'): number {
     if (!this.careerStarted) return 0;
     const gains = practice.programmeGains(this.rivalPracticeProgramme(teamName), this.teamFeedback(teamName));
-    return (session === 'qualifying' ? gains.qualifyingGain : gains.raceGain) + this.rivalSetupSeconds(teamName);
+    // On a sprint weekend they had one session as well.
+    const share = this.sprintWeekendNow() ? practice.SESSION_SHARE : 1;
+    return (session === 'qualifying' ? gains.qualifyingGain : gains.raceGain) * share + this.rivalSetupSeconds(teamName);
   }
   rivalPracticeWetSetup(this: AppComponent, teamName: string): number {
     return this.careerStarted ? practice.programmeGains(this.rivalPracticeProgramme(teamName), this.teamFeedback(teamName)).wetSetup : 1;
@@ -327,7 +331,8 @@ export class FridayPracticeFeature {
   trackByIndex(this: AppComponent, index: number): number { return index; }
   /** A rival team's setup, fixed for the weekend: an ordinary setup is worth nothing, a great one a little. */
   rivalSetupSeconds(this: AppComponent, teamName: string): number {
-    return setup.setupSeconds(setup.rivalSetupScore(this.teamFeedback(teamName), this.hashRandom(`setup-rival-${this.seasonYear}-${this.nextRound}-${teamName}`)));
+    // One session finds less than three: until the sprint has been raced, rivals miss about what your cars miss.
+    return setup.setupSeconds(setup.rivalSetupScore(this.teamFeedback(teamName), this.hashRandom(`setup-rival-${this.seasonYear}-${this.nextRound}-${teamName}`))) - (this.sprintPending() ? 0.04 : 0);
   }
 
   /** The setup in one line per car, for the screen before Q1. */

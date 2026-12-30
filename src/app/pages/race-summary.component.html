@@ -12,10 +12,10 @@
           </div>
           <div class="money-note" *ngIf="g.racePodiumStory as story"><b>{{ story.headline }}</b><small>{{ story.detail }}</small><small>"{{ story.quote }}" · {{ story.speaker }} on the radio</small></div>
           <div class="money-note warn" *ngIf="g.racePodiumPenalties.length"><b>Stewards' decisions</b><small *ngFor="let decision of g.racePodiumPenalties">{{ decision }}</small></div>
-          <p class="ui-soft">{{ raceSummary.weather || 'Dry' }}<ng-container *ngIf="raceSummary.overtakes"> · {{ raceSummary.overtakes }} overtakes</ng-container> · {{ raceSummary.fantasyPoints }} point{{ raceSummary.fantasyPoints === 1 ? '' : 's' }} for your team</p>
+          <p class="ui-soft">{{ raceSummary.weather || 'Dry' }}<ng-container *ngIf="raceSummary.overtakes"> · {{ raceSummary.overtakes }} overtakes</ng-container> · {{ raceSummary.fantasyPoints }} point{{ raceSummary.fantasyPoints === 1 ? '' : 's' }} for your team{{ raceSummary.sprint ? ' this weekend, sprint included' : '' }}</p>
           <h3 class="drivers-sub">Your driver head-to-head</h3>
           <div *ngIf="raceSummary.fantasyResults?.length; else noRaceH2h">
-            <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.strategy || 'No strategy saved' }} · {{ driver.pitStops ?? 0 }} stop(s)</small></div><strong class="money-amount">{{ driver.points }}</strong></div>
+            <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.strategy || 'No strategy saved' }} · {{ driver.pitStops ?? 0 }} stop(s)</small></div><strong class="money-amount">{{ driver.points - (driver.sprintPoints ?? 0) }}</strong></div>
           </div>
           <ng-template #noRaceH2h><p class="ui-soft">No result was saved for your drivers.</p></ng-template>
           <div class="money-note" [class.warn]="!g.seasonObjectiveMet(raceSummary)"><b>{{ g.seasonObjectiveMet(raceSummary) ? 'Goal met' : 'Goal missed' }}: {{ g.seasonObjectiveTitleForRace(raceSummary) }}</b><small>{{ g.seasonObjectiveResultAdvice(raceSummary) }}</small></div>
@@ -33,7 +33,7 @@
             <div class="ui-row"><div><small>Championship</small><b>{{ g.finalFantasyStanding ? 'P' + g.finalFantasyStanding.position + ' overall' : 'Standings updating' }}</b><small>{{ g.completedRaces.length }} of {{ g.seasonRaceCount }} rounds · {{ g.fantasyTotal }} points</small></div></div>
             <small class="race-insight" *ngFor="let insight of g.debriefStrategyInsights(raceSummary)">{{ insight }}</small>
             <h3 class="drivers-sub">Your drivers this race</h3>
-            <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.status }} · {{ driver.strategy || 'No strategy saved' }}</small></div><strong class="money-amount">{{ driver.points }}</strong></div>
+            <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.status }} · {{ driver.strategy || 'No strategy saved' }}</small></div><strong class="money-amount">{{ driver.points - (driver.sprintPoints ?? 0) }}</strong></div>
           </ng-container>
           <h3 class="drivers-sub">What does the team take from this?</h3>
           <ng-container *ngIf="!g.hasCareerDebriefChoice(raceSummary)"><p class="ui-soft">Pick one if you like. It shapes relationships, development focus and pressure inside the team.</p>

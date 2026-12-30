@@ -36,15 +36,16 @@ export class RaceSimulationFeature {
     if (this.fantasyDriverAssets.some(asset => this.powerUnitState(asset).engineBroken)) { this.toast = 'A failed engine must be replaced before the next race weekend.'; setTimeout(() => this.toast = '', 3500); return; }
     this.teamOrderDecisionMade = false;
     // The plan's modes drive the laps worked out below, so they are set before the first lap, not after.
-    this.racePaceMode = this.plannedPaceMode; this.raceBattleMode = this.plannedBattleMode; this.racePaceByDriver = {}; this.raceBattleByDriver = {};
+    const sprint = this.sprintPending(), sprintSeed = this.sprintSeed();
+    this.racePaceMode = sprint ? 'balanced' : this.plannedPaceMode; this.raceBattleMode = sprint ? 'balanced' : this.plannedBattleMode; this.racePaceByDriver = {}; this.raceBattleByDriver = {};
     const round = this.nextRound;
     const race = this.nextRace;
     // Stable seed: same race, roster and grid produce the same race weekend outcome.
-    const random = this.hashRandom(`race-engine-stage3-${round}-${race.name}${this.raceSeasonSeedSuffix}`);
-    const laps = this.circuitRaceLaps(race.name);
+    const random = this.hashRandom(`${sprintSeed}race-engine-stage3-${round}-${race.name}${this.raceSeasonSeedSuffix}`);
+    const laps = sprint ? this.sprintLaps() : this.circuitRaceLaps(race.name);
     const circuit = this.circuitProfileForRace(race);
     const tyreLimit = circuit.maxStint ?? Number.POSITIVE_INFINITY;
-    const hotRace = raceRules.heatHazard(this.trueWeekendForecast[2]?.temperature ?? 25);
+    const hotRace = raceRules.heatHazard(this.trueWeekendForecast[sprint ? 1 : 2]?.temperature ?? 25);
     const baseLap = this.circuitLapSeconds(race.name) + (hotRace ? raceRules.HEAT_HAZARD_LAP_COST : 0);
     type Compound = 'Soft'|'Medium'|'Hard'|'Intermediate'|'Wet';
     type RaceEntry = {
@@ -64,7 +65,7 @@ export class RaceSimulationFeature {
     const grid = this.qualifyingDisplayResults.map(result => ({...result}));
     this.appliedGridPenaltyEvents = [];
     for (const asset of this.fantasyDriverAssets) {
-      const name = asset.displayName || asset.name; const state = this.powerUnitState(asset); const penalty = state.gridPenaltyNextRace;
+      const name = asset.displayName || asset.name; const state = this.powerUnitState(asset); const penalty = sprint ? 0 : state.gridPenaltyNextRace;
       if (penalty <= 0) continue;
       const index = grid.findIndex(result => result.fantasy && result.name === name); if (index < 0) continue;
       const [driver] = grid.splice(index, 1); const newIndex = Math.min(grid.length, index + penalty); grid.splice(newIndex, 0, driver);
@@ -72,7 +73,7 @@ export class RaceSimulationFeature {
       state.gridPenaltyNextRace = 0;
     }
     for (const [name, ai] of Object.entries(this.aiPowerUnits)) {
-      const penalty = ai.gridPenaltyNextRace;
+      const penalty = sprint ? 0 : ai.gridPenaltyNextRace;
       if (penalty <= 0) continue;
       const index = grid.findIndex(result => !result.fantasy && result.name === name); if (index < 0) continue;
       const [driver] = grid.splice(index, 1); grid.splice(Math.min(grid.length, index + penalty), 0, driver);
@@ -122,13 +123,15 @@ export class RaceSimulationFeature {
     const raceEvents: string[] = [];
     // The real chance of rain on Sunday decides the race; the forecast shown before was only an estimate.
     const forecastUsed = this.trueWeekendForecast.map(day => ({...day}));
+    // Everything that asks for the weather of race day finds Saturday's when the race is the sprint.
+    if (sprint) forecastUsed[2] = {...forecastUsed[1]};
     const sundayForecast = forecastUsed[2] ?? {day:'Sunday',icon:'☀️',condition:'Sunny',temperature:25,rainChance:0};
     // Sunday's forecast sets the chance of rain. Actual weather remains uncertain, but
     // the displayed forecast is now a real input into the seeded race simulation.
     const firstRain=raceEnvironment.rollWeather(random,laps,sundayForecast.rainChance);
     const {startsWet}=firstRain;
     // Their own seeded streams, so the way the rain develops does not change any other roll in the race.
-    const weatherSeed = `${round}-${race.name}${this.raceSeasonSeedSuffix}`;
+    const weatherSeed = `${sprintSeed}${round}-${race.name}${this.raceSeasonSeedSuffix}`;
     const sky = raceWeather.raceSky(this.hashRandom(`sky-${weatherSeed}`), laps, firstRain);
     const wetness = raceWeather.trackWetness(sky);
     const rainRace = sky.includes('1') || sky.includes('2') || sky.includes('3');
@@ -160,6 +163,12 @@ export class RaceSimulationFeature {
     };
     // Plan dry strategies; rain can force an extra stop and a compound change.
     for (const entry of entries) {
+      if (sprint) {
+        // A sprint is short enough for one set of tyres; only rain brings a car in.
+        entry.tyre = startsWet ? raceWeather.tyreForStop(sky, 1, laps) as Compound : entry.fantasy ? this.sprintTyreFor(entry.driver.name) : lapPace.bestCompoundForStint(laps, [], entryWear(entry));
+        entry.compoundPlan = [entry.tyre as lapPace.DryCompound]; entry.strategy = entry.tyre[0];
+        continue;
+      }
       const selectedStrategy = entry.fantasy ? (this.fantasyStrategyChoices[entry.driver.name] ?? 'balanced') : 'balanced';
       entry.plannedStops = selectedStrategy === 'aggressive' ? 2 : selectedStrategy === 'conservative' ? 1 : (entry.fantasy ? (this.strategyChartFocus === 'two' ? 2 : 1) : aiStopCount(entry));
       if (!startsWet) entry.plannedStops = Math.max(entry.plannedStops, raceRules.minimumStops(laps, circuit.maxStint));
@@ -327,7 +336,7 @@ export class RaceSimulationFeature {
         const gridTraffic = lapPace.gridTraffic(lap, entry.gridPosition);
         const launchEffect=lapPace.launchEffect(lap, startsSkill);
         // Its own seeded stream, so the start does not change any other roll in the race.
-        const getaway = lap === 1 ? lapPace.getaway(entry.gridPosition, startsWet, this.hashRandom(`getaway-${round}-${race.name}${this.raceSeasonSeedSuffix}-${entry.driver.name}`)) : 0;
+        const getaway = lap === 1 ? lapPace.getaway(entry.gridPosition, startsWet, this.hashRandom(`${sprintSeed}getaway-${round}-${race.name}${this.raceSeasonSeedSuffix}-${entry.driver.name}`)) : 0;
         const stuckInTraffic = ahead && gapToAhead < 1.25 && entry.paceRating <= ahead.paceRating + 3;
         const trafficPenalty = stuckInTraffic ? 0.10 + random() * 0.18 : 0;
         // A pace advantage plus a passing opportunity can move a car ahead; passing is less likely at tight circuits.
@@ -431,8 +440,8 @@ export class RaceSimulationFeature {
     const fantasyResults = allResults.filter(result => result.fantasy);
     const fantasyPoints = fantasyResults.reduce((sum,result) => sum + result.points, 0);
     const winner = allResults.find(result => result.status === 'Finished');
-    const completed: Race = {round,name:`${race.name} Grand Prix`,country:race.country,results,fantasyResults,
-      simulationVersion: 22, simulationSeed: `f1draft-${round}-${race.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${this.raceSeasonSeedSuffix}`, processedLaps: [],
+    const completed: Race = {round,name:`${race.name} ${sprint ? 'Sprint' : 'Grand Prix'}`,...(sprint ? {sprintRace:true} : {}),country:race.country,results,fantasyResults,
+      simulationVersion: 22, simulationSeed: `${sprintSeed}f1draft-${round}-${race.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${this.raceSeasonSeedSuffix}`, processedLaps: [],
       winner:winner ? `${winner.name}${winner.fantasy ? ' (Your Team)' : ''}` : '—',fantasyPoints,
       qualifying:[...this.qualifyingResults],fantasyQualifying:[...this.fantasyQualifyingResults],
       q1:[...this.q1Results],q2:[...this.q2Results],q3:[...this.q3Results],weather:raceWeather.weatherSummary(sky),sky,weatherCalls,forecastUsed,raceEvents:[...raceEvents, ...this.appliedGridPenaltyEvents],overtakes,totalLaps:laps,driverMinds:minds,liveSnapshots};
@@ -443,16 +452,18 @@ export class RaceSimulationFeature {
     completed.raceEvents = (completed.raceEvents ?? []).filter(event => !preCalculatedPass.test(event));
     for (const snap of completed.liveSnapshots ?? []) snap.events = snap.events.filter(event => !preCalculatedPass.test(event));
     this.pendingRace = completed; this.liveRaceLap = 0; this.liveRaceActive = true; this.pwPitPaused = false; this.teamRadioMessages = []; this.pendingRaceDecision = null; this.handledRaceDecisionKeys = []; this.teamOrderDecisionMade = false; this.strategyPromptMade = false; this.strategyPlannerOpen = false;
+    if (sprint) this.applySprintApproaches();
     if (fastForward) {
       // A simulated race is the same race, played in one go with your engineer making the calls.
       this.playRestOfRace();
       this.applyFinalSnapshotClassification(completed); this.pendingRace = null; this.liveRaceActive = false;
+      if (sprint) { this.finishSprint(completed); return; }
       this.commitRace(completed);
       this.restoreRaceDaySubstitution();
       return;
     }
     this.activeTab = 'race'; this.liveRaceView = 'race'; this.save();
-    this.toast = `${race.name} Grand Prix · on the grid · ${laps} laps`;
+    this.toast = `${completed.name} · on the grid · ${laps} laps`;
     setTimeout(() => this.toast = '', 3600);
     this.racePlaybackSpeed = this.savedPlaybackSpeed();
     this.autoRace();

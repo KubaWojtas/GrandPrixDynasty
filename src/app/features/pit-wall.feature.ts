@@ -18,7 +18,7 @@ export type PwDeskItem = { id: string; subject: string; sender: string; initials
 export type PwChip = { label: string; value: string; tone?: PwTone; gap?: string; tyre?: string; health?: number; ring?: string };
 export type PwAction = { key: string; label: string };
 export type PwFact = { label: string; value: string; tone?: PwTone };
-export type RaceStage = 'practice' | 'qualifying' | 'grid' | 'plan' | 'live' | 'results' | 'done';
+export type RaceStage = 'practice' | 'qualifying' | 'sprint' | 'grid' | 'plan' | 'live' | 'results' | 'done';
 export type FlowStep = { label: string; note: string; state: 'done' | 'now' | 'next' };
 export type StripRound = { label: string; result: string; bar: number; state: 'done' | 'dnf' | 'next' | 'later'; tone: PwTone };
 export type PwDriverCard = { seat: string; name: string; rating: number; morale: number; moraleTone: PwTone; form: string; formDot: { x: number; y: number } | null; formNote: string; tags: { label: string; tone: PwTone }[] };
@@ -85,6 +85,7 @@ export class PitWallFeature {
     if (this.seasonComplete) return 'done';
     if (this.showRaceSummary) return 'results';
     if (this.liveRaceActive) return 'live';
+    if (this.sprintPending() && this.qualifyingRound === this.nextRound) return this.qualifyingResultPending() ? 'qualifying' : 'sprint';
     if (this.qualifyingRound === this.nextRound && this.qualifyingResults.length) return this.strategyScreenOpen ? 'plan' : this.qualifyingResultPending() ? 'qualifying' : 'grid';
     // Friday comes before qualifying once the team is at the track (GPD-38).
     if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return 'practice';
@@ -126,13 +127,35 @@ export class PitWallFeature {
     if (this.activeTab === 'standings') return this.completedRaces.length ? 'points' : 'default';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
+    if (this.sprintWeekendNow() && ['practice', 'qualifying', 'sprint'].includes(stage)) return 'sprint';
     if (stage === 'practice' || stage === 'qualifying') return 'circuit-track';
     return stage === 'grid' ? 'grid' : stage === 'plan' ? 'stints' : stage === 'live' ? 'track' : 'default';
+  }
+
+  /** The eight steps of a sprint weekend. */
+  sprintWeekendFlow(this: AppComponent): FlowStep[] {
+    const stage = this.raceStage(), pending = this.sprintPending(), sprint = stage === 'results' ? this.lastRaceSummary?.sprint : this.sprintView();
+    const at = stage === 'results' ? 7 : stage === 'live' ? (pending ? 2 : 6) : stage === 'practice' ? 0 : stage === 'sprint' ? 2 : stage === 'qualifying' ? (pending ? 1 : 3) : stage === 'grid' ? 4 : 5;
+    const places = this.ownGridPositions().map(place => `P${place}`).join(', ');
+    const points = (sprint?.results ?? []).filter(row => row.fantasy).reduce((sum, row) => sum + row.points, 0);
+    const notes: [string, string, string][] = [
+      ['Practice', this.fridayPracticeView()?.engineerChose ? "Engineer's choice" : 'Done', 'One session'],
+      ['Sprint quali', pending && places ? places : 'Done', 'SQ1 to SQ3'],
+      ['Sprint', `${points} point${points === 1 ? '' : 's'}`, `${this.sprintLaps()} laps`],
+      ['Qualifying', places || 'Done', 'Q1 to Q3'],
+      ['Grid', places || 'Set', 'After Q3'],
+      ['Race plan', 'Set', 'Tyres & stops'],
+      ['Race', 'Finished', `${this.nextCircuitProfile.laps} laps`],
+      ['Results', 'Done', 'Points & money'],
+    ];
+    return stable(this, 'pw-flow', notes.map(([label, done, next], i) => ({ label, state: i < at ? 'done' : i === at ? 'now' : 'next',
+      note: i < at ? done : i > at ? next : stage === 'live' ? `Now · lap ${this.liveRaceLap}` : 'Now' } as FlowStep)));
   }
 
   /** The six steps of the weekend, with a short note under each. */
   weekendFlow(this: AppComponent): FlowStep[] {
     const stage = this.raceStage();
+    if (stage === 'results' ? this.lastRaceSummary?.sprint : this.sprintWeekendNow()) return this.sprintWeekendFlow();
     const order: RaceStage[] = ['practice', 'qualifying', 'grid', 'plan', 'live', 'results'];
     const friday = this.fridayPracticeView();
     const at = Math.max(0, order.indexOf(stage));
@@ -169,10 +192,13 @@ export class PitWallFeature {
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
       if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: this.practiceSessionWeather(), green: false }; }
+      if (stage === 'sprint') return { kicker: kicker('Saturday'), title: 'The sprint', sub: `${this.sprintLaps()} laps, no pit stop needed. ${own.map(row => `${surname(row.name)} starts P${row.position}`).join(', ')}.`, green: false };
+      if (stage === 'qualifying' && this.sprintPending()) return { kicker: kicker('Friday'), title: 'Sprint qualifying', sub: this.qualifyingRound === this.nextRound ? `${this.qualifyingDisplayResults[0]?.name ?? '—'} starts the sprint first.` : `${this.sessionWet('sq') ? 'Wet track. ' : ''}Sets the grid for the sprint only. SQ${this.qualifyingStage || 1} is next, ${this.qualifyingStage > 1 ? this.qualifyingPool.filter(car => !car.eliminated).length : this.fieldSize()} cars are left.`, green: false };
+      if (stage === 'qualifying' && this.sprintRaced() && !this.qualifyingStage) { const cars = this.sprintView().results.filter(row => row.fantasy), pts = cars.reduce((sum, row) => sum + row.points, 0); return { kicker: kicker('Saturday'), title: `${pts} point${pts === 1 ? '' : 's'}`, sub: `Sprint: ${cars.map(row => `${surname(row.name)} ${row.status === 'DNF' ? 'out' : `P${row.position}`}`).join(', ')}.`, green: pts > 0 }; }
       if (stage === 'qualifying') { const out = this.qualiDropouts(); return { kicker: kicker('Saturday'), title: 'Qualifying', sub: this.qualifyingRound === this.nextRound ? `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}` : `${this.sessionWet('q') ? 'Wet track · ' : ''}${this.qualifyingStage ? `Q${this.qualifyingStage} next` : 'Q1, Q2 and Q3'} · bottom ${out.q1} drop out in Q1, ${out.q2} in Q2 · ${this.nextCircuitTraits[0] || this.nextCircuitProfile.character}`, green: false }; }
       if (stage === 'grid') return { kicker: kicker('Sunday'), title: 'The grid', sub: own.map(row => `${surname(row.name)} starts P${this.raceGridPositionForResult(row)}`).join(' · ') || 'Qualifying is done', green: false };
       if (stage === 'plan') return { kicker: kicker('Sunday'), title: 'Race plan', sub: 'Set tyres, stops and approach for both cars before lights out', green: false };
-      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} Grand Prix · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: this.liveRaceLap === 1 ? 'Lights out!' : `Lap ${this.liveRaceLap}`, sub: this.liveFlagLine(), green: false }; }
+      if (stage === 'live') { const cars = [...this.liveOwnCars].sort((a, b) => a.position - b.position); return { kicker: `Live · ${race} ${this.pendingRace?.sprintRace ? 'Sprint' : 'Grand Prix'} · ${this.pendingRace?.totalLaps ?? this.nextCircuitProfile.laps} laps`, title: this.liveRaceLap === 1 ? 'Lights out!' : `Lap ${this.liveRaceLap}`, sub: this.liveFlagLine(), green: false }; }
       if (stage === 'results') { const pts = this.lastRaceSummary?.fantasyPoints ?? 0; return { kicker: `Chequered flag · ${this.lastRaceSummary?.name ?? race} Grand Prix`, title: `${pts} point${pts === 1 ? '' : 's'}`, sub: (this.lastRaceSummary?.fantasyResults ?? []).map(r => `${surname(r.name)} ${r.status === 'DNF' ? 'out' : 'P' + r.position}`).join(' · '), green: pts > 0 }; }
       return { kicker: `Season ${this.seasonYear}`, title: 'Season done', sub: 'Every race of the season has been run', green: false };
     })();
@@ -203,7 +229,7 @@ export class PitWallFeature {
     if (tab === 'race') {
       const stage = this.raceStage();
       // Practice shows the track in the header instead of chips.
-      if (stage === 'practice') return [];
+      if (stage === 'practice' || stage === 'sprint' || (this.sprintWeekendNow() && stage === 'qualifying')) return [];
       if (stage === 'qualifying') return [
         ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
         { label: 'Car', value: `${this.carGapNote().value} ${this.carGapNote().note}` },
@@ -274,6 +300,7 @@ export class PitWallFeature {
       if (stage === 'qualifying' && !this.qualifyingStage && !this.weekendMode()) list.push({ key: 'setup', label: 'Wing & engines' });
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
+      if (stage === 'sprint') list.push({ key: 'sprint-result', label: 'Show result only' });
       if (stage === 'practice' && !this.failedEngineCars().length) { list.push({ key: 'ask-engineer', label: 'Ask the engineer' }); list.push({ key: 'engineer', label: 'Simulate the rest of practice' }); }
       if (stage === 'qualifying' && this.qualifyingRound !== this.nextRound) list.push({ key: 'q-all', label: this.qualifyingStage ? 'Simulate the rest' : 'Simulate qualifying' });
     }
@@ -303,6 +330,7 @@ export class PitWallFeature {
     else if (key === 'engineer') this.runFridayPractice(true);
     else if (key === 'ask-engineer') this.askEngineerSetups();
     else if (key === 'q-all') this.runFullQualifying();
+    else if (key === 'sprint-result') this.playSprintOut();
   }
 
   /** The numbers top right. Null keeps budget, standing and board. */
@@ -325,6 +353,17 @@ export class PitWallFeature {
       const sunday = this.weekendForecast[this.weekendForecast.length - 1];
       const saturday = this.weekendForecast[1];
       const friday = this.weekendForecast[0];
+      if (this.sprintWeekendNow() && ['practice', 'qualifying', 'sprint'].includes(stage) && friday && saturday) {
+        const rain = (label: string, day: typeof friday) => ({ label, value: `${day.rainChance}%`, tone: (day.rainChance >= 50 ? 'warn' : '') as PwTone });
+        const laps = this.sprintLaps();
+        if (stage === 'practice') return [{ label: 'Air Fri', value: `${friday.temperature}°C` }, rain('Rain Sat', saturday), { label: 'Sprint', value: `${laps} laps` }, { label: 'Race', value: `${profile.laps} laps` }];
+        if (stage === 'sprint') return [{ label: 'Air Sat', value: `${saturday.temperature}°C` }, rain('Rain Sat', saturday), { label: 'Laps', value: String(laps) }, { label: 'Points', value: 'Top 8' }];
+        if (this.sprintPending()) return [{ label: 'Air Fri', value: `${friday.temperature}°C` }, rain('Rain Fri', friday), { label: 'Tyre', value: this.qualifyingStage === 3 ? 'Soft' : 'Medium' }, { label: 'Sprint', value: `${laps} laps` }];
+        if (this.sprintRaced() && !this.qualifyingStage) {
+          const own = this.championshipStandings.findIndex(row => row.fantasy);
+          return [{ label: 'Air Sat', value: `${saturday.temperature}°C` }, rain('Rain Sat', saturday), { label: 'Teams', value: `P${own + 1}` }, { label: 'Points', value: String(this.championshipStandings[own]?.points ?? 0) }];
+        }
+      }
       if (stage === 'practice' && friday) return [{ label: 'Air Fri', value: `${friday.temperature}°C` }, { label: 'Rain Fri', value: `${friday.rainChance}%`, tone: (friday.rainChance >= 50 ? 'warn' : '') as PwTone }, ...(saturday ? [{ label: 'Rain Sat', value: `${saturday.rainChance}%`, tone: (saturday.rainChance >= 50 ? 'warn' : '') as PwTone }] : []), { label: 'Laps', value: String(profile.laps) }];
       if (stage === 'plan') return [{ label: 'Laps', value: String(profile.laps) }, { label: 'Pit loss', value: `${profile.pitLoss.toFixed(1)} s` }, { label: 'Safety car', value: profile.safetyCar >= 1.25 ? 'High' : profile.safetyCar <= 0.8 ? 'Low' : 'Medium', tone: (profile.safetyCar >= 1.25 ? 'warn' : '') as PwTone }];
       if (stage === 'qualifying' && saturday) return [{ label: 'Air Sat', value: `${saturday.temperature}°C` }, { label: 'Rain Sat', value: `${saturday.rainChance}%`, tone: (saturday.rainChance >= 50 ? 'warn' : '') as PwTone }, ...(sunday ? [{ label: 'Rain Sun', value: `${sunday.rainChance}%`, tone: (sunday.rainChance >= 50 ? 'warn' : '') as PwTone }] : []), { label: 'Laps', value: String(profile.laps) }];
@@ -553,10 +592,10 @@ export class PitWallFeature {
 
   /** How many cars drop out in Q1 and Q2 with this field. */
   qualiDropouts(this: AppComponent): { q1: number; q2: number } {
-    const n = this.constructors.reduce((sum, team) => sum + team.drivers.length, 0);
-    const q1 = Math.min(7, Math.max(0, n - 10)), q2 = Math.min(7, Math.max(0, n - q1 - 10));
-    return { q1, q2 };
+    const over = Math.max(0, this.fieldSize() - 10), q1 = Math.ceil(over / 2);
+    return { q1, q2: over - q1 };
   }
+  fieldSize(this: AppComponent): number { return this.constructors.reduce((sum, team) => sum + team.drivers.length, 0); }
 
   /** Grid, middle: the chance to gain, hold or lose places on lap 1, from start skill and grid slot. */
   raceStartOdds(this: AppComponent): PwStartOdds[] {
@@ -964,6 +1003,7 @@ export class PitWallFeature {
         { label: 'Season', value: `${this.fantasyTotal} pts` },
         ...(standing ? [{ label: 'Championship', value: `P${standing.position}` }] : []),
         { label: 'Weather', value: race.weather || 'Dry' },
+        ...(race.sprint ? [{ label: 'From the sprint', value: `${(race.fantasyResults ?? []).reduce((sum, row) => sum + (row.sprintPoints ?? 0), 0)} pts` }] : []),
         ...(race.overtakes ? [{ label: 'Overtakes', value: String(race.overtakes) }] : []),
       ],
       podium,
@@ -978,6 +1018,6 @@ export class PitWallFeature {
     const out = (r: typeof all[number]) => r.position <= 0 || /retired|dnf|disqualified/i.test(r.status ?? '');
     const sorted = all.sort((a, b) => (out(a) ? 999 : a.position) - (out(b) ? 999 : b.position));
     const rows = sorted.filter((r, i) => i < 10 || r.fantasy);
-    return stable(this, 'pw-results-class', rows.map(r => ({ position: r.position, name: r.name, team: r.team, color: this.teamColor(r.team), gap: out(r) ? (r.status || 'Out') : r.position === 1 ? 'Winner' : r.gap, points: r.points, own: r.fantasy, out: out(r) })));
+    return stable(this, 'pw-results-class', rows.map(r => ({ position: r.position, name: r.name, team: r.team, color: this.teamColor(r.team), gap: out(r) ? (r.status || 'Out') : r.position === 1 ? 'Winner' : r.gap, points: r.points - (r.sprintPoints ?? 0), own: r.fantasy, out: out(r) })));
   }
 }

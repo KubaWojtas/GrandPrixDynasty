@@ -59,8 +59,9 @@ test('a whole season: race mail is spread, arrives before race week and never co
   assert.ok(spread > 10, `${spread} mails were spread`);
   assert.equal(new Set(game.careerMail.map(mail => mail.id)).size, game.careerMail.length);
   // The same races as before mail was spread: showing mail later changes nothing on track.
+  // Six and six drop out in qualifying now, where it was seven and five; with the old numbers the winners are the old ones.
   const [A, V, N, R, L] = ['Kimi Antonelli', 'Max Verstappen', 'Lando Norris', 'George Russell', 'Charles Leclerc'];
-  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, R, N, R, R, A, V, N, N, V, V, A, A, A, R, N, L, N, A, V, R, V, V]);
+  assert.deepEqual(game.completedRaces.map(race => race.winner), [A, V, R, V, R, R, V, V, N, N, V, V, A, A, R, R, V, L, V, A, V, R, V, V]);
   // The last race: the rest arrives in the winter.
   hold(game, 'winter', nextDay(nextDay(game.calendarDateIsoForRound(game.seasonRaceCount))));
   game.beginCareerOffseason();

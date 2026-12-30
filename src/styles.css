@@ -3037,3 +3037,17 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
   .draft-opened,.draft-opened ol{grid-template:none;grid-template-columns:minmax(0,1fr);grid-auto-flow:row}.draft-opened>div+div{display:none}.draft-opened li{gap:8px;min-height:40px}.draft-opened li b~span{width:44px}.draft-cars tbody th{width:60%}.draft-opened .below{grid-row:auto}.draft-switch .ui-switch button{min-height:44px;padding:0 10px}
   .draft-news{order:-1}.draft-cars .far,.draft-cars .draft-moved,.draft-cars thead th:nth-child(3){display:none}.draft-cars th,.draft-cars td{height:39px}.draft-cars .draft-gap td{height:8px}
 }
+/* Sprint weekends. */
+.side-sprint{display:grid;align-content:center;gap:10px;max-width:420px}.side-sprint>b{font:700 30px/1.1 'Barlow Condensed',sans-serif;text-wrap:balance}.side-sprint p{margin:0;color:var(--ui-soft);font-size:15px}
+.pw-sprint-days>div:not(.ui-head){padding:10px 0}.pw-sprint-days p{margin:4px 0 0;color:var(--ui-soft)}
+.pw-sprint-step{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:14px 12px;border-radius:10px}.pw-sprint-step b{font:700 22px/1 'Barlow Condensed',sans-serif}.pw-sprint-step small{color:var(--ui-soft);font-size:13px}.pw-sprint-step.now{background:#2a1a20}.pw-sprint-step.now small{color:#ff6b73;font-weight:700}
+.pw-sprint-car{display:flex;justify-content:space-between;gap:12px;padding:12px 0}.pw-sprint-car>div{display:grid;gap:5px}.pw-sprint-car b{font-size:16px}.pw-sprint-car small{color:var(--ui-soft);font-size:14px}.pw-sprint-car small.tone-good{color:var(--ui-good)}.pw-sprint-car small.tone-warn{color:var(--ui-warn)}
+.pw-sprint-car strong,.pw-sprint-place{font:700 32px/1 'Barlow Condensed',sans-serif}.pw-sprint-name{font-size:18px}
+.pw-prog-tiles.pw-sprint-tyres{grid-template-columns:repeat(3,minmax(0,1fr))}.pw-sprint .pw-radio{margin-top:18px}
+.pw-sprint-points{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;margin:0}.pw-sprint-points dt{color:var(--ui-soft);font-size:14px}.pw-sprint-points dd{margin:4px 0 0;font:700 28px/1 'Barlow Condensed',sans-serif}
+.pw-time-row.pw-sprint-row{grid-template-columns:22px 9px 1fr auto}
+.round-row{display:grid;grid-template-columns:36px auto 1fr auto;gap:12px;align-items:center;min-height:46px}.round-row em{justify-self:start}.round-row small{grid-column:4;color:var(--ui-soft);font-size:14px}
+.round-row .pw-pill{font-size:13px}
+:is(.pw-sprint,.pw-sprintq,.pw-setup) p.pw-sub{margin-bottom:12px}:is(.pw-sprint,.pw-sprintq) p.pw-sub-gap{margin-top:18px}
+@media(max-width:900px){.pw-flow.pw-flow-long ol{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:760px){.page-hero-side.side-sprint{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.side-sprint .pw-side-title{margin:0}}

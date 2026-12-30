@@ -9,7 +9,7 @@ function finish(cars, events) {
   const row = ([name, elapsedSeconds, fantasy = false, status = 'Finished'], index) => ({ name, team: 'Team', position: index + 1, points: 0, status, gap: 'old', fantasy, elapsedSeconds, pitStops: 1, tyre: 'Hard' });
   const rows = cars.map(row);
   const race = { name: 'Monaco Grand Prix', results: rows.filter(r => !r.fantasy).map(r => ({ ...r })), fantasyResults: rows.filter(r => r.fantasy).map(r => ({ ...r })), raceEvents: [...events], liveSnapshots: [{ lap: 10, entries: rows, events }] };
-  RaceFinishFeature.prototype.applyFinalSnapshotClassification.call({ handledRaceDecisionKeys: [], formatRaceTime: seconds => `time ${seconds}` }, race);
+  RaceFinishFeature.prototype.applyFinalSnapshotClassification.call({ handledRaceDecisionKeys: [], formatRaceTime: seconds => `time ${seconds}`, pointsForPlace: (_, place) => [25, 18, 15, 12, 10, 8, 6, 4, 2, 1][place - 1] ?? 0 }, race);
   const order = [...race.results, ...race.fantasyResults].sort((a, b) => a.position - b.position);
   return { race, names: order.map(r => r.name), gaps: order.map(r => r.gap), points: order.map(r => r.points), stewards: race.raceEvents.filter(event => event.startsWith('STEWARDS')) };
 }

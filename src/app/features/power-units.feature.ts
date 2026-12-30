@@ -52,7 +52,7 @@ export class PowerUnitsFeature {
     if (!result) return 0;
     const order = this.qualifyingDisplayResults.map(item => ({...item}));
     for (const asset of this.fantasyDriverAssets) {
-      const name = asset.displayName || asset.name; const penalty = this.powerUnitState(asset).gridPenaltyNextRace;
+      const name = asset.displayName || asset.name; const penalty = this.sprintPending() ? 0 : this.powerUnitState(asset).gridPenaltyNextRace;
       if (penalty <= 0) continue;
       const index = order.findIndex(item => item.fantasy && item.name === name);
       if (index < 0) continue; const [driver] = order.splice(index, 1); order.splice(Math.min(order.length, index + penalty), 0, driver);

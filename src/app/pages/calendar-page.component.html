@@ -23,6 +23,16 @@
             </div>
           </section>
 
+          <div class="season-columns sprint-season" *ngIf="g.sprintRoundCount() && !g.seasonComplete">
+            <section class="ui-card" aria-label="Races"><div class="ui-head"><h2>Races</h2><button type="button" class="ui-link" (click)="g.openSections['allRounds'] = !g.openSections['allRounds']" [attr.aria-expanded]="!!g.openSections['allRounds']">{{ g.openSections['allRounds'] ? 'Next eight' : 'All ' + g.seasonRaceCount }}</button></div>
+              <div class="round-row" *ngFor="let row of g.roundList()"><span class="season-round">{{ row.round }}</span><b>{{ row.name }}</b><em class="pw-pill tone-accent" *ngIf="row.sprint">Sprint</em><small>{{ row.dates }}</small></div>
+            </section>
+            <section class="ui-card" aria-label="Points from a sprint weekend"><div class="ui-head"><h2>Points from a sprint weekend</h2><small *ngIf="g.sprintWeekendPoints() as last">{{ last.race }}</small></div>
+              <table class="ui-table" *ngIf="g.sprintWeekendPoints() as last"><thead><tr><th>Driver</th><th class="num">Sprint</th><th class="num">Race</th><th class="num">Total</th></tr></thead><tbody><tr *ngFor="let row of last.rows"><td><b>{{ row.name }}</b></td><td class="num">{{ row.sprint }}</td><td class="num">{{ row.race }}</td><td class="num">{{ row.total }}</td></tr></tbody></table>
+              <p class="ui-soft market-gap">{{ g.sprintRoundCount() }} rounds have a sprint this season. The first eight score 8 to 1 points, for the drivers and for the teams. A sprint win is not a Grand Prix win.</p>
+            </section>
+          </div>
+
           <div class="season-columns">
             <section class="ui-card calendar-operations-panel" aria-label="One extra job before the race"><div class="ui-head"><h2>One extra job before the race</h2><small>{{ g.calendarWindowActivity() ? 'Chosen' : 'Pick one' }}</small></div>
               <div class="season-job-done" *ngIf="g.calendarWindowActivity() as activity"><b>{{ activity.label }} done</b><p>{{ activity.result }} {{ activity.cost > 0 ? 'Cost ' + g.shortMoney(activity.cost) + '.' : 'Free.' }}</p></div>

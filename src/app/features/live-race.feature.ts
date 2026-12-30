@@ -369,7 +369,7 @@ export class LiveRaceFeature {
   /** How fast this car wears its tyres at this race: the circuit, the heat of the day and the car's own parts. */
   raceTyreWear(this: AppComponent, race: Race, car: { name: string; team: string; fantasy: boolean }): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race) * this.partsTyreWear(car.fantasy ? this.playerEntryTeamName(car.name) : car.team); }
   /** The compound a car may not fit now: a dry race needs two, so the first stop always fits a different one. */
-  usedDryTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string { return car.pitStops === 0 && !this.rainOnLap(race, lap) ? car.tyre : ''; }
+  usedDryTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string { return !race.sprintRace && car.pitStops === 0 && !this.rainOnLap(race, lap) ? car.tyre : ''; }
   /** The tyre the engineer fits when nobody chooses one: rain tyres when the coming laps ask for them, otherwise the quickest compound. */
   engineerTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string {
     const call = raceWeather.tyreForStop(this.skyOf(race), lap, race.totalLaps ?? lap);
@@ -540,8 +540,10 @@ export class LiveRaceFeature {
       const fuelPercent = Math.max(0, (prior.fuelPercent ?? Math.max(0, 100 - ((lap - 1) / Math.max(1, totalLaps)) * 100)) - 100 / Math.max(1, totalLaps));
       const nameStress = this.hash(entry.powerUnitKey ?? entry.name) % 9;
       const driverStress = Math.max(0, 90 - (prior.driverRating ?? entry.driverRating ?? 80)) * 0.003;
-      const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + 0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.22 : 0) + (hotDay ? 0.12 : 0));
-      const gearboxWearPercent = brokenPart === 'gearbox' ? 100 : Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0));
+      // Engines run in a gentler mode in a sprint. At full wear ten sprints would send most of the field over its engine allocation.
+      const sprintWear = race.sprintRace ? 0.5 : 1;
+      const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + (0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.22 : race.sprintRace && entry.fantasy && this.paceModeFor(entry.name) === 'conserve' ? -0.08 : 0) + (hotDay ? 0.12 : 0)) * sprintWear);
+      const gearboxWearPercent = brokenPart === 'gearbox' ? 100 : Math.min(100, (prior.gearboxWearPercent ?? 0) + (0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0)) * sprintWear);
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
       const wing = this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy);
       const liveWing = circuitProfiles.WING_SETUPS[wing];

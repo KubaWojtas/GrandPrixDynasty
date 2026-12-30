@@ -54,7 +54,7 @@ test('failures are rarer and only a power-unit failure destroys the engine', () 
   const causes = new Set(Array.from({ length: 200 }, (_, i) => risk.mechanicalFailureCause(i * 7919)));
   assert.ok(causes.has('power unit') && causes.has('gearbox') && causes.size >= 5);
   assert.match(read('src/app/features/race-finish.feature.ts'), /\/power unit failure\/i\.test\(event\)/);
-  assert.match(read('src/app/features/live-race.feature.ts'), /\(prior\.engineWearPercent \?\? 0\) \+ 0\.2 \+/);
+  assert.match(read('src/app/features/live-race.feature.ts'), /\(prior\.engineWearPercent \?\? 0\) \+ \(0\.2 \+/);
 });
 
 test('race-control calls are only about your cars and come once per neutralisation', () => {

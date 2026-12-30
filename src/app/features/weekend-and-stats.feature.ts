@@ -1,3 +1,4 @@
+import { grandPrixPoints } from '../domain/sprint-weekends';
 import { forecastWind } from '../domain/race-wind';
 import type { ForecastDay } from '../app.models';
 import * as circuitProfiles from '../domain/circuit-profiles';
@@ -218,7 +219,7 @@ export class WeekendAndStatsFeature {
       .sort((a, b) => a.position - b.position || Number(a.fantasy) - Number(b.fantasy) || a.name.localeCompare(b.name))
       .map((result, index) => ({ ...result, position: index + 1 }));
   }
-  fantasyDriverPoints(this: AppComponent, driverName: string): number { return this.completedRaces.reduce((sum, race) => sum + (race.fantasyResults ?? []).filter(result => result.name === driverName).reduce((points, result) => points + result.points, 0), 0); }
+  fantasyDriverPoints(this: AppComponent, driverName: string): number { return this.scoredRaces().reduce((sum, race) => sum + (race.fantasyResults ?? []).filter(result => result.name === driverName).reduce((points, result) => points + result.points, 0), 0); }
   /** In a career a driver keeps earlier results after a move to or from your team. */
   driverResultsIn(this: AppComponent, race: Race, fantasy: boolean): Race['results'] { return this.careerStarted ? [...race.results, ...(race.fantasyResults ?? [])] : fantasy ? race.fantasyResults ?? [] : race.results; }
   driverWins(this: AppComponent, name: string, fantasy = false): number { return this.completedRaces.reduce((sum, race) => sum + this.driverResultsIn(race, fantasy).filter(result => result.name === name && result.status !== 'DNF' && result.position === 1).length, 0); }
@@ -362,7 +363,7 @@ export class WeekendAndStatsFeature {
       {icon:'🌟', title:'Team podiums', winner:`${podiumCount} podium${podiumCount===1?'':'s'}`, detail:`Top-three finishes by your drivers across ${raceCount} rounds`}
     ];
   }
-  get fantasyTotal(): number { const self = this as unknown as AppComponent; return self.completedRaces.reduce((sum, race) => sum + race.fantasyPoints, 0); }
+  get fantasyTotal(): number { const self = this as unknown as AppComponent; return self.scoredRaces().reduce((sum, race) => sum + race.fantasyPoints, 0); }
   get bestFantasyFinish(): {position:number; driverName:string; raceName:string; round:number} | null {
     const self = this as unknown as AppComponent;
     const finishes = self.completedRaces.flatMap(race => (race.fantasyResults ?? []).map(result => ({position:result.position, driverName:result.name, raceName:race.name.replace(/ Grand Prix$/, ''), round:race.round}))).filter(result => result.position > 0);
@@ -375,7 +376,7 @@ export class WeekendAndStatsFeature {
   get historicalRaceDisplayResults(): Result[] {
     const self = this as unknown as AppComponent;
     if (!self.selectedHistoryRace) return [];
-    return [...self.selectedHistoryRace.results, ...(self.selectedHistoryRace.fantasyResults ?? [])].sort((a,b) => a.position-b.position);
+    return [...self.selectedHistoryRace.results, ...(self.selectedHistoryRace.fantasyResults ?? [])].sort((a,b) => a.position-b.position).map(grandPrixPoints);
   }
   get historicalQualifyingDisplayResults(): Result[] {
     const self = this as unknown as AppComponent;
@@ -384,13 +385,13 @@ export class WeekendAndStatsFeature {
   }
   get constructorStandings(): {name:string;points:number}[] {
     const self = this as unknown as AppComponent;
-    const totals = self.constructors.map(team => ({name:team.name, points:self.completedRaces.reduce((sum,race) => sum + race.results.filter(r => r.team === team.name).reduce((p,r) => p + r.points,0),0)}));
+    const totals = self.constructors.map(team => ({name:team.name, points:self.scoredRaces().reduce((sum,race) => sum + race.results.filter(r => r.team === team.name).reduce((p,r) => p + r.points,0),0)}));
     return totals.sort((a,b) => b.points-a.points || a.name.localeCompare(b.name));
   }
   get driverStandings(): {name:string;team:string;points:number;fantasy?:boolean;note?:string}[] {
     const self = this as unknown as AppComponent;
     // In a career a driver takes their points along: to another team, to yours, and while somebody else has the seat.
-    const scores = seasonScores(self.completedRaces, self.careerStarted);
+    const scores = seasonScores(self.scoredRaces(), self.careerStarted);
     const fantasyDrivers = self.fantasyDriverAssets.map(asset => ({name:asset.displayName ?? asset.name,team:self.teamName || 'My Fantasy Team',fantasy:true,points:(self.careerStarted ? scores.get(asset.displayName ?? asset.name)?.points : self.fantasyDriverPoints(asset.displayName ?? asset.name)) ?? 0}));
     // A drafted real-world driver is represented by their fantasy-seat entry in this table,
     // rather than appearing a second time under their original constructor. This keeps the

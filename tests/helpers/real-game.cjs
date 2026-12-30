@@ -53,9 +53,10 @@ function load(file) {
 
 /**
  * A new career with the given team. `seed` fixes its luck, so a test always plays the same career.
- * Careers start in 2026 unless `startSeason` says otherwise, so tests keep the numbers they were written for.
+ * Careers start in 2026 unless `startSeason` says otherwise, and have no sprint weekends unless `sprints` is true,
+ * so tests keep the numbers they were written for.
  */
-function newCareer(teamName, seed, startSeason = 2026) {
+function newCareer(teamName, seed, startSeason = 2026, sprints = false) {
   store.clear();
   timers.clear();
   const { AppComponent } = load(path.join(root, 'src', 'app', 'app.component.ts'));
@@ -66,6 +67,7 @@ function newCareer(teamName, seed, startSeason = 2026) {
   game.chooseStartSeason(startSeason);
   try { game.startCareer(game.constructors.find(team => team.name === teamName)); }
   finally { Math.random = realRandom; }
+  if (!sprints) game.sprintsFrom = 9999;
   game.save = () => {};
   return game;
 }

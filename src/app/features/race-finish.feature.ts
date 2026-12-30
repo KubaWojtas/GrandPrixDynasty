@@ -1,4 +1,5 @@
-import { announcedTimePenalties, penaltyOutcomes, pointsForPosition, refreshGaps } from '../domain/classification';
+import { grandPrixPoints } from '../domain/sprint-weekends';
+import { announcedTimePenalties, penaltyOutcomes, refreshGaps } from '../domain/classification';
 import * as carDamage from '../domain/car-damage';
 import * as livePitPlan from '../domain/live-pit-plan';
 import * as pitWall from '../domain/pit-wall';
@@ -252,6 +253,7 @@ export class RaceFinishFeature {
     // Laps that were not shown yet are still raced, from the positions on screen.
     this.playRestOfRace();
     const race = this.pendingRace; this.applyFinalSnapshotClassification(race); this.pendingRace = null; this.pendingRaceDecision = null; this.liveRaceActive = false;
+    if (race.sprintRace) { this.finishSprint(race); this.toast = `${race.name} classified`; setTimeout(() => this.toast = '', 3600); return; }
     this.commitRace(race);
     this.restoreRaceDaySubstitution();
     this.lastRaceSummary = this.latestRace ?? null;
@@ -296,7 +298,7 @@ export class RaceFinishFeature {
       result.position = index + 1;
       result.pitStops = snapshot?.pitStops ?? result.pitStops;
       if (snapshot) result.strategy = livePitPlan.tyresUsed(race.liveSnapshots ?? [], snapshot);
-      result.points = result.status === 'DNF' ? 0 : (pointsForPosition(index + 1));
+      result.points = result.status === 'DNF' ? 0 : this.pointsForPlace(race, index + 1);
     });
     refreshGaps(all, officialTime, seconds => this.formatRaceTime(seconds));
     race.results = all.filter(result => !result.fantasy);
@@ -420,15 +422,8 @@ export class RaceFinishFeature {
     }
   }
 
-  commitRace(this: AppComponent, completed: Race): void {
-    this.calendarAdvanceNotice = '';
-    // A race is settled at most once per career, season and round, even after reloads.
-    const settlementKey = this.raceSettlementKey(completed);
-    if (this.completedRaces.some(race => race.round === completed.round)) return;
-    if (this.careerSettledRaceKeys.includes(settlementKey)) return;
-    this.careerSettledRaceKeys = [...this.careerSettledRaceKeys, settlementKey].slice(-240);
-    const earlierMail = new Set(this.careerMail.map(mail => mail.id));
-    // Persist component wear across Grand Prix weekends before dropping the live telemetry archive.
+  /** Wear stays on the engines and gearboxes from one race to the next, for your cars and the rivals. */
+  keepWearFromRace(this: AppComponent, completed: Race): void {
     const finalSnapshot = completed.liveSnapshots?.[completed.liveSnapshots.length - 1];
     for (const entry of finalSnapshot?.entries ?? []) {
       if (!entry.fantasy) continue;
@@ -443,6 +438,22 @@ export class RaceFinishFeature {
       if (state.engineBroken) completed.raceEvents = [...(completed.raceEvents ?? []), `POWER UNIT: ${entry.name}'s engine is failed and must be replaced before the next race.`];
     }
     this.settleAiPowerUnits(completed);
+  }
+  clearQualifying(this: AppComponent): void {
+    this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0;
+    this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results=[]; this.q2Results=[]; this.q3Results=[];
+  }
+
+  commitRace(this: AppComponent, completed: Race): void {
+    this.calendarAdvanceNotice = '';
+    // A race is settled at most once per career, season and round, even after reloads.
+    const settlementKey = this.raceSettlementKey(completed);
+    if (this.completedRaces.some(race => race.round === completed.round)) return;
+    if (this.careerSettledRaceKeys.includes(settlementKey)) return;
+    this.careerSettledRaceKeys = [...this.careerSettledRaceKeys, settlementKey].slice(-240);
+    const earlierMail = new Set(this.careerMail.map(mail => mail.id));
+    this.addSprintToRace(completed);
+    this.keepWearFromRace(completed);
     this.updateDriverMoraleAfterRace(completed);
     this.settleRivalGarages(completed);
     this.settleCalendarConsequences(completed);
@@ -471,8 +482,7 @@ export class RaceFinishFeature {
     this.expireOverdueCareerDecisions(completed.round);
     this.generateManagementInboxEvents();
     if (this.completedRaces.length >= this.seasonRaceCount) { this.settleSeasonFinances(); this.showSeasonSummary = true; }
-    this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0;
-    this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results=[]; this.q2Results=[]; this.q3Results=[];
+    this.clearQualifying();
     this.updateStoriesAfterRace();
     this.spreadNewMail(earlierMail, completed.round);
     this.sendCarPartMail();
@@ -484,7 +494,7 @@ export class RaceFinishFeature {
     if (!self.lastRaceSummary) return [];
     return [...(self.lastRaceSummary.results ?? []), ...(self.lastRaceSummary.fantasyResults ?? [])]
       .filter(result => result.position > 0 && !/retired|dnf|disqualified/i.test(result.status ?? ''))
-      .sort((a, b) => a.position - b.position).slice(0, 3);
+      .sort((a, b) => a.position - b.position).slice(0, 3).map(grandPrixPoints);
   }
   get racePodiumPenalties(): string[] { const self = this as unknown as AppComponent; return (self.lastRaceSummary?.raceEvents ?? []).filter(event => event.startsWith('STEWARDS: ')).map(event => event.slice(10)); }
   get latestRace(): Race | undefined { const self = this as unknown as AppComponent; return self.completedRaces[self.completedRaces.length - 1]; }
@@ -494,7 +504,7 @@ export class RaceFinishFeature {
   get latestRaceDisplayResults(): Result[] {
     const self = this as unknown as AppComponent;
     if (!self.latestRace) return [];
-    return [...self.latestRace.results, ...(self.latestRace.fantasyResults ?? [])].sort((a, b) => a.position - b.position);
+    return [...self.latestRace.results, ...(self.latestRace.fantasyResults ?? [])].sort((a, b) => a.position - b.position).map(grandPrixPoints);
   }
   /** Why a playing race is waiting, or '' when it is not. It never runs on while you are looking at something else. */
   get racePlaybackHold(): string {

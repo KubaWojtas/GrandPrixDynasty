@@ -197,6 +197,8 @@ import { RaceCallFeature } from './features/race-call.feature';
 import { RaceControlFeature } from './features/race-control.feature';
 import { AroundYouFeature } from './features/around-you.feature';
 import { SecondCareersFeature } from './features/second-careers.feature';
+import { SprintWeekendFeature } from './features/sprint-weekend.feature';
+import { emptySprint, type SprintState } from './domain/sprint-weekends';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import type { WingLevelChoice } from './features/circuit-setup.feature';
@@ -637,6 +639,10 @@ export class AppComponent {
   transferRules: TransferRulesState = emptyTransferRules();
   /** This weekend's Friday practice: the plan per car and the engineer's report (GPD-38). */
   fridayPractice: FridayPracticeState = emptyFridayPractice();
+  /** This weekend's sprint: the plan per car and, once raced, the result. */
+  sprintWeekend: SprintState = emptySprint();
+  /** The first season with sprint weekends in this career. */
+  sprintsFrom = 0;
   /** The driver the setup finder shows; not saved. */
   setupFinderDriverName = '';
   /** Before Q1 the setup shows small; the player can open the full setup finder. */
@@ -1120,6 +1126,7 @@ export interface AppComponent extends
   RaceControlFeature,
   AroundYouFeature,
   SecondCareersFeature,
+  SprintWeekendFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1193,6 +1200,7 @@ applyFeatures(AppComponent, [
   RaceControlFeature,
   AroundYouFeature,
   SecondCareersFeature,
+  SprintWeekendFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

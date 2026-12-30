@@ -1,3 +1,4 @@
+import { restoreSprint } from '../domain/sprint-weekends';
 import { cleanSecondCareer } from '../domain/second-careers';
 import { isBoardGoal } from '../domain/board-goals';
 import { BUILDING_KEYS } from '../domain/buildings';
@@ -130,7 +131,7 @@ export class PersistenceFeature {
     const normalized = combined.map((result,index) => {
       const position = index + 1;
       const fastestLap = result.fastestLap ?? false;
-      const points = result.status === 'DNF' ? 0 : (pointsForPosition(position));
+      const points = (result.status === 'DNF' ? 0 : (pointsForPosition(position))) + (result.sprintPoints ?? 0);
       const gap = result.status === 'DNF' ? 'DNF' : position === 1 ? 'Winner' : result.gap === 'Winner' ? `+${(0.38*(position-1)).toFixed(3)}s` : result.gap;
       return {...result,position,points,gap,fastestLap};
     });
@@ -394,7 +395,7 @@ export class PersistenceFeature {
 
   /** Game mode, active tab and race or season summary state. */
   restoreGameModeAndSummaries(this: AppComponent, parsed: any): void {
-    this.gameMode = restoreSaved.gameMode(parsed); this.gameModeChosen = restoreSaved.gameModeChosen(parsed); this.activeTab = parsed.activeTab === 'analysis' ? 'standings' : ['career','race','standings','calendar','inbox'].includes(parsed.activeTab) || ['team','drivers','staff','development','history','database','market'].includes(parsed.activeTab) ? parsed.activeTab : 'career'; this.raceBattleMode = restoreSaved.raceBattleMode(parsed); this.plannedPaceMode = restoreSaved.plannedPaceMode(parsed); this.plannedBattleMode = restoreSaved.plannedBattleMode(parsed); this.wingLevelChoice = restoreSaved.wingLevelChoice(parsed); this.marketNegotiationTalk = restoreSaved.marketNegotiationTalk(parsed); this.contractTalkCooldowns = restoreSaved.contractTalkCooldowns(parsed); this.agentTalks = restoreSaved.agentTalks(parsed); this.storylines = restoreSaved.storylines(parsed); this.transferRules = restoreSaved.transferRules(parsed); this.fridayPractice = restoreSaved.fridayPractice(parsed); this.seasonRivalTeam = restoreSaved.seasonRivalTeam(parsed); this.seasonRivalYear = restoreSaved.seasonRivalYear(parsed); this.weekendGoalLog = restoreSaved.weekendGoalLog(parsed); this.aiPowerUnits = restoreSaved.aiPowerUnits(parsed); this.teamOrganisationRating = restoreSaved.teamOrganisationRating(parsed); this.showSeasonSummary = false; this.showRaceSummary = false; this.raceSummaryView = restoreSaved.raceSummaryView(parsed); this.lastRaceSummary = restoreSaved.lastRaceSummary(parsed);
+    this.gameMode = restoreSaved.gameMode(parsed); this.gameModeChosen = restoreSaved.gameModeChosen(parsed); this.activeTab = parsed.activeTab === 'analysis' ? 'standings' : ['career','race','standings','calendar','inbox'].includes(parsed.activeTab) || ['team','drivers','staff','development','history','database','market'].includes(parsed.activeTab) ? parsed.activeTab : 'career'; this.raceBattleMode = restoreSaved.raceBattleMode(parsed); this.plannedPaceMode = restoreSaved.plannedPaceMode(parsed); this.plannedBattleMode = restoreSaved.plannedBattleMode(parsed); this.wingLevelChoice = restoreSaved.wingLevelChoice(parsed); this.marketNegotiationTalk = restoreSaved.marketNegotiationTalk(parsed); this.contractTalkCooldowns = restoreSaved.contractTalkCooldowns(parsed); this.agentTalks = restoreSaved.agentTalks(parsed); this.storylines = restoreSaved.storylines(parsed); this.transferRules = restoreSaved.transferRules(parsed); this.sprintWeekend = restoreSprint(parsed.sprintWeekend); this.sprintsFrom = Number.isInteger(parsed.sprintsFrom) ? parsed.sprintsFrom : this.seasonYear + 1; this.fridayPractice = restoreSaved.fridayPractice(parsed); this.seasonRivalTeam = restoreSaved.seasonRivalTeam(parsed); this.seasonRivalYear = restoreSaved.seasonRivalYear(parsed); this.weekendGoalLog = restoreSaved.weekendGoalLog(parsed); this.aiPowerUnits = restoreSaved.aiPowerUnits(parsed); this.teamOrganisationRating = restoreSaved.teamOrganisationRating(parsed); this.showSeasonSummary = false; this.showRaceSummary = false; this.raceSummaryView = restoreSaved.raceSummaryView(parsed); this.lastRaceSummary = restoreSaved.lastRaceSummary(parsed);
   }
 
   /** Completed and pending races, power units, strategy and live race state. */

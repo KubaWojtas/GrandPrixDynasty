@@ -27,6 +27,12 @@ export function seasonCircuit(profile: CircuitProfile, year: number): CircuitPro
   return { ...profile, laps: year >= SHORTER_RACES_FROM && km ? Math.ceil(SHORTER_RACE_KM / km) : profile.laps, maxStint: maxStint(profile.key, year) };
 }
 
+/** A sprint is the fewest laps that go over 100 km. Without a known lap length it is a third of the race. */
+export function sprintLapsFor(circuit: CircuitProfile): number {
+  const km = LAP_KM[circuit.key];
+  return km ? Math.ceil(100 / km) : Math.round(circuit.laps / 3);
+}
+
 /** The fewest stops that keep every set of tyres within the limit. */
 export function minimumStops(laps: number, limit = Number.POSITIVE_INFINITY): number {
   return Math.max(0, Math.ceil(laps / limit) - 1);
