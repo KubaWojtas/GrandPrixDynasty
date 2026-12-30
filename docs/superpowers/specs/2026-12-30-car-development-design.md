@@ -1,6 +1,6 @@
 # Car development and facilities in lap time (GPD-85)
 
-Look: Penpot page "GPD-79 Car", the row of boards that start with "GPD-85". Screens for Rules, Staff and "Your job" still have to be drawn before those tickets start.
+Look: Penpot page "GPD-79 Car", the row of boards that start with "GPD-85". Rules, Staff and "Your job" are drawn too (boards 8 to 13) and wait for approval.
 
 ## What it is
 
