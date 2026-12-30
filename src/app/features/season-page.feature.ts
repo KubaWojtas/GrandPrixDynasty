@@ -11,6 +11,10 @@ export type ContractDate = { title: string; text: string };
 export type TeamStandingRow = { position: number; name: string; fantasy: boolean; points: number; wins: number; color: string; percent: number };
 export type DriverStandingRow = { position: number; name: string; team: string; own: boolean; points: number; color: string; percent: number; note?: string };
 export type DuelSide = { name: string; ahead: number; points: number; best: string; percent: number };
+export type SeasonEnd = {
+  sub: string; moneyNote: string; facts: { label: string; value: string; note: string }[]; awards: { title: string; winner: string; detail: string }[]; money: { label: string; value: string; good?: boolean }[];
+  drivers: { position: number; name: string; points: number; fantasy?: boolean; note?: string }[]; teams: { position: number; name: string; points: number; fantasy?: boolean }[];
+};
 export type RacePoints = { round: number; code: string; points: number; percent: number };
 
 const longDate = (iso: string): string => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -151,5 +155,31 @@ export class SeasonPageFeature {
       { label: 'Most wins', value: winner?.wins ? `${winner.name}, ${winner.wins}` : '–' },
       { label: 'Overtakes in all races', value: String(this.analysisTotalOvertakes) },
     ]);
+  }
+
+  /** The season-end overview: where you finished, the awards, the final tables and the money. */
+  seasonEnd(this: AppComponent): SeasonEnd {
+    const team = this.teamName || 'Your team', standing = this.finalFantasyStanding, champion = this.championshipStandings[0], best = this.bestFantasyFinish;
+    const finished = this.completedRaces.some(race => (race.fantasyResults ?? []).some(result => result.status !== 'DNF' && result.position > 0));
+    const races = this.completedRaces.length, bonus = this.seasonEndBonus;
+    const place = standing?.position === 1 ? 'won the championship' : standing ? `finished ${ordinalWord(standing.position)}` : 'finished the season';
+    return stable(this, 'season-end', {
+      sub: `${team} ${place} with ${points(this.fantasyTotal)}`,
+      facts: [
+        { label: 'Final position', value: standing ? `P${standing.position}` : '–', note: `of ${this.championshipStandings.length} teams` },
+        { label: 'Best finish', value: finished && best ? `P${best.position}` : '–', note: finished && best ? `${best.driverName}, round ${best.round}` : 'No car finished' },
+        { label: 'Season points', value: String(this.fantasyTotal), note: `${races} races` },
+      ],
+      awards: this.seasonAwards.map((award, i) => ({ title: award.title, winner: award.winner.replace(/ Grand Prix$/, ' GP'), detail: i === 0 ? points(champion?.points ?? 0) : award.detail.replaceAll(' · ', ', ').replace('Round', 'round') })),
+      drivers: this.careerHqDriverLeaderboard.filter(row => row.position <= 5 || row.fantasy),
+      teams: this.finalConstructorRows,
+      money: [
+        { label: 'Income', value: this.shortMoney(this.seasonIncome) },
+        { label: 'Expenses', value: this.shortMoney(this.seasonExpenses) },
+        { label: 'Net', value: this.signedMoney(this.seasonNetChange), good: this.seasonNetChange >= 0 },
+        { label: 'Championship bonus', value: this.shortMoney(bonus) },
+      ],
+      moneyNote: [bonus > 0 ? 'The bonus is paid.' : '', this.careerDismissed ? '' : `${this.shortMoney(this.careerBudget)} carries into next season.`].filter(Boolean).join(' '),
+    });
   }
 }

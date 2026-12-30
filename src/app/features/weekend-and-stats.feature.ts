@@ -358,7 +358,7 @@ export class WeekendAndStatsFeature {
       constructorsAward(self.championshipStandings, self.teamName || 'My Team', raceCount, self.seasonRaceCount, self.seasonComplete),
       {icon:'🏎️', title:'Top team driver', winner:bestDriver ? (bestDriver.asset.displayName || bestDriver.asset.name) : 'Awaiting results', detail:bestDriver ? `${bestDriver.stats.points} points · ${bestDriver.stats.wins} win${bestDriver.stats.wins===1?'':'s'}` : 'Race results will decide this award'},
       {icon:'🥇', title:'Most race wins', winner:mostWins ? mostWins.names.join(' & ') : 'Awaiting results', detail:mostWins ? `${mostWins.wins} win${mostWins.wins===1?'':'s'}${mostWins.names.length>1?' each':''}${mostWins.teams.length ? ` · ${mostWins.teams.join(' & ')}` : ''}` : 'Race results will decide this award'},
-      {icon:'📈', title:'Best team weekend', winner:bestWeekend ? bestWeekend.name : 'No race completed', detail:bestWeekend ? `${bestWeekend.fantasyPoints} team points · Round ${bestWeekend.round}` : 'Your strongest round will appear here'},
+      {icon:'📈', title:'Best team weekend', winner:bestWeekend ? bestWeekend.name : 'No race completed', detail:bestWeekend ? `${bestWeekend.fantasyPoints} team point${bestWeekend.fantasyPoints===1?'':'s'} · Round ${bestWeekend.round}` : 'Your strongest round will appear here'},
       {icon:'🌟', title:'Team podiums', winner:`${podiumCount} podium${podiumCount===1?'':'s'}`, detail:`Top-three finishes by your drivers across ${raceCount} rounds`}
     ];
   }

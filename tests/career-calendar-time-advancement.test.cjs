@@ -23,7 +23,7 @@ test('Replaces immediate season rollover with a 28-day off-season', () => {
   assert.match(ts, /beginCareerOffseason\(\): void/);
   assert.match(ts, /this\.offseasonDaysRemaining=28/);
   assert.match(ts, /continueAfterSeasonAwards\(\): void[^\n]*beginCareerOffseason\(\)/);
-  assert.match(html, /START 28-DAY OFF-SEASON/);
+  assert.match(html, /Start the 28-day off-season/);
 });
 
 test('Exposes readable calendar controls and paddock news on Career HQ', () => {

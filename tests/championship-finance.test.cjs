@@ -36,9 +36,9 @@ test('season archive records season-only income, expenses, net and championship 
 });
 
 test('season finale presents a financial review and responsive styling', () => {
-  assert.match(app, /Season financial review/);
-  assert.match(app, /CHAMPIONSHIP BONUS/);
-  assert.match(app, /seasonNetChange \| currency/);
-  assert.match(css, /\.season-financial-review/);
-  assert.match(css, /\.season-financial-grid/);
+  assert.match(app, /Season money/);
+  assert.match(app, /Championship bonus/);
+  assert.match(app, /this\.signedMoney\(this\.seasonNetChange\)/);
+  assert.match(css, /\.season-end-money/);
+  assert.match(css, /@media\(max-width:760px\)\{\.season-summary-overlay/);
 });

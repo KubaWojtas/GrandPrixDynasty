@@ -77,27 +77,6 @@
 
 /* Custom fantasy team identity and season-end results modal */
 .season-summary-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,6,10,.82);backdrop-filter:blur(7px);overflow-y:auto}
-.season-summary-modal{position:relative;width:min(720px,100%);max-height:calc(100vh - 44px);overflow:auto;padding:30px;border:1px solid #3a4351;border-radius:14px;background:linear-gradient(145deg,#191f2a,#10141b 72%);box-shadow:0 25px 100px #000a}
-.season-summary-modal h2{margin:7px 0 3px;font-family:'Barlow Condensed',sans-serif;font-size:clamp(34px,5vw,48px);text-transform:uppercase;letter-spacing:.3px;color:#f4f6f8}
-.summary-team-name{margin:0 0 21px;color:#ef4650;font-weight:800;font-size:13px;letter-spacing:.5px}
-.season-summary-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:18px 0 22px;border:1px solid #303846;border-radius:9px;overflow:hidden;background:#303846}
-.season-summary-stats>div{display:flex;flex-direction:column;gap:7px;min-width:0;padding:15px;background:#171c25}
-.season-summary-stats span{font-size:9px;letter-spacing:1px;font-weight:800;color:#8d98a8}
-.season-summary-stats b{font-family:'Barlow Condensed',sans-serif;font-size:32px;color:#f4f6f8}
-.season-summary-stats small{font-size:10px;line-height:1.4;color:#aab4c1}
-.summary-h2h{padding:15px;border:1px solid #303846;border-radius:9px;background:#141922}
-.summary-h2h .subsection-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.summary-h2h h4{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:21px;color:#f4f6f8}
-.summary-driver-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
-.summary-driver-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px;border:1px solid #343d4b;border-radius:8px;background:#1b212c}
-.summary-driver-card span{font-size:12px;font-weight:800;color:#f4f6f8;overflow-wrap:anywhere}
-.summary-driver-card b{font-family:'Barlow Condensed',sans-serif;font-size:27px;color:#ef4650}
-.summary-driver-card small{font-size:10px;color:#aab4c1;line-height:1.5}
-.summary-driver-card em{font-size:10px;color:#d9e0e8;font-style:normal;font-weight:700}
-.summary-vs{font-size:11px;font-weight:900;color:#818c9b}
-.season-summary-modal>.hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
-.season-summary-modal .secondary-btn{min-height:40px}
-@media(max-width:560px){.season-summary-modal{padding:23px 16px}.season-summary-stats{grid-template-columns:1fr}.season-summary-stats>div{padding:12px 14px}.season-summary-stats b{font-size:27px}.summary-driver-grid{grid-template-columns:1fr}.summary-vs{text-align:center}.season-summary-modal>.hero-actions button{flex:1 1 100%}}
 
 /* Colour-coded race control and event cards */
 .race-control-banner{margin:0 12px 12px;padding:12px 13px;border:1px solid #3a414f;border-left:4px solid #8792a2;border-radius:6px;background:#1b202a}
@@ -165,10 +144,6 @@
 .interval-clear,.interval-none,.interval-dnf{color:#8b93a1;background:#20242d}
 
 /* Linear career flow additions */
-.race-summary-driver-stats{margin:20px 0 8px;padding-top:16px;border-top:1px solid var(--line,#27313c)}
-.race-summary-driver-stats .summary-driver-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.race-summary-driver-stats .summary-driver-card{display:flex;flex-direction:column;gap:6px;min-width:0}
-@media(max-width:560px){.race-summary-driver-stats .summary-driver-grid{grid-template-columns:1fr}}
 
 /* Keep the career banner and round shortcut visible while scrolling through race and result screens. */
 @media(max-width:700px){.topbar{gap:8px;padding:12px 0;margin-top:-18px;flex-wrap:wrap}.topbar h1{font-size:28px}}
@@ -241,16 +216,6 @@
 }
 
 /* Season awards in analytics */
-.season-awards-panel { overflow: hidden; }
-.season-awards-intro { margin: -4px 0 18px; }
-.season-awards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.season-award-card { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--border, rgba(255,255,255,.1)); border-radius: 12px; background: rgba(255,255,255,.025); }
-.season-award-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,.06); font-size: 22px; }
-.season-award-card > div { min-width: 0; }
-.season-award-label { color: var(--muted, #9ba3b2); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.season-award-card h4 { margin: 5px 0 4px; overflow-wrap: anywhere; font-size: 16px; }
-.season-award-card p { margin: 0; color: var(--muted, #9ba3b2); font-size: 12px; line-height: 1.5; }
-@media (max-width: 700px) { .season-awards-grid { grid-template-columns: 1fr; } }
 
 /* Data-grounded race debrief insights */
 .debrief-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
@@ -341,14 +306,6 @@
 /* Driver contracts and payroll */
 
 /* Season-end financial review */
-.season-financial-review{margin:18px 0 8px;padding:16px;border:1px solid #303846;border-radius:10px;background:#121720}
-.season-financial-review .subsection-heading{margin-bottom:12px}
-.season-financial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.season-financial-grid>div{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid #2a3340;border-radius:8px;background:#191f29;min-width:0}
-.season-financial-grid span{font-size:9px;letter-spacing:.8px;font-weight:800;color:#8d98a8}
-.season-financial-grid b{font-family:'Barlow Condensed',sans-serif;font-size:clamp(19px,3vw,27px);color:#f4f6f8;overflow-wrap:anywhere}
-.season-financial-review p{font-size:11px;line-height:1.55;margin:12px 0 0}
-@media(max-width:560px){.season-financial-grid{grid-template-columns:1fr}.season-financial-review{padding:12px}}
 
 /* Named R&D packages: distinct strategic choices with clear install and trade-off states. */
 .package-development{padding:18px;border-top:1px solid #292f3a;background:#141922}.package-development-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}.package-development-heading h4{font-size:14px;margin:5px 0 6px}.package-development-heading p{font-size:10px;line-height:1.55;color:#8b93a1;margin:0;max-width:620px}.package-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:8px;letter-spacing:.8px;color:#9ca6b5;font-weight:800}.package-installed-tag{color:#ff777d;font-size:7px}.package-effects{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}.package-effects span{padding:4px 6px;border-radius:4px;background:#2b333f;color:#dce2ea;font-size:8px;font-weight:800}.package-tradeoff{display:block;color:#e0a9a9;font-size:8px;line-height:1.5;margin:0 0 13px;min-height:36px}.package-card-footer{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin-top:auto;padding-top:10px;border-top:1px solid #303744}.package-card-footer>b{font-size:11px}.package-card-footer .secondary-btn{width:100%;font-size:8px;padding:9px 6px}.package-card-footer .secondary-btn:disabled{opacity:.55;cursor:default}.package-active-summary{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding:11px 12px;background:#202733;border-radius:6px}.package-active-summary>b{font-size:8px;letter-spacing:.8px;color:#a9b2c0}.package-active-summary>span{display:flex;flex-direction:column;gap:4px;font-size:8px;color:#8e98a8}.package-active-summary strong{font-size:11px;color:#f2f4f7}@media(max-width:620px){.package-development{padding:13px}.package-development-heading{flex-direction:column}.package-tradeoff{min-height:0}.package-active-summary{align-items:flex-start;flex-direction:column;gap:9px}}
@@ -1020,15 +977,6 @@
 
 /* Season awards and year-end ceremony */
 .season-next-topbar{min-height:40px!important;padding:10px 15px!important;font-size:10px!important;letter-spacing:.06em;background:linear-gradient(110deg,#f5c46b,#e9a23b)!important;color:#17130d!important;font-weight:900!important;box-shadow:0 5px 20px rgba(233,162,59,.24)!important}
-.season-summary-modal{width:min(980px,100%);}
-.season-awards-rollover{margin:20px 0;padding:16px;border:1px solid #3a4351;border-radius:12px;background:rgba(255,255,255,.025)}
-.season-awards-rollover .season-awards-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.season-rollover-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
-.season-rollover-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 5px;border-bottom:1px solid #303846;font-size:12px}
-.season-rollover-row>b{color:#e8b45d;font-family:'Barlow Condensed',sans-serif;font-size:17px}
-.season-rollover-row>span{font-weight:750;min-width:0}.season-rollover-row small{display:block;color:#9ca7b5;font-size:10px;font-weight:500;margin-top:3px}.season-rollover-row strong{font-size:11px;white-space:nowrap;color:#e5e9ef}
-.season-awards-continue{min-height:44px;padding:12px 18px!important;font-weight:900!important}
-@media(max-width:650px){.season-awards-rollover .season-awards-grid,.season-rollover-tables{grid-template-columns:1fr}.season-summary-modal{padding:18px 12px}}
 
 /* Driver/staff working chemistry */
 .staff-chemistry-panel{margin:18px 0;padding:18px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;background:var(--panel-soft,rgba(255,255,255,.025))}.staff-chemistry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}.staff-chemistry-card{min-width:0;padding:14px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:11px;background:var(--panel,rgba(0,0,0,.12))}.staff-chemistry-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.staff-chemistry-card-head>div{display:grid;gap:5px}.staff-chemistry-card-head small{font-size:10px;letter-spacing:.09em;color:var(--muted,#9aa3ad)}.staff-chemistry-card-head b{font-size:13px}.staff-chemistry-card-head strong{font-size:10px;text-align:right;color:var(--accent,#e4bd62)}.staff-chemistry-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.staff-chemistry-meters>div{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:10px}.staff-chemistry-meters i{grid-column:1/-1;height:5px;border-radius:5px;background:rgba(150,160,170,.18);overflow:hidden}.staff-chemistry-meters em{display:block;height:100%;background:var(--accent,#d6ad58);border-radius:5px}.staff-chemistry-card>small{display:block;color:var(--muted,#9aa3ad);font-size:11px;line-height:1.45}.staff-team-chemistry-grid{margin-top:10px}@media(max-width:640px){.staff-chemistry-panel{padding:12px}.staff-chemistry-card-head{display:grid}.staff-chemistry-card-head strong{text-align:left}.staff-chemistry-meters{gap:6px}}
@@ -1842,6 +1790,19 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-summary-modal,.season-summary-modal,.driver-profile,.settings-dialog,.profile-dialog,.command-palette{border:1px solid #2a303c!important;border-radius:20px!important;background:radial-gradient(ellipse 70% 60% at 90% 0%,rgba(245,59,69,.14),transparent 70%),#11151d!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important}
 .race-summary-modal>small,.race-summary-modal>.ui-tabs+*>small{color:var(--pw-kicker);font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .race-summary-modal h2,.season-summary-modal h2,.settings-dialog-head h2,.profile-dialog-head h2{font:900 clamp(34px,3.4vw,52px)/.95 'Barlow Condensed',sans-serif!important;letter-spacing:-.3px;text-transform:uppercase}
+.season-end{width:min(1240px,100%);max-height:calc(100vh - 44px);margin:auto;padding:32px 36px;overflow:auto;color:var(--ui-text);font:400 14px/1.4 Inter,Arial,sans-serif}.season-end p{margin:0;color:var(--ui-soft)}
+.season-end header{display:flex;justify-content:space-between;gap:32px;margin-bottom:22px}.season-end h2{margin:8px 0 10px;font-size:clamp(40px,5vw,72px)!important}.season-end header p{font-size:15px}.season-end header .season-end-kicker{color:var(--pw-kicker);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.season-end dl,.season-end ol,.season-end ul{margin:0;padding:0;list-style:none}.season-end dt,.season-end small{color:var(--ui-soft);font-size:13px}.season-end dd{margin:0}.season-end small{display:block}
+.season-end-facts{display:grid;grid-template-columns:repeat(3,minmax(120px,auto));gap:24px}.season-end-facts b,.season-end-money dd{font:700 30px/1.15 'Barlow Condensed',sans-serif}
+.season-end h3{margin:0 0 10px;font:800 13px/1.4 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.season-end-awards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.season-end-awards li,.season-end-columns>section{padding:14px 18px;border:1px solid #2a303c;border-radius:14px;background:#151a23}.season-end-awards b{display:block;margin:4px 0 6px;font:700 27px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase}.season-end-awards span{color:var(--ui-soft);font-size:13px}
+.season-end-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.season-end-columns ol{margin:0 -10px}
+.season-end-columns li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:38px;padding:0 10px;border-radius:8px;font-size:15px}.season-end-columns li>span{color:var(--ui-soft)}.season-end-columns li>*{font-weight:600}.season-end-columns li small{display:inline;margin-left:8px;font-weight:400}.season-end-columns li.you{background:#2f1a20}
+.season-end-money{display:flex;flex-wrap:wrap;gap:12px 40px}.season-end-money .good{color:var(--ui-good)}.season-end-money+p{margin-top:16px}
+.season-end-duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.season-end-duel>div+div{text-align:right}.season-end-duel b{font-size:15px;font-weight:600}.season-end-duel strong{display:block;font:700 40px/1.15 'Barlow Condensed',sans-serif}.season-end-duel .ui-bar{grid-column:1/-1}
+.season-end-duel .ui-bar>span{background:var(--ui-accent)}.season-end footer{position:sticky;bottom:-32px;display:flex;justify-content:space-between;gap:12px;margin:20px -36px -32px;padding:16px 36px 20px;border-top:1px solid #2a303c;background:#11151d}.season-end footer .ui-btn{min-width:220px;min-height:48px}
+@media(max-width:1000px){.season-end header{flex-direction:column;gap:16px}.season-end-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.season-end-awards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.season-summary-overlay{padding:12px}.season-end{max-height:calc(100dvh - 24px);padding:24px 20px}.season-end-awards{grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:20px}.season-end-awards li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border:0;background:none}.season-end-awards li small{font-size:14px}.season-end-awards li span{display:none}.season-end-awards b{margin:0;font:600 14px/1.4 Inter,Arial,sans-serif;text-align:right;text-transform:none}.season-end-columns{grid-template-columns:minmax(0,1fr);gap:12px}.season-end-money{gap:12px 24px}.season-end footer{bottom:-24px;gap:8px;margin:16px -20px -24px;padding:12px 20px 16px}.season-end footer .ui-btn{flex:1;min-width:0;padding:6px 10px;white-space:normal}}
 .race-podium>div{border-radius:14px}
 .race-podium>div b{font:800 24px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}
 

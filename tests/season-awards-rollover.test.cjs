@@ -9,11 +9,11 @@ test('Next season opens the season awards ceremony first', () => {
   assert.match(html, /Season awards & next year/);
   assert.match(html, /openSeasonAwardsBeforeRollover\(\)/);
   assert.match(html, /seasonComplete && showSeasonSummary/);
-  assert.match(html, /\*ngFor="let award of seasonAwards"/);
+  assert.match(html, /\*ngFor="let award of end\.awards"/);
   assert.match(html, /Drivers' championship/);
   assert.match(html, /Constructors' championship/);
-  assert.match(html, /START 28-DAY OFF-SEASON →|BEGIN .*SEASON →/);
+  assert.match(html, /Start the 28-day off-season/);
   assert.match(ts, /openSeasonAwardsBeforeRollover\(\): void/);
   assert.match(ts, /continueAfterSeasonAwards\(\): void/);
-  assert.match(css, /Season awards and year-end ceremony/);
+  assert.match(css, /\.season-end-awards\{/);
 });
