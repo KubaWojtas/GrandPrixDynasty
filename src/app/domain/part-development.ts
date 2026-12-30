@@ -20,10 +20,9 @@ const REPAIR_WEEKS = 2;
 /** After this many failed tests the team knows the part well enough to make it work. */
 const MAX_FAILED_TESTS = 2;
 
-/** The plan for a part. Higher levels need longer analysis; `weeksSaved` comes from priorities and better tools. */
-export function partStages(i: { level?: number; weeksSaved: number }): PartStages {
-  const analysis = i.level === undefined ? 3 : i.level >= 4 ? 4 : i.level >= 2 ? 3 : 2;
-  return [Math.max(1, analysis - i.weeksSaved), MANUFACTURING_WEEKS, TESTING_WEEKS];
+/** The plan for a part that normally takes this many weeks; `weeksSaved` comes from priorities and better tools. */
+export function partStages(i: { weeks: number; weeksSaved: number }): PartStages {
+  return [Math.max(1, i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS - i.weeksSaved), MANUFACTURING_WEEKS, TESTING_WEEKS];
 }
 
 /** The same plan a week shorter: a week less analysis, or a week less in the factory when the analysis is nearly over. */
@@ -72,11 +71,11 @@ export function feedbackHelp(feedback: number): number {
   return (feedback - AVERAGE_SKILL) * 0.005;
 }
 
-/** The chance that a part fails its test. Better tools, a better technical director and extra tests lower it. */
-export function testFailureChance(i: { windTunnel: number; simulator: number; director: number; feedback: number; extraTests: boolean; failedTests: number }): number {
+/** The chance that a part fails its test. Better tools, a better technical director and extra tests lower it; `risk` is the choice between safe and bold. */
+export function testFailureChance(i: { windTunnel: number; simulator: number; director: number; feedback: number; extraTests: boolean; failedTests: number; risk?: number }): number {
   if (i.failedTests >= MAX_FAILED_TESTS) return 0;
   const chance = 0.34 - i.windTunnel * 0.03 - i.simulator * 0.02 - Math.max(0, i.director - 60) * 0.002 - feedbackHelp(i.feedback);
-  return Math.max(0.06, chance) * (i.extraTests ? 0.5 : 1);
+  return Math.max(0.06, chance) * (i.risk ?? 1) * (i.extraTests ? 0.5 : 1);
 }
 
 /** The progress of a part after a failed test: back in the factory for repairs. */
@@ -88,7 +87,7 @@ export function progressAfterFailedTest(stages: PartStages): number {
 export const RIVAL_FAILURE_CHANCE = 0.25;
 export const RIVAL_DELAY_RACES = 2;
 
-/** Reads a saved part's plan. Projects from before parts had stages keep their length; the last two weeks are factory and test. */
+/** Reads a saved part's plan. */
 export function restoredPlan(saved: any): { stages: PartStages; duration: number; progress: number; failedTests: number } {
   const old = Math.max(2, Math.min(4, Number(saved.duration) || 2));
   const valid = Array.isArray(saved.stages) && saved.stages.length === 3 && saved.stages[2] > 0

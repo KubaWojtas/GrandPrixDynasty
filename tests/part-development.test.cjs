@@ -20,10 +20,10 @@ test('the expected week counts the waiting time', () => {
   assert.deepEqual(parts.weeksUntilFitted([part('a'), part('b'), part('c')]), { a: 6, b: 9, c: 12 });
 });
 
-test('higher levels need longer analysis, and savings never skip it', () => {
-  const weeks = [1, 2, 3, 4, 5].map(level => parts.partWeeks(parts.partStages({ level, weeksSaved: 0 })));
-  assert.deepEqual(weeks, [6, 7, 7, 8, 8]);
-  assert.deepEqual(parts.partStages({ level: 1, weeksSaved: 3 }), [1, 3, 1]);
+test('bigger parts need longer analysis, and savings never skip it', () => {
+  assert.deepEqual([5, 7, 8].map(weeks => parts.partWeeks(parts.partStages({ weeks, weeksSaved: 0 }))), [5, 7, 8]);
+  assert.deepEqual(parts.partStages({ weeks: 8, weeksSaved: 0 }), [4, 3, 1]);
+  assert.deepEqual(parts.partStages({ weeks: 5, weeksSaved: 3 }), [1, 3, 1]);
 });
 
 test('better tools, staff and extra tests lower the chance of a failed test', () => {

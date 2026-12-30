@@ -1,0 +1,18 @@
+        <section class="part-choice" *ngIf="g.partChoiceView(choice) as view" role="dialog" aria-modal="true" aria-labelledby="part-choice-title" (click)="$event.stopPropagation()">
+          <header><div><small>{{ view.group <= 3 ? 'New part for group ' + view.group : 'New part' }}</small><h2 id="part-choice-title">{{ view.name }}</h2><p>{{ view.about }} How much risk do you take?</p></div><button type="button" class="ui-btn" (click)="g.partChoice = null">Close</button></header>
+          <div class="ui-switch part-choice-goal" role="group" aria-label="What the part is for" *ngIf="view.canBeReliable"><button type="button" [attr.aria-pressed]="!choice.forReliability" (click)="g.choosePartGoal(false)">Lap time</button><button type="button" [attr.aria-pressed]="choice.forReliability" (click)="g.choosePartGoal(true)">Reliability</button></div>
+          <div class="part-choice-risks" role="group" aria-label="Risk">
+            <button type="button" *ngFor="let risk of view.risks" [attr.aria-pressed]="choice.risk === risk.key" (click)="g.choosePartRisk(risk.key)">
+              <span class="part-choice-name"><b>{{ risk.label }}</b><em *ngIf="choice.risk === risk.key">Chosen</em></span>
+              <strong>{{ risk.gain }}</strong><small>{{ choice.forReliability ? 'points for both cars' : 'a lap on an average track' }}</small>
+              <span class="part-choice-line"><small>Fails its test</small><b [class.car-warn]="risk.key === 'bold'">{{ risk.fails }}%</b></span>
+              <span class="part-choice-line"><small>Price</small><b>{{ risk.price }}</b></span>
+              <small>{{ risk.about }}</small>
+            </button>
+          </div>
+          <div class="ui-head"><h3>{{ view.tracks.length ? 'What it gives at each track' : 'When it is ready' }}</h3><small>{{ view.ready }}</small></div>
+          <div class="part-choice-tracks" *ngIf="view.tracks.length"><div *ngFor="let track of view.tracks"><b>{{ track.name }}</b><strong>{{ track.gain }}</strong><span class="ui-bar"><span class="high" [style.width.%]="track.width"></span></span></div></div>
+          <dl class="part-choice-money"><div><dt>Under the cost cap after this</dt><dd>{{ view.capAfter }}</dd></div><div><dt>Budget after this</dt><dd>{{ view.budgetAfter }}</dd></div></dl>
+          <p class="car-warn" role="status" *ngIf="view.problem">{{ view.problem }}</p>
+          <footer><button type="button" class="ui-btn" (click)="g.partChoice = null">Not now</button><button type="button" class="ui-btn ui-btn-main" [disabled]="view.problem" (click)="g.startPart(choice)">Start this part</button></footer>
+        </section>

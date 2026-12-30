@@ -27,7 +27,7 @@ test('rival regulation adaptation depends on strategy, matching focus and budget
 });
 
 test('a small rule change costs an unadapted rival the same efficiency as the player', () => {
-  assert.match(app, /const efficiency=profile\.adaptedYear===rule\.year\?0\.97:rule\.efficiency/);
+  assert.match(app, /const efficiency=profile\?\.adaptedYear===rule\.year\?0\.97:rule\.efficiency/);
 });
 
 test('regulation specialists lose less in a major rule change', () => {

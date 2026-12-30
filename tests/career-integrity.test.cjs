@@ -29,7 +29,7 @@ test('career archive stores final standings, race summaries, finances, upgrades 
   assert.match(method, /raceResults: this\.completedRaces\.map/);
   assert.match(method, /totalIncome: this\.seasonIncome/);
   assert.match(method, /totalExpenses: this\.seasonExpenses/);
-  assert.match(method, /upgradesAtFinish: \{\.\.\.this\.careerUpgrades\}/);
+  assert.match(method, /partsAtFinish: this\.carPartsOf\(this\.selectedCareerConstructorName\)/);
   assert.match(method, /driverLineup: this\.fantasyDriverAssets\.map/);
   assert.match(method, /filter\(season => season\.year !== this\.seasonYear\)/);
 });

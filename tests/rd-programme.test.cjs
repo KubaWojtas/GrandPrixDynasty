@@ -7,18 +7,17 @@ const root = path.resolve(__dirname, '..');
 const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate());
 const css = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
-test('R&D programme supports three concurrent projects and one active project per discipline', () => {
+test('R&D programme supports three concurrent projects and one part of each kind', () => {
   assert.match(app, /developmentProjects: DevelopmentProject\[\] = \[\]/);
-  assert.match(app, /this\.developmentProjects\.length < 3/);
-  assert.match(app, /this\.developmentProjects\.some\(project => project\.category === item\.category\)/);
-  assert.match(app, /this\.developmentProjects\.length >= 3\) return 'All groups busy'/);
+  assert.match(app, /this\.developmentProjects\.some\(project => project\.part === choice\.part\)/);
+  assert.match(app, /this\.developmentProjects\.length >= 3\) return 'All three engineering groups are busy\.'/);
 });
 
 test('projects progress with calendar time', () => {
   assert.match(app, /advanceDevelopmentProjects\(completedRound: number, eligibleIds\?:Set<string>\)/);
   assert.match(app, /this\.advanceDevelopmentProjects\(this\.nextRound,eligible\)/);
   assert.match(app, /project\.progress = Math\.min\(project\.duration, project\.progress \+ 1\)/);
-  assert.match(app, /this\.careerPackages\[project\.category\] = item\.id/);
+  assert.match(app, /this\.carParts\[own\] = \[\.\.\.this\.carPartsOf\(own\), part\]/);
 });
 
 test('optional paid validation narrows moderate outcome uncertainty', () => {
@@ -28,17 +27,14 @@ test('optional paid validation narrows moderate outcome uncertainty', () => {
   assert.match(app, /tested:project\.tested/);
 });
 
-test('completed project quality affects package pace and reliability, with reports persisted', () => {
-  assert.match(app, /careerPackageQuality: Record<UpgradeKey,number>/);
-  assert.match(app, /\(this\.careerPackageQuality\[key\] \?\? 1\)/);
+test('completed project quality affects pace and reliability, with reports persisted', () => {
+  assert.match(app, /seconds: Math\.round\(project\.seconds \* size/);
   assert.match(app, /developmentReports:this\.developmentReports/);
   assert.match(app, /developmentProjects:this\.developmentProjects/);
-  assert.match(app, /careerPackageQuality:this\.careerPackageQuality/);
-  assert.match(app, /packageQualityAtFinish: \{\.\.\.this\.careerPackageQuality\}/);
 });
 
 test('Career HQ exposes project progress, optional validation and recent development reports', () => {
-  assert.match(app, /Development programme/i);
+  assert.match(app, /Group \{\{ group \+ 1 \}\}/);
   assert.match(app, /Extra tests, €350k/);
-  assert.match(app, /Recently fitted/);
+  assert.match(app, /Fitted this season/);
 });

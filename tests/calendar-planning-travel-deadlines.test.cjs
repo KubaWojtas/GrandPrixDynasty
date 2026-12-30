@@ -38,8 +38,7 @@ test('travel buffer reduces usable training days and conditions the available pr
 test('R&D projects expose delivery dates calculated against the configured calendar', () => {
   assert.match(app, /developmentDueDate\(project:DevelopmentProject\)/);
   assert.match(app, /developmentDaysRemaining\(project:DevelopmentProject\)/);
-  assert.match(app, /on the car around \{\{ developmentDueDate\(project\) \}\}/);
-  assert.match(app, /developmentDaysRemaining\(project\) \}\} days/);
+  assert.match(app, /Ready around \{\{ partDueDate\(project\) \}\}/);
 });
 
 test('calendar planner has responsive styling', () => {

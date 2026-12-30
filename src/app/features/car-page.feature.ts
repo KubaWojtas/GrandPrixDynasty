@@ -1,8 +1,11 @@
 import type { AppComponent } from '../app.component';
-import type { DevelopmentReport, FantasyAsset, UpgradeKey } from '../app.models';
+import type { DevelopmentProject, DevelopmentReport, FantasyAsset } from '../app.models';
 import * as carDesign from '../domain/car-design';
 import type { CarArea } from '../domain/car-design';
+import * as carParts from '../domain/car-parts';
+import type { PartChoice, PartKey, PartRisk } from '../domain/car-parts';
 import { carSeconds, signedSeconds } from '../domain/car-seconds';
+import { weeksUntilFitted } from '../domain/part-development';
 import { placeWord } from '../domain/draft-season';
 import * as allocation from '../domain/power-unit-allocation';
 import { stable } from './dock.feature';
@@ -11,6 +14,16 @@ import { stable } from './dock.feature';
 export type CarGridRow = { name: string; color: string; own: boolean; place: number; toBest: number; toYou: number; areas: Record<CarArea, number>; working: string };
 export type CarTrack = { width: number; height: number; cars: { name: string; color: string; own: boolean; x: number; lane: number }[]; ticks: { x: number; label: string }[] };
 
+/** One of the ten parts on the development page. `problem` says why it cannot start now. */
+export type PartCard = { key: PartKey; name: string; line: string; busy: boolean; gain: string; nextTrack: string; price: string; problem: string };
+export type PartRiskCard = { key: PartRisk; label: string; about: string; gain: string; fails: number; price: string };
+export type PartChoiceView = {
+  group: number; name: string; about: string; canBeReliable: boolean; risks: PartRiskCard[]; ready: string;
+  tracks: { name: string; gain: string; width: number }[]; capAfter: string; budgetAfter: string; problem: string;
+};
+
+/** The part that helps most in corners gives this share of its gain at the most twisted circuit. */
+const BEST_TRACK = 1.32;
 const AREA_LABEL: Record<CarArea, string> = { engine: 'Power unit', aero: 'Aero', chassis: 'Chassis' };
 
 /** Helpers for the Car page: plain labels, the team colour and every car in seconds a lap. */
@@ -18,16 +31,6 @@ export class CarPageFeature {
   /** The team's colour, used to paint the car. */
   carColor(this: AppComponent): string {
     return this.selectedCareerConstructor?.color || '#e5303b';
-  }
-
-  /** What the button on an upgrade area says, in plain words. */
-  upgradeButtonLabel(this: AppComponent, key: UpgradeKey): string {
-    if (this.careerUpgrades[key] >= 5) return 'Max level';
-    if (this.isDevelopmentDisciplineBusy(key) || this.isDevelopmentDisciplinePlanned(key)) return 'Part on its way';
-    if (this.developmentProjects.length >= 3) return 'All groups busy';
-    if (this.costCapLeft < this.upgradeCost(key)) return 'Over the cost cap';
-    if (this.careerBudget < this.upgradeCost(key)) return 'Not enough money';
-    return 'Start new part';
   }
 
   signedSeconds(this: AppComponent, seconds: number): string { return signedSeconds(seconds); }
@@ -56,17 +59,17 @@ export class CarPageFeature {
 
   /** The part of a car rating that comes from each area. Together they are the whole rating. */
   carAreaPoints(this: AppComponent, team: string, rating: number): Record<CarArea, number> {
-    const own = team === this.selectedCareerConstructorName, packages = own ? this.installedPackagePoints() : null;
+    const own = team === this.selectedCareerConstructorName;
     const points = { engine: 0, aero: 0, chassis: 0 };
-    for (const area of carDesign.CAR_AREAS) points[area] = carDesign.AREA_WEIGHT[area] * carDesign.areaStrength(this.carDesignOf(team), this.carLevelsOf(team), area, own ? this.regulationEfficiency(area) : 1) + (packages?.[area] ?? 0);
-    // What a rival's packages and small rule changes do is known for the whole car only, so it is split evenly.
+    for (const area of carDesign.CAR_AREAS) points[area] = carDesign.AREA_WEIGHT[area] * carDesign.areaStrength(this.carDesignOf(team), this.carWorkOf(team), area, own ? this.regulationEfficiency(area) : 1);
+    // What a small rule change does to a rival is known for the whole car only, so it is split evenly.
     const rest = (rating - points.engine - points.aero - points.chassis) / 3;
     for (const area of carDesign.CAR_AREAS) points[area] += rest;
     return points;
   }
 
   ownCarWork(this: AppComponent): string {
-    return this.developmentProjects.map(project => this.sentence(this.packageCategoryLabel(project.category).toLowerCase())).join(', ') || 'Nothing';
+    return this.developmentProjects.map(project => this.projectName(project)).join(', ') || 'Nothing';
   }
 
   rivalCarWork(this: AppComponent, team: string): string {
@@ -114,8 +117,13 @@ export class CarPageFeature {
       const says = (row: CarGridRow | undefined) => !row ? '' : row.toYou === 0 ? `${row.name} is as fast as you.` : `${row.name} is ${Math.abs(row.toYou).toFixed(2)} s ${row.toYou < 0 ? 'faster' : 'slower'}.`;
       return { title: ahead ? `Chase ${ahead.name}` : 'Stay in front', sub: [says(ahead), says(behind)].filter(Boolean).join(' ').replace(/ s (faster|slower)/, ' s a lap $1') };
     }
+    if (this.carViewTab === 'development') {
+      const total = this.partsThisSeason().seconds, first = this.nextPart();
+      const due = first ? `The next one is due around ${this.partDueDate(first)}.` : 'Nothing is being made now.';
+      return total < 0 ? { title: `${(-total).toFixed(2)} s faster`, sub: `That is what your new parts bring a lap so far. ${due}` } : { title: 'New parts', sub: first ? due.replace('The next one', 'The first one') : 'Pick your first part of the season.' };
+    }
     const next = [...this.developmentProjects].sort((a, b) => this.developmentDaysRemaining(a) - this.developmentDaysRemaining(b))[0];
-    const part = next ? ` ${this.projectPackage(next)?.name ?? 'A new part'} arrives around ${this.developmentDueDate(next)}.` : '';
+    const part = next ? ` ${this.projectName(next)} arrives around ${this.developmentDueDate(next)}.` : '';
     return { title: at === 0 ? 'The fastest.' : `${placeWord(at + 1)} fastest.`, sub: this.carSpeedSentence() + part };
   }
 
@@ -136,10 +144,51 @@ export class CarPageFeature {
     return stable(this, 'car-track', { width, height: lanes.length * 76 + 8, cars, ticks });
   }
 
+  /** The part that is on the car first. */
+  nextPart(this: AppComponent): DevelopmentProject | undefined { return [...this.developmentProjects].sort((a, b) => this.developmentDaysRemaining(a) - this.developmentDaysRemaining(b))[0]; }
+  partDueDate(this: AppComponent, project: DevelopmentProject): string { return this.developmentDueDate(project).replace(/ \d{4}$/, ''); }
+
+  partGain(this: AppComponent, promise: { seconds: number; reliability: number }): string {
+    return promise.reliability ? `+${promise.reliability.toFixed(1).replace('.0', '')} reliability` : signedSeconds(-promise.seconds);
+  }
+
+  /** The ten parts, with what each would bring if you started it now. */
+  partCards(this: AppComponent): PartCard[] {
+    const own = this.selectedCareerConstructorName, fitted = this.carPartsOf(own), kg = this.carWeightLeft(own), circuit = this.nextCircuitProfile;
+    return stable(this, 'part-cards', carParts.CAR_PARTS.map(part => {
+      const choice: PartChoice = { part: part.key, risk: 'normal', forReliability: false }, { seconds } = this.partPromise(choice);
+      const busy = this.developmentProjects.some(project => project.part === part.key), number = this.sentence(placeWord(fitted.filter(item => item.part === part.key).length + 1));
+      return {
+        key: part.key, name: part.name, busy, gain: signedSeconds(-seconds), nextTrack: signedSeconds(-seconds * carParts.trackFactor(part.place, circuit)), price: this.shortMoney(part.cost),
+        line: busy ? 'Being made' : part.key === 'weight' ? `${number} this season, ${kg} kg left` : `${number} this season`, problem: this.partProblem(choice),
+      };
+    }));
+  }
+
+  /** Everything in the window where you choose the risk of a new part. */
+  partChoiceView(this: AppComponent, choice: PartChoice): PartChoiceView {
+    const info = carParts.partInfo(choice.part), price = carParts.partPrice(choice);
+    const weeks = weeksUntilFitted([...this.developmentProjects.filter(item => !item.onlyOne), { id: 'new', progress: 0, stages: this.partPlan(choice) }])['new'];
+    const ready = new Date(Date.parse(this.careerCalendarDateIso) + weeks * 7 * 86_400_000).toISOString().slice(0, 10), { seconds } = this.partPromise(choice);
+    const tracks = this.calendar.flatMap((race, index) => index >= this.completedRaces.length && (this.calendarDateIsoForRound(index + 1) ?? '') >= ready ? [this.circuitProfileForRace(race)] : []).slice(0, 4).map(circuit => {
+      const factor = carParts.trackFactor(info.place, circuit);
+      return { name: circuit.shortName, gain: signedSeconds(-seconds * factor), width: Math.round(factor / BEST_TRACK * 100) };
+    });
+    return stable(this, 'part-choice', {
+      group: this.developmentProjects.length + 1, name: info.name, about: info.about, canBeReliable: !!info.canBeReliable, tracks: seconds ? tracks : [],
+      risks: (Object.keys(carParts.PART_RISKS) as PartRisk[]).map(key => {
+        const option = { ...choice, risk: key }, { label, about } = carParts.PART_RISKS[key];
+        return { key, label, about, gain: this.partGain(this.partPromise(option)), fails: this.partFailurePercent({ risk: key, tested: false, failedTests: 0 }), price: this.shortMoney(carParts.partPrice(option)) };
+      }),
+      ready: tracks.length ? `Ready in about ${weeks} weeks. A failed test costs two weeks more.` : `Ready in about ${weeks} weeks, after the last race. Part of it helps next year's car.`,
+      capAfter: this.shortMoney(Math.max(0, this.costCapLeft - price)), budgetAfter: this.shortMoney(Math.max(0, this.careerBudget - price)), problem: this.partProblem(choice),
+    });
+  }
+
   /** What a fitted part brings, as far as it was written down when it went on the car. */
-  partEffect(this: AppComponent, report: Pick<DevelopmentReport, 'category' | 'seconds' | 'beforeStat' | 'afterStat'>): string {
+  partEffect(this: AppComponent, report: DevelopmentReport): string {
     if (report.category === 'reliability') {
-      const change = Math.round((report.afterStat ?? 0) - (report.beforeStat ?? 0));
+      const change = Math.round((report.reliability ?? (report.afterStat ?? 0) - (report.beforeStat ?? 0)) * 10) / 10;
       return `${change < 0 ? '−' : '+'}${Math.abs(change)} reliability`;
     }
     return report.seconds === undefined ? '–' : signedSeconds(report.seconds);
@@ -157,10 +206,10 @@ export class CarPageFeature {
   }
 
   /** The parts fitted this season and what they bring together. */
-  partsThisSeason(this: AppComponent): { reports: DevelopmentReport[]; total: string } {
+  partsThisSeason(this: AppComponent): { reports: DevelopmentReport[]; total: string; seconds: number } {
     const reports = this.developmentReports.filter(report => report.year === this.seasonYear);
     const total = reports.reduce((sum, report) => sum + (report.seconds ?? 0), 0);
-    return stable(this, 'parts-this-season', { reports, total: total ? `${signedSeconds(total)} a lap` : '' });
+    return stable(this, 'parts-this-season', { reports, seconds: Math.round(total * 100) / 100, total: total ? `${signedSeconds(total)} a lap` : '' });
   }
 
   /** Your upgrades next to what the rivals have on their cars on average. */
@@ -173,12 +222,9 @@ export class CarPageFeature {
   }
 
   carTyreWear(this: AppComponent): string {
-    const percent = Math.round((this.developmentPackageWearMultiplier - 1) * 100);
+    const percent = Math.round((this.partsTyreWear(this.selectedCareerConstructorName) - 1) * 100);
     return percent === 0 ? 'Average' : `${Math.abs(percent)}% ${percent < 0 ? 'less' : 'more'}`;
   }
-
-  /** What the fitted packages bring together. */
-  packageSeconds(this: AppComponent): string { return `${signedSeconds(carSeconds(-this.developmentPackagePoints))} a lap`; }
 
   /** Parts used this season out of the four allowed, for the blocks on the car page. */
   unitBlocks(this: AppComponent, asset: FantasyAsset): { label: string; blocks: boolean[]; used: number }[] {

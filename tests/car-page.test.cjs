@@ -17,11 +17,38 @@ test('the car is painted in the team colour', () => {
   assert.match(css, /\.car-drawing \.car-paint\{fill:var\(--car\)\}/);
 });
 
-test('upgrade buttons say plainly why they cannot be used', () => {
-  const game = newCareer('Williams', 5);
-  assert.equal(game.upgradeButtonLabel('aero'), 'Start new part');
-  game.careerUpgrades.aero = 5;
-  assert.equal(game.upgradeButtonLabel('aero'), 'Max level');
+test('a part that cannot start says plainly why', () => {
+  const game = newCareer('Williams', 5); game.careerBudget = 60_000_000;
+  const card = key => game.partCards().find(part => part.key === key);
+  assert.equal(card('floor').problem, '');
+  assert.match(card('floor').line, /^First this season$/);
+  assert.match(card('weight').line, /, \d kg left$/);
+  game.openPartChoice('floor'); game.startPart(game.partChoice);
+  assert.equal(game.partChoice, null, 'the window closes');
+  assert.equal(card('floor').problem, 'One of each kind at a time.');
+  assert.equal(card('floor').line, 'Being made');
+});
+
+test('the window shows the risk, the coming tracks and what is left', () => {
+  const game = newCareer('Williams', 5); game.careerBudget = 60_000_000;
+  game.openPartChoice('floor');
+  const view = game.partChoiceView(game.partChoice);
+  assert.deepEqual(view.risks.map(risk => risk.label), ['Safe', 'Normal', 'Bold']);
+  assert.equal(view.tracks.length, 4); assert.ok(view.tracks.every(track => track.width > 0 && track.width <= 100));
+  assert.equal(view.capAfter, game.shortMoney(game.costCapLeft - 7_400_000));
+  assert.equal(view.budgetAfter, '€52.6m');
+  game.openPartChoice('gearbox'); game.choosePartGoal(true);
+  const reliable = game.partChoiceView(game.partChoice);
+  assert.ok(reliable.canBeReliable); assert.deepEqual(reliable.tracks, []); assert.match(reliable.risks[1].gain, /^\+3 reliability$/);
+});
+
+test('the header says what the new parts bring and when the next one is due', () => {
+  const game = newCareer('Williams', 5); game.careerBudget = 60_000_000;
+  game.activeTab = 'development'; game.carViewTab = 'development';
+  assert.equal(game.pageHero().title, 'New parts');
+  game.openPartChoice('floor'); game.startPart(game.partChoice);
+  assert.match(game.pageHero().sub, /^The first one is due around \d+ \w+\.$/);
+  assert.equal(game.heroSideKind(), 'cap');
 });
 
 test('each car tab has its own view', () => {
@@ -29,8 +56,7 @@ test('each car tab has its own view', () => {
 });
 
 test('every action of the old R&D panel is still here', () => {
-  for (const call of ['buyUpgrade(upgrade.key)', 'validateDevelopmentProject(project)', 'cancelQueuedDevelopmentProject(queued.id)', 'setDevelopmentPriority(priority.key)',
-    'startDevelopmentProject(package)', 'queueDevelopmentProject(package)', 'adaptToCurrentRegulation()'])
+  for (const call of ['openPartChoice(part.key)', 'validateDevelopmentProject(project)', 'setDevelopmentPriority(priority.key)', 'adaptToCurrentRegulation()'])
     assert.ok(page.includes(call), call);
 });
 

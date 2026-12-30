@@ -60,8 +60,7 @@ test('the fastest team reads its lead, not a loss', () => {
 
 test('a fitted part says what it brings in seconds, and old reports do not make up a number', () => {
   const game = newCareer('Williams', 11, 2027), before = game.effectiveConstructorRating;
-  const item = game.upgradeItem('aero');
-  game.fitDevelopmentPart({ id: 'x', packageId: item.id, category: 'aero', tested: false, qualityEstimate: 1, failedTests: 0 }, 1);
+  game.fitDevelopmentPart({ id: 'x', part: 'floor', forReliability: false, seconds: 0.12, reliability: 0, kg: 0, category: 'aero', tested: false, qualityEstimate: 1, failedTests: 0 }, 1);
   const gained = (game.effectiveConstructorRating - before) * lapPace.CAR_POINT_SECONDS;
   assert.ok(gained > 0.05);
   assert.equal(game.developmentReports[0].seconds, -round(gained));

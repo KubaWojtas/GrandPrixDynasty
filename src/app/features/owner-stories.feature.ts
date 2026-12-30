@@ -73,7 +73,7 @@ export class OwnerStoriesFeature {
   }
 
   /** The budget without the money for parts in the queue. */
-  ownerFreeMoney(this: AppComponent): number { return Math.max(0, this.careerBudget - this.queuedDevelopmentCommitment); }
+  ownerFreeMoney(this: AppComponent): number { return Math.max(0, this.careerBudget); }
 
   ownerBadYear(this: AppComponent): boolean { return this.storyDice(`${this.careerSaveId}|${this.seasonYear}|owner business`, 4) === 0; }
 

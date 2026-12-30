@@ -137,6 +137,19 @@ Results for the wider field (GPD-105), 55 careers of three seasons that start in
 
 A perfect weekend setup is now worth 0.28 s a lap instead of 0.08 s, so a slow team can have a good weekend. The title check fails: Mercedes has the best car and two of the best drivers. A smaller step does not solve it (75% at 0.05 s). Ten parts, tunnel time by championship place and the choice for next year's car have to bring the field together, so this check is measured again with GPD-88.
 
+Results for the ten parts (GPD-87), again 55 careers of three seasons that start in 2027:
+
+| Check | Result |
+| --- | --- |
+| Best to worst car, start of season 1 | 1.36 s |
+| Best to worst car, start of season 3 | 1.02 s, in single careers as low as 0.66 s |
+| A rival gains in a season | 0.38 s, just under the goal of 0.4 s |
+| A player who develops all year gains | 0.45 s |
+| The slowest car at the start scores points | 35% of seasons |
+| Titles for the best team (Mercedes) | 85% |
+
+The ten parts change how you develop, not how the field is spread. The title check still fails and waits for GPD-88.
+
 ## Approaches considered
 
 1. **Only show seconds, change nothing else.** Quick, but a €5M part would show 0.02 s. That makes the problem visible instead of solving it.

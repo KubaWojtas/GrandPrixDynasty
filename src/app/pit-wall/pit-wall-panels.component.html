@@ -34,6 +34,9 @@
             </svg>
             <dl class="pw-car-facts"><div *ngFor="let area of g.carAreaLosses()" [class]="'at-' + area.key"><dd [class]="area.tone ? 'tone-' + area.tone : ''">{{ area.text }}</dd><dt>{{ area.label }}</dt></div><div class="at-tyres"><dd>{{ g.carTyreWear() }}</dd><dt>Tyre wear</dt></div><div class="at-reliability"><dd>{{ g.effectiveReliability | number:'1.0-0' }}</dd><dt>Reliability of 100</dt></div></dl></div>
             <p>{{ g.carGrid()[0].own ? 'The seconds at the car compare each area with ' + g.carBenchmark()?.name + ', the next best car. Minus is faster.' : 'The seconds at the car show what each area loses to ' + g.carBenchmark()?.name + '.' }}</p></div>
+        <div class="page-hero-side side-cap" *ngSwitchCase="'cap'"><p><b>{{ g.shortMoney(g.costCapLeft) }}</b><span>left under the {{ g.seasonYear }} cost cap</span></p>
+          <span class="ui-bar"><span [style.width.%]="g.costCapPercent" [class.low]="g.costCapPercent >= 90"></span></span>
+          <small>{{ g.shortMoney(g.costCapSpent) }} spent of {{ g.shortMoney(g.costCap - g.carLimitCut()) }}. Wages, buildings and drivers do not count.</small><small *ngIf="g.carLimitNote()">{{ g.carLimitNote() }}</small></div>
         <div class="page-hero-side side-org" *ngSwitchCase="'org'"><div class="pw-org-you"><small>You</small><b>Team principal</b><em>Reputation {{ g.managerReputationScore | number:'1.0-0' }}</em></div><div class="pw-org-line"></div><div class="pw-org-roles"><div class="pw-org-role" *ngFor="let role of g.staffChart()" [class]="'pw-org-role tone-' + role.tone"><small>{{ role.title }}</small><b><button type="button" class="name-link" *ngIf="role.staffId as id; else vacantRoleName" (click)="g.openStaffProfile(id)">{{ role.name }}</button><ng-template #vacantRoleName>{{ role.name }}</ng-template></b><em>{{ role.note }}</em></div></div></div>
         </ng-container>
 </ng-container>

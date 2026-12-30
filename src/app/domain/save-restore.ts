@@ -1,3 +1,5 @@
+import { isPart, PART_RISKS, type FittedPart } from './car-parts';
+import { oldRivalPlan } from './old-car-development';
 import type { DriverAttributeKey } from '../app.models';
 import { classifyCareerMail } from './career-inbox';
 import { restoreAgentTalks } from './agent-talks';
@@ -36,6 +38,17 @@ function restoreWeekendGoalLog(value: any): { year: number; round: number; kind:
   if (!Array.isArray(value)) return [];
   return value.filter(item => item && Number.isInteger(item.year) && Number.isInteger(item.round) && typeof item.kind === 'string' && typeof item.title === 'string').slice(0, 120).map(item => ({ year: item.year, round: item.round, kind: item.kind, title: item.title.slice(0, 80), met: !!item.met, summary: typeof item.summary === 'string' ? item.summary.slice(0, 200) : '', rewardBudget: Number.isFinite(item.rewardBudget) ? Math.max(0, Math.round(item.rewardBudget)) : 0, boardChange: Number.isFinite(item.boardChange) ? Math.max(-5, Math.min(5, Math.round(item.boardChange))) : 0 }));
 }
+
+/** The parts on every team's car, with every number inside its limits. */
+function restoreCarParts(saved: any): Record<string, FittedPart[]> {
+  if (!saved || typeof saved !== 'object') return {};
+  const amount = (value: any, most: number) => Math.max(0, Math.min(most, Number(value) || 0));
+  return Object.fromEntries(Object.entries(saved).filter(([, list]) => Array.isArray(list)).map(([team, list]: any) => [team,
+    list.filter((item: any) => isPart(item?.part)).slice(0, 60).map((item: any) => ({ part: item.part, seconds: amount(item.seconds, 0.3), reliability: amount(item.reliability, 6), kg: amount(item.kg, 8), ...(item.checked ? { checked: true } : {}) }))]));
+}
+
+/** Whether a saved value is a part somebody ordered. */
+export const validChoice = (value: any): boolean => isPart(value?.part) && Object.keys(PART_RISKS).includes(value.risk) && typeof value.forReliability === 'boolean';
 
 export const restoreSaved = {
   /** The season the career started in. A started career that does not say started in 2026; the start screen offers the default. */
@@ -155,7 +168,6 @@ export const restoreSaved = {
   seasonExpenses(parsed: any) { return Number.isFinite(parsed.seasonExpenses) ? Math.max(0, parsed.seasonExpenses) : 0; },
   seasonEndBonus(parsed: any) { return Number.isFinite(parsed.seasonEndBonus) ? Math.max(0, parsed.seasonEndBonus) : 0; },
   seasonSettledYears(parsed: any) { return Array.isArray(parsed.seasonSettledYears) ? parsed.seasonSettledYears.filter((year:any) => Number.isInteger(year)).slice(-30) : []; },
-  careerUpgrades(parsed: any) { return {engine:Math.max(0,Math.min(5,Number(parsed.careerUpgrades?.engine)||0)),aero:Math.max(0,Math.min(5,Number(parsed.careerUpgrades?.aero)||0)),chassis:Math.max(0,Math.min(5,Number(parsed.careerUpgrades?.chassis)||0)),reliability:Math.max(0,Math.min(5,Number(parsed.careerUpgrades?.reliability)||0))}; },
   facilities(parsed: any) { return {simulator:Math.max(0,Math.min(3,Number(parsed.facilities?.simulator)||0)),windTunnel:Math.max(0,Math.min(3,Number(parsed.facilities?.windTunnel)||0)),pitCrew:Math.max(0,Math.min(3,Number(parsed.facilities?.pitCrew)||0))}; },
   facilityCondition(parsed: any) { return {simulator:Math.max(45,Math.min(100,Number(parsed.facilityCondition?.simulator)||100)),windTunnel:Math.max(45,Math.min(100,Number(parsed.facilityCondition?.windTunnel)||100)),pitCrew:Math.max(45,Math.min(100,Number(parsed.facilityCondition?.pitCrew)||100))}; },
   facilityMaintenanceLastYear(parsed: any) { return Number.isFinite(parsed.facilityMaintenanceLastYear)?Math.floor(parsed.facilityMaintenanceLastYear):0; },
@@ -164,10 +176,10 @@ export const restoreSaved = {
   developmentProjectSequence(parsed: any) { return Number.isInteger(parsed.developmentProjectSequence) ? Math.max(0,parsed.developmentProjectSequence) : 0; },
   developmentPriority(parsed: any) { return ['engine','aero','chassis','reliability','balanced'].includes(parsed.developmentPriority) ? parsed.developmentPriority : 'balanced'; },
   developmentPriorityYear(parsed: any) { return Number.isInteger(parsed.developmentPriorityYear) ? Math.max(0,parsed.developmentPriorityYear) : 0; },
-  carDesigns(parsed: any) { return parsed.carDesigns && typeof parsed.carDesigns === 'object' ? Object.fromEntries(Object.entries(parsed.carDesigns).filter(([,value]:any) => value && ['engine','aero','chassis'].every(area => Number.isFinite(value[area]))).map(([key,value]:any) => [key,{engine:Math.max(60,Math.min(104,value.engine)),aero:Math.max(60,Math.min(104,value.aero)),chassis:Math.max(60,Math.min(104,value.chassis)),lost:Math.max(0,Math.min(40,Number(value.lost)||0))}])) : {}; },
+  carDesigns(parsed: any) { return parsed.carDesigns && typeof parsed.carDesigns === 'object' ? Object.fromEntries(Object.entries(parsed.carDesigns).filter(([,value]:any) => value && ['engine','aero','chassis'].every(area => Number.isFinite(value[area]))).map(([key,value]:any) => [key,{engine:Math.max(60,Math.min(104,value.engine)),aero:Math.max(60,Math.min(104,value.aero)),chassis:Math.max(60,Math.min(104,value.chassis)),lost:Math.max(0,Math.min(40,Number(value.lost)||0)),reliability:Math.max(0,Math.min(20,Number(value.reliability)||0))}])) : {}; },
+  carParts(parsed: any) { return restoreCarParts(parsed.carParts); },
   costCapSpent(parsed: any) { return Math.max(0,Number(parsed.costCapSpent)||0); },
-  rivalCarDevelopment(parsed: any) { return parsed.rivalCarDevelopment && typeof parsed.rivalCarDevelopment === 'object' ? Object.fromEntries(Object.entries(parsed.rivalCarDevelopment).filter(([key,value]) => typeof key === 'string' && Number.isFinite(value)).map(([key,value]) => [key, Math.max(0, Math.min(8, Number(value)))])) : {}; },
-  rivalTeamProfiles(parsed: any) { return parsed.rivalTeamProfiles && typeof parsed.rivalTeamProfiles === 'object' ? Object.fromEntries(Object.entries(parsed.rivalTeamProfiles).filter(([key,value]:any) => typeof key === 'string' && value && ['engine','aero','chassis','reliability'].includes(value.focus)).map(([key,value]:any) => [key,{focus:value.focus,plan:Array.isArray(value.plan)?value.plan.filter((step:any)=>['engine','aero','chassis','reliability','package','rebuild'].includes(step)).slice(0,40):[],planSize:Math.max(0,Math.min(40,Math.floor(Number(value.planSize)||0))),engine:Math.max(0,Math.min(5,Number(value.engine)||0)),aero:Math.max(0,Math.min(8,Number(value.aero)||0)),chassis:Math.max(0,Math.min(8,Number(value.chassis)||0)),reliability:Math.max(0,Math.min(8,Number(value.reliability)||0)),budget:Math.max(0,Number(value.budget)||0),adaptedYear:Math.max(2025,Math.floor(Number(value.adaptedYear)||2026)),lastDecision:typeof value.lastDecision==='string'?value.lastDecision.slice(0,240):'Engineering group reviewing its next upgrade.'}])) : {}; },
+  rivalTeamProfiles(parsed: any) { return parsed.rivalTeamProfiles && typeof parsed.rivalTeamProfiles === 'object' ? Object.fromEntries(Object.entries(parsed.rivalTeamProfiles).filter(([key,value]:any) => typeof key === 'string' && value && ['engine','aero','chassis','reliability'].includes(value.focus)).map(([key,value]:any) => [key,{focus:value.focus,plan:parsed.carParts?(Array.isArray(value.plan)?value.plan:[]).filter((step:any)=>step==='rebuild'||validChoice(step)).slice(0,40):oldRivalPlan(value.plan),planSize:Math.max(0,Math.min(40,Math.floor(Number(value.planSize)||0))),budget:Math.max(0,Number(value.budget)||0),adaptedYear:Math.max(2025,Math.floor(Number(value.adaptedYear)||2026)),lastDecision:typeof value.lastDecision==='string'?value.lastDecision.slice(0,240):'Engineering group reviewing its next upgrade.'}])) : {}; },
   rivalPaddockNews(parsed: any) { return Array.isArray(parsed.rivalPaddockNews) ? parsed.rivalPaddockNews.filter((item:any)=>typeof item==='string').slice(0,8) : []; },
   careerTransactions(parsed: any) { return Array.isArray(parsed.careerTransactions) ? parsed.careerTransactions.slice(0,40) : []; },
   sponsorOfferSequence(parsed: any) { return Number.isInteger(parsed.sponsorOfferSequence) ? Math.max(0,parsed.sponsorOfferSequence) : 0; },

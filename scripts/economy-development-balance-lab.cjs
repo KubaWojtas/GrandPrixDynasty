@@ -14,7 +14,7 @@ function capture(regex, label) {
   return match;
 }
 const design = require('../tests/helpers/load-ts.cjs').loadTs('src/app/domain/car-design.ts');
-const upgradeCosts = ['aero', 'chassis', 'engine', 'reliability'].map(key => design.LEVEL_COSTS[key]);
+const parts = require('../tests/helpers/load-ts.cjs').loadTs('src/app/domain/car-parts.ts');
 // Finance rules now live in a pure domain module, so the lab runs the real code instead of scraping source text.
 const finance = require('../tests/helpers/load-ts.cjs').loadTs('src/app/domain/finance.ts');
 const prizeFloor = finance.PRIZE_FLOOR_PER_RACE;
@@ -45,11 +45,9 @@ function runCareer(seed) {
       expenses += costs;
       budget = Math.max(0, budget + net);
       if (budget === 0 && net < 0) insolventRaces++;
-      // Investment opportunities follow the live upgrade costs and diminishing pace curve.
+      // Investment opportunities follow the live prices of new parts.
       if (round % 6 === 5 && year % 2 === 0) {
-        const category = (year + round + seedNum) % 2;
-        const level = Math.min(4, upgradesBought % 5);
-        const cost = upgradeCosts[category][level];
+        const cost = parts.CAR_PARTS[(year + round + seedNum) % parts.CAR_PARTS.length].cost;
         if (budget - cost >= reserve) {
           budget -= cost; expenses += cost; upgradesBought++;
         }
@@ -58,18 +56,14 @@ function runCareer(seed) {
     // Rivals plan from their own budget and must never spend more than they have, or more than the cost cap.
     for (let position = 1; position <= 10; position++) {
       const rivalBudget = design.rivalDevelopmentIncome(position) - year * 1_250_000;
-      const plan = design.planDevelopment({ levels: design.noLevels(), budget: rivalBudget, appetite: { engine: 1, aero: 1, chassis: 1, reliability: 1 } });
+      const plan = parts.planParts({ budget: rivalBudget, costCap: design.COST_CAP, overweight: 4, risk: () => 'bold', appetite: { engine: 1, aero: 1, chassis: 1, reliability: 1 } });
       assert.ok(plan.cost <= Math.max(0, rivalBudget) && plan.cost <= design.COST_CAP, 'rivals must stay within budget and cost cap');
     }
   }
   return {budget, income, expenses, upgradesBought, insolventRaces, averageRaceNet: raceNets.reduce((a,b)=>a+b,0)/raceNets.length, minRaceNet: Math.min(...raceNets), maxRaceNet: Math.max(...raceNets)};
 }
 
-// Diminishing gains are deliberate; the marginal price should never decrease as levels rise.
-for (const [index, costs] of upgradeCosts.entries()) {
-  assert.equal(costs.length, 5, `upgrade category ${index} must have five levels`);
-  assert.ok(costs.every((cost, i) => Number.isFinite(cost) && cost > 0 && (i === 0 || cost >= costs[i - 1])), 'upgrade prices must be positive and non-decreasing');
-}
+assert.ok(parts.CAR_PARTS.every(part => part.cost > 0 && part.seconds > 0), 'every part has a price and a gain');
 assert.match(source, /get projectedNextRaceGuaranteedSponsorship\(\): number/);
 assert.match(source, /get projectedNextRaceKnownIncome\(\): number \{ return this\.projectedNextRacePrizeFloor\+this\.projectedNextRaceGuaranteedSponsorship\+this\.projectedNextRaceMerchandiseRevenue; \}/);
 assert.match(source, /get projectedNextRaceNet\(\): number \{ return finance\.netChange\(this\.projectedNextRaceKnownIncome,this\.projectedNextRaceKnownCosts\); \}/);
@@ -84,5 +78,5 @@ console.log('Career economy & development balance lab: PASS');
 console.log(`Runs: ${runs.length} deterministic careers × 10 seasons × 24 race weekends (${runs.length * 240} modeled weekends)`);
 console.log(`Average per-race net before optional upgrades: €${Math.round(avgNet).toLocaleString('en-GB')}`);
 console.log(`Careers with at least one cash-pressure race: ${insolventScenarioCount}/${runs.length} (includes intentionally under-sponsored starts)`);
-console.log(`Upgrade curve: ${upgradeCosts.flat().length} price points checked`);
+console.log(`New parts: ${parts.CAR_PARTS.length} prices checked`);
 console.log('Rival budgets and cost cap, cash-flow bounds and sponsor-aware forecast contracts: PASS');

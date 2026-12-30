@@ -27,12 +27,12 @@ test('rival development is seasonal, bounded, used in qualifying and race pace, 
   assert.match(app, /this\.developRivalsForNewSeason\(this\.seasonYear\)/);
   assert.match(app, /rivalRating\(teamName: string, baseRating: number\)/);
   assert.match(app, /const rivalTeamRating = this\.rivalRating\(team\.name, team\.rating\)/);
-  assert.match(app, /rivalCarDevelopment:this\.rivalCarDevelopment/);
-  assert.match(app, /parsed\.rivalCarDevelopment && typeof parsed\.rivalCarDevelopment === 'object'/);
+  assert.match(app, /carParts:this\.carParts/);
+  assert.match(app, /restoreCarParts\(parsed\.carParts\)/);
 });
 
 test('career UI explains the gain of this season and rival progress', () => {
   assert.match(app, /Fitted this season/);
   assert.match(app, /upgradeComparison\(\)/);
-  assert.match(app, /get carPerformanceStats/);
+  assert.match(app, /partCards\(\)/);
 });

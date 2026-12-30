@@ -23,7 +23,7 @@ test('each philosophy has an explicit budget commitment recorded in finance', ()
 });
 
 test('facility philosophy improves R&D duration and quality', () => {
-  assert.match(app, /weeksSaved = \(this\.careerRebuildPhilosophyYear === this\.seasonYear && this\.careerRebuildPhilosophy === 'facilities' \? 1 : 0\)/);
+  assert.match(app, /this\.careerRebuildPhilosophyYear === this\.seasonYear && this\.careerRebuildPhilosophy === 'facilities'/);
   assert.match(app, /philosophyQualityBonus/);
 });
 
@@ -31,7 +31,7 @@ test('academy, reliability and performance plans affect live career systems', ()
   assert.match(app, /this\.driverMorale=Object\.fromEntries/);
   assert.match(app, /state\.engineWearPercent=Math\.max\(0,state\.engineWearPercent-8\)/);
   assert.match(app, /this\.careerTeamIdentity\.pressure=Math\.min\(100,this\.careerTeamIdentity\.pressure\+5\)/);
-  assert.match(app, /this\.careerUpgrades\[key\]\+\+/);
+  assert.match(app, /this\.launchPart\(performancePart,true\)/);
 });
 
 test('strategy history and current plan are saved and safely restored', () => {

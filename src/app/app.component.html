@@ -68,6 +68,7 @@
     </main>
     <div class="race-summary-overlay" *ngIf="showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div>
     <div class="season-summary-overlay" *ngIf="seasonComplete && showSeasonSummary" role="dialog" aria-modal="true" aria-labelledby="seasonSummaryTitle" gpdSeasonSummary [g]="this"></div>
+      <div class="negotiation-backdrop" *ngIf="partChoice as choice" (click)="partChoice = null" gpdPartChoice [g]="this" [choice]="choice"></div>
       <div class="negotiation-backdrop" *ngIf="facilityTalk as talk" (click)="closeFacilityTalk()" gpdFacilityTalk [g]="this" [talk]="talk"></div>
     <div class="negotiation-backdrop" *ngIf="negotiationFlow as flow" (click)="closeNegotiation()" gpdNegotiation [g]="this" [flow]="flow"></div>
     <section class="command-palette-backdrop" *ngIf="commandPaletteOpen" (click)="closeCommandPalette()" aria-label="Close command palette" gpdCommandPalette [g]="this"></section>

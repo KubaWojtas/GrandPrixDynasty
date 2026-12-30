@@ -36,7 +36,7 @@ export class PageHeroFeature {
     if (tab === 'staff') return hero('Team', 'Staff & career moves', 'Staff', 'The people behind the car. Keep your best and plan who takes over');
     if (tab === 'market') return hero('Team', 'Academy & market', 'The market', 'Sign, scout and grow drivers');
     if (tab === 'development') {
-      if (this.carViewTab === 'development') return hero('Car', 'Development', 'New parts', 'What you build next and what it costs');
+      if (this.carViewTab === 'development') { const { title, sub } = this.carHeadline(); return hero('Car', 'Development', title, sub); }
       if (this.carViewTab === 'regulations') return hero('Car', 'Rules', 'The rules', 'What changes for the car, and when');
       const { title, sub } = this.carHeadline();
       return hero('Car', this.carViewTab === 'rivals' ? 'Rivals' : '', title, sub);

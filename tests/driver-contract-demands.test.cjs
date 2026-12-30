@@ -21,7 +21,7 @@ test('star retention competes directly with car development for the same strateg
   assert.match(app, /Star-driver retention package/);
   assert.match(app, /Car development priority instead of star retention/);
   assert.match(app, /contract\.annualSalary=Math\.round\(contract\.annualSalary\*1\.08/);
-  assert.match(app, /this\.careerUpgrades\[key\]\+\+/);
+  assert.match(app, /this\.launchPart\(part!,true\)/);
   assert.match(app, /Keep the star, €1\.5m/);
   assert.match(app, /Put €1\.5m into the car/);
 });

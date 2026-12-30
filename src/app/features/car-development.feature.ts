@@ -1,19 +1,14 @@
-import { carSeconds, signedSeconds } from '../domain/car-seconds';
-import type { CarArea } from '../domain/car-design';
-import type {
-  UpgradeKey,
-  DevelopmentPackage,
-  DevelopmentProject,
-  QueuedDevelopmentProject,
-  CareerRebuildPhilosophy } from '../app.models';
+import { carSeconds } from '../domain/car-seconds';
+import type { UpgradeKey, DevelopmentProject, CareerRebuildPhilosophy } from '../app.models';
 import type { AppComponent } from '../app.component';
-import * as carDesign from '../domain/car-design';
+import * as carParts from '../domain/car-parts';
+import type { FittedPart, PartChoice, PartKey, PartRisk } from '../domain/car-parts';
 import * as ownerTalks from '../domain/owner-talks';
 import type { BuildingCase, BuildingFunding } from '../domain/owner-talks';
 import * as partDevelopment from '../domain/part-development';
 
 /**
- * Facilities, development packages, projects and rebuild philosophy.
+ * Facilities, new parts for the car and rebuild philosophy.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class CarDevelopmentFeature {
@@ -90,18 +85,34 @@ export class CarDevelopmentFeature {
     if(decision==='approve'){if(this.careerBudget<proposal.cost){this.toast='The team no longer has enough available budget. The owner cannot authorise this project yet.';return;}const days=this.facilityConstructionDays(key);this.recordFinance(`${facility.name} construction · level ${proposal.targetLevel}`,proposal.cost,'expense');this.facilityConstruction[key]={targetLevel:proposal.targetLevel,daysRemaining:days,startedOn:this.careerCalendarDateIso};proposal.status='approved';proposal.ownerNote=note||'Approved: capital released and construction commissioned.';this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${facility.name} construction begins`,detail:`The owner approved the level ${proposal.targetLevel} project. Construction is expected to take ${days} days.`,kind:'event'});this.toast=`Owner approved ${facility.name}. Construction starts now and is expected to take ${days} days.`;}else{proposal.status=decision==='reject'?'rejected':'deferred';proposal.ownerNote=note||(decision==='reject'?'The owner rejected the business case. Rework the proposal or prioritise another investment.':'The owner deferred the decision pending a stronger financial position or revised timing.');this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`Owner ${decision === 'reject'?'rejected':'deferred'} · ${facility.name}`,detail:proposal.ownerNote,kind:'event'});this.toast=proposal.ownerNote;}
     this.facilityProposalHistory.unshift({facility:facility.name,targetLevel:proposal.targetLevel,cost:proposal.cost,year:this.seasonYear,decision:decision==='approve'?'approved':decision==='reject'?'rejected':'deferred',note:proposal.ownerNote});this.facilityProposalHistory=this.facilityProposalHistory.slice(0,20);this.addCareerMail('management','Office of the Owner',`${facility.name} proposal ${proposal.status}`,proposal.ownerNote);this.save();
   }
-  /** The work for the next level of an area, in the same form as a named package. */
-  upgradeItem(this: AppComponent, key: UpgradeKey): DevelopmentPackage {
-    const names: Record<UpgradeKey,string> = {engine:'Power-unit performance part',aero:'Aerodynamics part',chassis:'Chassis & suspension part',reliability:'Power-unit reliability part'};
-    return {id:`level-${key}`,category:key,name:names[key],description:'',tradeoff:'',cost:this.upgradeCost(key),lapGain:0,tyreWearMultiplier:1,reliabilityBonus:0};
+  /** The parts fitted to a team's car this season. */
+  carPartsOf(this: AppComponent, teamName: string): FittedPart[] { return this.carParts[teamName] ?? []; }
+  /** How many new parts of a kind of work your car got this season. */
+  carPartCount(this: AppComponent, category: UpgradeKey): number { return this.carPartsOf(this.selectedCareerConstructorName).filter(item => (item.reliability ? 'reliability' : carParts.partInfo(item.part).area) === category).length; }
+  /** Kilos a car can still lose this season. */
+  carWeightLeft(this: AppComponent, teamName: string): number {
+    return carParts.kgLeft(carParts.startingOverweight(this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|weight`)()), this.carPartsOf(teamName));
   }
-  /** Finds a named package or the work for the next level of an area. */
-  developmentItem(this: AppComponent, id: string, category: UpgradeKey): DevelopmentPackage | undefined { return id === `level-${category}` ? this.upgradeItem(category) : this.developmentPackages.find(item => item.id === id && item.category === category); }
-  isLevelPart(this: AppComponent, part: { id?: string; packageId?: string }): boolean { return (part.packageId ?? part.id ?? '').startsWith('level-'); }
-  canStartUpgrade(this: AppComponent, key: UpgradeKey): boolean { return this.canStartDevelopmentProject(this.upgradeItem(key)); }
-  selectedDevelopmentPackage(this: AppComponent, key: UpgradeKey): DevelopmentPackage | undefined { return this.developmentPackages.find(item => item.id === this.careerPackages[key]); }
-  projectPackage(this: AppComponent, project: DevelopmentProject): DevelopmentPackage | undefined { return this.developmentItem(project.packageId, project.category); }
-  queuedPackage(this: AppComponent, project: QueuedDevelopmentProject): DevelopmentPackage | undefined { return this.developmentPackages.find(item => item.id === project.packageId); }
+  projectName(this: AppComponent, project: Pick<PartChoice, 'part' | 'forReliability'>): string {
+    return carParts.partInfo(project.part).name + (carParts.partCategory(project) === 'reliability' ? ' for reliability' : '');
+  }
+  /** What a new part would bring now, on an average track. */
+  partPromise(this: AppComponent, choice: PartChoice): carParts.PartPromise {
+    const own = this.selectedCareerConstructorName;
+    return carParts.partPromise(choice, this.carPartsOf(own), this.carWeightLeft(own));
+  }
+  /** Why the work on this part cannot start now, or an empty text. */
+  partProblem(this: AppComponent, choice: PartChoice, cost = carParts.partPrice(choice)): string {
+    if (!this.careerStarted) return 'Start a career first.';
+    if (this.seasonComplete) return 'The season is over.';
+    if (this.developmentProjects.some(project => project.part === choice.part)) return 'One of each kind at a time.';
+    if (this.partBanned(choice.part)) return 'The FIA does not allow a new one this season.';
+    if (choice.part === 'weight' && !this.carWeightLeft(this.selectedCareerConstructorName)) return 'The car is at the minimum weight.';
+    if (this.developmentProjects.length >= 3) return 'All three engineering groups are busy.';
+    return this.canSpendOnCar(cost) ? '' : this.carSpendingProblem(cost);
+  }
+  /** The part the team would start in an area now, or nothing when that is not possible. */
+  partForArea(this: AppComponent, category: UpgradeKey, cost?: number): PartChoice | undefined { return carParts.choicesFor(category).find(choice => !this.partProblem(choice, cost)); }
   projectProgressPercent(this: AppComponent, project: DevelopmentProject): number { return Math.max(0, Math.min(100, project.progress / project.duration * 100)); }
   /** What happens to a part now, for its card. */
   partStatus(this: AppComponent, project: DevelopmentProject): string {
@@ -116,23 +127,16 @@ export class CarDevelopmentFeature {
     const order = partDevelopment.PART_STAGES, current = order.indexOf(partDevelopment.stageOf(project).stage);
     return order.indexOf(stage) < current ? 'done' : order.indexOf(stage) === current ? 'busy' : 'next';
   }
+  /** The weeks of one stage, done or not, for the blocks on the card. */
+  partStageWeeks(this: AppComponent, project: DevelopmentProject, stage: number): boolean[] {
+    const before = project.stages.slice(0, stage).reduce((sum, weeks) => sum + weeks, 0);
+    return Array.from({ length: project.stages[stage] }, (_, week) => project.progress > before + week);
+  }
   /** The chance that a part fails its test, in percent. */
-  partFailurePercent(this: AppComponent, project: DevelopmentProject): number {
-    return Math.round(partDevelopment.testFailureChance({windTunnel:this.facilities.windTunnel,simulator:this.facilities.simulator,director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests}) * (100 - (project.headStart ?? 0)));
+  partFailurePercent(this: AppComponent, project: Pick<DevelopmentProject, 'risk' | 'tested' | 'failedTests' | 'headStart'>): number {
+    return Math.round(partDevelopment.testFailureChance({windTunnel:this.facilities.windTunnel,simulator:this.facilities.simulator,director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests,risk:carParts.PART_RISKS[project.risk].fail}) * (100 - (project.headStart ?? 0)));
   }
   isDevelopmentDisciplineBusy(this: AppComponent, category: UpgradeKey): boolean { return this.developmentProjects.some(project => project.category === category); }
-  isDevelopmentDisciplinePlanned(this: AppComponent, category: UpgradeKey): boolean { return this.developmentQueue.some(project => project.category === category); }
-  canStartDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.packageBanned(item.id) && !this.seasonComplete && !(this.isLevelPart(item) && this.careerUpgrades[item.category] >= carDesign.MAX_LEVEL) && this.developmentProjects.length < 3 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
-  canQueueDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.packageBanned(item.id) && !this.seasonComplete && this.developmentQueue.length < 5 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
-  /** What the car gains when this package replaces the one that is on it now. */
-  packageImpactPreview(this: AppComponent, item: DevelopmentPackage): string {
-    const installed = this.selectedDevelopmentPackage(item.category), quality = this.careerPackageQuality[item.category] ?? 1;
-    if (item.category === 'reliability') {
-      const now = Math.round(this.effectiveReliability), then = Math.min(99, Math.round(now + item.reliabilityBonus - (installed?.reliabilityBonus ?? 0) * quality));
-      return `${now} → ${then}`;
-    }
-    return `${signedSeconds(carSeconds(carDesign.packagePoints((installed?.lapGain ?? 0) * quality - item.lapGain) * this.regulationEfficiency(item.category)))} a lap`;
-  }
   rebuildPhilosophyLabel(this: AppComponent, philosophy: CareerRebuildPhilosophy): string { return ({facilities:'Facilities & simulation',academy:'Young driver pathway',reliability:'Reliability first',performance:'Immediate performance'} as const)[philosophy]; }
   rebuildPhilosophyDescription(this: AppComponent, philosophy: CareerRebuildPhilosophy): string { return ({facilities:'Build better engineering tools. The owner is easier to convince about buildings, and new parts gain quality and need one week less analysis.',academy:'Invest in the next generation. Current drivers gain motivation and loyalty, while academy prospects receive a modest potential boost.',reliability:'Protect the points you already earn. Component wear is reduced, and reliability becomes the centre of the technical plan.',performance:'Prioritise lap time now. A new aero or chassis part starts at once, but board and garage pressure rises as expectations increase.'} as const)[philosophy]; }
   setCareerRebuildPhilosophy(this: AppComponent, philosophy: CareerRebuildPhilosophy): void {
@@ -140,13 +144,13 @@ export class CarDevelopmentFeature {
     const costs:Record<CareerRebuildPhilosophy,number>={facilities:2_500_000,academy:1_200_000,reliability:2_000_000,performance:3_000_000};const cost=costs[philosophy];if(this.careerBudget<cost){this.careerRebuildPlanNotice='The team does not have enough available budget for this strategic commitment.';return;}
     if(philosophy==='facilities'&&this.facilities.simulator>=3&&this.facilities.windTunnel>=3){this.careerRebuildPlanNotice='Both the simulator and wind tunnel are already at maximum level.';return;}
     if((philosophy==='performance'||philosophy==='reliability')&&this.costCapLeft<cost){this.careerRebuildPlanNotice=this.carSpendingProblem(cost);return;}
-    const performancePart=[...(['aero','chassis'] as const)].sort((a,b)=>this.careerUpgrades[a]-this.careerUpgrades[b]).map(key=>this.upgradeItem(key)).find(item=>this.canStartDevelopmentProject({...item,cost}));
+    const performancePart=[...(['aero','chassis'] as const)].sort((a,b)=>this.carAreaStrength(this.selectedCareerConstructorName,a)-this.carAreaStrength(this.selectedCareerConstructorName,b)).map(key=>this.partForArea(key,cost)).find(Boolean);
     if(philosophy==='performance'&&!performancePart){this.careerRebuildPlanNotice='This plan starts with a new aero or chassis part, and there is no room for one now.';return;}
     let summary='';this.recordFinance(`Season ${this.seasonYear} rebuilding philosophy · ${this.rebuildPhilosophyLabel(philosophy)}`,cost,'expense');if(philosophy==='performance'||philosophy==='reliability')this.costCapSpent+=cost;this.careerRebuildPhilosophy=philosophy;this.careerRebuildPhilosophyYear=this.seasonYear;
     if(philosophy==='facilities')summary='The owner knows your plan, so talks about a building start from a better position. New parts need one week less analysis and gain engineering quality.';
     else if(philosophy==='academy'){this.driverMorale=Object.fromEntries(Object.entries(this.driverMorale).map(([name,value])=>[name,Math.min(100,Number(value)+5)]));for(const relation of Object.values(this.driverRelations)) { relation.motivation=Math.min(100,relation.motivation+4); relation.loyalty=Math.min(100,relation.loyalty+2); }this.academyProspects=this.academyProspects.map(prospect=>({...prospect,potential:Math.min(99,prospect.potential+2),rating:Math.min(prospect.potential+2,prospect.rating+1)}));this.driverMoraleNews=[`The ${this.seasonYear} young-driver pathway investment improved garage confidence and academy development.`,...this.driverMoraleNews].slice(0,10);summary='Driver motivation and loyalty improved; current academy prospects received a potential-development boost.';}
-    else if(philosophy==='reliability'){const part=this.upgradeItem('reliability');if(this.canStartDevelopmentProject(part))this.launchDevelopmentProject(part,true);for(const state of Object.values(this.powerUnitStates)){state.engineWearPercent=Math.max(0,state.engineWearPercent-8);state.gearboxWearPercent=Math.max(0,state.gearboxWearPercent-8);}summary='Existing component wear was reduced by eight points, and a new reliability part is started when there is room for it.';}
-    else{if(performancePart)this.launchDevelopmentProject(performancePart,true);this.careerTeamIdentity.pressure=Math.min(100,this.careerTeamIdentity.pressure+5);this.boardConfidence=Math.max(0,this.boardConfidence-2);summary=`Work on a new ${performancePart?.category==='chassis'?'chassis':'aero'} part has started; board expectations and internal pressure rose.`;}
+    else if(philosophy==='reliability'){const part=this.partForArea('reliability',0);if(part)this.launchPart(part,true);for(const state of Object.values(this.powerUnitStates)){state.engineWearPercent=Math.max(0,state.engineWearPercent-8);state.gearboxWearPercent=Math.max(0,state.gearboxWearPercent-8);}summary='Existing component wear was reduced by eight points, and a new reliability part is started when there is room for it.';}
+    else{if(performancePart)this.launchPart(performancePart,true);this.careerTeamIdentity.pressure=Math.min(100,this.careerTeamIdentity.pressure+5);this.boardConfidence=Math.max(0,this.boardConfidence-2);summary=`Work has started on this part: ${performancePart?this.projectName(performancePart).toLowerCase():''}; board expectations and internal pressure rose.`;}
     this.careerRebuildPlanHistory=[...this.careerRebuildPlanHistory,{year:this.seasonYear,philosophy,summary,investment:cost}].slice(-12);this.careerRebuildPlanNotice=`${this.rebuildPhilosophyLabel(philosophy)} committed for ${this.seasonYear}. ${summary}`;this.recordCareerWorldEvent('milestone',this.nextRound,`${this.rebuildPhilosophyLabel(philosophy)} adopted`,this.careerRebuildPlanNotice,`Investment ${cost.toLocaleString('en-GB')} EUR.`);this.save();
   }
 
@@ -165,47 +169,41 @@ export class CarDevelopmentFeature {
   }
   developmentPriorityLabel(this: AppComponent): string { return this.developmentPriority === 'balanced' ? 'Balanced programme' : this.developmentPriority === 'engine' ? 'Power unit' : this.developmentPriority === 'aero' ? 'Aerodynamics' : this.developmentPriority === 'chassis' ? 'Chassis & grip' : 'Reliability'; }
 
+  /** The weeks a new part needs in each stage. Season plans, the season focus and a good wind tunnel each save a week of analysis. */
+  partPlan(this: AppComponent, choice: PartChoice): partDevelopment.PartStages {
+    const facilities = this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities';
+    const focus = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === carParts.partCategory(choice);
+    return partDevelopment.partStages({weeks:carParts.partInfo(choice.part).weeks,weeksSaved:(facilities ? 1 : 0) + (focus ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0)});
+  }
   /** Starts the analysis of a part. `paid` is for work that was already paid for in another way. */
-  launchDevelopmentProject(this: AppComponent, item: DevelopmentPackage, paid = false): void {
-    const seed = this.hash(`${this.seasonYear}|${this.nextRound}|${item.id}|${this.developmentProjectSequence}`);
-    const priorityMatch = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === item.category;
-    const weeksSaved = (this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities' ? 1 : 0) + (priorityMatch ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0);
-    const headStart = this.takeHeadStart(item.category);
-    const plan = partDevelopment.partStages({level:this.isLevelPart(item) ? this.careerUpgrades[item.category] + 1 : undefined,weeksSaved});
-    const stages = this.savesAWeek(headStart) ? partDevelopment.aWeekSooner(plan) : plan;
+  launchPart(this: AppComponent, choice: PartChoice, paid = false): void {
+    const category = carParts.partCategory(choice), name = this.projectName(choice), promise = this.partPromise(choice);
+    const seed = this.hash(`${this.seasonYear}|${this.nextRound}|${choice.part}|${this.developmentProjectSequence}`);
+    const plan = this.careerRebuildPhilosophyYear === this.seasonYear ? this.careerRebuildPhilosophy : '';
+    const priorityMatch = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === category;
+    const normal = this.partPlan(choice), headStart = this.takeHeadStart(category);
+    const stages = this.savesAWeek(headStart) ? partDevelopment.aWeekSooner(normal) : normal;
     const rawQualityEstimate = 0.9 + ((seed >>> 4) % 201) / 1000;
-    const philosophyQualityBonus = this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities' ? 0.035 : this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'performance' && ['engine','aero','chassis'].includes(item.category) ? 0.025 : this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'reliability' && item.category === 'reliability' ? 0.025 : 0;
+    const philosophyQualityBonus = plan === 'facilities' ? 0.035 : (plan === 'performance' && category !== 'reliability') || (plan === 'reliability' && category === 'reliability') ? 0.025 : 0;
     const priorityQualityBonus = priorityMatch ? 0.04 : this.developmentPriorityYear === this.seasonYear && this.developmentPriority !== 'balanced' ? -0.01 : 0;
     const qualityEstimate = Math.min(1.15, 1 + (rawQualityEstimate - 1) * (1 - this.facilities.windTunnel * 0.12 * ((this.facilityCondition.windTunnel??100)/100)) + philosophyQualityBonus + priorityQualityBonus);
-    if (!paid) this.recordCarSpending(`R&D project launched · ${item.name}`, item.cost);
-    this.developmentProjects = [...this.developmentProjects, {id:`${this.seasonYear}-${this.nextRound}-${item.id}-${this.developmentProjectSequence++}`,packageId:item.id,category:item.category,startedYear:this.seasonYear,startedRound:this.nextRound,duration:partDevelopment.partWeeks(stages),progress:0,workdays:0,tested:false,qualityEstimate,stages,failedTests:0,...(headStart ? {headStart} : {})}];
-    const started = this.developmentProjects[this.developmentProjects.length - 1];
-    this.toast = `${item.name}: analysis has started. On the car in about ${partDevelopment.weeksUntilFitted(this.developmentProjects)[started.id]} weeks if it passes its test.`;
+    if (!paid) this.recordCarSpending(`R&D project launched · ${name}`, carParts.partPrice(choice));
+    const started: DevelopmentProject = {id:`${this.seasonYear}-${this.nextRound}-${choice.part}-${this.developmentProjectSequence++}`,part:choice.part,risk:choice.risk,forReliability:category === 'reliability',...promise,category,startedYear:this.seasonYear,startedRound:this.nextRound,duration:partDevelopment.partWeeks(stages),progress:0,workdays:0,tested:false,qualityEstimate,stages,failedTests:0,...(headStart ? {headStart} : {})};
+    this.developmentProjects = [...this.developmentProjects, started];
+    this.toast = `${name}: analysis has started. On the car in about ${partDevelopment.weeksUntilFitted(this.developmentProjects)[started.id]} weeks if it passes its test.`;
   }
-  startDevelopmentProject(this: AppComponent, item: DevelopmentPackage): void {
-    if (!this.canStartDevelopmentProject(item)) { this.toast = this.developmentProjects.length >= 3 ? 'All three engineering groups are busy. Wait for a part to finish, or queue a named package.' : this.isDevelopmentDisciplineBusy(item.category) || this.isDevelopmentDisciplinePlanned(item.category) ? 'The team works on one part per area at a time.' : !this.canSpendOnCar(item.cost + this.queuedDevelopmentCommitment) ? this.carSpendingProblem(item.cost + this.queuedDevelopmentCommitment) : 'This development project is not currently available.'; setTimeout(() => this.toast = '', 3500); return; }
-    this.launchDevelopmentProject(item); this.save(); setTimeout(() => this.toast = '', 4000);
+  /** You ordered a part. */
+  startPart(this: AppComponent, choice: PartChoice): void {
+    const problem = this.partProblem(choice);
+    if (problem) this.toast = problem;
+    else { this.partChoice = null; this.launchPart(choice); this.save(); }
+    setTimeout(() => this.toast = '', 4000);
   }
-  queueDevelopmentProject(this: AppComponent, item: DevelopmentPackage): void {
-    if (!this.canQueueDevelopmentProject(item)) { this.toast = this.developmentQueue.length >= 5 ? 'The development queue is full (five projects).' : this.isDevelopmentDisciplineBusy(item.category) || this.isDevelopmentDisciplinePlanned(item.category) ? 'A project for this discipline is already active or queued.' : 'Not enough uncommitted budget or this project is unavailable.'; setTimeout(() => this.toast = '', 3500); return; }
-    this.developmentQueue = [...this.developmentQueue, {id:`queue-${this.seasonYear}-${this.nextRound}-${this.developmentProjectSequence++}`,packageId:item.id,category:item.category,queuedYear:this.seasonYear,queuedRound:this.nextRound}];
-    this.launchQueuedDevelopmentProjects(); this.save();
-    this.toast = this.developmentQueue.some(project => project.packageId === item.id) ? `${item.name} added to the R&D queue.` : `${item.name} moved straight into development.`;
-    setTimeout(() => this.toast = '', 3500);
-  }
-  cancelQueuedDevelopmentProject(this: AppComponent, id: string): void { const queued = this.developmentQueue.find(project => project.id === id); if (!queued) return; this.developmentQueue = this.developmentQueue.filter(project => project.id !== id); this.save(); this.toast = `${this.developmentPackages.find(item => item.id === queued.packageId)?.name ?? 'Queued project'} removed. Budget commitment released.`; setTimeout(() => this.toast = '', 3500); }
-  launchQueuedDevelopmentProjects(this: AppComponent): void {
-    while (this.developmentProjects.length < 3 && this.developmentQueue.length) {
-      const next = this.developmentQueue[0];
-      const item = this.developmentPackages.find(candidate => candidate.id === next.packageId && candidate.category === next.category);
-      if (!item) { this.developmentQueue = this.developmentQueue.slice(1); continue; }
-      if (this.developmentProjects.some(project => project.category === item.category) || this.careerPackages[item.category] === item.id) break;
-      if (!this.canSpendOnCar(item.cost)) break;
-      this.developmentQueue = this.developmentQueue.slice(1);
-      this.launchDevelopmentProject(item);
-    }
-  }
-  validateDevelopmentProject(this: AppComponent, project: DevelopmentProject): void { const active = this.developmentProjects.find(item => item.id === project.id); if (!active || active.tested || !this.canSpendOnCar(350_000)) return; this.recordCarSpending(`R&D validation · ${this.projectPackage(active)?.name ?? 'project'}`, 350_000); this.planExtraTests(active); this.save(); this.toast = 'Extra tests planned: half the chance of a failed test, and a more predictable result.'; setTimeout(() => this.toast = '', 3500); }
+  /** Opens the window where you choose how much risk a new part takes. */
+  openPartChoice(this: AppComponent, part: PartKey): void { this.partChoice = { part, risk: 'normal', forReliability: false }; }
+  choosePartRisk(this: AppComponent, risk: PartRisk): void { if (this.partChoice) this.partChoice = { ...this.partChoice, risk }; }
+  choosePartGoal(this: AppComponent, forReliability: boolean): void { if (this.partChoice) this.partChoice = { ...this.partChoice, forReliability }; }
+  validateDevelopmentProject(this: AppComponent, project: DevelopmentProject): void { const active = this.developmentProjects.find(item => item.id === project.id); if (!active || active.tested || !this.canSpendOnCar(350_000)) return; this.recordCarSpending(`R&D validation · ${this.projectName(active)}`, 350_000); this.planExtraTests(active); this.save(); this.toast = 'Extra tests planned: half the chance of a failed test, and a more predictable result.'; setTimeout(() => this.toast = '', 3500); }
   planExtraTests(this: AppComponent, active: DevelopmentProject): void { active.qualityEstimate = 1 + (active.qualityEstimate - 1) * 0.35; active.tested = true; }
   /** One week of work. Parts that pass their test go on the car; parts that fail go back to the factory. */
   advanceDevelopmentProjects(this: AppComponent, completedRound: number, eligibleIds?:Set<string>): void {
@@ -219,64 +217,40 @@ export class CarDevelopmentFeature {
       if (this.holdForOneCar(project)) { remaining.push(project); continue; }
       this.fitDevelopmentPart(project, completedRound);
     }
-    this.developmentProjects = remaining; this.launchQueuedDevelopmentProjects();
+    this.developmentProjects = remaining;
   }
   failDevelopmentTest(this: AppComponent, project: DevelopmentProject, tell = true): void {
     project.failedTests++;
     project.progress = partDevelopment.progressAfterFailedTest(project.stages);
-    const name = this.projectPackage(project)?.name ?? 'The new part';
+    const name = this.projectName(project);
     this.toast = `${name} failed its test and goes back to the factory.`;
     this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`Failed test · ${name}`,detail:'The part does not do what the analysis promised. The factory changes it, and then it is tested again.',kind:'development'});
     if (tell) this.addCareerMail('management','Technical director',`${name}: test failed`,`The part did not reach the numbers from our analysis, so we will not race it. The factory needs about two weeks to change it, and after that we test again. Better tools and extra tests lower the chance that this happens.`);
   }
-  /** Puts a finished part on the car: a level for an area, or a named package that replaces the old one. */
+  /** The part as it is on the car: between 90% and 110% of what was promised. */
+  finishedPart(this: AppComponent, project: DevelopmentProject): FittedPart {
+    const staffQuality = 1 + (project.qualityEstimate - 1) * (1 - Math.max(0,this.staffEffectiveRating('technicalDirector')-60)*0.004);
+    // A part that was ordered last season may find less weight to save.
+    const kg = Math.min(project.kg, this.carWeightLeft(this.selectedCareerConstructorName));
+    const size = Math.max(0.9, Math.min(1.1, staffQuality)) * (project.kg ? kg / project.kg : 1);
+    return { part: project.part, seconds: Math.round(project.seconds * size * 10_000) / 10_000, reliability: Math.round(project.reliability * size * 10) / 10, kg };
+  }
+  /** Puts a finished part on the car. */
   fitDevelopmentPart(this: AppComponent, project: DevelopmentProject, completedRound: number): void {
-    const item = this.projectPackage(project); if (!item) return;
-    const key = project.category, levelPart = this.isLevelPart(project);
-    const statIndex = key === 'aero' ? 0 : key === 'chassis' ? 1 : key === 'engine' ? 2 : 4;
-    const beforeStat = this.carPerformanceStats[statIndex]?.value ?? 0;
-    const beforeRating = this.effectiveConstructorRating;
-    const previous = levelPart ? undefined : this.selectedDevelopmentPackage(key);
-    if (levelPart) { if (this.careerUpgrades[key] < carDesign.MAX_LEVEL) this.careerUpgrades[key]++; }
-    else {
-      this.careerPackages[project.category] = item.id;
-      const directorRating = this.staffEffectiveRating('technicalDirector');
-      const staffQuality = 1 + (project.qualityEstimate - 1) * (1 - Math.max(0,directorRating-60)*0.004);
-      this.careerPackageQuality[key] = Math.max(0.9, Math.min(1.1, staffQuality));
-    }
-    this.storyPartFitted(key);
-    if (project.headStart) this.tellHeadStartResult(project, item.name);
-    const afterStat = this.carPerformanceStats[statIndex]?.value ?? beforeStat;
-    const name = levelPart ? `${item.name} · level ${this.careerUpgrades[key]}` : item.name;
-    this.developmentReports = [{year:this.seasonYear,round:completedRound,packageName:name,category:key,quality:levelPart ? 1 : this.careerPackageQuality[key],tested:project.tested,replacedPackage:previous?.name ?? '',beforeStat,afterStat,statLabel:this.carPerformanceStats[statIndex]?.label ?? 'Car capability',seconds:carSeconds(beforeRating - this.effectiveConstructorRating)}, ...this.developmentReports].slice(0,30);
-    this.toast = `${name} passed its test and is on the car${previous ? `, replacing ${previous.name}` : ''}.`;
+    const own = this.selectedCareerConstructorName, name = this.projectName(project), before = this.effectiveConstructorRating;
+    const part = this.finishedPart(project);
+    this.carParts[own] = [...this.carPartsOf(own), part];
+    this.storyPartFitted(project.category);
+    if (project.headStart) this.tellHeadStartResult(project, name);
+    this.developmentReports = [{year:this.seasonYear,round:completedRound,packageName:name,category:project.category,tested:project.tested,seconds:carSeconds(before - this.effectiveConstructorRating),reliability:part.reliability}, ...this.developmentReports].slice(0,30);
+    this.toast = `${name} passed its test and is on the car.`;
   }
   packageCategoryLabel(this: AppComponent, key: UpgradeKey): string { return key === 'engine' ? 'POWER UNIT' : key === 'aero' ? 'AERODYNAMICS' : key === 'chassis' ? 'CHASSIS' : 'RELIABILITY'; }
 
   get facilityTalkCard() { const self = this as unknown as AppComponent; return self.facilityCards.find(card => card.key === self.facilityTalk?.key); }
   get totalFacilityLevels(): number { const self = this as unknown as AppComponent; return self.facilities.simulator + self.facilities.windTunnel + self.facilities.pitCrew; }
-  get totalUpgradeLevels(): number { const self = this as unknown as AppComponent; return self.careerUpgrades.engine + self.careerUpgrades.aero + self.careerUpgrades.chassis + self.careerUpgrades.reliability; }
-  /** Live car profile derived from installed upgrades and R&D packages. */
-  get carPerformanceStats(): {key:string;label:string;value:number;detail:string}[] {
-    const self = this as unknown as AppComponent;
-    const points = self.installedPackagePoints();
-    const clamp = (value:number) => Math.max(35,Math.min(99,Math.round(value)));
-    const area = (key:CarArea) => clamp(carDesign.areaStrength(self.carDesignOf(self.selectedCareerConstructorName),self.careerUpgrades,key,self.regulationEfficiency(key))+points[key]/carDesign.AREA_WEIGHT[key]);
-    const detail = (key:CarArea, baseline:string) => `Level ${self.careerUpgrades[key]}/5 · ${self.selectedDevelopmentPackage(key)?.name ?? baseline}`;
-    return [
-      {key:'aero',label:'Aerodynamics',value:area('aero'),detail:detail('aero','Baseline aero package')},
-      {key:'chassis',label:'Chassis & grip',value:area('chassis'),detail:detail('chassis','Baseline chassis')},
-      {key:'power',label:'Power unit',value:area('engine'),detail:detail('engine','Baseline engine')},
-      {key:'tyres',label:'Tyre management',value:clamp(area('chassis')+(1-self.developmentPackageWearMultiplier)*35+self.facilities.simulator),detail:`${Math.round((self.developmentPackageWearMultiplier-1)*100)}% tyre wear package effect`},
-      {key:'reliability',label:'Reliability',value:clamp(self.effectiveReliability),detail:`Reliability programme level ${self.careerUpgrades.reliability}/5`}
-    ];
-  }
-  get developmentPackagePoints(): number { const self = this as unknown as AppComponent; const points = self.installedPackagePoints(); return points.engine + points.aero + points.chassis; }
-  get developmentPackageWearMultiplier(): number { const self = this as unknown as AppComponent; return (Object.keys(self.careerPackages) as UpgradeKey[]).reduce((multiplier,key) => multiplier * (self.selectedDevelopmentPackage(key)?.tyreWearMultiplier ?? 1), 1); }
-  /** What the car's own parts do to its tyre wear. Only your car has development packages. */
-  packageTyreWear(this: AppComponent, own: boolean): number { return own && this.careerStarted ? this.developmentPackageWearMultiplier : 1; }
-  get developmentPackageReliabilityBonus(): number { const self = this as unknown as AppComponent; return (Object.keys(self.careerPackages) as UpgradeKey[]).reduce((sum,key) => sum + (self.selectedDevelopmentPackage(key)?.reliabilityBonus ?? 0) * (self.careerPackageQuality[key] ?? 1) * self.regulationEfficiency(key), 0); }
-  get queuedDevelopmentCommitment(): number { const self = this as unknown as AppComponent; return self.developmentQueue.reduce((sum, queued) => sum + (self.developmentPackages.find(item => item.id === queued.packageId)?.cost ?? 0), 0); }
+  /** What the parts of a team's car do to its tyre wear. */
+  partsTyreWear(this: AppComponent, teamName: string): number { return this.careerStarted ? carParts.partsTyreWear(this.carPartsOf(teamName)) : 1; }
   get canChooseCareerRebuildPhilosophy(): boolean { const self = this as unknown as AppComponent; return self.canManageTeamOrders && self.careerRebuildPhilosophyYear !== self.seasonYear; }
   get canSetDevelopmentPriority(): boolean { const self = this as unknown as AppComponent; return self.careerStarted && !self.seasonComplete && self.developmentPriorityYear !== self.seasonYear && self.paddockActionsAvailable && self.careerBudget >= 500_000; }
   get managedCarLapTimeGain(): number { const self = this as unknown as AppComponent; return self.facilities.simulator * 0.008 * ((self.facilityCondition.simulator??100)/100) + Math.max(0,self.staffEffectiveRating('raceEngineer')-60)*0.0006; }

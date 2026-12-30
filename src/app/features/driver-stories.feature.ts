@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { MAX_LEVEL, type CarArea } from '../domain/car-design';
+import { type CarArea } from '../domain/car-design';
 import { endsWithSeason } from '../domain/contract-expiry';
 import { DRIVER_STORIES } from '../domain/driver-stories';
 import { areaPromise } from '../domain/story-car-say';
@@ -59,7 +59,7 @@ export class DriverStoriesFeature {
       const lastSeason = this.careerSeasonHistory.find(season => season.year === this.seasonYear - 1);
       if (leaving || relation.loyalty < 60 || this.managerEmployerStartYear >= this.seasonYear || !lastSeason?.driverLineup?.includes(name)) return '';
       const [weakest, next] = (['engine', 'aero', 'chassis'] as CarArea[]).map(area => ({ area, strength: this.carAreaStrength(this.selectedCareerConstructorName, area) })).sort((a, b) => a.strength - b.strength);
-      return next.strength - weakest.strength >= WEAK_AREA_GAP && this.careerUpgrades[weakest.area] < MAX_LEVEL ? weakest.area : '';
+      return next.strength - weakest.strength >= WEAK_AREA_GAP ? weakest.area : '';
     }
     return '';
   }

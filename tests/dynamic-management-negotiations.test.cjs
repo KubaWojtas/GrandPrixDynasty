@@ -30,7 +30,7 @@ test('academy development camp charges finance and advances the junior training 
 test('rival engineering decisions create a budgeted response using the relevant upgrade discipline', () => {
   assert.match(app, /kind:'rival-engineering-response'/);
   assert.match(app, /Accelerated counter-development · \$\{this\.packageCategoryLabel\(focus\)\}/);
-  assert.match(app, /this\.launchDevelopmentProject\(this\.upgradeItem\(focus\),true\)/);
+  assert.match(app, /this\.launchPart\(part,true\)/);
 });
 
 test('new decision kinds are persisted when inbox messages are loaded', () => {

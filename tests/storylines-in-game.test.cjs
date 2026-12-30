@@ -139,7 +139,7 @@ test('while the story runs he does not discuss a contract and sends no standard 
 test('a new part keeps the upgrade promise, eight races without one break it', () => {
   const setup = () => { const { game, name } = career(); game.storylines.races = 20; game.addStoryPromise(name, 'upgrade', 'A new part', 0); game.driverRelation(name).loyalty = 50; return { game, name }; };
   const kept = setup();
-  kept.game.fitDevelopmentPart({ id: 'x', packageId: kept.game.developmentPackages.find(item => item.category === 'aero').id, category: 'aero', stages: [1, 1, 1], duration: 3, progress: 3, failedTests: 0, qualityEstimate: 1 }, 8);
+  kept.game.fitDevelopmentPart({ id: 'x', part: 'floor', risk: 'normal', forReliability: false, seconds: 0.12, reliability: 0, kg: 0, category: 'aero', stages: [1, 1, 1], duration: 3, progress: 3, failedTests: 0, qualityEstimate: 1 }, 8);
   assert.equal(kept.game.storyPromisesFor(kept.name)[0].status, 'kept');
   assert.ok(kept.game.driverRelation(kept.name).loyalty > 50);
   const broken = setup();

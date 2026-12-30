@@ -87,7 +87,7 @@ export class RaceSimulationFeature {
       const setup = circuitProfiles.WING_SETUPS[wing];
       const friday = fantasy ? this.practiceGainFor(driverName, 'race') : this.rivalPracticeGain(teamName, 'race');
       const wetFriday = fantasy ? this.practiceWetSetupFor(driverName) : this.rivalPracticeWetSetup(teamName);
-      return { fit: circuitProfiles.trackFitSeconds(car, circuit, wing) - lapPace.setupGain(this.teamFeedback(teamName)) - friday, fields: { wing, straightLineEdge: car.powerEdge + setup.power, tyreWearSetup: setup.tyreWear * this.packageTyreWear(fantasy), wetSetup: setup.wetPenalty * wetFriday } };
+      return { fit: circuitProfiles.trackFitSeconds(car, circuit, wing) + this.partsTrackFit(teamName, circuit) - lapPace.setupGain(this.teamFeedback(teamName)) - friday, fields: { wing, straightLineEdge: car.powerEdge + setup.power, tyreWearSetup: setup.tyreWear * this.partsTyreWear(teamName), wetSetup: setup.wetPenalty * wetFriday } };
     };
     const gridPos = (name: string, fantasy: boolean, fallback: number) => { const index = grid.findIndex(q => q.name === name && q.fantasy === fantasy); return index >= 0 ? index + 1 : fallback; };
     for (const team of this.constructors) for (const driver of team.drivers) {

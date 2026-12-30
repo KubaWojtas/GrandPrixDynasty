@@ -15,11 +15,9 @@ test('Splits car management into compact focused views', () => {
   assert.match(css, /\.car-destination-tabs/);
 });
 
-test('Delivered R&D records before-and-after car capability values', () => {
-  assert.match(ts, /const beforeStat = this\.carPerformanceStats\[statIndex\]/);
-  assert.match(ts, /const afterStat = this\.carPerformanceStats\[statIndex\]/);
-  assert.match(ts, /beforeStat,afterStat,statLabel/);
-  assert.match(models, /beforeStat\?: number; afterStat\?: number; statLabel\?: string/);
+test('Delivered parts record what they brought', () => {
+  assert.match(ts, /seconds:carSeconds\(before - this\.effectiveConstructorRating\),reliability:part\.reliability/);
+  assert.match(models, /reliability\?: number;/);
   assert.match(html, /partEffect\(report\)/);
 });
 

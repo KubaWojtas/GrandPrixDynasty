@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 
 test('rival development focus is selected by current weaknesses and team philosophy', () => {
   assert.match(app, /chooseRivalDevelopmentFocus\(teamName:string, philosophy:string, profile:RivalTeamProfile, year:number, priorPosition:number, seed:number\): UpgradeKey/);
-  assert.match(app, /for\(const category of categories\) scores\[category\]=2\+\(carDesign\.MAX_LEVEL-profile\[category\]\)\*0\.35/);
+  assert.match(app, /for\(const category of categories\) scores\[category\]=2\+Math\.max\(-1,Math\.min\(1,\(own\.reliability-own\[category\]\)\*0\.1\)\)/);
   assert.match(app, /philosophy==='Reliability-first operation'\) scores\.reliability\+=1\.6/);
   assert.match(app, /philosophy==='Aggressive developer'\)\{scores\.aero\+=1\.1;scores\.engine\+=0\.6;scores\.chassis\+=0\.4;\}/);
   assert.match(app, /philosophy==='Regulation specialist'\) scores\[this\.currentRegulation\.category\]\+=1\.25/);
@@ -23,8 +23,9 @@ test('rival focus responds to current and upcoming regulation changes', () => {
 test('rival investment reacts to available budget and championship position', () => {
   const design = require('./helpers/load-ts.cjs').loadTs('src/app/domain/car-design.ts');
   assert.ok(design.rivalDevelopmentIncome(1) > design.rivalDevelopmentIncome(6) && design.rivalDevelopmentIncome(6) > design.rivalDevelopmentIncome(11));
+  const parts = require('./helpers/load-ts.cjs').loadTs('src/app/domain/car-parts.ts');
   const appetite = { engine: 1, aero: 1, chassis: 1, reliability: 1 };
-  const plan = budget => design.planDevelopment({ levels: design.noLevels(), budget, appetite });
+  const plan = budget => parts.planParts({ budget, costCap: design.COST_CAP, appetite, overweight: 4, risk: () => 'normal' });
   assert.ok(plan(30_000_000).steps.length > plan(15_000_000).steps.length);
   assert.deepEqual(plan(1_000_000), { steps: [], cost: 0 });
 });

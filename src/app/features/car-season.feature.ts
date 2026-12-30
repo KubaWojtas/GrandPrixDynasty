@@ -1,8 +1,10 @@
 import { carSeconds } from '../domain/car-seconds';
 import type { RivalTeamProfile, UpgradeKey } from '../app.models';
+import * as carParts from '../domain/car-parts';
+import type { CarWork, DevelopmentStep, PartRisk } from '../domain/car-parts';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
-import type { CarArea, CarDesign, CarLevels } from '../domain/car-design';
+import type { CarArea, CarDesign } from '../domain/car-design';
 import { RIVAL_DELAY_RACES, RIVAL_FAILURE_CHANCE, feedbackHelp } from '../domain/part-development';
 
 /**
@@ -17,16 +19,18 @@ export class CarSeasonFeature {
       ?? carDesign.startingDesign(teamName, baseRating ?? this.constructors.find(team => team.name === teamName)?.rating ?? 80);
   }
 
-  carLevelsOf(this: AppComponent, teamName: string): CarLevels {
-    if (teamName === this.selectedCareerConstructorName) return this.careerUpgrades;
-    const profile = this.rivalTeamProfiles[teamName] ?? this.defaultRivalProfile(teamName, this.seasonYear);
-    return { engine: profile.engine, aero: profile.aero, chassis: profile.chassis, reliability: profile.reliability };
+  /** What this season's parts add to a team's car. */
+  carWorkOf(this: AppComponent, teamName: string): CarWork { return carParts.workOf(this.carPartsOf(teamName)); }
+
+  /** Seconds a lap this season's parts give more or less at a circuit than on an average track. */
+  partsTrackFit(this: AppComponent, teamName: string, circuit: { power: number; downforce: number }): number {
+    return this.careerStarted ? carParts.partsTrackSeconds(this.carPartsOf(teamName), circuit) : 0;
   }
 
   /** One area's strength on the scale of the car ratings. Never shown: the screens speak in seconds. */
   carAreaStrength(this: AppComponent, teamName: string, area: CarArea): number {
     const own = teamName === this.selectedCareerConstructorName;
-    return Math.round(Math.max(35, Math.min(99, carDesign.areaStrength(this.carDesignOf(teamName), this.carLevelsOf(teamName), area, own ? this.regulationEfficiency(area) : 1))));
+    return Math.round(Math.max(35, Math.min(99, carDesign.areaStrength(this.carDesignOf(teamName), this.carWorkOf(teamName), area, own ? this.regulationEfficiency(area) : 1))));
   }
 
   /** Whether the team can pay for car development: the money must be there and it must fit under the cost cap. */
@@ -52,51 +56,30 @@ export class CarSeasonFeature {
     const rule = this.currentRegulation.year === year && this.currentRegulation.major ? this.currentRegulation : null;
     for (const team of this.constructors) {
       const own = team.name === this.selectedCareerConstructorName;
-      const levels = this.carLevelsOf(team.name);
-      const extra = this.rivalCarDevelopment[team.name] ?? 0;
-      const packages = own ? this.installedPackagePoints() : { engine: extra / 3, aero: extra / 3, chassis: extra / 3 };
-      let car = carDesign.winterCar(this.carDesignOf(team.name), levels, packages);
+      let design = carDesign.winterDesign(this.carDesignOf(team.name), this.carWorkOf(team.name));
       const engine = this.storylines.engines[team.name];
-      if (engine?.from === year) car = { ...car, design: carDesign.withNewEngine(car.design, engine.before, engine.supplier) };
+      if (engine?.from === year) design = carDesign.withNewEngine(design, engine.before, engine.supplier);
       if (rule) {
         const area = rule.category as CarArea;
         const random = this.hashRandom(`${this.careerSaveId}|rule-change|${year}|${carDesign.ruleChangeGroup(team.name, area, this.engineSupplierOf(team.name, year))}`)();
         const specialist = own ? this.recentTechnicalPlanCount('facilities') * 0.08 : this.rivalTeamPhilosophy(team.name) === 'Regulation specialist' ? 0.2 : 0;
-        car = carDesign.applyRuleChange(car.design, car.levels, area, carDesign.ruleChangeShare(random) * (1 - specialist));
+        design = carDesign.applyRuleChange(design, area, carDesign.ruleChangeShare(random) * (1 - specialist));
       }
-      this.carDesigns[team.name] = car.design;
-      if (own) this.takeNewCarLevels(levels, car.levels);
-      else {
-        const profile = this.rivalTeamProfiles[team.name] ?? this.defaultRivalProfile(team.name, year);
-        this.rivalTeamProfiles[team.name] = { ...profile, ...car.levels };
-        this.rivalCarDevelopment[team.name] = 0;
-      }
+      this.carDesigns[team.name] = design;
     }
+    this.movePromisesToNewCar();
+    this.carParts = {};
     if (rule) this.announceRuleChange(rule.category as CarArea);
   }
 
-  /** Car-rating points of the player's installed packages per area. Power-unit durability work helps the engine. */
-  installedPackagePoints(this: AppComponent): Record<CarArea, number> {
-    const points = { engine: 0, aero: 0, chassis: 0 };
-    for (const key of Object.keys(this.careerPackages) as UpgradeKey[]) {
-      const lapGain = (this.selectedDevelopmentPackage(key)?.lapGain ?? 0) * (this.careerPackageQuality[key] ?? 1) * this.regulationEfficiency(key);
-      points[key === 'reliability' ? 'engine' : key] += carDesign.packagePoints(lapGain);
-    }
-    return points;
-  }
-
-  /** Puts the player's new levels in place. Packages are now part of the car, and driver promises move along. */
-  takeNewCarLevels(this: AppComponent, before: CarLevels, after: CarLevels): void {
-    this.careerUpgrades = after;
-    this.careerPackages = { engine: '', aero: '', chassis: '', reliability: '' };
-    this.careerPackageQuality = { engine: 1, aero: 1, chassis: 1, reliability: 1 };
-    // A promise to develop an area counts from the level the new car starts with.
+  /** A promise to a driver counts the parts from the day you made it, so it moves along when the new car starts without parts. */
+  movePromisesToNewCar(this: AppComponent, partsOfOldCar = (key: UpgradeKey) => this.carPartCount(key)): void {
     const promises: { developmentPromise?: string; developmentPromiseBaseline?: number; developmentPromiseResolved?: boolean }[] =
       [...Object.values(this.driverContracts), ...this.preContractAgreements];
     for (const promise of promises) {
-      const key = promise.developmentPromise as keyof CarLevels | 'none' | undefined;
+      const key = promise.developmentPromise as UpgradeKey | 'none' | undefined;
       if (!key || key === 'none' || promise.developmentPromiseResolved) continue;
-      promise.developmentPromiseBaseline = (Number(promise.developmentPromiseBaseline) || 0) - (before[key] - after[key]);
+      promise.developmentPromiseBaseline = (Number(promise.developmentPromiseBaseline) || 0) - partsOfOldCar(key);
     }
   }
 
@@ -118,7 +101,7 @@ export class CarSeasonFeature {
     return Math.max(0, Math.min(1, random * 0.6 + director * 0.2 + this.facilities.windTunnel / 3 * 0.2));
   }
 
-  /** Decides what a rival spends its development money on this season. Upgrades reach the car during the year. */
+  /** Decides what a rival spends its development money on this season. Parts reach the car during the year. */
   planRivalSeason(this: AppComponent, teamName: string, profile: RivalTeamProfile, year: number, focus: UpgradeKey, philosophy: string): number {
     const random = this.hashRandom(`${this.careerSaveId}|${teamName}|${year}|season-plan`);
     const appetite = { engine: 0.85 + random() * 0.3, aero: 0.85 + random() * 0.3, chassis: 0.85 + random() * 0.3, reliability: 0.6 + random() * 0.3 };
@@ -126,10 +109,13 @@ export class CarSeasonFeature {
     if (philosophy === 'Reliability-first operation') appetite.reliability *= 1.6;
     const rule = this.currentRegulation.year === year && this.currentRegulation.major ? this.currentRegulation : null;
     const careful = philosophy === 'Budget-conscious builder' ? 0.85 : 1;
-    const plan = carDesign.planDevelopment({
-      levels: this.carLevelsOf(teamName), budget: Math.max(0, profile.budget - 2_000_000) * careful, appetite,
-      rebuildCost: rule ? carDesign.rebuildCost(teamName, rule.category as CarArea, this.engineSupplierOf(teamName, year)) : undefined,
-      delayRebuild: random() < (philosophy === 'Aggressive developer' ? 0.5 : philosophy === 'Regulation specialist' ? 0 : 0.2),
+    // Aggressive teams take more risk with their parts; careful ones take less.
+    const [bold, safe] = philosophy === 'Aggressive developer' ? [0.5, 0] : ['Reliability-first operation', 'Budget-conscious builder'].includes(philosophy) ? [0.05, 0.3] : [0.15, 0.15];
+    const risk = (): PartRisk => { const roll = random(); return roll < bold ? 'bold' : roll < bold + safe ? 'safe' : 'normal'; };
+    const delayRebuild = random() < (philosophy === 'Aggressive developer' ? 0.5 : philosophy === 'Regulation specialist' ? 0 : 0.2);
+    const plan = carParts.planParts({
+      budget: Math.max(0, profile.budget - 2_000_000) * careful, costCap: carDesign.COST_CAP, appetite, risk, overweight: this.carWeightLeft(teamName),
+      rebuildCost: rule ? carDesign.rebuildCost(teamName, rule.category as CarArea, this.engineSupplierOf(teamName, year)) : undefined, delayRebuild,
     });
     profile.budget -= plan.cost;
     profile.plan = plan.steps;
@@ -151,29 +137,31 @@ export class CarSeasonFeature {
   }
 
   /** Fits the planned work that is ready after a number of races. Returns what was new on the car. */
-  deliverRivalPlan(this: AppComponent, teamName: string, completedRaces: number): carDesign.DevelopmentStep[] {
+  deliverRivalPlan(this: AppComponent, teamName: string, completedRaces: number): DevelopmentStep[] {
     const profile = this.rivalTeamProfiles[teamName];
     if (!profile?.plan?.length) return [];
     const done = profile.planSize - profile.plan.length;
     const planned = (races: number) => carDesign.stepsDelivered(profile.planSize, races, this.seasonRaceCount);
-    const steps: carDesign.DevelopmentStep[] = [];
+    const steps: DevelopmentStep[] = [];
     for (const step of profile.plan) {
       const index = done + steps.length;
       // A redesign for new rules is winter work. Other parts can fail their test, and then they come later.
-      const failed = this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-test|${index}`)() < RIVAL_FAILURE_CHANCE - feedbackHelp(this.teamFeedback(teamName));
+      const failed = this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-test|${index}`)() < RIVAL_FAILURE_CHANCE * (step === 'rebuild' ? 1 : carParts.PART_RISKS[step.risk].fail) - feedbackHelp(this.teamFeedback(teamName));
       if (!(step === 'rebuild' && index === 0) && planned(failed ? completedRaces - RIVAL_DELAY_RACES : completedRaces) <= index) break;
       steps.push(step);
     }
     profile.plan = profile.plan.slice(steps.length);
-    for (const step of steps) {
+    steps.forEach((step, index) => {
       if (step === 'rebuild') {
         const success = this.hashRandom(`${this.careerSaveId}|rebuild|${this.currentRegulation.year}|${teamName}`)();
         this.carDesigns[teamName] = carDesign.rebuiltDesign(this.carDesignOf(teamName), this.currentRegulation.category as CarArea, success);
         profile.adaptedYear = this.currentRegulation.year;
-      } else if (step === 'package') {
-        this.rivalCarDevelopment[teamName] = Math.min(8, Math.round(((this.rivalCarDevelopment[teamName] ?? 0) + carDesign.RIVAL_PACKAGE.points) * 100) / 100);
-      } else profile[step] = Math.min(carDesign.MAX_LEVEL, profile[step] + 1);
-    }
+        return;
+      }
+      const parts = this.carPartsOf(teamName), promise = carParts.partPromise(step, parts, this.carWeightLeft(teamName));
+      const quality = 0.9 + this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-quality|${done + index}`)() * 0.2;
+      this.carParts[teamName] = [...parts, { part: step.part, seconds: Math.round(promise.seconds * quality * 10_000) / 10_000, reliability: Math.round(promise.reliability * quality * 10) / 10, kg: promise.kg }];
+    });
     return steps;
   }
 
@@ -184,28 +172,15 @@ export class CarSeasonFeature {
       if (team.name === this.selectedCareerConstructorName) continue;
       const steps = this.deliverRivalPlan(team.name, completedRaces);
       if (!steps.length) continue;
-      const names = [...new Set(steps)].map(step => step === 'package' ? 'a new package' : step === 'rebuild' ? 'its redesign for the new rules' : this.packageCategoryLabel(step).toLowerCase());
-      delivered.push(`${team.name} (${names.join(', ')})`);
+      const names = steps.map(step => step === 'rebuild' ? 'its redesign for the new rules' : carParts.partInfo(step.part).news);
+      delivered.push(`${team.name} brings ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ` : ''}${names[names.length - 1]}`);
     }
-    if (delivered.length) this.rivalPaddockNews = [`Upgrades for the next race: ${delivered.join('; ')}.`, ...this.rivalPaddockNews].slice(0, 12);
+    if (delivered.length) this.rivalPaddockNews = [`For the next race ${delivered.join('. ')}.`, ...this.rivalPaddockNews].slice(0, 12);
   }
 
-  /** The car of the team the player leaves becomes a rival car, and the new team's car becomes the player's. */
+  /** The team the player leaves becomes a rival. Designs and parts belong to the teams, so every car stays as it is. */
   swapManagedCar(this: AppComponent, previousTeam: string, newTeam: string): void {
-    const target = this.rivalTeamProfiles[newTeam] ?? this.defaultRivalProfile(newTeam, this.seasonYear);
-    const extra = (points: Partial<Record<CarArea, number>>, team: string) => {
-      const design = { ...this.carDesignOf(team) };
-      for (const area of carDesign.CAR_AREAS) design[area] += (points[area] ?? 0) / carDesign.AREA_WEIGHT[area];
-      this.carDesigns[team] = design;
-    };
-    if (previousTeam && previousTeam !== newTeam) {
-      extra(this.installedPackagePoints(), previousTeam);
-      this.rivalTeamProfiles[previousTeam] = { ...this.defaultRivalProfile(previousTeam, this.seasonYear), ...this.careerUpgrades };
-    }
-    const points = (this.rivalCarDevelopment[newTeam] ?? 0) / 3;
-    extra({ engine: points, aero: points, chassis: points }, newTeam);
-    this.rivalCarDevelopment[newTeam] = 0;
-    this.careerUpgrades = { engine: target.engine, aero: target.aero, chassis: target.chassis, reliability: target.reliability };
+    if (previousTeam && previousTeam !== newTeam) this.rivalTeamProfiles[previousTeam] = this.defaultRivalProfile(previousTeam, this.seasonYear);
   }
 
   /** Whether a year brings a major rule change, and to which area. Two changes in a row never hit the same area. */
@@ -230,6 +205,6 @@ export class CarSeasonFeature {
       `The team made good money this year. The owners leave €${(carDesign.OWNER_CASH_LIMIT / 1_000_000).toFixed(0)}m in the account and take most of what is above it: €${(share / 1_000_000).toFixed(1)}m. Money you want to use for the team is best invested before the season ends.`);
   }
 
-  /** The car-rating points of this season's upgrades and packages. */
-  get seasonCarGain(): number { const self = this as unknown as AppComponent; return self.effectiveConstructorRating - carDesign.carRating(self.carDesignOf(self.selectedCareerConstructorName), carDesign.noLevels()); }
+  /** The car-rating points of this season's parts. */
+  get seasonCarGain(): number { const self = this as unknown as AppComponent; return self.effectiveConstructorRating - carDesign.carRating(self.carDesignOf(self.selectedCareerConstructorName)); }
 }

@@ -22,11 +22,9 @@ import type {
   HistoricalPrincipalVersion,
   HistoricalEngineVersion,
   UpgradeKey,
-  DevelopmentPackage,
   DevelopmentProject,
   FacilityTalk,
   DevelopmentReport,
-  QueuedDevelopmentProject,
   FinanceTransaction,
   CareerChronicleEntry,
   CareerWorldEvent,
@@ -37,8 +35,6 @@ import type {
   CareerMediaPrompt,
   CareerJournalistProfile,
   CareerSeasonRecord,
-  CareerUpgrades,
-  RivalDevelopment,
   RivalTeamProfile,
   DriverContract,
   SponsorDeal,
@@ -153,6 +149,7 @@ import { CircuitSetupFeature } from './features/circuit-setup.feature';
 import { CarSeasonFeature } from './features/car-season.feature';
 import * as carDesign from './domain/car-design';
 import type { CarDesign } from './domain/car-design';
+import type { FittedPart, PartChoice } from './domain/car-parts';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
 import { AgentAnswersFeature } from './features/agent-answers.feature';
@@ -277,6 +274,9 @@ export class AppComponent {
       this.commandPaletteOpen ? this.closeCommandPalette() : this.openCommandPalette();
       return;
     }
+    if (event.key === 'Escape' && this.partChoice) {
+      event.preventDefault(); this.partChoice = null; return;
+    }
     if (event.key === 'Escape' && this.teamProfileName) {
       event.preventDefault();
       this.closeTeamProfile();
@@ -360,37 +360,23 @@ export class AppComponent {
   seasonExpenses = 0;
   seasonEndBonus = 0;
   seasonSettledYears: number[] = [];
-  careerUpgrades: CareerUpgrades = {engine:0, aero:0, chassis:0, reliability:0};
   /** Each team's car design per area (see domain/car-design.ts). */
   carDesigns: Record<string, CarDesign> = {};
+  /** The parts fitted to each team's car this season (see domain/car-parts.ts). */
+  carParts: Record<string, FittedPart[]> = {};
+  /** The part you are choosing the risk for, while that window is open. */
+  partChoice: PartChoice | null = null;
   readonly costCap = carDesign.COST_CAP;
   /** Development spending of this season that counts towards the cost cap. */
   costCapSpent = 0;
-  careerPackages: Record<UpgradeKey,string> = {engine:'',aero:'',chassis:'',reliability:''};
-  careerPackageQuality: Record<UpgradeKey,number> = {engine:1,aero:1,chassis:1,reliability:1};
   carViewTab: 'spec' | 'development' | 'rivals' | 'regulations' = 'spec';
   developmentProjects: DevelopmentProject[] = [];
-  developmentQueue: QueuedDevelopmentProject[] = [];
   developmentReports: DevelopmentReport[] = [];
   developmentProjectSequence = 0;
   // Legacy-compatible HQ type retained for existing template checks: careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'finances' | 'cashFlow' | 'commitments' | 'sponsors' | 'transactions' | 'regulations' | 'drivers' | 'staff' | 'contracts' = 'overview';
   developmentPriority: UpgradeKey | 'balanced' = 'balanced';
   developmentPriorityYear = 0;
   readonly developmentPriorityOptions: {key: UpgradeKey | 'balanced'; label: string}[] = [{key:'balanced',label:'Balanced'},{key:'engine',label:'Power unit'},{key:'aero',label:'Aero'},{key:'chassis',label:'Chassis'},{key:'reliability',label:'Reliability'}];
-  readonly developmentPackages: DevelopmentPackage[] = [
-    {id:'low-drag',category:'aero',name:'Low-drag efficiency kit',description:'Trim drag for stronger straights and lower energy loss.',tradeoff:'Smaller overall gain, but slightly kinder tyre wear.',cost:4_200_000,lapGain:0.045,tyreWearMultiplier:0.97,reliabilityBonus:0},
-    {id:'high-downforce',category:'aero',name:'High-downforce floor',description:'Generate more cornering grip through the floor and wings.',tradeoff:'Fast over a lap, but increases tyre wear by 8%.',cost:5_800_000,lapGain:0.075,tyreWearMultiplier:1.08,reliabilityBonus:0},
-    {id:'active-aero',category:'aero',name:'Adaptive aero package',description:'A balanced aerodynamic update for mixed circuits.',tradeoff:'Moderate pace gain without a tyre-wear penalty.',cost:5_100_000,lapGain:0.058,tyreWearMultiplier:1,reliabilityBonus:0},
-    {id:'lightweight',category:'chassis',name:'Lightweight suspension',description:'Reduce mass and sharpen direction changes.',tradeoff:'Good one-lap pace, but tyre wear rises by 10%.',cost:4_500_000,lapGain:0.05,tyreWearMultiplier:1.1,reliabilityBonus:0},
-    {id:'tyre-friendly',category:'chassis',name:'Tyre-conserving suspension',description:'Protect the tyre surface over long stints.',tradeoff:'Smaller pace gain, with 12% less tyre wear.',cost:5_200_000,lapGain:0.028,tyreWearMultiplier:0.88,reliabilityBonus:0},
-    {id:'stable-platform',category:'chassis',name:'Stable platform package',description:'Improve consistency under braking and through fast corners.',tradeoff:'Balanced gain with a small tyre-wear reduction.',cost:4_900_000,lapGain:0.04,tyreWearMultiplier:0.97,reliabilityBonus:0},
-    {id:'energy-deployment',category:'engine',name:'Energy deployment software',description:'Use the battery better over a whole lap.',tradeoff:'Moderate power gain without any risk.',cost:4_700_000,lapGain:0.046,tyreWearMultiplier:1,reliabilityBonus:0},
-    {id:'combustion',category:'engine',name:'High-output combustion',description:'Get more power from the combustion engine.',tradeoff:'The biggest power gain, but 2 points less reliable.',cost:5_600_000,lapGain:0.072,tyreWearMultiplier:1,reliabilityBonus:-2},
-    {id:'reinforced',category:'reliability',name:'Reinforced components',description:'Strengthen vulnerable components to reduce mechanical risk.',tradeoff:'Reliability only; no direct lap-time improvement.',cost:3_900_000,lapGain:0,tyreWearMultiplier:1,reliabilityBonus:3},
-    {id:'cooling',category:'reliability',name:'Cooling efficiency package',description:'Improve thermal control and protect the power unit.',tradeoff:'Small pace gain, with a modest reliability improvement.',cost:4_600_000,lapGain:0.018,tyreWearMultiplier:1,reliabilityBonus:1},
-    {id:'race-distance',category:'reliability',name:'Race-distance durability',description:'Prioritise long-run consistency and component life.',tradeoff:'Less outright pace, but improved reliability and tyre preservation.',cost:5_000_000,lapGain:0.012,tyreWearMultiplier:0.95,reliabilityBonus:2}
-  ];
-  rivalCarDevelopment: RivalDevelopment = {};
   rivalTeamProfiles: Record<string, RivalTeamProfile> = {};
   rivalPaddockNews: string[] = [];
   careerTransactions: FinanceTransaction[] = [];
@@ -836,12 +822,6 @@ export class AppComponent {
     {key:'sportingDirector',icon:'⚖',department:'SPORTING OPERATIONS',title:'Sporting Director',description:'Controls operating discipline and reduces the cost of running the team.'}
   ];
   careerSettledRaceKeys: string[] = [];
-  readonly upgradeCards: {key:UpgradeKey; icon:string; title:string; description:string; nextEffect:string}[] = [
-    {key:'engine',icon:'ϟ',title:'Power unit',description:'More power and a higher top speed.',nextEffect:`${signedSeconds(carSeconds(-carDesign.LEVEL_POINTS.engine))} a lap when the part is fitted`},
-    {key:'aero',icon:'↗',title:'Aerodynamics',description:'More downforce and better cornering performance.',nextEffect:`${signedSeconds(carSeconds(-carDesign.LEVEL_POINTS.aero))} a lap when the part is fitted`},
-    {key:'chassis',icon:'◈',title:'Chassis & suspension',description:'Improve platform stability and tyre performance.',nextEffect:`${signedSeconds(carSeconds(-carDesign.LEVEL_POINTS.chassis))} a lap when the part is fitted`},
-    {key:'reliability',icon:'⚙',title:'Power-unit reliability',description:'Reduce mechanical risk across both cars.',nextEffect:'+2 reliability points when the part is fitted'}
-  ];
   readonly sponsorNamePool = ['Apex Dynamics','Helix Technologies','Northstar Energy','VoltEdge','Stratos Cloud','Veloce Mobility','Pinnacle Finance','BluePeak Systems','Vertex Logistics','Nova Performance','Titan Materials','Orbit Communications'];
 
   readonly inboxCategories = INBOX_CATEGORIES;

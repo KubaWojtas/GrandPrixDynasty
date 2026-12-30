@@ -60,11 +60,13 @@ function manage(game, style, log) {
   const reserve = 5_000_000, maySpend = () => style === 'builder' || log.spent < 2;
   if (game.canAdaptCurrentRegulation && game.careerBudget > game.regulationAdaptationCost + 2_000_000) game.adaptToCurrentRegulation();
   for (const offer of [...game.sponsorOffers]) if (game.canSignSponsor(offer)) { if (offer.negotiated) game.signSponsor(offer); else { game.negotiateSponsor(offer); closeDeal(game); } }
-  for (const id of ['high-downforce', 'energy-deployment', 'stable-platform', 'reinforced']) {
-    const item = game.developmentPackages.find(candidate => candidate.id === id);
-    if (maySpend() && game.careerBudget > item.cost + reserve && game.canStartDevelopmentProject(item)) { game.startDevelopmentProject(item); log.spent++; }
+  const tried = [['floor'], ['combustion'], ['brakes'], ['gearbox', true], ['sidepods'], ['frontWing'], ['suspension'], ['weight'], ['battery'], ['rearWing']];
+  for (const [part, forReliability = false] of tried) {
+    const choice = { part, risk: 'normal', forReliability }, before = game.developmentProjects.length;
+    if (!maySpend() || game.careerBudget < 10_000_000 + reserve || game.partProblem(choice)) continue;
+    game.startPart(choice);
+    if (game.developmentProjects.length > before) log.spent++;
   }
-  for (const key of ['aero', 'engine', 'chassis', 'reliability']) if (maySpend() && game.careerUpgrades[key] < 5 && game.careerBudget > game.upgradeCost(key) + reserve && game.canStartUpgrade(key)) { game.buyUpgrade(key); log.spent++; }
   if (style !== 'builder') return;
   for (const key of ['pitCrew', 'simulator', 'windTunnel']) if (game.facilities[key] < 3 && game.careerBudget > game.facilityCost(key) + 2 * reserve && !game.facilityTalkProblem(key)) {
     game.upgradeFacility(key);
@@ -217,7 +219,7 @@ function playCareer(index, seasons) {
         year: game.seasonYear, own, place, goal: game.boardSeasonGoal, points: table.find(row => row.fantasy).points,
         table: table.map(row => [row.fantasy ? own : row.name, row.points]), champion: game.driverStandings.slice(0, 2).map(row => [row.name, row.team, row.points]),
         cars, carsAtFinish: carRatings(), newRules: game.currentRegulation.major ? game.currentRegulation.category : '', capSpent: Math.round(game.costCapSpent), drivers: drivers.map(driver => [driver[0], round(driver[1], 1), driver[2]]), age: round(ages.reduce((sum, age) => sum + age, 0) / Math.max(1, ages.length), 1),
-        budget: [Math.round(startBudget), Math.round(game.careerBudget)], income: Math.round(game.seasonIncome), costs: Math.round(game.seasonExpenses), upgrades: { ...game.careerUpgrades }, ...log,
+        budget: [Math.round(startBudget), Math.round(game.careerBudget)], income: Math.round(game.seasonIncome), costs: Math.round(game.seasonExpenses), parts: game.carPartsOf(own).map(item => [item.part, item.seconds, item.reliability]), ...log,
         rivalBudgets: Object.fromEntries(Object.entries(game.rivalTeamProfiles).map(([name, profile]) => [name, Math.round(profile.budget)])),
         confidence: game.boardConfidence, totals,
       });

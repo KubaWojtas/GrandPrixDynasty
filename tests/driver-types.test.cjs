@@ -74,7 +74,7 @@ test('racecraft wins places and defending keeps them, for every car', () => {
 
 test('good feedback helps testing and setup for the whole team', () => {
   const game = newCareer('Williams', 1);
-  const project = { tested: false, failedTests: 0 };
+  const project = { risk: 'normal', tested: false, failedTests: 0 };
   const [first, second] = game.fantasyDriverAssets.map(asset => game.driverAttributeProfile(asset.displayName || asset.name, asset.rating));
   first.attributes.feedback = second.attributes.feedback = 70;
   const before = game.partFailurePercent(project);

@@ -35,13 +35,13 @@ export class CircuitSetupFeature {
 
   /**
    * A team's car character. In a career it follows from how strong the engine is compared with the aerodynamics, so
-   * it changes with upgrades and new rules.
+   * it changes over the winter and with new rules.
    */
   teamCarCharacter(this: AppComponent, teamName: string): CarCharacter {
     const car = circuitProfiles.carCharacter(teamName);
     if (!this.careerStarted || !this.constructors.some(team => team.name === teamName)) return car;
     car.engineSupplier = this.engineSupplierOf(teamName);
-    const lean = carDesign.powerLean(this.carDesignOf(teamName), this.carLevelsOf(teamName));
+    const lean = carDesign.powerLean(this.carDesignOf(teamName));
     return { ...car, powerEdge: lean, downforceEdge: 0 - lean };
   }
 
@@ -61,7 +61,7 @@ export class CircuitSetupFeature {
 
   /** Lap-time change (seconds, negative is faster) from how a team's car and wing level suit the next circuit. */
   trackFitFor(this: AppComponent, teamName: string, fantasy: boolean): number {
-    return circuitProfiles.trackFitSeconds(this.teamCarCharacter(teamName), this.nextCircuitProfile, this.wingLevelFor(teamName, fantasy));
+    return circuitProfiles.trackFitSeconds(this.teamCarCharacter(teamName), this.nextCircuitProfile, this.wingLevelFor(teamName, fantasy)) + this.partsTrackFit(teamName, this.nextCircuitProfile);
   }
 
   /** Sets the weekend wing level. Locked once qualifying starts (parc fermé). */

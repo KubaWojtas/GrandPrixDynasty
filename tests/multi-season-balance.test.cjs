@@ -15,7 +15,6 @@ test('Ship a deterministic ten-season rival/regulation stress harness', () => {
 });
 
 test('rival development and regulation effects remain bounded in the live simulator', () => {
-  assert.match(component, /Math\.min\(8, Math\.round\(\(\(this\.rivalCarDevelopment\[teamName\] \?\? 0\) \+ carDesign\.RIVAL_PACKAGE\.points\) \* 100\) \/ 100\)/);
   assert.match(component, /const adaptChance=Math\.max\(20,Math\.min\(94,58\+/);
   assert.match(component, /profile\.adaptedYear=year-1/);
 });

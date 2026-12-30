@@ -5,7 +5,7 @@ import { cleanShift } from '../domain/driver-character';
 import { pointsForPosition } from '../domain/classification';
 import * as finance from '../domain/finance';
 import * as saveLoad from '../domain/save-load';
-import { restoreSaved } from '../domain/save-restore';
+import { restoreSaved, validChoice } from '../domain/save-restore';
 import type {
   Race,
   CalendarWindowActivity,
@@ -13,6 +13,9 @@ import type {
   CommercialSpecialistRole,
   TechnicalRegulation } from '../app.models';
 import { restoredPlan } from '../domain/part-development';
+import { partCategory } from '../domain/car-parts';
+import { oldCarWork, oldPartsRefund, oldRivalWork } from '../domain/old-car-development';
+import type { DevelopmentProject } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 
@@ -182,21 +185,30 @@ export class PersistenceFeature {
   }
 
   /**
-   * Restores the cars. A career saved before cars had separate strengths gets designs that keep every rival at the
-   * rating it had; the old rival levels had a different meaning, so they are folded in.
+   * Restores the cars. What was on a car in a save from before the ten parts becomes part of its design, so every car
+   * keeps its rating. A career from before cars had separate strengths first gets designs that fit its old rating.
    */
   restoreCarDesigns(this: AppComponent, parsed: any): void {
     this.carDesigns = restoreSaved.carDesigns(parsed);
+    this.carParts = restoreSaved.carParts(parsed);
     this.costCapSpent = restoreSaved.costCapSpent(parsed);
-    if (parsed?.carDesigns) return;
+    if (parsed && !parsed.carParts) this.convertOldCars(parsed);
+  }
+
+  convertOldCars(this: AppComponent, parsed: any): void {
     for (const team of this.constructors) {
-      const profile = this.rivalTeamProfiles[team.name];
-      const own = team.name === this.selectedCareerConstructorName;
-      const developed = own || !profile ? 0 : (this.rivalCarDevelopment[team.name] ?? 0) + profile[profile.focus] * 0.18;
-      this.carDesigns[team.name] = carDesign.startingDesign(team.name, Math.min(97, team.rating + developed), 0);
-      if (!own && profile) this.rivalTeamProfiles[team.name] = { ...profile, ...carDesign.noLevels() };
-      this.rivalCarDevelopment[team.name] = 0;
+      const own = team.name === this.selectedCareerConstructorName, profile = own ? null : parsed.rivalTeamProfiles?.[team.name];
+      const extra = own ? 0 : Math.max(0, Math.min(8, Number(parsed.rivalCarDevelopment?.[team.name]) || 0));
+      if (!parsed.carDesigns) this.carDesigns[team.name] = carDesign.startingDesign(team.name, Math.min(97, team.rating + extra + (profile ? (Number(profile[profile.focus]) || 0) * 0.18 : 0)), 0);
+      if (own) this.carDesigns[team.name] = carDesign.withWork(this.carDesignOf(team.name), oldCarWork(parsed, key => this.regulationEfficiency(key)));
+      else if (parsed.carDesigns) this.carDesigns[team.name] = carDesign.withWork(this.carDesignOf(team.name), oldRivalWork(profile, extra));
     }
+    this.movePromisesToNewCar(key => Number(parsed.careerUpgrades?.[key]) || 0);
+    const refund = oldPartsRefund(parsed);
+    if (!refund) return;
+    this.recordFinance('Unfinished car development paid back', refund, 'income');
+    this.costCapSpent = Math.max(0, this.costCapSpent - refund);
+    this.addCareerMail('management', 'Technical director', 'We now develop the car part by part', `Everything that was already on the car stays on it. The work that was not finished is paid back: €${(refund / 1_000_000).toFixed(1)}m, also under the cost cap. Choose your next parts under Car, Development.`);
   }
 
   /** Restores the technical regulations of a started career, generating any that are missing or out of date. */
@@ -291,7 +303,7 @@ export class PersistenceFeature {
 
   /** Paddock politics, budget, income, expenses and upgrades. */
   restorePoliticsAndFinances(this: AppComponent, parsed: any): void {
-    this.careerPoliticsTension = restoreSaved.careerPoliticsTension(parsed); this.careerPoliticsDecisionYears = restoreSaved.careerPoliticsDecisionYears(parsed); this.careerPoliticsNews = restoreSaved.careerPoliticsNews(parsed); this.selectedCareerMediaId = restoreSaved.selectedCareerMediaId(parsed); this.careerSettledRaceKeys = restoreSaved.careerSettledRaceKeys(parsed); this.careerBudget = restoreSaved.careerBudget(parsed); this.careerTotalIncome = restoreSaved.careerTotalIncome(parsed); this.careerTotalExpenses = restoreSaved.careerTotalExpenses(parsed); this.seasonIncome = restoreSaved.seasonIncome(parsed); this.seasonExpenses = restoreSaved.seasonExpenses(parsed); this.seasonEndBonus = restoreSaved.seasonEndBonus(parsed); this.seasonSettledYears = restoreSaved.seasonSettledYears(parsed); this.careerUpgrades = restoreSaved.careerUpgrades(parsed); this.facilities = restoreSaved.facilities(parsed);
+    this.careerPoliticsTension = restoreSaved.careerPoliticsTension(parsed); this.careerPoliticsDecisionYears = restoreSaved.careerPoliticsDecisionYears(parsed); this.careerPoliticsNews = restoreSaved.careerPoliticsNews(parsed); this.selectedCareerMediaId = restoreSaved.selectedCareerMediaId(parsed); this.careerSettledRaceKeys = restoreSaved.careerSettledRaceKeys(parsed); this.careerBudget = restoreSaved.careerBudget(parsed); this.careerTotalIncome = restoreSaved.careerTotalIncome(parsed); this.careerTotalExpenses = restoreSaved.careerTotalExpenses(parsed); this.seasonIncome = restoreSaved.seasonIncome(parsed); this.seasonExpenses = restoreSaved.seasonExpenses(parsed); this.seasonEndBonus = restoreSaved.seasonEndBonus(parsed); this.seasonSettledYears = restoreSaved.seasonSettledYears(parsed); this.facilities = restoreSaved.facilities(parsed);
   }
 
   /** Facility condition and hidden staff profiles. */
@@ -306,7 +318,16 @@ export class PersistenceFeature {
 
   /** Car packages, development projects and rival development. */
   restoreCarDevelopment(this: AppComponent, parsed: any): void {
-    this.careerPackages = {engine:typeof parsed.careerPackages?.engine === 'string' && this.developmentPackages.some(item => item.id === parsed.careerPackages.engine && item.category === 'engine') ? parsed.careerPackages.engine : '',aero:typeof parsed.careerPackages?.aero === 'string' && this.developmentPackages.some(item => item.id === parsed.careerPackages.aero && item.category === 'aero') ? parsed.careerPackages.aero : '',chassis:typeof parsed.careerPackages?.chassis === 'string' && this.developmentPackages.some(item => item.id === parsed.careerPackages.chassis && item.category === 'chassis') ? parsed.careerPackages.chassis : '',reliability:typeof parsed.careerPackages?.reliability === 'string' && this.developmentPackages.some(item => item.id === parsed.careerPackages.reliability && item.category === 'reliability') ? parsed.careerPackages.reliability : ''}; this.careerPackageQuality = {engine:this.validQuality(parsed.careerPackageQuality?.engine),aero:this.validQuality(parsed.careerPackageQuality?.aero),chassis:this.validQuality(parsed.careerPackageQuality?.chassis),reliability:this.validQuality(parsed.careerPackageQuality?.reliability)}; this.developmentProjects = Array.isArray(parsed.developmentProjects) ? parsed.developmentProjects.filter((project:any) => project && typeof project.id === 'string' && ['engine','aero','chassis','reliability'].includes(project.category) && !!this.developmentItem(project.packageId, project.category)).slice(0,3).map((project:any) => ({id:project.id,packageId:project.packageId,category:project.category,startedYear:Number.isFinite(project.startedYear) ? project.startedYear : this.seasonYear,startedRound:Number.isFinite(project.startedRound) ? project.startedRound : 1,...restoredPlan(project),workdays:Math.max(0,Math.min(6,Math.floor(Number(project.workdays)||0))),tested:!!project.tested,qualityEstimate:this.validQuality(project.qualityEstimate),...(project.headStart > 0 && project.headStart <= 100 ? {headStart:Number(project.headStart)} : {}),...(typeof project.onlyOne?.driver === 'string' && project.onlyOne.gain > 0 && project.onlyOne.gain < 10 ? {onlyOne:{driver:project.onlyOne.driver,gain:Number(project.onlyOne.gain)}} : {})})) : []; this.developmentQueue = Array.isArray(parsed.developmentQueue) ? parsed.developmentQueue.filter((queued:any) => queued && typeof queued.id === 'string' && this.developmentPackages.some(item => item.id === queued.packageId && item.category === queued.category) && ['engine','aero','chassis','reliability'].includes(queued.category)).slice(0,5).map((queued:any) => ({id:queued.id,packageId:queued.packageId,category:queued.category,queuedYear:Number.isFinite(queued.queuedYear)?queued.queuedYear:this.seasonYear,queuedRound:Number.isFinite(queued.queuedRound)?queued.queuedRound:1})).filter((queued:any,index:number,all:any[]) => !all.slice(0,index).some((prior:any) => prior.category === queued.category) && !this.developmentProjects.some(project => project.category === queued.category)) : []; this.developmentReports = restoreSaved.developmentReports(parsed); this.developmentProjectSequence = restoreSaved.developmentProjectSequence(parsed); this.developmentPriority = restoreSaved.developmentPriority(parsed); this.developmentPriorityYear = restoreSaved.developmentPriorityYear(parsed); this.rivalCarDevelopment = restoreSaved.rivalCarDevelopment(parsed); this.rivalTeamProfiles = restoreSaved.rivalTeamProfiles(parsed); this.rivalPaddockNews = restoreSaved.rivalPaddockNews(parsed); this.careerTransactions = restoreSaved.careerTransactions(parsed);
+    // Work from before the ten parts is paid back, see convertOldCars.
+    this.developmentProjects = (parsed.carParts && Array.isArray(parsed.developmentProjects) ? parsed.developmentProjects : []).filter((project: any) => project && typeof project.id === 'string' && validChoice(project)).slice(0, 3).map((project: any): DevelopmentProject => ({
+      id: project.id, part: project.part, risk: project.risk, forReliability: project.forReliability, category: partCategory(project),
+      seconds: Math.max(0, Math.min(0.3, Number(project.seconds) || 0)), reliability: Math.max(0, Math.min(6, Number(project.reliability) || 0)), kg: Math.max(0, Math.min(2, Number(project.kg) || 0)),
+      startedYear: Number.isFinite(project.startedYear) ? project.startedYear : this.seasonYear, startedRound: Number.isFinite(project.startedRound) ? project.startedRound : 1, ...restoredPlan(project),
+      workdays: Math.max(0, Math.min(6, Math.floor(Number(project.workdays) || 0))), tested: !!project.tested, qualityEstimate: this.validQuality(project.qualityEstimate),
+      ...(project.headStart > 0 && project.headStart <= 100 ? { headStart: Number(project.headStart) } : {}),
+      ...(typeof project.onlyOne?.driver === 'string' && project.onlyOne.gain > 0 && project.onlyOne.gain < 10 ? { onlyOne: { driver: project.onlyOne.driver, gain: Number(project.onlyOne.gain) } } : {}),
+    }));
+    this.developmentReports = restoreSaved.developmentReports(parsed); this.developmentProjectSequence = restoreSaved.developmentProjectSequence(parsed); this.developmentPriority = restoreSaved.developmentPriority(parsed); this.developmentPriorityYear = restoreSaved.developmentPriorityYear(parsed); this.rivalTeamProfiles = restoreSaved.rivalTeamProfiles(parsed); this.rivalPaddockNews = restoreSaved.rivalPaddockNews(parsed); this.careerTransactions = restoreSaved.careerTransactions(parsed);
   }
 
   /** Driver contracts, pre-contract agreements, sponsor contracts and offers. */

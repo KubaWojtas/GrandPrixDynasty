@@ -350,7 +350,7 @@ export class LiveRaceFeature {
     return deployed && lap >= Number(deployed[2]) && lap < clear ? deployed[1] as 'SAFETY CAR' | 'VIRTUAL SAFETY CAR' : '';
   }
   /** How fast this car wears its tyres at this race: the circuit, the heat of the day and the car's own parts. */
-  raceTyreWear(this: AppComponent, race: Race, car: { fantasy: boolean }): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race) * this.packageTyreWear(car.fantasy); }
+  raceTyreWear(this: AppComponent, race: Race, car: { name: string; team: string; fantasy: boolean }): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race) * this.partsTyreWear(car.fantasy ? this.playerEntryTeamName(car.name) : car.team); }
   /** The compound a car may not fit now: a dry race needs two, so the first stop always fits a different one. */
   usedDryTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string { return car.pitStops === 0 && !this.rainOnLap(race, lap) ? car.tyre : ''; }
   /** The tyre the engineer fits when nobody chooses one: rain tyres when the coming laps ask for them, otherwise the quickest compound. */
@@ -513,7 +513,7 @@ export class LiveRaceFeature {
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
       const wing = this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy);
       const liveWing = circuitProfiles.WING_SETUPS[wing];
-      const circuitWear = liveCircuit.tyreWear * liveWing.tyreWear * heatWear * hurt.tyreWear * this.packageTyreWear(entry.fantasy);
+      const circuitWear = liveCircuit.tyreWear * liveWing.tyreWear * heatWear * hurt.tyreWear * this.partsTyreWear(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team);
       const compound = lapPace.compoundPace(tyre);
       // A visible tyre-life model. Softs are quick but fade earlier;
       // hards last longer. Push mode accelerates wear, while conserve mode protects it.

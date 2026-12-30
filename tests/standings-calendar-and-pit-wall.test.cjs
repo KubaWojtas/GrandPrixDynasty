@@ -39,6 +39,8 @@ test('points, wins and podiums come along when a driver joins your team', () => 
 test('qualifying waits for race week, and asking for it early moves the calendar', () => {
   const game = newCareer('Williams', 1);
   play(game, 1);
+  // A broken engine has to be replaced first, and that is another test.
+  for (const asset of game.fantasyDriverAssets) game.powerUnitState(asset).engineBroken = false;
   const before = game.careerCalendarDateIso;
   assert.ok(game.calendarDaysUntilRaceWeekend > 0);
   game.runFullQualifying();
@@ -105,7 +107,7 @@ test('the next-step button never sends you back and forth between contracts and 
   Object.defineProperty(game, 'activeCalendarDecisionEvent', { value: null });
   // Expiring contracts are only raised near the end of the season: two races left here.
   game.calendar = game.calendar.slice(0, 3);
-  for (const asset of game.fantasyDriverAssets) { game.contractState(asset).racesRemaining = 1; Object.assign(game.powerUnitState(asset), { gearboxWearPercent: 100, gearboxReplacements: 0 }); }
+  for (const asset of game.fantasyDriverAssets) { game.contractState(asset).racesRemaining = 1; Object.assign(game.powerUnitState(asset), { engineBroken: false, engineWearPercent: 0, gearboxWearPercent: 100, gearboxReplacements: 0 }); }
   game.activeTab = 'career';
   const visited = [];
   for (let press = 0; press < 5; press++) {

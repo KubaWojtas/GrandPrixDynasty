@@ -14,7 +14,7 @@ saveForReal(base);
 function career() {
   const game = reopen(base);
   game.save = () => {};
-  Object.assign(game, { careerBudget: 40_000_000, costCapSpent: 0, developmentProjects: [], developmentQueue: [], boardConfidence: 60, investorPressure: 35, boardSeasonGoal: 'top6', ownershipStartYear: 2027, careerSeasonHistory: [] });
+  Object.assign(game, { careerBudget: 40_000_000, costCapSpent: 0, developmentProjects: [], boardConfidence: 60, investorPressure: 35, boardSeasonGoal: 'top6', ownershipStartYear: 2027, careerSeasonHistory: [] });
   for (const mail of game.careerMail) if (mail.action) mail.action.resolved = true;
   game.departmentDisputes = []; game.maybeGenerateDepartmentDispute = () => {}; game.ownerBadYear = () => false;
   place(game, 6);
@@ -106,10 +106,9 @@ test('driver: talking is enough when you promised a talk', () => {
   const confidence = game.boardConfidence; game.settleOwnerWishes(); assert.ok(game.boardConfidence > confidence);
 });
 
-test('cut: an amount leaves the budget, never what is promised to parts', () => {
+test('cut: an amount leaves the budget, and never more than there is', () => {
   const game = career(); place(game, 9); const budget = game.careerBudget; assert.equal(finish(game, 'owner-cut', ['accept']), 'cut'); assert.equal(game.careerBudget, budget - 4_000_000);
-  const queued = career(); place(queued, 9); Object.defineProperty(queued, 'queuedDevelopmentCommitment', { value: 39_500_000 }); assert.ok(!queued.startStory('', 'owner-cut'));
-  const spent = career(); place(spent, 9); spent.startStory('', 'owner-cut'); spent.answerStory(mailOf(spent, 'owner-cut').id, 'accept'); spent.careerBudget = 10_000_000; Object.defineProperty(spent, 'queuedDevelopmentCommitment', { value: 9_000_000 }); wait(spent); assert.equal(spent.careerBudget, 9_000_000); assert.ok(lastMail(spent, /€1\.0m/));
+  const spent = career(); place(spent, 9); spent.startStory('', 'owner-cut'); spent.answerStory(mailOf(spent, 'owner-cut').id, 'accept'); spent.careerBudget = 1_000_000; wait(spent); assert.equal(spent.careerBudget, 0); assert.ok(lastMail(spent, /€1\.0m/));
   const empty = career(); place(empty, 9); empty.startStory('', 'owner-cut'); empty.answerStory(mailOf(empty, 'owner-cut').id, 'accept'); empty.careerBudget = 0; wait(empty); assert.equal(ended(empty, 'owner-cut'), 'empty');
 });
 test('cut: saving on the car lowers the limit until the winter', () => {

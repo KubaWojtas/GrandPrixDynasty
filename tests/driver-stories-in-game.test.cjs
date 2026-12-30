@@ -29,7 +29,7 @@ function career() {
   game.driverContractPolitics = null;
   const level = { engine: 80, aero: 80, chassis: 80, lost: 0 };
   game.carDesigns[game.selectedCareerConstructorName] = level;
-  Object.assign(game.careerUpgrades, { engine: 0, aero: 0, chassis: 0 });
+  game.carParts = {};
   return { game, name, mate };
 }
 const mailOf = (game, name) => game.careerMail.find(mail => mail.id === game.storylines.running.find(story => story.person === name)?.mailId);
@@ -170,8 +170,7 @@ test('a say in the car: a loyal driver, a full season and one weak area', () => 
   const { game, name } = career();
   loyal(game, name); game.driverRelation(name).loyalty = 59; assert.ok(!game.startStory(name, 'car-say'));
   loyal(game, name); game.careerSeasonHistory = []; assert.ok(!game.startStory(name, 'car-say'), 'he is new');
-  loyal(game, name); game.careerUpgrades.aero = 5; assert.ok(!game.startStory(name, 'car-say'), 'no upgrade is left there');
-  game.careerUpgrades.aero = 0;
+  loyal(game, name);
   assert.equal(finish(game, name, 'car-say', ['promise']), 'promise');
   const [promise] = game.storyPromisesFor(name);
   assert.equal(promise.area, 'aero');
@@ -224,7 +223,7 @@ test('after a race the story that was used least goes first', () => {
   const { game, name } = career();
   ahead(game, name); quarrel(game);
   game.storylines.races = 100; game.storylines.past = [{ kind: 'number-one', person: 'Somebody', cause: 'points', year: 2010, answers: [], ending: 'accepts' }];
-  game.startCarStory = () => false; game.ownerBadYear = () => false;
+  game.startCarStory = () => false; game.startOwnerStory = () => false;
   const hash = game.hash; game.hash = text => text.endsWith('|start') ? 0 : hash.call(game, text);
   game.updateStoriesAfterRace();
   assert.equal(game.storylines.running[0].kind, 'fallout');

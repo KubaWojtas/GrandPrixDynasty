@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Stress test of the car rules over many careers: ratings, upgrade levels, spending and budgets must stay in bounds,
+// Stress test of the car rules over many careers: ratings, new parts, spending and budgets must stay in bounds,
 // with and without a rebuild after a major rule change.
 const assert = require('node:assert/strict');
 const { playGrid, design, RESERVE } = require('./grid-seasons.cjs');
@@ -10,7 +10,7 @@ const runs = Array.from({ length: 100 }, (_, index) => playGrid(`balance-seed-${
 const seasons = runs.flat(), teams = seasons.flatMap(season => season.teams);
 for (const team of teams) {
   assert.ok(team.rating >= 60 && team.rating <= 99, `${team.name}: ratings must stay bounded`);
-  assert.ok(Object.values(team.levels).every(level => level >= 0 && level <= design.MAX_LEVEL), `${team.name}: development must remain bounded`);
+  assert.ok(team.parts <= 14, `${team.name}: development must remain bounded`);
   assert.ok(team.spent <= design.COST_CAP, `${team.name}: the cost cap applies to everyone`);
   assert.ok(team.budget >= RESERVE, `${team.name}: the reserve must be preserved`);
 }
@@ -26,4 +26,4 @@ console.log('Multi-season balance lab: PASS');
 console.log('Runs: 100 deterministic seeds × 10 seasons × 10 rival teams');
 console.log(`Average final car-rating spread: ${average(spreads).toFixed(2)} points`);
 console.log(`Places moved per team: ${moved(false).toFixed(2)} in a normal winter, ${moved(true).toFixed(2)} after a major rule change`);
-console.log('Checked: bounded ratings, levels, spending and budgets on regulation adaptation and non-adaptation paths.');
+console.log('Checked: bounded ratings, parts, spending and budgets on regulation adaptation and non-adaptation paths.');

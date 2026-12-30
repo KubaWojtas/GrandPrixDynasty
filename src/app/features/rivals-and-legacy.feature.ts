@@ -7,6 +7,7 @@ import type {
   DriverPersonalityState } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
+import { noWork } from '../domain/car-parts';
 
 /**
  * Rival teams, driver memory and retention, hall of fame, personalities and briefings.
@@ -50,7 +51,7 @@ export class RivalsAndLegacyFeature {
   defaultRivalProfile(this: AppComponent, teamName:string, year:number): RivalTeamProfile {
     const seed=this.hash(`${this.careerSaveId}|${teamName}|${year}|paddock-profile`);
     const focus:UpgradeKey=(['engine','aero','chassis','reliability'] as UpgradeKey[])[seed%4];
-    return {focus,...carDesign.noLevels(),budget:8_000_000+(seed%18)*500_000,adaptedYear:this.startSeason,lastDecision:'Engineering group reviewing its next upgrade.',plan:[],planSize:0};
+    return {focus,budget:8_000_000+(seed%18)*500_000,adaptedYear:this.startSeason,lastDecision:'Engineering group reviewing its next upgrade.',plan:[],planSize:0};
   }
   ensureRivalProfiles(this: AppComponent, year:number): void {
     for (const team of this.constructors) {
@@ -60,22 +61,29 @@ export class RivalsAndLegacyFeature {
   }
   rivalRating(this: AppComponent, teamName: string, baseRating: number): number {
     if (!this.careerStarted || teamName === this.selectedCareerConstructorName) return baseRating;
-    const profile=this.rivalTeamProfiles[teamName] ?? this.defaultRivalProfile(teamName,this.seasonYear);
+    const profile=this.rivalTeamProfiles[teamName];
     // A small rule change costs a rival the same efficiency as the player until it has adapted.
     const rule=this.currentRegulation;
     const affected=rule.year===this.seasonYear&&rule.year>this.startSeason&&!rule.major?rule.category:null;
-    const efficiency=profile.adaptedYear===rule.year?0.97:rule.efficiency;
-    return carDesign.carRating(this.carDesignOf(teamName,baseRating),profile,this.rivalCarDevelopment[teamName]??0,area=>area===affected?efficiency:1);
+    const efficiency=profile?.adaptedYear===rule.year?0.97:rule.efficiency;
+    return carDesign.carRating(this.carDesignOf(teamName,baseRating),this.carWorkOf(teamName),area=>area===affected?efficiency:1);
+  }
+  /** New owners and new people change a rival's car a little: rating points over the whole car. */
+  changeRivalCar(this: AppComponent, teamName: string, points: number): void {
+    this.carDesigns[teamName] = carDesign.withWork(this.carDesignOf(teamName), {...noWork(), engine: points / 3, aero: points / 3, chassis: points / 3});
   }
   rivalReliability(this: AppComponent, teamName: string, baseReliability: number): number {
     if (!this.careerStarted || teamName === this.selectedCareerConstructorName) return baseReliability;
-    return Math.min(99, baseReliability + (this.rivalTeamProfiles[teamName]?.reliability ?? 0) * 2);
+    return Math.min(99, baseReliability + (this.carDesignOf(teamName).reliability ?? 0) + this.carWorkOf(teamName).reliability);
   }
   chooseRivalDevelopmentFocus(this: AppComponent, teamName:string, philosophy:string, profile:RivalTeamProfile, year:number, priorPosition:number, seed:number): UpgradeKey {
     const focusOptions:UpgradeKey[]=['engine','aero','chassis','reliability'];
     const categories=focusOptions;
     const scores:Record<UpgradeKey,number>={engine:0,aero:0,chassis:0,reliability:0};
-    for(const category of categories) scores[category]=2+(carDesign.MAX_LEVEL-profile[category])*0.35-(category==='reliability'?0.8:0);
+    // Weak areas of the new car ask for the most work. Reliability has no lap time, so it counts as average.
+    const strengths=(name:string):Record<UpgradeKey,number>=>{const {engine,aero,chassis}=this.carDesignOf(name);return {engine,aero,chassis,reliability:(engine+aero+chassis)/3};};
+    const own=strengths(teamName);
+    for(const category of categories) scores[category]=2+Math.max(-1,Math.min(1,(own.reliability-own[category])*0.1))-(category==='reliability'?0.8:0);
     if(philosophy==='Reliability-first operation') scores.reliability+=1.6;
     if(philosophy==='Aggressive developer'){scores.aero+=1.1;scores.engine+=0.6;scores.chassis+=0.4;}
     if(philosophy==='Regulation specialist') scores[this.currentRegulation.category]+=1.25;
@@ -84,7 +92,7 @@ export class RivalsAndLegacyFeature {
     else if(this.currentRegulation.year===year+1) scores[this.currentRegulation.category]+=0.65;
     // After a major change the rebuild already takes care of that area, so teams keep following their own plan.
     if(this.currentRegulation.year===year&&this.currentRegulation.major) scores[this.currentRegulation.category]-=1;
-    if(priorPosition>=7){const weakest=categories.slice().sort((a,b)=>profile[a]-profile[b])[0];scores[weakest]+=0.55;}
+    if(priorPosition>=7){const weakest=categories.slice().sort((a,b)=>own[a]-own[b])[0];scores[weakest]+=0.55;}
     if(priorPosition>0&&priorPosition<=3) scores[this.currentRegulation.category]+=0.25;
     // Rival intelligence: benchmark the strongest competitor from the previous archived season.
     // Teams only copy a rival's technical direction when that rival clearly outperformed them.
@@ -93,9 +101,9 @@ export class RivalsAndLegacyFeature {
     const myPoints=standings.find(row=>row.name===teamName)?.points??0;
     const benchmark=standings.find(row=>row.name!==teamName&&row.points>myPoints);
     if(benchmark){
-      const rivalProfile=this.rivalTeamProfiles[benchmark.name];
-      if(rivalProfile){
-        const rivalStrength=categories.slice().sort((a,b)=>rivalProfile[b]-rivalProfile[a])[0];
+      if(this.rivalTeamProfiles[benchmark.name]){
+        const theirs=strengths(benchmark.name);
+        const rivalStrength=categories.slice().sort((a,b)=>theirs[b]-theirs[a])[0];
         const gap=benchmark.points-myPoints;
         if(gap>=Math.max(12,Math.round(myPoints*0.12))) scores[rivalStrength]+=0.9;
       }
@@ -103,7 +111,7 @@ export class RivalsAndLegacyFeature {
     // Repeated poor finishes trigger a strategy review: stop doubling down on a stagnant focus.
     const recentPositions=this.recentConstructorPositions(teamName,year);
     if(recentPositions.length===2&&recentPositions.every(position=>position>=7)){
-      const alternative=categories.filter(category=>category!==profile.focus).sort((a,b)=>profile[a]-profile[b])[0];
+      const alternative=categories.filter(category=>category!==profile.focus).sort((a,b)=>own[a]-own[b])[0];
       scores[alternative]+=1.35;
     }
     // Deterministic tie-break: team, season and seed produce stable decisions across reloads.
@@ -224,7 +232,7 @@ export class RivalsAndLegacyFeature {
       profile.focus=focus;
       let decision='';
       if(rule&&!rule.major){
-        const adaptChance=Math.max(20,Math.min(94,58+Math.min(25,Math.round((team.rating-75)*1.2))+Math.min(10,profile[rule.category]*2)+(philosophy==='Regulation specialist'?14:philosophy==='Budget-conscious builder'?-6:0)+(focus===rule.category?8:0)));
+        const adaptChance=Math.max(20,Math.min(94,58+Math.min(25,Math.round((team.rating-75)*1.2))+(philosophy==='Regulation specialist'?14:philosophy==='Budget-conscious builder'?-6:0)+(focus===rule.category?8:0)));
         if((seed>>>11)%100<adaptChance&&profile.budget>=rule.adaptationCost+2_000_000){profile.adaptedYear=year;profile.budget-=rule.adaptationCost;decision=`Adapted to the new ${this.packageCategoryLabel(rule.category).toLowerCase()} rules. `;}
         else {profile.adaptedYear=year-1;decision=`Did not adapt its ${this.packageCategoryLabel(rule.category).toLowerCase()} to the new rules, to save money. `;}
       }
@@ -266,12 +274,12 @@ export class RivalsAndLegacyFeature {
       if(ownershipRoll<13&&(!prior||this.seasonYear-prior.year>=4)){
         const from=prior?.to||'Existing ownership group';
         const to=ownerGroups[this.hash(`${team.name}|owner-name|${this.seasonYear}`)%ownerGroups.length];
-        if(from!==to){const style=this.hash(`${team.name}|owner-impact|${this.seasonYear}`)%3;const profile=this.rivalTeamProfiles[team.name]??this.defaultRivalProfile(team.name,this.seasonYear);const impact=style===0?'A cautious transition prioritises financial stability.':style===1?'The new group signals a longer-term investment plan.':'The acquisition brings tighter cost oversight and clearer performance targets.';if(style===0){profile.budget=Math.min(30_000_000,profile.budget+1_500_000);this.rivalCarDevelopment[team.name]=Math.max(0,(this.rivalCarDevelopment[team.name]??0)-0.12);}else if(style===1){profile.budget=Math.min(30_000_000,profile.budget+3_000_000);this.rivalCarDevelopment[team.name]=Math.min(8,(this.rivalCarDevelopment[team.name]??0)+0.18);}else{profile.budget=Math.max(1_500_000,profile.budget-1_000_000);this.rivalCarDevelopment[team.name]=Math.max(0,(this.rivalCarDevelopment[team.name]??0)-0.08);}profile.lastDecision=`Ownership transition: ${style===0?'financial stability and controlled spending':style===1?'long-term investment and accelerated development':'cost discipline and performance accountability'}.`;this.rivalTeamProfiles[team.name]=profile;this.constructorEvolutionHistory.push({year:this.seasonYear,team:team.name,type:'ownership',from,to,impact});this.rivalPaddockNews=[`${team.name} enters a new ownership era as ${to} completes a takeover. ${impact} Its development budget and technical programme have been adjusted accordingly.`,...this.rivalPaddockNews].slice(0,16);}
+        if(from!==to){const style=this.hash(`${team.name}|owner-impact|${this.seasonYear}`)%3;const profile=this.rivalTeamProfiles[team.name]??this.defaultRivalProfile(team.name,this.seasonYear);const impact=style===0?'A cautious transition prioritises financial stability.':style===1?'The new group signals a longer-term investment plan.':'The acquisition brings tighter cost oversight and clearer performance targets.';if(style===0){profile.budget=Math.min(30_000_000,profile.budget+1_500_000);this.changeRivalCar(team.name,-0.12);}else if(style===1){profile.budget=Math.min(30_000_000,profile.budget+3_000_000);this.changeRivalCar(team.name,0.18);}else{profile.budget=Math.max(1_500_000,profile.budget-1_000_000);this.changeRivalCar(team.name,-0.08);}profile.lastDecision=`Ownership transition: ${style===0?'financial stability and controlled spending':style===1?'long-term investment and accelerated development':'cost discipline and performance accountability'}.`;this.rivalTeamProfiles[team.name]=profile;this.constructorEvolutionHistory.push({year:this.seasonYear,team:team.name,type:'ownership',from,to,impact});this.rivalPaddockNews=[`${team.name} enters a new ownership era as ${to} completes a takeover. ${impact} Its development budget and technical programme have been adjusted accordingly.`,...this.rivalPaddockNews].slice(0,16);}
       }
       if(leadershipRoll<24){
         const type: 'principal'|'technical'=leadershipRoll%2===0?'principal':'technical';
         const pool=type==='principal'?principalPool:technicalPool;
-        if(pool.length){const previous=this.constructorEvolutionHistory.filter(item=>item.team===team.name&&item.type===type).slice(-1)[0];const from=previous?.to||(type==='principal'?'Current team principal':'Current technical director');const to=pool[this.hash(`${team.name}|${type}|${this.seasonYear}`)%pool.length];if(to!==from){const profile=this.rivalTeamProfiles[team.name]??this.defaultRivalProfile(team.name,this.seasonYear);let impact:string;if(type==='principal'){const philosophyRoll=this.hash(`${team.name}|principal-style|${this.seasonYear}`)%3;if(philosophyRoll===0){profile.budget=Math.max(1_500_000,profile.budget-750_000);impact='The new principal introduces a cautious rebuild, creating short-term disruption while priorities are reset.';this.rivalCarDevelopment[team.name]=Math.max(0,(this.rivalCarDevelopment[team.name]??0)-0.16);}else if(philosophyRoll===1){profile.budget=Math.min(30_000_000,profile.budget+1_000_000);impact='The new principal secures a modest resource increase and pushes for a more coherent development plan.';this.rivalCarDevelopment[team.name]=Math.min(8,(this.rivalCarDevelopment[team.name]??0)+0.12);}else{impact='The new principal prioritises operational stability; major technical changes are deferred during the transition.';this.rivalCarDevelopment[team.name]=Math.max(0,(this.rivalCarDevelopment[team.name]??0)-0.06);}}else{const technicalFocus:UpgradeKey=(['aero','chassis','reliability'] as UpgradeKey[])[this.hash(`${team.name}|technical-focus|${this.seasonYear}`)%3] as UpgradeKey;profile.focus=technicalFocus;profile[technicalFocus]=Math.min(8,profile[technicalFocus]+1);impact=`The technical department changes its development direction towards ${this.packageCategoryLabel(technicalFocus).toLowerCase()}; integration may take time.`;this.rivalCarDevelopment[team.name]=Math.max(0,(this.rivalCarDevelopment[team.name]??0)-0.04);}profile.lastDecision=impact;this.rivalTeamProfiles[team.name]=profile;this.constructorEvolutionHistory.push({year:this.seasonYear,team:team.name,type,from,to,impact});this.rivalPaddockNews=[`${team.name} appoints ${to} as ${type==='principal'?'team principal':'technical director'}, replacing ${from}. ${impact}`,...this.rivalPaddockNews].slice(0,16);}}
+        if(pool.length){const previous=this.constructorEvolutionHistory.filter(item=>item.team===team.name&&item.type===type).slice(-1)[0];const from=previous?.to||(type==='principal'?'Current team principal':'Current technical director');const to=pool[this.hash(`${team.name}|${type}|${this.seasonYear}`)%pool.length];if(to!==from){const profile=this.rivalTeamProfiles[team.name]??this.defaultRivalProfile(team.name,this.seasonYear);let impact:string;if(type==='principal'){const philosophyRoll=this.hash(`${team.name}|principal-style|${this.seasonYear}`)%3;if(philosophyRoll===0){profile.budget=Math.max(1_500_000,profile.budget-750_000);impact='The new principal introduces a cautious rebuild, creating short-term disruption while priorities are reset.';this.changeRivalCar(team.name,-0.16);}else if(philosophyRoll===1){profile.budget=Math.min(30_000_000,profile.budget+1_000_000);impact='The new principal secures a modest resource increase and pushes for a more coherent development plan.';this.changeRivalCar(team.name,0.12);}else{impact='The new principal prioritises operational stability; major technical changes are deferred during the transition.';this.changeRivalCar(team.name,-0.06);}}else{const technicalFocus:UpgradeKey=(['aero','chassis','reliability'] as UpgradeKey[])[this.hash(`${team.name}|technical-focus|${this.seasonYear}`)%3] as UpgradeKey;profile.focus=technicalFocus;this.carDesigns[team.name]=carDesign.withWork(this.carDesignOf(team.name),{...noWork(),[technicalFocus]:technicalFocus==='reliability'?2:0.9});impact=`The technical department changes its development direction towards ${this.packageCategoryLabel(technicalFocus).toLowerCase()}; integration may take time.`;this.changeRivalCar(team.name,-0.04);}profile.lastDecision=impact;this.rivalTeamProfiles[team.name]=profile;this.constructorEvolutionHistory.push({year:this.seasonYear,team:team.name,type,from,to,impact});this.rivalPaddockNews=[`${team.name} appoints ${to} as ${type==='principal'?'team principal':'technical director'}, replacing ${from}. ${impact}`,...this.rivalPaddockNews].slice(0,16);}}
       }
     }
     this.constructorEvolutionHistory=this.constructorEvolutionHistory.slice(-120);
@@ -343,12 +351,11 @@ export class RivalsAndLegacyFeature {
     const self = this as unknown as AppComponent;
     return self.constructors.filter(team => team.name !== self.selectedCareerConstructorName).map(team => {
       const profile = self.rivalTeamProfiles[team.name] ?? self.defaultRivalProfile(team.name, self.seasonYear);
-      const focusLevel = profile[profile.focus];
       const regulationStatus = self.currentRegulation.year <= self.startSeason || profile.adaptedYear === self.currentRegulation.year ? 'Adapted' : 'Studying new rules';
-      return {name:team.name,color:team.color,rating:self.rivalRating(team.name,team.rating),development:self.rivalRating(team.name,team.rating)-carDesign.carRating(self.carDesignOf(team.name),carDesign.noLevels()),focus:profile.focus,focusLevel,regulationStatus,budget:profile.budget,lastDecision:profile.lastDecision};
+      return {name:team.name,color:team.color,rating:self.rivalRating(team.name,team.rating),development:self.rivalRating(team.name,team.rating)-carDesign.carRating(self.carDesignOf(team.name)),focus:profile.focus,regulationStatus,budget:profile.budget,lastDecision:profile.lastDecision};
     }).sort((a,b)=>b.rating-a.rating || a.name.localeCompare(b.name));
   }
-  get rivalTeamIntelligence(): {name:string;color:string;rating:number;development:number;developmentLabel:string;focus:UpgradeKey;focusLevel:number;regulationStatus:string;budget:number;lastDecision:string;drivers:string[];championshipPosition:number|null;points:number;previousPosition:number|null;boardStyle:string;boardExpectation:string;opportunity:string;risk:string}[] {
+  get rivalTeamIntelligence(): {name:string;color:string;rating:number;development:number;developmentLabel:string;focus:UpgradeKey;regulationStatus:string;budget:number;lastDecision:string;drivers:string[];championshipPosition:number|null;points:number;previousPosition:number|null;boardStyle:string;boardExpectation:string;opportunity:string;risk:string}[] {
     const self = this as unknown as AppComponent;
     const previous=self.careerSeasonHistory.slice().sort((a,b)=>b.year-a.year)[0];
     const standings=self.constructorStandings.slice().sort((a,b)=>b.points-a.points);
@@ -365,7 +372,7 @@ export class RivalsAndLegacyFeature {
       const gap=team.rating-self.effectiveConstructorRating;
       const opportunity=team.budget>=18_000_000&&team.rating<86?'Strong resource base with room to turn investment into results.':gap>=5?'A faster car gives you a credible platform to fight near the front.':development>=4?'An active development trajectory could reward a long-term rebuild.':team.rating>=self.effectiveConstructorRating-3?'A competitive move with limited immediate performance risk.':'A rebuilding opportunity that may need patience and technical investment.';
       const risk=boardStyle==='Demanding board'&&team.rating<88?'High expectations may leave little time for a rebuild.':team.regulationStatus==='Studying new rules'?'Regulation adaptation is still in progress; early-season pace may be uncertain.':team.budget<10_000_000?'A comparatively tight development budget could restrict upgrades.':boardStyle==='Commercial first'?'Commercial stability may matter as much as pure championship results.':'Check whether the sporting objective matches the current car and resources.';
-      return {name:team.name,color:team.color,rating:team.rating,development,developmentLabel,focus:team.focus,focusLevel:team.focusLevel,regulationStatus:team.regulationStatus,budget:team.budget,lastDecision:team.lastDecision,drivers:(constructor?.drivers??[]).map(driver=>driver.name),championshipPosition:standingIndex>=0?standingIndex+1:null,points:standingIndex>=0?standings[standingIndex].points:0,previousPosition:priorIndex>=0?priorIndex+1:null,boardStyle,boardExpectation:self.managerObjectiveLabel(boardExpectation),opportunity,risk};
+      return {name:team.name,color:team.color,rating:team.rating,development,developmentLabel,focus:team.focus,regulationStatus:team.regulationStatus,budget:team.budget,lastDecision:team.lastDecision,drivers:(constructor?.drivers??[]).map(driver=>driver.name),championshipPosition:standingIndex>=0?standingIndex+1:null,points:standingIndex>=0?standings[standingIndex].points:0,previousPosition:priorIndex>=0?priorIndex+1:null,boardStyle,boardExpectation:self.managerObjectiveLabel(boardExpectation),opportunity,risk};
     }).sort((a,b)=>(a.championshipPosition??99)-(b.championshipPosition??99)||b.rating-a.rating||a.name.localeCompare(b.name));
   }
   get rivalCompetitiveOrder(): {rank:number;name:string;color:string;rating:number;focus:string;regulationStatus:string;momentum:string;budget:number;lastDecision:string;positionChange:number|null}[] {

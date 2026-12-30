@@ -17,15 +17,12 @@ test('next-race outlook includes guaranteed sponsorship and the live merchandise
   assert.match(app, /Bonuses, championship money, new signings, extra tests, replacement parts and accidents aren't in it/);
 });
 
-test('development prices rise per level and rivals pay the same prices', () => {
-  const design = require('./helpers/load-ts.cjs').loadTs('src/app/domain/car-design.ts');
-  for (const [key, costs] of Object.entries(design.LEVEL_COSTS)) {
-    assert.equal(costs.length, design.MAX_LEVEL, key);
-    assert.ok(costs.every((cost, level) => level === 0 || cost > costs[level - 1]), key);
-  }
-  assert.match(app, /carDesign\.LEVEL_COSTS\[key\]/);
-  const total = Object.values(design.LEVEL_COSTS).flat().reduce((sum, cost) => sum + cost, 0);
-  assert.ok(total > design.COST_CAP * 2, 'nobody can buy everything in one season');
+test('nobody can buy every part twice in one season, and rivals pay the same prices', () => {
+  const { loadTs } = require('./helpers/load-ts.cjs');
+  const { CAR_PARTS } = loadTs('src/app/domain/car-parts.ts'), { COST_CAP } = loadTs('src/app/domain/car-design.ts');
+  assert.ok(CAR_PARTS.reduce((sum, part) => sum + part.cost, 0) > COST_CAP);
+  assert.match(app, /const plan = carParts\.planParts\(/);
+  assert.match(app, /cost = carParts\.partPrice\(choice\)/);
 });
 
 test('economy stress lab runs as part of the career validation command', () => {

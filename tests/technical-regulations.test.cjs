@@ -21,8 +21,8 @@ test('a deterministic next-season regulation is announced in advance and activat
   assert.match(app, /this\.upcomingRegulation = this\.generateRegulation\(this\.seasonYear \+ 1\)/);
 });
 
-test('regulation penalties affect existing upgrade and package performance in the race simulator', () => {
-  assert.match(app, /const lapGain = .*this\.regulationEfficiency\(key\)/);
+test('regulation penalties affect existing part performance in the race simulator', () => {
+  assert.match(app, /carDesign\.areaStrength\(this\.carDesignOf\(teamName\), this\.carWorkOf\(teamName\), area, own/);
   assert.match(app, /managedTeamReliability\(baseReliability: number\).*this\.regulationEfficiency\('reliability'\)/);
   assert.match(app, /managedTeamRating\(baseRating: number\).*this\.regulationEfficiency\(area\)/);
   assert.match(app, /regulationEfficiency\(category:UpgradeKey\): number/);

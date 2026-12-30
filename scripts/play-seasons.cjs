@@ -83,13 +83,16 @@ function manageStaff() {
     if (game.staffRoster[role] && game.openStaffPromises(game.staffRoster[role].name).length && dice(`${role}|${game.seasonYear}|promise`, 2)) game.resolveStaffPolitics(role, 'back');
   }
 }
-/** Keeps the engineers at work: the lowest level first, and now and then a named package. */
+/** Keeps the engineers at work: the kind of part the car got least of first. */
 function developCar() {
   // With real money something has to be left for contracts.
   if (real && game.careerBudget < 12_000_000) return;
-  const packages = game.developmentPackages.filter(item => game.canStartDevelopmentProject(item));
-  if (packages.length && !dice(`${game.seasonYear}|${game.nextRound}|package`, 4)) game.startDevelopmentProject(packages[dice(`${game.seasonYear}|${game.nextRound}|which`, packages.length)]);
-  for (const key of ['engine', 'aero', 'chassis', 'reliability'].sort((a, b) => game.careerUpgrades[a] - game.careerUpgrades[b])) if (game.canStartUpgrade(key)) game.buyUpgrade(key);
+  const made = part => game.carPartsOf(game.selectedCareerConstructorName).filter(item => item.part === part).length;
+  const RISKS = ['safe', 'normal', 'normal', 'bold'];
+  for (const { key } of game.partCards().sort((a, b) => made(a.key) - made(b.key))) {
+    const choice = { part: key, risk: RISKS[dice(`${game.seasonYear}|${game.nextRound}|${key}|risk`, 4)], forReliability: false };
+    if (!game.partProblem(choice)) game.startPart(choice);
+  }
 }
 /** Signs juniors, trains them, and keeps two promises out of three. */
 function manageAcademy() {

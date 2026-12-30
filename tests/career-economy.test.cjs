@@ -12,7 +12,7 @@ test('Career economy has a starting budget and persistent financial state', () =
   assert.match(app, /careerTotalIncome/);
   assert.match(app, /careerTotalExpenses/);
   assert.match(app, /careerBudget:this\.careerBudget/);
-  assert.match(app, /careerUpgrades:this\.careerUpgrades/);
+  assert.match(app, /carParts:this\.carParts/);
   assert.match(app, /careerTransactions:this\.careerTransactions/);
 });
 
@@ -24,13 +24,9 @@ test('Race results award prize money and charge operating costs once at race com
   assert.match(app, /if \(this\.completedRaces\.some\(race => race\.round === completed\.round\)\) return/);
 });
 
-test('Car upgrades have costs, level limits, and affect race simulation pace and reliability', () => {
-  assert.match(app, /buyUpgrade\(key: UpgradeKey\)/);
-  assert.match(app, /Aerodynamics/);
-  assert.match(app, /Chassis & suspension/);
-  assert.match(app, /Power-unit reliability/);
-  assert.match(app, /carDesign\.carRating\(this\.carDesignOf\(this\.selectedCareerConstructorName, baseRating\), this\.careerUpgrades/);
-  assert.match(app, /this\.careerUpgrades\.reliability \* 2/);
+test('New parts affect race simulation pace and reliability', () => {
+  assert.match(app, /carDesign\.carRating\(this\.carDesignOf\(this\.selectedCareerConstructorName, baseRating\), this\.carWorkOf\(/);
+  assert.match(app, /carWorkOf\(this\.selectedCareerConstructorName\)\.reliability \* this\.regulationEfficiency\('reliability'\)/);
 });
 
 test('Power-unit replacements are charged to the career budget', () => {
@@ -42,7 +38,7 @@ test('Power-unit replacements are charged to the career budget', () => {
 
 test('Career HQ exposes budget and upgrade controls with responsive styling', () => {
   assert.match(app, /<dt>Budget<\/dt><dd>\{\{ shortMoney\(careerBudget\) \}\}/);
-  assert.match(app, /\*ngFor="let upgrade of upgradeCards"/);
-  assert.match(app, /\(click\)="buyUpgrade\(upgrade\.key\)"/);
+  assert.match(app, /\*ngFor="let part of partCards\(\)"/);
+  assert.match(app, /\(click\)="openPartChoice\(part\.key\)"/);
   assert.match(css, /@media\(max-width:620px\)/);
 });

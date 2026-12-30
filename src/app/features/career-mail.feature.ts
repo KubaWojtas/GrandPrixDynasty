@@ -133,7 +133,8 @@ export class CareerMailFeature {
     const name=action.targetId||'',driver=this.fantasyDriverAssets.find(item=>(item.displayName||item.name)===name);
     if(!driver){action.resolved=true;action.result='The driver is no longer in your active line-up.';this.save();return;}
     if(this.careerBudget<1_500_000){this.toast='Either decision requires €1,500,000. Review your finances before committing.';return;}
-    if(choice==='car'&&this.careerUpgrades.engine>=5&&this.careerUpgrades.aero>=5&&this.careerUpgrades.chassis>=5&&this.careerUpgrades.reliability>=5){this.toast='All car-development disciplines are already at maximum. Choose the retention package or expand the programme first.';return;}
+    const part=choice==='car'?[...(['engine','aero','chassis'] as const)].sort((a,b)=>this.carAreaStrength(this.selectedCareerConstructorName,a)-this.carAreaStrength(this.selectedCareerConstructorName,b)).map(area=>this.partForArea(area,1_500_000)).find(Boolean):undefined;
+    if(choice==='car'&&!part){this.toast='A new part needs a free engineering group and €1,500,000 under the cost cap. Choose the retention package or come back later.';return;}
     const relation=this.driverRelation(name),contract=this.contractState(driver);mail.read=true;
     if(choice==='retain'){
       this.recordFinance(`Star-driver retention package · ${name}`,1_500_000,'expense');
@@ -142,10 +143,9 @@ export class CareerMailFeature {
       action.result=`You committed €1.5M to retaining ${name}. Their salary rose 8%, the contract was renewed, and trust improved.`;
     }else{
       this.recordCarSpending(`Car development priority instead of star retention · ${name}`,1_500_000);
-      const availableKeys:UpgradeKey[]=(['engine','aero','chassis','reliability'] as UpgradeKey[]).filter(item=>this.careerUpgrades[item]<5).sort((a,b)=>this.careerUpgrades[a]-this.careerUpgrades[b]);const key:UpgradeKey=availableKeys[0]||'aero';
-      if(availableKeys.length)this.careerUpgrades[key]++;
+      this.launchPart(part!,true);
       relation.loyalty=Math.max(0,relation.loyalty-5);relation.motivation=Math.max(0,relation.motivation-2);
-      action.result=`You invested €1.5M in the ${this.packageCategoryLabel(key).toLowerCase()} programme instead. Car performance/reliability improves, but ${name} feels less prioritised.`;
+      action.result=`You put €1.5M into the car instead. Work has started on this part: ${this.projectName(part!).toLowerCase()}. ${name} feels less prioritised.`;
     }
     action.resolved=true;this.driverRelationsNews=[action.result,...this.driverRelationsNews].slice(0,12);this.save();
   }
@@ -214,9 +214,9 @@ export class CareerMailFeature {
       this.addCareerActionMail(`academy-development-${this.seasonYear}-${this.nextRound}-${junior.id}`,'Academy director',`${junior.name}: development camp`,`${junior.name} still has development headroom according to academy analysis. The exact ceiling remains hidden; approve a focused development camp for €150,000 to advance their current training focus and improve one skill immediately.`,{kind:'academy-development',targetId:junior.id,label:'Approve development camp · €150K'});
     }
     // A rival's progress creates an engineering response opportunity once per season.
-    const rivalResponse=this.rivalPaddockCards.find(team=>this.careerUpgrades[team.focus]<5);
+    const rivalResponse=this.rivalPaddockCards.find(team=>this.partForArea(team.focus,1_500_000));
     if(rivalResponse&&this.careerSeasonHistory.length>0&&!hasOpenAction('rival-engineering-response')&&!this.careerMail.some(mail=>mail.eventKey===`rival-engineering-response-${this.seasonYear}`)){
-      this.addCareerActionMail(`rival-engineering-response-${this.seasonYear}`,'Technical director',`Response required: ${rivalResponse.name}`,`${rivalResponse.name} is gaining ground while focusing on ${this.packageCategoryLabel(rivalResponse.focus).toLowerCase()}. Approve an accelerated counter-development package for €1,500,000 to raise your own ${this.packageCategoryLabel(rivalResponse.focus).toLowerCase()} upgrade level by one.`,{kind:'rival-engineering-response',targetId:`${rivalResponse.name}|${rivalResponse.focus}`,label:'Approve counter-development · €1.5M'});
+      this.addCareerActionMail(`rival-engineering-response-${this.seasonYear}`,'Technical director',`Response required: ${rivalResponse.name}`,`${rivalResponse.name} is gaining ground while focusing on ${this.packageCategoryLabel(rivalResponse.focus).toLowerCase()}. Approve an accelerated counter-development package for €1,500,000 to start a new ${this.packageCategoryLabel(rivalResponse.focus).toLowerCase()} part of your own.`,{kind:'rival-engineering-response',targetId:`${rivalResponse.name}|${rivalResponse.focus}`,label:'Approve counter-development · €1.5M'});
     }
     // Rival teams sometimes approach contracted drivers, not just expiring deals. Vulnerability rises when trust/morale is low, the driver is a star, or they are clearly outperforming their teammate. This creates a transfer battle, never an unexplained automatic departure.
     const teamPair=this.fantasyDriverAssets.slice(0,2);
@@ -328,10 +328,11 @@ export class CareerMailFeature {
     }else if(action.kind==='rival-engineering-response'){
       const [teamName,focusRaw]=String(action.targetId||'').split('|');
       const focus=focusRaw as UpgradeKey;
-      if(teamName&&['engine','aero','chassis','reliability'].includes(focus)&&this.canStartDevelopmentProject({...this.upgradeItem(focus),cost:1_500_000})){
+      const part=teamName&&['engine','aero','chassis','reliability'].includes(focus)?this.partForArea(focus,1_500_000):undefined;
+      if(part){
         this.recordCarSpending(`Accelerated counter-development · ${this.packageCategoryLabel(focus)}`,1_500_000);
-        this.launchDevelopmentProject(this.upgradeItem(focus),true);
-        action.resolved=true;action.result=`Counter-development started: a new ${this.packageCategoryLabel(focus).toLowerCase()} part is in analysis.`;
+        this.launchPart(part,true);
+        action.resolved=true;action.result=`Counter-development started: ${this.projectName(part).toLowerCase()} is in analysis.`;
       }else{openTeam();this.careerHqTab='development';this.toast='Counter-development needs a free engineering group in that area and €1,500,000 under the cost cap.';setTimeout(()=>this.toast='',3500);}
     }else if(action.kind==='regulation-review'){
       if(action.targetId===this.currentRegulation.id&&this.currentRegulation.year>this.startSeason&&!this.currentRegulation.adapted&&this.canAdaptCurrentRegulation){this.adaptToCurrentRegulation();action.resolved=true;action.result='Design adaptation completed; the affected discipline has recovered most of its effectiveness.';}else{openFinance();action.resolved=true;action.result='Technical regulation plan opened. Use the adaptation control there to commit budget.';}

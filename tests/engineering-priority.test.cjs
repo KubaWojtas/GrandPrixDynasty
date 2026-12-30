@@ -14,8 +14,8 @@ test('Adds a once-per-season engineering priority with cost and eligibility chec
 });
 
 test('engineering priority changes project quality and delivery time',()=>{
-  assert.match(ts,/const priorityMatch = this\.developmentPriorityYear === this\.seasonYear && this\.developmentPriority === item\.category/);
-  assert.match(ts,/priorityMatch \? 1 : 0/);
+  assert.match(ts,/const priorityMatch = this\.developmentPriorityYear === this\.seasonYear && this\.developmentPriority === category/);
+  assert.match(ts,/\(focus \? 1 : 0\)/);
   assert.match(ts,/priorityMatch \? 0\.04/);
 });
 
