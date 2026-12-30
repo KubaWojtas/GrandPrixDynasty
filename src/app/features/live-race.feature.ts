@@ -1,3 +1,4 @@
+import { pitStopHelp, trafficHelp } from '../domain/staff-roles';
 import { startingGridSnapshot } from '../domain/starting-grid';
 import * as circuitProfiles from '../domain/circuit-profiles';
 import * as carDamage from '../domain/car-damage';
@@ -361,10 +362,13 @@ export class LiveRaceFeature {
     const stint = livePitPlan.newStintLength(laps, car, lap, car.pitStops, next, race.totalLaps ?? lap);
     return lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), [this.usedDryTyre(race, car, lap) as lapPace.DryCompound], this.raceTyreWear(race, car));
   }
+  /** What your pit crew and your head of strategy make of a stop, as a share of the normal time. */
+  ownPitFactor(this: AppComponent): number {
+    return this.careerStarted ? pitWall.pitCrewFactor(this.facilities.pitCrew, this.facilityCondition.pitCrew ?? 100) * pitStopHelp(this.staffEffectiveRating('headOfStrategy')) : 1;
+  }
   /** Seconds one of your cars loses with a stop now: the pit lane, your crew and the repair of any damage. */
   pitStopSeconds(this: AppComponent, car: RaceLapSnapshot['entries'][number], neutralisation: string): number {
-    const crew = this.careerStarted ? pitWall.pitCrewFactor(this.facilities.pitCrew, this.facilityCondition.pitCrew ?? 100) : 1;
-    return (neutralisation === 'SAFETY CAR' ? 13.5 : neutralisation ? 16 : 22.8) * crew + carDamage.repairSeconds(car.damage);
+    return (neutralisation === 'SAFETY CAR' ? 13.5 : neutralisation ? 16 : 22.8) * this.ownPitFactor() + carDamage.repairSeconds(car.damage);
   }
   /**
    * Puts a stop that was not planned into the car's plan on `lap` and returns the tyre it gets. The rest of the plan is
@@ -611,14 +615,14 @@ export class LiveRaceFeature {
       // Pit strategy responds to the live field rather than using one fixed stop loss.
       // A stop under neutralisation is cheaper; on green-flag stops, estimate whether the car
       // rejoins into a close pack and add a modest traffic cost to represent lost clean air.
-      const basePitLoss = !pitScheduled ? 0 : (neutralised ? (virtualSafetyCar ? 16.0 : 13.5) : 22.8) * (entry.fantasy && this.careerStarted ? 1 - this.facilities.pitCrew * 0.04 * ((this.facilityCondition.pitCrew??100)/100) : 1);
+      const basePitLoss = !pitScheduled ? 0 : (neutralised ? (virtualSafetyCar ? 16.0 : 13.5) : 22.8) * (entry.fantasy ? this.ownPitFactor() : 1);
       const nearestRejoinGap = pitScheduled
         ? Math.min(...previous.entries
             .filter(other => other.name !== prior.name && other.status !== 'DNF' && other.elapsedSeconds != null)
             .map(other => Math.abs((other.elapsedSeconds ?? 0) - ((prior.elapsedSeconds ?? 0) + lapTime + basePitLoss))))
         : Number.POSITIVE_INFINITY;
       const rejoinTrafficPenalty = pitScheduled && !neutralised && nearestRejoinGap < 4.5
-        ? (4.5 - nearestRejoinGap) * 0.22
+        ? (4.5 - nearestRejoinGap) * 0.22 * (entry.fantasy && this.careerStarted ? trafficHelp(this.staffEffectiveRating('headOfStrategy')) : 1)
         : 0;
       const pitLoss = basePitLoss + rejoinTrafficPenalty + (pitScheduled ? carDamage.repairSeconds(prior.damage) : 0);
       if (pitScheduled && rejoinTrafficPenalty > 0.15) {

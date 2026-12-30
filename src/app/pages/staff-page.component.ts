@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AppComponent } from '../app.component';
-import { PitWallPanelsComponent } from '../pit-wall/pit-wall-panels.component';
 
 /**
  * The staff page: your key staff, hiring and disputes.
@@ -11,7 +10,7 @@ import { PitWallPanelsComponent } from '../pit-wall/pit-wall-panels.component';
 @Component({
   selector: '[gpdStaffPage]',
   standalone: true,
-  imports: [CommonModule, FormsModule, PitWallPanelsComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './staff-page.component.html'
 })
 export class StaffPageComponent {

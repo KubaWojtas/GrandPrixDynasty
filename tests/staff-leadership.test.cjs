@@ -13,8 +13,7 @@ test('staff management is integrated into Team without adding a fifth HQ tab', (
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
 });
 
-test('the three staff roles have distinct, connected gameplay effects', () => {
-  assert.match(app, /type StaffRole = 'technicalDirector'\|'raceEngineer'\|'sportingDirector'/);
+test('the staff roles have distinct, connected gameplay effects', () => {
   assert.match(app, /this\.staffEffectiveRating\('raceEngineer'\)/);
   assert.match(app, /staffQuality = 1 \+ \(project\.qualityEstimate - 1\)/);
   assert.match(app, /operatingCost = finance\.operatingCostPerRace\(sportingRating\)/);

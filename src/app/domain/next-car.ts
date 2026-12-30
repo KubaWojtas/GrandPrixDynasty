@@ -45,10 +45,10 @@ export const analysisWeeks = (weeks: number, engineers: number): number => Math.
 /** How much later than normal a rival's parts are ready: about two of the seven weeks of a part are analysis. */
 export const rivalPace = (engineers: number): number => (2.7 * analysisTime(engineers) + 4) / 6.7;
 
-/** What one day adds to next year's car. Engineers and tunnel each count for half. */
-export function dayOfNextCarWork(split: WorkSplit, place: number, daysInMonth: number): number {
+/** What one day adds to next year's car. Engineers and tunnel each count for half; `help` is what good heads of department add. */
+export function dayOfNextCarWork(split: WorkSplit, place: number, daysInMonth: number, help = { engineers: 1, tunnel: 1 }): number {
   const engineers = (100 - split.engineers) / 100, tunnel = (100 - split.tunnel) / 100 * tunnelPercent(place) / 100;
-  return SECONDS_PER_MONTH * (engineers + tunnel) / 2 / daysInMonth;
+  return SECONDS_PER_MONTH * (engineers * help.engineers + tunnel * help.tunnel) / 2 / daysInMonth;
 }
 
 /** Seconds a lap that all the work so far is worth. */

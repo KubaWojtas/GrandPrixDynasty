@@ -18,7 +18,7 @@ test('Exposes a global command palette and Ctrl/Cmd+K shortcut', () => {
 test('command palette searches screens and dynamic driver, staff and development entities', () => {
   assert.match(app, /get commandPaletteItems\(\): CommandPaletteItem\[\]/);
   assert.match(app, /for \(const driver of this\.fantasyDriverAssets\)/);
-  assert.match(app, /for \(const role of \['technicalDirector','raceEngineer','sportingDirector'\]/);
+  assert.match(app, /for \(const role of STAFF_KEYS/);
   assert.match(app, /for \(const project of this\.developmentProjects\)/);
   assert.match(app, /filteredCommandItems/);
 });

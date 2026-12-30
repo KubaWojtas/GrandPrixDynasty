@@ -116,7 +116,7 @@ export class PitWallFeature {
   /** Which panel the header shows on its right. */
   heroSideKind(this: AppComponent): string {
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
-    if (this.activeTab === 'staff') return 'org';
+    if (this.activeTab === 'staff') return 'default';
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab === 'development' && this.carViewTab === 'spec') return 'car';
     if (this.activeTab === 'development' && this.carViewTab === 'development') return 'cap';
@@ -232,8 +232,7 @@ export class PitWallFeature {
       const move = this.staffCareerMoves[0];
       return [
         ...(move ? [{ label: 'At risk', value: surname(move.staffName), tone: 'accent' as PwTone }] : []),
-        { label: 'Vacant', value: vacant.length === 1 ? vacant[0].title : vacant.length ? `${vacant.length} roles` : 'None', tone: (vacant.length ? 'warn' : 'good') as PwTone },
-        { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) },
+        ...(vacant.length ? [{ label: 'Empty', value: vacant.length === 1 ? vacant[0].title : `${vacant.length} jobs`, tone: 'warn' as PwTone }] : []),
       ];
     }
     if (tab === 'market') return [
@@ -334,7 +333,7 @@ export class PitWallFeature {
       return [{ label: 'Avg rating', value: String(Math.round(avg)) }, { label: 'Points', value: String(points) }, { label: 'Morale', value: String(Math.round(morale)), tone: toneOf(morale) }];
     }
     if (tab === 'inbox') { const next = this.inboxDesk()[0]; return [{ label: 'Unread', value: String(this.unreadMailCount) }, { label: 'Decisions', value: String(this.actionableMailCount), tone: this.actionableMailCount ? 'accent' : 'good' }, { label: 'Next deadline', value: next ? next.when : 'None', tone: next ? 'warn' : 'good' }]; }
-    if (tab === 'staff') return [{ label: 'Roles', value: `${this.staffFilledSlots} of 3`, tone: this.staffFilledSlots === 3 ? 'good' : 'warn' }, { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) }, { label: 'Budget', value: this.shortMoney(this.careerBudget) }];
+    if (tab === 'staff') return [{ label: 'Jobs', value: `${this.staffFilledSlots} of ${this.staffRoleCards.length}`, tone: this.staffFilledSlots === this.staffRoleCards.length ? 'good' : 'warn' }, { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) }, { label: 'Budget', value: this.shortMoney(this.careerBudget) }];
     if (tab === 'market') return [{ label: 'Budget', value: this.shortMoney(this.careerBudget) }, { label: 'Academy', value: String(this.academyRoster.length) }, { label: 'Expiring', value: String(this.marketExpiringCount), tone: this.marketExpiringCount ? 'warn' : 'good' }];
     if (tab === 'team' && this.isContractsDestination()) return [{ label: 'Wage bill', value: this.shortMoney(this.pwWageTotal()) }, { label: 'Budget', value: this.shortMoney(this.careerBudget), tone: 'good' }, { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: this.expiringTeamContractCount ? 'warn' : 'good' }];
     return null;
@@ -863,9 +862,8 @@ export class PitWallFeature {
       const role = c.role === 'number-one' ? 'Lead driver' : c.role === 'number-two' ? 'Second driver' : 'Driver';
       return { name, role, ends: `ends ${ends}`, salary: this.shortMoney(c.annualSalary), status: this.departureAccepted(d) ? 'Leaving' : soon ? 'Expiring' : 'Secure', tone: (this.departureAccepted(d) ? 'accent' : soon ? 'warn' : 'good') as PwTone };
     });
-    const staff = this.staffRoleCards.map(role => {
-      const person = this.staffRoster[role.key];
-      if (!person) return { name: 'Vacant', role: role.title, ends: 'nobody hired', salary: '–', status: 'Hire', tone: 'warn' as PwTone };
+    const staff = this.staffRoleCards.filter(role => this.staffRoster[role.key]).map(role => {
+      const person = this.staffRoster[role.key]!;
       const soon = person.racesRemaining > 0 && person.racesRemaining <= this.seasonRaceCount;
       const approached = this.staffCareerMoves.some(move => move.staffName === person.name);
       return { staffId: person.id, name: person.name, role: role.title, ends: person.racesRemaining > 0 ? `${person.racesRemaining} races left` : 'rolling contract', salary: this.shortMoney(person.annualSalary), status: approached ? 'Approached' : soon ? 'Expiring' : 'Secure', tone: (approached ? 'accent' : soon ? 'warn' : 'good') as PwTone };
@@ -889,24 +887,16 @@ export class PitWallFeature {
     ]);
   }
 
-  /** Staff header, right side: you on top, the three roles below. */
-  staffChart(this: AppComponent): { title: string; name: string; note: string; tone: PwTone; staffId?: string }[] {
-    return stable(this, 'pw-staff-chart', this.staffRoleCards.map(role => {
-      const person = this.staffRoster[role.key];
-      if (!person) return { title: role.title, name: 'Vacant', note: 'Hire someone for this role', tone: 'warn' as PwTone };
-      const approached = this.staffCareerMoves.some(move => move.staffName === person.name);
-      return { staffId: person.id, title: role.title, name: person.name, note: `${person.rating} · ${approached ? 'a rival wants them' : person.racesRemaining > 0 ? person.racesRemaining + ' races left' : 'rolling contract'}`, tone: (approached ? 'accent' : 'good') as PwTone };
-    }));
-  }
-
-  /** Staff page: how well people work together, as bars. */
-  staffBonds(this: AppComponent): { label: string; value: number; tone: PwTone }[] {
-    const list: { label: string; value: number; tone: PwTone }[] = [];
-    for (const driver of this.fantasyDriverAssets) {
+  /** Staff page: how well people work together, as bars. Your drivers first, then the pairs that need you most. */
+  staffBonds(this: AppComponent): { label: string; value: number; tone: PwTone; words: string; story: string }[] {
+    const bond = (label: string, value: number, tone: PwTone, story: string) => ({ label, value: Math.round(value), tone, story, words: tone === 'good' ? 'Work well together' : tone === 'accent' ? 'Friction' : 'Getting along' });
+    const drivers = this.fantasyDriverAssets.flatMap(driver => {
       const link = this.driverStaffRelationship(this.driverName(driver), 'raceEngineer');
-      if (link) { const v = Math.round(link.trust); list.push({ label: `${surname(this.driverName(driver))} and ${surname(link.staffName)}`, value: v, tone: toneOf(v, 70, 50) }); }
-    }
-    for (const pair of this.staffPairChemistrySummary()) { const v = Math.round(pair.cooperation); list.push({ label: `${surname(this.staffNameById(pair.staffAId))} and ${surname(this.staffNameById(pair.staffBId))}`, value: v, tone: toneOf(v, 70, 45) }); }
+      return link ? [bond(`${surname(this.driverName(driver))} and ${surname(link.staffName)}`, link.trust, toneOf(link.trust, 70, 50), link.latestStory)] : [];
+    });
+    const pairs = this.staffPairChemistrySummary().sort((a, b) => a.cooperation - b.cooperation).slice(0, 4)
+      .map(pair => bond(`${surname(this.staffNameById(pair.staffAId))} and ${surname(this.staffNameById(pair.staffBId))}`, pair.cooperation, toneOf(pair.cooperation, 70, 45), pair.latestStory));
+    const list = [...drivers, ...pairs];
     return stable(this, 'pw-staff-bonds', list);
   }
 

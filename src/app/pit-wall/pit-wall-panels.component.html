@@ -37,7 +37,6 @@
         <div class="page-hero-side side-cap" *ngSwitchCase="'cap'"><p><b>{{ g.shortMoney(g.costCapLeft) }}</b><span>left under the {{ g.seasonYear }} cost cap</span></p>
           <span class="ui-bar"><span [style.width.%]="g.costCapPercent" [class.low]="g.costCapPercent >= 90"></span></span>
           <small>{{ g.shortMoney(g.costCapSpent) }} spent of {{ g.shortMoney(g.costCap - g.carLimitCut()) }}. Wages, buildings and drivers do not count.</small><small *ngIf="g.carLimitNote()">{{ g.carLimitNote() }}</small></div>
-        <div class="page-hero-side side-org" *ngSwitchCase="'org'"><div class="pw-org-you"><small>You</small><b>Team principal</b><em>Reputation {{ g.managerReputationScore | number:'1.0-0' }}</em></div><div class="pw-org-line"></div><div class="pw-org-roles"><div class="pw-org-role" *ngFor="let role of g.staffChart()" [class]="'pw-org-role tone-' + role.tone"><small>{{ role.title }}</small><b><button type="button" class="name-link" *ngIf="role.staffId as id; else vacantRoleName" (click)="g.openStaffProfile(id)">{{ role.name }}</button><ng-template #vacantRoleName>{{ role.name }}</ng-template></b><em>{{ role.note }}</em></div></div></div>
         </ng-container>
 </ng-container>
 <ng-container *ngIf="view === 'flow'">
@@ -64,21 +63,6 @@
         </section>
         <h2 class="pw-section-title" *ngIf="g.careerHqTab === 'drivers' && g.fantasyDriverAssets.length">Driver details</h2>
 </ng-container>
-<ng-container *ngIf="view === 'staff-top'">
-          <section class="pw-panels pw-staff-top" aria-label="Staff at a glance">
-            <section class="ui-card pw-staff-list" aria-label="Key staff now"><div class="ui-head"><h2>Key staff</h2><small>{{ g.staffFilledSlots }} of 3 roles</small></div>
-              <div class="pw-person" *ngFor="let row of g.contractRows().staff"><div><b><button type="button" class="name-link" *ngIf="row.staffId as id; else plainStaffName" (click)="g.openStaffProfile(id)">{{ row.name }}</button><ng-template #plainStaffName>{{ row.name }}</ng-template></b><small>{{ row.role }} · {{ row.ends }}</small></div><span class="pw-person-side"><strong *ngIf="row.salary !== '–'">{{ row.salary }}</strong><em [class]="'pw-pill tone-' + row.tone">{{ row.status }}</em></span></div>
-            </section>
-            <section class="ui-card pw-bonds" aria-label="Working together"><div class="ui-head"><h2>Working together</h2><small>Trust and cooperation</small></div>
-              <div class="pw-skill" *ngFor="let bond of g.staffBonds()"><span>{{ bond.label }}</span><b>{{ bond.value }}</b><i><em [style.width.%]="bond.value" [class]="'tone-' + bond.tone"></em></i></div>
-              <p class="ui-soft" *ngIf="!g.staffBonds().length">Hire a race engineer and more staff to see how they work together.</p>
-            </section>
-            <section class="ui-card pw-payroll" aria-label="Staff payroll"><div class="ui-head"><h2>Payroll</h2></div>
-              <strong class="pw-big">{{ g.shortMoney(g.staffAnnualPayroll) }}</strong><small class="ui-soft">a year for {{ g.staffFilledSlots }} key staff</small>
-              <div class="pw-person" *ngFor="let role of g.staffChart()"><div><b>{{ role.title }}</b><small><button type="button" class="name-link" *ngIf="role.staffId as id; else vacantName" (click)="g.openStaffProfile(id)">{{ role.name }}</button><ng-template #vacantName>{{ role.name }}</ng-template></small></div><em [class]="'pw-pill tone-' + role.tone">{{ role.name === 'Vacant' ? 'Hire' : role.tone === 'accent' ? 'At risk' : 'Signed' }}</em></div>
-            </section>
-          </section>
-</ng-container>
 <ng-container *ngIf="view === 'market-top'">
         <section class="pw-panels pw-market-top" aria-label="Market at a glance">
           <section class="ui-card pw-market-list" aria-label="Driver market"><div class="ui-head"><h2>Driver market</h2><small>{{ g.careerDriverMarket.length }} drivers</small></div>
@@ -100,8 +84,9 @@
             <section class="ui-card" aria-label="Driver contracts"><div class="ui-head"><h2>Drivers</h2><small>{{ g.contractRows().drivers.length }} seats</small></div>
               <div class="pw-person" *ngFor="let row of g.contractRows().drivers"><div><b>{{ row.name }}</b><small>{{ row.role }} · {{ row.ends }}</small></div><span class="pw-person-side"><strong>{{ row.salary }}</strong><em [class]="'pw-pill tone-' + row.tone">{{ row.status }}</em></span></div>
             </section>
-            <section class="ui-card" aria-label="Staff contracts"><div class="ui-head"><h2>Key staff</h2><small>{{ g.staffFilledSlots }} of 3 roles</small></div>
+            <section class="ui-card" aria-label="Staff contracts"><div class="ui-head"><h2>Key staff</h2><small>{{ g.staffFilledSlots }} of {{ g.staffRoleCards.length }} jobs</small></div>
               <div class="pw-person" *ngFor="let row of g.contractRows().staff"><div><b><button type="button" class="name-link" *ngIf="row.staffId as id; else plainStaffName" (click)="g.openStaffProfile(id)">{{ row.name }}</button><ng-template #plainStaffName>{{ row.name }}</ng-template></b><small>{{ row.role }} · {{ row.ends }}</small></div><span class="pw-person-side"><strong *ngIf="row.salary !== '–'">{{ row.salary }}</strong><em [class]="'pw-pill tone-' + row.tone">{{ row.status }}</em></span></div>
+              <div class="pw-person" *ngIf="g.staffRoleCards.length - g.staffFilledSlots as empty"><div><b>{{ empty }} {{ empty === 1 ? 'job is' : 'jobs are' }} empty</b><small>An empty job counts as a rating of 60</small></div><button type="button" class="ui-btn" (click)="g.navigateDock('team','staff'); g.staffTab = 'hire'">Hire</button></div>
             </section>
           </div>
           <section class="ui-card pw-wages" aria-label="Wage bill"><div class="ui-head"><h2>Wage bill</h2></div>

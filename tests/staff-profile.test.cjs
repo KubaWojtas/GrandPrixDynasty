@@ -91,7 +91,7 @@ test('a race engineer who left shows the years with you between the jobs before 
   delete game.staffRoster.raceEngineer;
   game.openStaffProfile(own.id);
   const view = game.staffProfileView();
-  assert.equal(view.status, 'Race Engineer at Ferrari');
+  assert.equal(view.status, 'Race engineer at Ferrari');
   assert.deepEqual(view.jobs.slice(0, 2).map(job => job.team), ['Ferrari', 'Williams']);
   assert.ok(view.withYou.some(line => line.includes('Moved to Ferrari in 2028')));
 });
@@ -103,12 +103,10 @@ test('every staff name in the staff, contract, hiring and scouting lists opens t
   assert.match(html, /openStaffProfile\(move\.staffId\)/);
 });
 
-test('the key staff on the staff page, contracts and page header open the profile too', () => {
+test('the key staff on the contracts page open the profile too', () => {
   const panels = fs.readFileSync(path.join(__dirname, '../src/app/pit-wall/pit-wall-panels.component.html'), 'utf8');
-  assert.equal((panels.match(/\*ngIf="row\.staffId as id; else plainStaffName" \(click\)="g\.openStaffProfile\(id\)"/g) || []).length, 2, 'key staff and contracts');
-  assert.equal((panels.match(/\*ngIf="role\.staffId as id; else vacant\w*" \(click\)="g\.openStaffProfile\(id\)"/g) || []).length, 2, 'payroll and the page header');
+  assert.equal((panels.match(/\*ngIf="row\.staffId as id; else plainStaffName" \(click\)="g\.openStaffProfile\(id\)"/g) || []).length, 1, 'contracts');
   const game = newCareer('Williams', 5);
   const ids = Object.values(game.staffRoster).map(person => person.id).sort();
   assert.deepEqual(game.contractRows().staff.map(row => row.staffId).sort(), ids);
-  assert.deepEqual(game.staffChart().map(role => role.staffId).sort(), ids);
 });

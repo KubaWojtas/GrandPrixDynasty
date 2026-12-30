@@ -27,6 +27,11 @@ export type StaffJob = { from: number; to: number | null; team: string; title: s
 /** The steps up to each role, lowest first. The role itself is the step after the last one. */
 const LADDERS: Record<string, string[]> = {
   technicalDirector: ['Aerodynamicist', 'Head of aerodynamics', 'Deputy technical director'],
+  headOfAero: ['Aerodynamicist', 'Senior aerodynamicist'],
+  chiefDesigner: ['Design engineer', 'Head of composite design'],
+  headOfPowerUnit: ['Engine engineer', 'Head of engine testing'],
+  factoryManager: ['Production engineer', 'Workshop manager'],
+  headOfStrategy: ['Data engineer', 'Race strategist'],
   raceEngineer: ['Data engineer', 'Performance engineer'],
   sportingDirector: ['Team coordinator', 'Team manager'],
   partnershipsManager: ['Partnerships executive'],

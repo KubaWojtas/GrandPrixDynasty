@@ -32,5 +32,6 @@ test('facility upgrades charge the career ledger and persist in local save data'
 test('facility benefits are connected to pace, R&D quality and pit-stop timing', () => {
   assert.match(app, /return this\.facilities\.simulator \* 0\.008/);
   assert.match(app, /1 \+ \(rawQualityEstimate - 1\) \* \(1 - this\.facilities\.windTunnel \* 0\.12 \* \(\(this\.facilityCondition\.windTunnel\?\?100\)\/100\)\)/);
-  assert.match(app, /entry\.fantasy && this\.careerStarted \? 1 - this\.facilities\.pitCrew \* 0\.04 \* \(\(this\.facilityCondition\.pitCrew\?\?100\)\/100\) : 1/);
+  assert.match(app, /entry\.fantasy \? this\.ownPitFactor\(\) : 1/);
+  assert.match(app, /pitWall\.pitCrewFactor\(this\.facilities\.pitCrew, this\.facilityCondition\.pitCrew/);
 });

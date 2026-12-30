@@ -1,5 +1,7 @@
+import * as staffRoles from '../domain/staff-roles';
+import { buysItsEngine } from '../domain/car-design';
 import { carSeconds } from '../domain/car-seconds';
-import type { UpgradeKey, DevelopmentProject, CareerRebuildPhilosophy } from '../app.models';
+import type { UpgradeKey, DevelopmentProject, CareerRebuildPhilosophy, StaffRole } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carParts from '../domain/car-parts';
 import type { FittedPart, PartChoice, PartKey, PartRisk } from '../domain/car-parts';
@@ -100,7 +102,10 @@ export class CarDevelopmentFeature {
   /** What a new part would bring now, on an average track. */
   partPromise(this: AppComponent, choice: PartChoice): carParts.PartPromise {
     const own = this.selectedCareerConstructorName;
-    return carParts.partPromise(choice, this.carPartsOf(own), this.carWeightLeft(own));
+    const promise = carParts.partPromise(choice, this.carPartsOf(own), this.carWeightLeft(own)), ratingOf = (role: StaffRole) => this.staffEffectiveRating(role);
+    return { ...promise,
+      seconds: Math.round(promise.seconds * staffRoles.partGain(choice.part, ratingOf, buysItsEngine(own, this.engineSupplierOf(own))) * 10_000) / 10_000,
+      reliability: Math.round(promise.reliability * staffRoles.reliabilityPartGain(ratingOf('headOfPowerUnit')) * 100) / 100 };
   }
   /** Why the work on this part cannot start now, or an empty text. */
   partProblem(this: AppComponent, choice: PartChoice, cost = carParts.partPrice(choice)): string {
@@ -138,7 +143,7 @@ export class CarDevelopmentFeature {
   }
   /** The chance that a part fails its test, in percent. */
   partFailurePercent(this: AppComponent, project: Pick<DevelopmentProject, 'risk' | 'tested' | 'failedTests' | 'headStart'>): number {
-    return Math.round(partDevelopment.testFailureChance({windTunnel:this.facilities.windTunnel,simulator:this.facilities.simulator,director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests,risk:carParts.PART_RISKS[project.risk].fail}) * (100 - (project.headStart ?? 0)));
+    return Math.round(partDevelopment.testFailureChance({windTunnel:this.facilities.windTunnel,simulator:this.facilities.simulator,director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests,risk:carParts.PART_RISKS[project.risk].fail,factoryHelp:staffRoles.factoryTestHelp(this.staffEffectiveRating('factoryManager'))}) * (100 - (project.headStart ?? 0)));
   }
   isDevelopmentDisciplineBusy(this: AppComponent, category: UpgradeKey): boolean { return this.developmentProjects.some(project => project.category === category); }
   rebuildPhilosophyLabel(this: AppComponent, philosophy: CareerRebuildPhilosophy): string { return ({facilities:'Facilities & simulation',academy:'Young driver pathway',reliability:'Reliability first',performance:'Immediate performance'} as const)[philosophy]; }
@@ -177,7 +182,7 @@ export class CarDevelopmentFeature {
   partPlan(this: AppComponent, choice: PartChoice): partDevelopment.PartStages {
     const facilities = this.careerRebuildPhilosophyYear === this.seasonYear && this.careerRebuildPhilosophy === 'facilities';
     const focus = this.developmentPriorityYear === this.seasonYear && this.developmentPriority === carParts.partCategory(choice);
-    return partDevelopment.partStages({weeks:carParts.partInfo(choice.part).weeks,time:analysisTime(this.workPlan.now.engineers),weeksSaved:(facilities ? 1 : 0) + (focus ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0)});
+    return partDevelopment.partStages({weeks:carParts.partInfo(choice.part).weeks,time:analysisTime(this.workPlan.now.engineers),factoryWeeksSaved:staffRoles.factoryWeeksSaved(this.staffEffectiveRating('factoryManager')),weeksSaved:(facilities ? 1 : 0) + (focus ? 1 : 0) + (this.facilities.windTunnel >= 2 ? 1 : 0)});
   }
   /** Starts the analysis of a part. `paid` is for work that was already paid for in another way. */
   launchPart(this: AppComponent, choice: PartChoice, paid = false): void {

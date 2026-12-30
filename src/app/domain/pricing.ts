@@ -3,6 +3,7 @@
  * No Angular, no component state. Money is in euros.
  */
 import type { StaffRole } from '../app.models';
+import { staffJob } from './staff-roles';
 
 /** One salary table for every place a driver's market value is needed. */
 const SALARY_TIERS: ReadonlyArray<readonly [minRating: number, salary: number]> = [
@@ -39,7 +40,7 @@ export function driverScoutCost(level: 'quick' | 'full'): number {
 }
 
 export function staffAmbitionCost(role: StaffRole): number {
-  return role === 'technicalDirector' ? 400_000 : role === 'raceEngineer' ? 250_000 : 200_000;
+  return staffJob(role).wishCost;
 }
 
 export function sponsorActivationCost(kind: 'social' | 'hospitality' | 'appearance'): number {

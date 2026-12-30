@@ -20,7 +20,7 @@ if (modes.includes('without-academy')) game.startAcademyStory = () => false;
 const RARE_KINDS = ['rare-fire', 'rare-engine', 'rare-takeover', 'rare-star'];
 const ACADEMY_KINDS = ['academy-seat', 'academy-agent', 'academy-rivals'];
 const SPONSOR_KINDS = ['sponsor-results', 'sponsor-driver', 'sponsor-scandal', 'sponsor-race'];
-const STAFF_KINDS = ['staff-offer', 'staff-clash', 'staff-talent', 'staff-burnout'], STAFF_ROLES = ['technicalDirector', 'raceEngineer', 'sportingDirector'], staffRatings = [];
+const STAFF_KINDS = ['staff-offer', 'staff-clash', 'staff-talent', 'staff-burnout'], STAFF_ROLES = game.staffRoleCards.map(role => role.key), staffRatings = [];
 const OWNER_KINDS = ['owner-money', 'owner-sale', 'owner-driver', 'owner-cut', 'owner-plan'];
 let dismissed = 0;
 const CAR_KINDS = ['new-part', 'directions', 'flaw', 'shortcut', 'copycat', 'fia'], points = {}, leads = [];
@@ -154,7 +154,7 @@ while (game.seasonYear <= lastYear) {
     const date = new Date(`${game.careerCalendarDateIso}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + 1);
     game.simulateCalendarDaysTo(date.toISOString().slice(0, 10)); readMail();
   }
-  staffRatings.push(STAFF_ROLES.reduce((sum, role) => sum + game.staffEffectiveRating(role), 0) / 3);
+  staffRatings.push(STAFF_ROLES.reduce((sum, role) => sum + game.staffEffectiveRating(role), 0) / STAFF_ROLES.length);
   if (practice) game.runReservePractice();
   practice = false;
   startNextRace(game, true);

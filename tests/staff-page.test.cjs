@@ -18,15 +18,15 @@ test('the page opens on your staff and has three tabs', () => {
   for (const tab of ['staff', 'hire', 'commercial']) assert.ok(page.includes(`*ngIf="staffTab === '${tab}'"`), tab);
 });
 
-test('decisions sit above the tabs and keep the class Home and the dock scroll to', () => {
+test('decisions sit above the staff and keep the class Home and the dock scroll to', () => {
   assert.ok(start > 0);
-  assert.ok(page.indexOf('department-dispute-panel') < page.indexOf('class="ui-tabs"'));
-  assert.ok(page.indexOf('respondToStaffCareerMove') < page.indexOf('class="ui-tabs"'));
+  assert.ok(page.indexOf('department-dispute-panel') < page.indexOf('class="staff-jobs"'));
+  assert.ok(page.indexOf('respondToStaffCareerMove') < page.indexOf('class="staff-jobs"'));
 });
 
 test('every role shows up, filled or empty', () => {
   const game = newCareer('Williams', 5);
-  assert.equal(game.staffRoleCards.length, 3);
+  assert.equal(game.staffRoleCards.length, 8);
   assert.match(page, /\*ngFor="let role of staffRoleCards"/);
   assert.match(page, /<ng-template #vacantRole>/);
 });

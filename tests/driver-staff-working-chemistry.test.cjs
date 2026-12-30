@@ -33,8 +33,7 @@ test('senior staff cooperation affects effective staff rating and is saved', () 
 });
 
 test('staff management exposes concise driver-engineer and leadership chemistry cards', () => {
-  assert.match(html, /Working relationships/);
-  assert.match(html, /Working relationships/);
-  assert.match(html, /staffPairChemistrySummary\(\)/);
+  assert.match(html, /aria-label="Working together"/);
+  assert.match(html, /staffBonds\(\)/);
   assert.match(css, /\.staff-chemistry-panel/);
 });

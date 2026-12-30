@@ -22,8 +22,8 @@ const MAX_FAILED_TESTS = 2;
 
 /** The plan for a part that normally takes this many weeks; `weeksSaved` comes from priorities and better tools, and `time` is how many
  * times the normal time the analysis takes with the engineers there are. */
-export function partStages(i: { weeks: number; weeksSaved: number; time?: number }): PartStages {
-  return [Math.max(1, Math.round((i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS) * (i.time ?? 1)) - i.weeksSaved), MANUFACTURING_WEEKS, TESTING_WEEKS];
+export function partStages(i: { weeks: number; weeksSaved: number; time?: number; factoryWeeksSaved?: number }): PartStages {
+  return [Math.max(1, Math.round((i.weeks - MANUFACTURING_WEEKS - TESTING_WEEKS) * (i.time ?? 1)) - i.weeksSaved), MANUFACTURING_WEEKS - (i.factoryWeeksSaved ?? 0), TESTING_WEEKS];
 }
 
 /** The same plan a week shorter: a week less analysis, or a week less in the factory when the analysis is nearly over. */
@@ -73,9 +73,9 @@ export function feedbackHelp(feedback: number): number {
 }
 
 /** The chance that a part fails its test. Better tools, a better technical director and extra tests lower it; `risk` is the choice between safe and bold. */
-export function testFailureChance(i: { windTunnel: number; simulator: number; director: number; feedback: number; extraTests: boolean; failedTests: number; risk?: number }): number {
+export function testFailureChance(i: { windTunnel: number; simulator: number; director: number; feedback: number; extraTests: boolean; failedTests: number; risk?: number; factoryHelp?: number }): number {
   if (i.failedTests >= MAX_FAILED_TESTS) return 0;
-  const chance = 0.34 - i.windTunnel * 0.03 - i.simulator * 0.02 - Math.max(0, i.director - 60) * 0.002 - feedbackHelp(i.feedback);
+  const chance = 0.34 - i.windTunnel * 0.03 - i.simulator * 0.02 - Math.max(0, i.director - 60) * 0.002 - (i.factoryHelp ?? 0) - feedbackHelp(i.feedback);
   return Math.max(0.06, chance) * (i.risk ?? 1) * (i.extraTests ? 0.5 : 1);
 }
 

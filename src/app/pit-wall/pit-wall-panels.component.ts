@@ -20,5 +20,5 @@ export class PitWallPanelsComponent {
   /** The game: state, numbers and actions. */
   @Input({ required: true }) g!: AppComponent;
   /** Which part to show. */
-  @Input({ required: true }) view!: 'hero-side' | 'flow' | 'drivers-top' | 'staff-top' | 'market-top' | 'contracts-top' | 'race-top' | 'results-hero';
+  @Input({ required: true }) view!: 'hero-side' | 'flow' | 'drivers-top' | 'market-top' | 'contracts-top' | 'race-top' | 'results-hero';
 }

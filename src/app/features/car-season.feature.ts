@@ -1,3 +1,4 @@
+import { nextCarHelp, tunnelHelp } from '../domain/staff-roles';
 import { carSeconds } from '../domain/car-seconds';
 import type { RivalTeamProfile, UpgradeKey } from '../app.models';
 import * as carParts from '../domain/car-parts';
@@ -70,9 +71,15 @@ export class CarSeasonFeature {
     return at < 0 ? order.length : at + 1;
   }
 
+  /** Tunnel runs with what your head of aerodynamics adds. */
+  withAeroHead(this: AppComponent, runs: number): number { return Math.round(runs * tunnelHelp(this.staffEffectiveRating('headOfAero'))); }
+
+  /** What your heads of department add to the work on next year's car. */
+  nextCarHelp(this: AppComponent) { return { engineers: nextCarHelp(this.staffEffectiveRating('chiefDesigner')), tunnel: tunnelHelp(this.staffEffectiveRating('headOfAero')) }; }
+
   /** Tunnel runs your team can still use for this year's car this month. */
   tunnelRunsLeft(this: AppComponent): number {
-    return Math.max(0, nextCar.runsThisYear(this.workPlan.now, this.tunnelPlace(this.selectedCareerConstructorName)) - this.workPlan.runsUsed);
+    return Math.max(0, this.withAeroHead(nextCar.runsThisYear(this.workPlan.now, this.tunnelPlace(this.selectedCareerConstructorName))) - this.workPlan.runsUsed);
   }
 
   /** You move a slider: the choice starts on the first day of next month. */
@@ -90,7 +97,7 @@ export class CarSeasonFeature {
     }
     const daysInMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
     for (const { name } of this.constructors) {
-      this.workPlan.work[name] = (this.workPlan.work[name] ?? 0) + nextCar.dayOfNextCarWork(this.workSplitOf(name), this.tunnelPlace(name), daysInMonth);
+      this.workPlan.work[name] = (this.workPlan.work[name] ?? 0) + nextCar.dayOfNextCarWork(this.workSplitOf(name), this.tunnelPlace(name), daysInMonth, name === this.selectedCareerConstructorName ? this.nextCarHelp() : undefined);
     }
   }
 

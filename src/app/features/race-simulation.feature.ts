@@ -1,3 +1,4 @@
+import { trafficHelp } from '../domain/staff-roles';
 import { careerSeedSuffix } from '../domain/career-seed';
 import type { ForecastDay } from '../app.models';
 import { applyTimePenalties, classifyRace } from '../domain/classification';
@@ -278,13 +279,13 @@ export class RaceSimulationFeature {
         }
         if (entry.pitLaps.includes(lap)) {
           const underNeutralisation = isNeutralised;
-          const rawPitLoss = pitWall.rawPitLoss({pitBaseLoss,randomDraw:random(),isNeutralised:underNeutralisation,neutralisationType,crewFactor:(entry.fantasy && this.careerStarted ? pitWall.pitCrewFactor(this.facilities.pitCrew,(this.facilityCondition.pitCrew??100)) : 1)});
+          const rawPitLoss = pitWall.rawPitLoss({pitBaseLoss,randomDraw:random(),isNeutralised:underNeutralisation,neutralisationType,crewFactor:(entry.fantasy ? this.ownPitFactor() : 1)});
           // Estimate pit-exit position from current gaps; traffic has a real time cost.
           const projectedElapsed = entry.elapsed + rawPitLoss;
           const projectedPlace = 1 + running.filter(other => other !== entry && other.elapsed < projectedElapsed).length;
           const oldPlace = this.currentPositionForPit(entry, running, previousOrder);
           const trafficCars = pitWall.carsNear(running.filter(other => other !== entry).map(other => other.elapsed), projectedElapsed);
-          const rejoinTrafficLoss = pitWall.rejoinTrafficLoss(trafficCars, underNeutralisation);
+          const rejoinTrafficLoss = pitWall.rejoinTrafficLoss(trafficCars, underNeutralisation) * (entry.fantasy && this.careerStarted ? trafficHelp(this.staffEffectiveRating('headOfStrategy')) : 1);
           pitLoss = rawPitLoss + rejoinTrafficLoss;
           if (rejoinTrafficLoss >= 0.65) raceEvents.push(`PIT EXIT: ${entry.driver.name} rejoins in traffic; estimated ${rejoinTrafficLoss.toFixed(1)}s lost in dirty air.`);
           else if (projectedPlace < oldPlace) raceEvents.push(`PIT EXIT: ${entry.driver.name} is projected to gain track position with a clean-air stop.`);

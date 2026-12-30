@@ -163,17 +163,17 @@ export class CarPageFeature {
     const own = this.selectedCareerConstructorName, place = this.tunnelPlace(own), { now, coming } = this.workPlan, date = new Date(`${this.careerCalendarDateIso}T12:00:00Z`);
     const monthName = (value: Date) => value.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
     const year = date.getUTCFullYear(), month = date.getUTCMonth(), work = this.workPlan.work[own] ?? 0;
-    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate(), daysLeft = daysInMonth - date.getUTCDate();
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate(), daysLeft = daysInMonth - date.getUTCDate(), help = this.nextCarHelp();
     // The year of a season ends in December; a winter day in January already belongs to the last weeks.
     const fullMonths = year > this.seasonYear ? 0 : 11 - month;
-    const expected = nextCar.nextCarSeconds(work + daysLeft * nextCar.dayOfNextCarWork(now, place, daysInMonth) + fullMonths * nextCar.dayOfNextCarWork(coming, place, 1));
-    const runs = nextCar.tunnelRuns(place), runsThis = nextCar.runsThisYear(coming, place);
+    const expected = nextCar.nextCarSeconds(work + daysLeft * nextCar.dayOfNextCarWork(now, place, daysInMonth, help) + fullMonths * nextCar.dayOfNextCarWork(coming, place, 1, help));
+    const runs = this.withAeroHead(nextCar.tunnelRuns(place)), runsThis = this.withAeroHead(nextCar.runsThisYear(coming, place));
     const until = month < 6 && !this.seasonComplete && year === this.seasonYear ? 'until 1 July' : 'until the new season';
     return stable(this, 'work-view', {
       month: monthName(new Date(Date.UTC(year, month + 1, 1))), split: { ...coming }, runs, runsThis, runsNext: runs - runsThis,
       thisMonth: `${monthName(date)}: ${now.engineers}% of the engineers on this year's car, and ${this.tunnelRunsLeft()} tunnel runs left for it.`,
       year: this.seasonYear + 1, found: signedSeconds(-nextCar.nextCarSeconds(work)), forecast: signedSeconds(-expected), forecastSeconds: expected,
-      tunnelNote: `You count as P${place}, so you get ${nextCar.tunnelPercent(place)}% of the normal tunnel time ${until}.`,
+      tunnelNote: `You count as P${place}, so you get ${nextCar.tunnelPercent(place)}% of the normal tunnel time ${until}.${help.tunnel > 1 ? ` Your head of aerodynamics gets ${Math.round((help.tunnel - 1) * 100)}% more runs out of it.` : ''}`,
     });
   }
 

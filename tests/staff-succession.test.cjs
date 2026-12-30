@@ -31,7 +31,7 @@ test('Internal promotion fills vacancies and records its cost', () => {
 });
 
 test('Staff succession UI supports internal/external comparison and responsive layout', () => {
-  assert.match(app, /Successors in training/);
+  assert.match(app, /aria-label="Next in line"/);
   assert.match(app, /promoteStaffProtege\(protege\.id\)[^>]*>Promote</);
   assert.match(app, /Available specialists/);
   assert.match(css, /Internal staff succession pipeline/);

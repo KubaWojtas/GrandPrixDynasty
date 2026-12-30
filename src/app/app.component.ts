@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, NgZone } from '@angular/core';
 import { DriverNameLinksDirective, type DriverNameLinks } from './driver-name-links.directive';
 import * as lapPace from './domain/lap-pace';
+import { STAFF_JOBS } from './domain/staff-roles';
 import { carSeconds, signedSeconds } from './domain/car-seconds';
 import { LOCAL_BACKEND, hasLocalBackend } from './local-backend';
 import { HttpClient } from '@angular/common/http';
@@ -820,11 +821,8 @@ export class AppComponent {
   staffScoutingReports: Record<string, StaffScoutingReport> = {};
   currentRegulation: TechnicalRegulation = {id:'baseline-2026',year:2026,title:'Stable technical baseline',description:'The opening season starts under the baseline technical framework. A future technical change has been announced for next year.',category:'aero',efficiency:1,adaptationCost:0,adapted:true};
   upcomingRegulation: TechnicalRegulation = {id:'reg-2027-aero',year:2027,title:'Floor and aero efficiency review',description:'Aerodynamic development is expected to face tighter efficiency limits.',category:'aero',efficiency:0.82,adaptationCost:2_400_000,adapted:false};
-  readonly staffRoleCards: {key:StaffRole;icon:string;department:string;title:string;description:string}[] = [
-    {key:'technicalDirector',icon:'⌁',department:'CAR DEVELOPMENT',title:'Technical Director',description:'Leads engineering priorities and improves the consistency of R&D outcomes.'},
-    {key:'raceEngineer',icon:'◉',department:'RACE OPERATIONS',title:'Race Engineer',description:'Turns setup data and driver feedback into better qualifying and race pace.'},
-    {key:'sportingDirector',icon:'⚖',department:'SPORTING OPERATIONS',title:'Sporting Director',description:'Controls operating discipline and reduces the cost of running the team.'}
-  ];
+  readonly staffRoleCards = STAFF_JOBS;
+  readonly staffGroups = [{ key: 'car', title: 'The car' }, { key: 'factory', title: 'Factory and races' }] as const;
   careerSettledRaceKeys: string[] = [];
   readonly sponsorNamePool = ['Apex Dynamics','Helix Technologies','Northstar Energy','VoltEdge','Stratos Cloud','Veloce Mobility','Pinnacle Finance','BluePeak Systems','Vertex Logistics','Nova Performance','Titan Materials','Orbit Communications'];
 

@@ -11,7 +11,7 @@ test('Adds dedicated Drivers and Staff dock destinations', () => {
   assert.match(app, /activeTab === 'drivers'/);
   assert.match(app, /activeTab === 'staff'/);
   assert.match(app, /Driver management/);
-  assert.match(app, /Staff & career moves/);
+  assert.match(app, /this\.staffHeadline\(\)/);
   assert.match(app, /activeTab: 'career'.*'drivers'.*'staff'/);
 });
 

@@ -1,3 +1,10 @@
+          <nav class="ui-views" aria-label="Staff views">
+            <button type="button" [attr.aria-current]="g.staffTab === 'staff' ? 'page' : null" (click)="g.staffTab = 'staff'">Your staff</button>
+            <button type="button" [attr.aria-current]="g.staffTab === 'hire' ? 'page' : null" (click)="g.staffTab = 'hire'">Hire</button>
+            <button type="button" [attr.aria-current]="g.staffTab === 'commercial' ? 'page' : null" (click)="g.staffTab = 'commercial'">Commercial</button>
+            <span>{{ g.staffFilledSlots }} of {{ g.staffRoleCards.length }} jobs filled, {{ g.shortMoney(g.staffAnnualPayroll) }} a year</span>
+          </nav>
+
 
           <section class="ui-card staff-decisions department-dispute-panel" *ngIf="g.pendingDepartmentDispute || g.staffCareerMoves.length" aria-label="Needs your decision"><div class="ui-head"><h2>Needs your decision</h2></div>
             <div class="staff-decision" *ngIf="g.pendingDepartmentDispute as dispute">
@@ -7,82 +14,82 @@
             </div>
             <div class="staff-decision" *ngFor="let move of g.staffCareerMoves">
               <b>A rival wants <button type="button" class="name-link" (click)="g.openStaffProfile(move.staffId)">{{ move.staffName }}</button>, your {{ g.staffRoleLabel(move.role) | lowercase }}</b><small>They offer about {{ g.shortMoney(move.offeredAnnualSalary) }} a year. Answer before round {{ move.expiresRound }}.</small>
-              <div class="ui-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.respondToStaffCareerMove(move.id,'match')" [disabled]="!g.canRespondToStaffMove(move,'match')">Improve their terms</button><button type="button" class="ui-btn" (click)="g.respondToStaffCareerMove(move.id,'persuade')" [disabled]="!g.canRespondToStaffMove(move,'persuade')">Persuade them to stay</button><button type="button" class="ui-link" (click)="g.respondToStaffCareerMove(move.id,'release')" [disabled]="!g.canManageTeamOrders">Let them go</button></div>
+              <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.respondToStaffCareerMove(move.id,'match')" [disabled]="!g.canRespondToStaffMove(move,'match')">Improve their terms</button><button type="button" class="ui-btn" (click)="g.respondToStaffCareerMove(move.id,'persuade')" [disabled]="!g.canRespondToStaffMove(move,'persuade')">Persuade them to stay</button><button type="button" class="ui-btn" (click)="g.respondToStaffCareerMove(move.id,'release')" [disabled]="!g.canManageTeamOrders">Let them go</button></div>
               <small class="market-warn" *ngIf="!g.canManageTeamOrders">You can answer between race weekends.</small><small class="market-warn" *ngIf="g.careerBudget < g.staffMoveRetentionCost(move)">Better terms need a {{ g.shortMoney(g.staffMoveRetentionCost(move)) }} bonus.</small>
             </div>
           </section>
 
-          <gpd-pit-wall view="staff-top" [g]="g"></gpd-pit-wall>
-          <div class="ui-tabs" role="tablist" aria-label="Staff">
-            <button type="button" role="tab" [attr.aria-selected]="g.staffTab === 'staff'" (click)="g.staffTab = 'staff'">Your staff</button>
-            <button type="button" role="tab" [attr.aria-selected]="g.staffTab === 'hire'" (click)="g.staffTab = 'hire'">Hire <small *ngIf="g.staffFilledSlots < 3">{{ 3 - g.staffFilledSlots }}</small></button>
-            <button type="button" role="tab" [attr.aria-selected]="g.staffTab === 'commercial'" (click)="g.staffTab = 'commercial'">Commercial</button>
-          </div>
-
-          <div class="market-split" role="tabpanel" *ngIf="g.staffTab === 'staff'">
-            <div class="market-main">
-              <section class="ui-card" aria-label="Key staff"><div class="ui-head"><h2>Key staff</h2><small>{{ g.staffFilledSlots }} of 3 roles · {{ g.shortMoney(g.staffAnnualPayroll) }} a year</small></div>
-                <div class="market-junior" *ngFor="let role of g.staffRoleCards">
-                  <ng-container *ngIf="g.staffRoster[role.key] as person; else vacantRole">
-                    <div class="ui-row"><strong class="market-rating">{{ person.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(person.id)">{{ person.name }}</button></b><small>{{ role.title }} · {{ person.racesRemaining > 0 ? person.racesRemaining + ' races left on contract' : 'contract ended, rolling on' }} · {{ g.shortMoney(person.annualSalary) }} a year</small><small>{{ g.staffEffect(role.key) }}</small><small class="market-warn" *ngFor="let note of g.staffStoryNotes(role.key)">{{ note }}</small><small *ngFor="let promise of g.openStaffPromises(person.name)">You promised: {{ promise.text }} · {{ g.storyPromiseState(promise) }}</small></div>
-                      <div class="ui-actions market-row-actions"><button type="button" class="ui-link" (click)="g.openSections['staff-' + role.key] = !g.openSections['staff-' + role.key]" [attr.aria-expanded]="!!g.openSections['staff-' + role.key]">{{ g.openSections['staff-' + role.key] ? 'Less' : 'Manage' }}</button><button type="button" class="ui-btn" (click)="g.renewStaffContract(person)" [disabled]="!g.canRenewStaff(person)">{{ person.racesRemaining > 6 ? 'Renew in ' + (person.racesRemaining - 6) + ' races' : 'Renew, ' + g.shortMoney(g.staffRenewalCost(person)) }}</button></div>
-                    </div>
-                    <div class="market-more" *ngIf="g.openSections['staff-' + role.key]">
-                      <ng-container *ngIf="g.staffRelationship(role.key) as relationship">
-                        <h3>Working with you</h3>
-                        <small>{{ g.sentence(g.staffRelationshipStatus(relationship) | lowercase) }} · trust {{ relationship.trust }} · confidence {{ relationship.confidence }} · friction {{ relationship.friction }}. {{ g.staffAgendaSummary(role.key, relationship) }}</small>
-                        <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveStaffPolitics(role.key,'back')" [disabled]="!g.canResolveStaffPolitics(role.key)">Back their plan</button><button type="button" class="ui-btn" (click)="g.resolveStaffPolitics(role.key,'challenge')" [disabled]="!g.canResolveStaffPolitics(role.key)">Challenge it</button></div>
-                        <small class="market-warn" *ngIf="g.staffPoliticsUsed(role.key)">You have already made a call this race window.</small>
-                      </ng-container>
-
-                      <h3 class="drivers-sub">They want: {{ g.staffAmbitionTitle(role.key) }}</h3>
-                      <small>{{ g.staffAmbitionDescription(role.key) }}</small>
-                      <div class="market-line"><small>Satisfaction · {{ g.staffAmbition(role.key).supportedYear === g.seasonYear ? 'answered this season' : 'not answered this season' }}</small><b>{{ g.staffAmbition(role.key).satisfaction }}</b></div>
-                      <span class="ui-bar"><span [style.width.%]="g.staffAmbition(role.key).satisfaction" [class.low]="g.staffAmbition(role.key).satisfaction < 35" [class.high]="g.staffAmbition(role.key).satisfaction >= 65"></span></span>
-                      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveStaffAmbition(role.key,'support')" [disabled]="!g.canResolveStaffAmbition(role.key,'support')">Support it, {{ g.shortMoney(g.staffAmbitionCost(role.key)) }}</button><button type="button" class="ui-link" (click)="g.resolveStaffAmbition(role.key,'decline')" [disabled]="!g.canResolveStaffAmbition(role.key,'decline')">Say no</button><button type="button" class="ui-btn" (click)="g.reviewStaffPerformance(role.key)" [disabled]="!g.canReviewStaff(role.key)">{{ g.staffAmbition(role.key).lastReviewYear === g.seasonYear ? 'Reviewed this year' : 'Yearly review' }}</button></div>
-
-                      <h3 class="drivers-sub">Growth</h3>
-                      <small>{{ person.experienceYears || 0 }} season{{ (person.experienceYears || 0) === 1 ? '' : 's' }} of experience · development {{ person.developmentPoints || 0 }} of 2 · {{ g.staffSpecialism(role.key) }} · a successor would be {{ g.staffSuccessionReadiness(role.key) }}% ready</small>
-                      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.trainStaff(role.key)" [disabled]="!g.canTrainStaff(role.key)">{{ person.trainingYear === g.seasonYear ? 'Trained this season' : 'Train, ' + g.shortMoney(g.staffTrainingCost(role.key)) }}</button></div>
-
-                      <ng-container *ngIf="g.staffLongTermState(role.key) as longTerm">
-                        <h3 class="drivers-sub">Loyalty {{ longTerm.loyalty || 0 }}, {{ g.staffLoyaltyLabel(role.key) | lowercase }}</h3>
-                        <small>{{ longTerm.yearsAtTeam || 0 }} year{{ (longTerm.yearsAtTeam || 0) === 1 ? '' : 's' }} with the team · {{ longTerm.yearsRemaining || 0 }} year{{ (longTerm.yearsRemaining || 0) === 1 ? '' : 's' }} left on their long-term deal{{ longTerm.renewalRequested ? ' · they want a new deal' : '' }}</small>
-                        <div class="ui-actions" *ngIf="longTerm.renewalRequested"><button type="button" class="ui-btn ui-btn-main" (click)="g.renewLongTermStaffContract(role.key,2)" [disabled]="!g.canManageTeamOrders">Offer 2 years</button><button type="button" class="ui-btn" (click)="g.renewLongTermStaffContract(role.key,3)" [disabled]="!g.canManageTeamOrders">Offer 3 years</button></div>
-                      </ng-container>
-                      <small class="market-warn" *ngIf="!g.canManageTeamOrders">Staff talks, training and renewals happen between race weekends.</small>
-                    </div>
+          <ng-container *ngIf="g.staffTab === 'staff'">
+            <section class="staff-group" *ngFor="let group of g.staffGroups" [attr.aria-label]="group.title">
+              <h2>{{ group.title }}</h2>
+              <div class="staff-jobs">
+                <ng-container *ngFor="let role of g.staffRoleCards"><ng-container *ngIf="role.group === group.key">
+                  <article class="staff-job" *ngIf="g.staffRoster[role.key] as person; else vacantRole">
+                    <div class="staff-job-head"><div><h3>{{ role.title }}</h3><b><button type="button" class="name-link" (click)="g.openStaffProfile(person.id)">{{ person.name }}</button></b></div><strong>{{ person.rating }}</strong></div>
+                    <p>{{ role.gain }}</p>
+                    <small [class.market-warn]="person.racesRemaining <= 6">{{ g.staffContractText(person) }}</small>
+                    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.openSections['staff-' + role.key] = !g.openSections['staff-' + role.key]" [attr.aria-expanded]="!!g.openSections['staff-' + role.key]">{{ g.openSections['staff-' + role.key] ? 'Close' : 'Manage' }}</button><button type="button" class="ui-btn" (click)="g.renewStaffContract(person)" [disabled]="!g.canRenewStaff(person)">Extend</button></div>
+                  </article>
+                  <section class="ui-card staff-manage" *ngIf="g.staffRoster[role.key] && g.openSections['staff-' + role.key]" [attr.aria-label]="g.staffRoster[role.key]!.name"><ng-container *ngIf="g.staffRoster[role.key] as person">
+                    <div class="ui-head"><h2>{{ person.name }}</h2><small>{{ role.title }}</small></div>
+                    <p>{{ g.staffEffect(role.key) }}</p>
+                    <small *ngIf="g.canRenewStaff(person)">A new contract costs {{ g.shortMoney(g.staffRenewalCost(person)) }} to sign.</small>
+                    <small class="market-warn" *ngFor="let note of g.staffStoryNotes(role.key)">{{ note }}</small><small *ngFor="let promise of g.openStaffPromises(person.name)">You promised: {{ promise.text }} · {{ g.storyPromiseState(promise) }}</small>
+                  <ng-container *ngIf="g.staffRelationship(role.key) as relationship">
+                    <h3 class="drivers-sub">Working with you</h3>
+                    <small>{{ g.sentence(g.staffRelationshipStatus(relationship) | lowercase) }} · trust {{ relationship.trust }} · confidence {{ relationship.confidence }} · friction {{ relationship.friction }}. {{ g.staffAgendaSummary(role.key, relationship) }}</small>
+                    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveStaffPolitics(role.key,'back')" [disabled]="!g.canResolveStaffPolitics(role.key)">Back their plan</button><button type="button" class="ui-btn" (click)="g.resolveStaffPolitics(role.key,'challenge')" [disabled]="!g.canResolveStaffPolitics(role.key)">Challenge it</button></div>
+                    <small class="market-warn" *ngIf="g.staffPoliticsUsed(role.key)">You have already made a call this race window.</small>
                   </ng-container>
-                  <ng-template #vacantRole>
-                    <div class="ui-row"><strong class="market-rating staff-empty">–</strong><div><b>No {{ role.title | lowercase }}</b><small>{{ role.description }}</small></div><button type="button" class="ui-btn" (click)="g.staffTab = 'hire'">Find one</button></div>
-                  </ng-template>
-                </div>
-              </section>
 
-              <section class="ui-card" *ngIf="g.staffProteges.length" aria-label="Successors"><div class="ui-head"><h2>Successors in training</h2><small>{{ g.staffProteges.length }}</small></div>
+                  <h3 class="drivers-sub">They want: {{ g.staffAmbitionTitle(role.key) }}</h3>
+                  <small>{{ g.staffAmbitionDescription(role.key) }}</small>
+                  <div class="market-line"><small>Satisfaction · {{ g.staffAmbition(role.key).supportedYear === g.seasonYear ? 'answered this season' : 'not answered this season' }}</small><b>{{ g.staffAmbition(role.key).satisfaction }}</b></div>
+                  <span class="ui-bar"><span [style.width.%]="g.staffAmbition(role.key).satisfaction" [class.low]="g.staffAmbition(role.key).satisfaction < 35" [class.high]="g.staffAmbition(role.key).satisfaction >= 65"></span></span>
+                  <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.resolveStaffAmbition(role.key,'support')" [disabled]="!g.canResolveStaffAmbition(role.key,'support')">Support it, {{ g.shortMoney(g.staffAmbitionCost(role.key)) }}</button><button type="button" class="ui-link" (click)="g.resolveStaffAmbition(role.key,'decline')" [disabled]="!g.canResolveStaffAmbition(role.key,'decline')">Say no</button><button type="button" class="ui-btn" (click)="g.reviewStaffPerformance(role.key)" [disabled]="!g.canReviewStaff(role.key)">{{ g.staffAmbition(role.key).lastReviewYear === g.seasonYear ? 'Reviewed this year' : 'Yearly review' }}</button></div>
+
+                  <h3 class="drivers-sub">Growth</h3>
+                  <small>{{ person.experienceYears || 0 }} season{{ (person.experienceYears || 0) === 1 ? '' : 's' }} of experience · development {{ person.developmentPoints || 0 }} of 2 · {{ g.staffSpecialism(role.key) }} · a successor would be {{ g.staffSuccessionReadiness(role.key) }}% ready</small>
+                  <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.trainStaff(role.key)" [disabled]="!g.canTrainStaff(role.key)">{{ person.trainingYear === g.seasonYear ? 'Trained this season' : 'Train, ' + g.shortMoney(g.staffTrainingCost(role.key)) }}</button></div>
+
+                  <ng-container *ngIf="g.staffLongTermState(role.key) as longTerm">
+                    <h3 class="drivers-sub">Loyalty {{ longTerm.loyalty || 0 }}, {{ g.staffLoyaltyLabel(role.key) | lowercase }}</h3>
+                    <small>{{ longTerm.yearsAtTeam || 0 }} year{{ (longTerm.yearsAtTeam || 0) === 1 ? '' : 's' }} with the team · {{ longTerm.yearsRemaining || 0 }} year{{ (longTerm.yearsRemaining || 0) === 1 ? '' : 's' }} left on their long-term deal{{ longTerm.renewalRequested ? ' · they want a new deal' : '' }}</small>
+                    <div class="ui-actions" *ngIf="longTerm.renewalRequested"><button type="button" class="ui-btn ui-btn-main" (click)="g.renewLongTermStaffContract(role.key,2)" [disabled]="!g.canManageTeamOrders">Offer 2 years</button><button type="button" class="ui-btn" (click)="g.renewLongTermStaffContract(role.key,3)" [disabled]="!g.canManageTeamOrders">Offer 3 years</button></div>
+                  </ng-container>
+                  <small class="market-warn" *ngIf="!g.canManageTeamOrders">Staff talks, training and renewals happen between race weekends.</small>
+                    <h3 class="drivers-sub">If they leave</h3>
+                    <small>{{ g.staffSuccessionRecommendation(role.key) }}</small>
+                  </ng-container></section>
+                  <ng-template #vacantRole>
+                    <article class="staff-job staff-job-empty">
+                      <div class="staff-job-head"><div><h3>{{ role.title }}</h3><b>Empty</b></div></div>
+                      <p>{{ role.gain }}</p>
+                      <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.findStaffFor(role.key)">Find one</button></div>
+                    </article>
+                  </ng-template>
+                </ng-container></ng-container>
+              </div>
+            </section>
+            <p class="staff-note">An empty job counts as a rating of 60. The number is the person's rating, and the higher it is, the more the job helps. You can extend a contract when six races or fewer are left.</p>
+
+            <div class="staff-columns">
+              <section class="ui-card" *ngIf="g.staffProteges.length" aria-label="Next in line"><div class="ui-head"><h2>Next in line</h2><small>You can promote them when the job is empty</small></div>
                 <div class="ui-row" *ngFor="let protege of g.staffProteges"><strong class="market-rating">{{ protege.rating }}</strong><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(protege.id)">{{ protege.name }}</button>, future {{ g.staffRoleLabel(protege.role) | lowercase }}</b><small>Learning from {{ protege.mentorName }} · {{ protege.experienceYears }} year{{ protege.experienceYears === 1 ? '' : 's' }} · development {{ protege.developmentPoints }} of 2 · potential {{ g.staffProtegePotentialEstimate(protege) }} · would earn {{ g.shortMoney(g.staffProtegeSalary(protege)) }}</small><small *ngFor="let promise of g.openStaffPromises(protege.name)">You promised: {{ promise.text }} · {{ g.storyPromiseState(promise) }}</small><small *ngIf="!g.staffRoster[protege.role] && g.careerBudget < g.staffProtegeSigningCost(protege)" class="market-warn">Not enough budget to promote them.</small></div>
                   <div class="ui-actions market-row-actions"><button type="button" class="ui-btn" (click)="g.trainStaffProtege(protege.id)" [disabled]="!g.canTrainStaffProtege(protege)">{{ protege.trainingYear === g.seasonYear ? 'Trained' : 'Train, €250k' }}</button><button type="button" class="ui-btn ui-btn-main" *ngIf="!g.staffRoster[protege.role]" (click)="g.promoteStaffProtege(protege.id)" [disabled]="!g.canPromoteStaffProtege(protege)">Promote</button></div>
                 </div>
-                <p class="ui-soft market-gap">You can promote a successor here when their role is empty.</p>
               </section>
-            </div>
-
-            <div class="market-side">
-              <section class="ui-card" aria-label="Who could step up"><div class="ui-head"><h2>Next in line</h2></div>
-                <div class="ui-row" *ngFor="let role of g.staffRoleCards"><div><b>{{ role.title }}</b><small>{{ g.staffSuccessionRecommendation(role.key) }}</small></div></div>
-              </section>
-              <section class="ui-card" *ngIf="g.staffRoster.raceEngineer || g.staffPairChemistrySummary().length" aria-label="Working relationships"><div class="ui-head"><h2>Working relationships</h2></div>
-                <ng-container *ngFor="let driver of g.fantasyDriverAssets"><div class="ui-row" *ngIf="g.driverStaffRelationship(g.driverName(driver),'raceEngineer') as link"><div><b>{{ g.driverName(driver) }} and {{ link.staffName }}</b><small>{{ g.driverStaffChemistryLabel(link) }} · trust {{ link.trust }}, friction {{ link.friction }}, familiarity {{ link.familiarity }}</small><small>{{ link.latestStory }}</small></div></div></ng-container>
-                <div class="ui-row" *ngFor="let pair of g.staffPairChemistrySummary()"><div><b>{{ g.staffNameById(pair.staffAId) }} and {{ g.staffNameById(pair.staffBId) }}</b><small>{{ pair.cooperation >= 70 ? 'Work well together' : pair.cooperation < 42 ? 'Friction between departments' : 'Getting along' }} · trust {{ pair.trust }}, friction {{ pair.friction }}, cooperation {{ pair.cooperation }}</small><small>{{ pair.latestStory }}</small></div></div>
+              <section class="ui-card" *ngIf="g.staffBonds().length" aria-label="Working together"><div class="ui-head"><h2>Working together</h2></div>
+                <div class="staff-bond" *ngFor="let bond of g.staffBonds()"><b>{{ bond.label }}</b><small>{{ bond.words }}</small><span class="ui-bar" [title]="bond.story"><span [style.width.%]="bond.value" [class.low]="bond.tone === 'accent'" [class.high]="bond.tone === 'good'"></span></span></div>
               </section>
               <section class="ui-card" *ngIf="g.staffNews.length || g.departmentDisputes.length" aria-label="Staff news"><div class="ui-head"><h2>Staff news</h2></div>
                 <div class="ui-row" *ngFor="let item of g.staffNews.slice(0,4)"><div><small>{{ item }}</small></div></div>
                 <div class="ui-row" *ngFor="let dispute of g.settledDepartmentDisputes"><div><b>{{ dispute.title }}</b><small>{{ dispute.outcome }}</small></div><small>{{ dispute.date }}</small></div>
               </section>
             </div>
-          </div>
+          </ng-container>
 
-          <div class="market-split" role="tabpanel" *ngIf="g.staffTab === 'hire'">
+          <div class="market-split" *ngIf="g.staffTab === 'hire'">
             <div class="market-main">
               <section class="ui-card" aria-label="Available specialists"><div class="ui-head"><h2>Available specialists</h2><small>Signing is 10% of salary</small></div>
                 <div class="market-filters staff-hire-filters"><small>Show</small><div class="ui-switch" role="group" aria-label="Filter specialists by role"><button type="button" [attr.aria-pressed]="g.staffHireRoleFilter === 'all'" (click)="g.staffHireRoleFilter = 'all'">All {{ g.staffOffers.length }}</button><button type="button" *ngFor="let role of g.staffRoleCards" [attr.aria-pressed]="g.staffHireRoleFilter === role.key" (click)="g.staffHireRoleFilter = role.key">{{ role.title }} {{ g.staffOfferCount(role.key) }}</button></div></div>
@@ -134,7 +141,7 @@
             </div>
           </div>
 
-          <div class="market-split" role="tabpanel" *ngIf="g.staffTab === 'commercial'">
+          <div class="market-split" *ngIf="g.staffTab === 'commercial'">
             <div class="market-main">
               <section class="ui-card" aria-label="Commercial department"><div class="ui-head"><h2>Commercial department</h2><small>{{ g.commercialSpecialistCount }} of {{ g.commercialDepartmentCapacity }} · {{ g.shortMoney(g.commercialSpecialistAnnualPayroll) }} a year</small></div>
                 <label class="market-select market-wide"><small>Size</small><select [ngModel]="g.commercialDepartmentStructure" (ngModelChange)="g.setCommercialDepartmentStructure($event)" [disabled]="!g.canManageTeamOrders"><option value="lean">Lean: 1 specialist, lowest cost</option><option value="balanced">Balanced: 2 specialists</option><option value="expanded">Expanded: 3 specialists, full coverage</option></select></label>

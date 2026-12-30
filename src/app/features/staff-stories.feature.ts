@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
 import * as rules from '../domain/storylines';
+import { STAFF_KEYS, workTogether } from '../domain/staff-roles';
 import type { RunningStory, StoryPromise } from '../domain/storylines';
 import { brokenStaffPromise, HELP_COST, REST_RACES, STAFF_PROMISES, STAFF_STORIES, TRIAL_RACES, type StaffFacts, type StaffPromiseType } from '../domain/staff-stories';
 import type { AppComponent } from '../app.component';
 import type { StaffProtege, StaffRole } from '../app.models';
 
-const ROLES: StaffRole[] = ['technicalDirector', 'raceEngineer', 'sportingDirector'];
+const ROLES = STAFF_KEYS;
 /** Below this somebody does not tell you about their own problems. */
 const LOW_TRUST = 45;
 const COLLAPSE = -6, RESTED = 2;
@@ -60,7 +61,7 @@ export class StaffStoriesFeature {
       .map(role => ({ person: person(role), about: role, other: this.staffRival(role), cause: relation(role).trust < 55 ? 'trust' : this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${role}|offer`, 2) ? 'money' : 'job', amount: Math.round(this.staffRoster[role]!.annualSalary * 1.15 / 100_000) * 100_000 }));
     if (kind === 'staff-clash') {
       if (this.pendingDepartmentDispute) return [];
-      return free.flatMap(role => free.filter(other => other !== role).map(other => ({ role, other, pair: this.staffPairRelationship(role, other)! })))
+      return free.flatMap(role => free.filter(other => workTogether(role, other)).map(other => ({ role, other, pair: this.staffPairRelationship(role, other)! })))
         .filter(item => item.pair && item.pair.cooperation < 50)
         .sort((a, b) => a.pair.cooperation - b.pair.cooperation || relation(b.role).trust - relation(a.role).trust)
         .map(({ role, other, pair }) => ({ person: person(role), about: role, other: person(other), cause: pair.friction >= 50 ? 'respect' : 'ideas' }));

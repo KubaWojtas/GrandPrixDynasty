@@ -4,7 +4,7 @@ import { stable } from './dock.feature';
 export type PageHero = { section: string; page: string; title: string; sub: string; race: boolean; green?: boolean };
 export type HeroTone = 'good' | 'warn' | 'accent' | 'soft';
 export type PageHeroItem = { kicker: string; title?: string; value: string; note: string; tone?: HeroTone };
-export type PageHeroSide = { kind: 'tiles' | 'numbers' | 'drivers' | 'staff' | 'countdown'; items: PageHeroItem[] };
+export type PageHeroSide = { kind: 'tiles' | 'numbers' | 'drivers' | 'countdown'; items: PageHeroItem[] };
 export type RaceStep = { label: string; note: string; state: 'done' | 'now' | 'next' };
 export type PageHeroFact = { label: string; value: string; tone?: 'good' | 'warn' | 'accent' };
 
@@ -33,7 +33,7 @@ export class PageHeroFeature {
       return hero('Team', 'Team management', 'The team', 'Your drivers, key staff and academy at a glance');
     }
     if (tab === 'drivers') return hero('Team', 'Driver management', 'Drivers', 'Your race seats, their form, mood and how they get on');
-    if (tab === 'staff') return hero('Team', 'Staff & career moves', 'Staff', 'The people behind the car. Keep your best and plan who takes over');
+    if (tab === 'staff') { const { title, sub } = this.staffHeadline(); return hero('Team', 'Staff', title, sub); }
     if (tab === 'market') return hero('Team', 'Academy & market', 'The market', 'Sign, scout and grow drivers');
     if (tab === 'development') {
       if (this.carViewTab === 'development') { const { title, sub } = this.carHeadline(); return hero('Car', 'Development', title, sub); }
@@ -60,7 +60,7 @@ export class PageHeroFeature {
   }
 
 
-  /** What the header shows on its right: a few numbers, driver cards, the staff or contract countdowns. */
+  /** What the header shows on its right: a few numbers, driver cards or contract countdowns. */
   pageHeroSide(this: AppComponent): PageHeroSide | null {
     return stable(this, 'page-hero-side', this.buildPageHeroSide());
   }
@@ -99,9 +99,7 @@ export class PageHeroFeature {
       const name = this.driverName(driver), role = this.contractState(driver).role, mood = this.driverMoraleValue(name);
       return { kicker: role === 'number-one' ? 'Lead driver' : role === 'number-two' ? 'Second driver' : 'Equal status', title: name, value: String(driver.rating), note: `Morale ${Math.round(mood)}`, tone: toneOf(mood, 70, 50) };
     }) };
-    if (tab === 'staff') return { kind: 'staff', items: staff.map(({ role, member }) => member
-      ? { kicker: role.title, title: member.name, value: String(member.rating), note: member.racesRemaining > 0 ? `${member.racesRemaining} races left` : 'Rolling contract', tone: member.racesRemaining > 0 && member.racesRemaining <= 6 ? 'accent' : 'good' }
-      : { kicker: role.title, title: 'Vacant', value: '–', note: 'Hire someone for this role', tone: 'warn' }) };
+    if (tab === 'staff') return null;
     if (tab === 'team' && this.isContractsDestination()) {
       const rows: PageHeroItem[] = [
         ...drivers.filter(d => !this.driverReleased(d)).map(d => ({ kicker: 'Driver', title: this.driverName(d), value: String(this.contractState(d).racesRemaining), note: 'races left' })),
@@ -113,7 +111,7 @@ export class PageHeroFeature {
     if (tab === 'team') return tiles([
       car,
       { kicker: 'Drivers', value: n(driverAverage), note: 'Average rating', tone: toneOf(driverAverage, 85, 75) },
-      { kicker: 'Staff', value: hired.length ? n(staffAverage) : '–', note: `${hired.length} of ${staff.length} roles`, tone: hired.length === staff.length ? 'good' : 'warn' },
+      { kicker: 'Staff', value: hired.length ? n(staffAverage) : '–', note: `${hired.length} of ${staff.length} jobs`, tone: hired.length === staff.length ? 'good' : 'warn' },
     ]);
     if (tab === 'market') return tiles([
       { kicker: 'Expiring', value: String(this.marketExpiringCount), note: 'Driver contracts this season', tone: this.marketExpiringCount ? 'warn' : 'good' },

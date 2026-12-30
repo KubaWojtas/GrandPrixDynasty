@@ -9,8 +9,9 @@
  * press conference questions, agents' commission and drivers who bring a personal sponsor.
  * Pure rules only; features/transfer-rules.feature.ts holds the state.
  */
+import { isStaffRole, staffJob, type StaffRoleKey } from './staff-roles';
 
-export type StaffRoleKey = 'technicalDirector' | 'raceEngineer' | 'sportingDirector';
+export type { StaffRoleKey };
 export type ContractOption = 'none' | 'team' | 'driver' | 'auto';
 export type MeetingPlace = 'motorhome' | 'hotel' | 'private';
 export type AnnounceWhen = 'now' | 'summer' | 'end';
@@ -67,8 +68,7 @@ export const emptyTransferRules = (year = 0): TransferRulesState => ({
 
 /** Days a senior person signed from a rival sits out: longer for a technical director and for the best people. */
 export function gardeningLeaveDays(role: StaffRoleKey, rating: number): number {
-  const base = role === 'technicalDirector' ? 180 : role === 'sportingDirector' ? 120 : 60;
-  const extra = role === 'technicalDirector' ? 180 : role === 'sportingDirector' ? 90 : 60;
+  const { leaveDays: base, leaveExtra: extra } = staffJob(role);
   return base + Math.round(extra * Math.max(0, Math.min(1, (rating - 70) / 25)));
 }
 
@@ -219,9 +219,8 @@ export function restoreTransferRules(raw: unknown): TransferRulesState {
   const state = emptyTransferRules();
   if (!raw || typeof raw !== 'object') return state;
   const data = raw as Record<string, unknown>;
-  const roles: StaffRoleKey[] = ['technicalDirector', 'raceEngineer', 'sportingDirector'];
-  for (const item of list(data['staffArrivals'], 6)) {
-    if (!roles.includes(item['role'] as StaffRoleKey) || !isIso(item['signedIso']) || !isIso(item['startIso']) || !text(item['name'])) continue;
+  for (const item of list(data['staffArrivals'], 8)) {
+    if (!isStaffRole(item['role']) || !isIso(item['signedIso']) || !isIso(item['startIso']) || !text(item['name'])) continue;
     state.staffArrivals.push({
       id: text(item['id']), staffId: text(item['staffId']), name: text(item['name']), role: item['role'] as StaffRoleKey,
       rating: Number(item['rating']) || 70, annualSalary: Number(item['annualSalary']) || 0, years: Number(item['years']) || 2,
