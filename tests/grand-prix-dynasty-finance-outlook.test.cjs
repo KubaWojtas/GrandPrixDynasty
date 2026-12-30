@@ -20,7 +20,7 @@ test('finance outlook uses conservative prize floor and current known race costs
   assert.match(app, /get projectedNextRacePrizeFloor\(\): number \{ return finance\.PRIZE_FLOOR_PER_RACE; \}/);
   assert.match(app, /get projectedNextRaceOperatingCost\(\): number/);
   assert.match(app, /get projectedNextRacePayroll\(\): number/);
-  assert.match(app, /get projectedNextRaceKnownCosts\(\): number \{ return this\.projectedNextRaceOperatingCost\+this\.projectedNextRacePayroll; \}/);
+  assert.match(app, /get projectedNextRaceKnownCosts\(\): number \{ return this\.projectedNextRaceOperatingCost\+this\.projectedNextRaceOrganisationCost\+this\.projectedNextRacePayroll; \}/);
   assert.match(app, /get projectedNextRaceNet\(\): number \{ return finance\.netChange\(this\.projectedNextRaceKnownIncome,this\.projectedNextRaceKnownCosts\); \}/);
 });
 

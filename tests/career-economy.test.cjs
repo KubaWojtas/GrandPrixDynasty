@@ -18,8 +18,8 @@ test('Career economy has a starting budget and persistent financial state', () =
 
 test('Race results award prize money and charge operating costs once at race commit', () => {
   assert.match(app, /settleRaceFinances\(race: Race\)/);
-  assert.match(app, /Grand Prix prize money/);
-  assert.match(app, /Grand Prix operating costs/);
+  assert.match(app, /race\.name\} prize money/);
+  assert.match(app, /race\.name\} operating costs/);
   assert.match(app, /this\.settleRaceFinances\(completed\)/);
   assert.match(app, /if \(this\.completedRaces\.some\(race => race\.round === completed\.round\)\) return/);
 });
