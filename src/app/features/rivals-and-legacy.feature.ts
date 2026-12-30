@@ -339,10 +339,6 @@ export class RivalsAndLegacyFeature {
 
   get retiredDriverLegends(): DriverCareerProfile[] { const self = this as unknown as AppComponent; return Object.values(self.driverCareerProfiles).filter(profile=>profile.retired).sort((a,b)=>(b.legacyTrust??0)-(a.legacyTrust??0)||b.seasons-a.seasons).slice(0,8); }
   get totalRivalDevelopment(): number { const self = this as unknown as AppComponent; return self.rivalPaddockCards.reduce((sum, team) => sum + team.development, 0); }
-  /** The rival car bars zoom in on the range the grid actually covers, so a one-point gap is visible. */
-  get rivalBarRange(): { min: number; max: number } { const self = this as unknown as AppComponent; const ratings = [...self.rivalPaddockCards.map(rival => rival.rating), self.effectiveConstructorRating]; return { min: Math.floor(Math.min(...ratings) - 2), max: Math.ceil(Math.max(...ratings) + 0.5) }; }
-  rivalBarPercent(this: AppComponent, rating: number): number { const range = this.rivalBarRange; return Math.max(0, Math.min(100, (rating - range.min) / Math.max(1, range.max - range.min) * 100)); }
-  rivalGapLabel(this: AppComponent, rating: number): string { const gap = Math.round((rating - this.effectiveConstructorRating) * 10) / 10; return gap === 0 ? 'level with you' : gap > 0 ? `${gap.toFixed(1)} ahead of you` : `${Math.abs(gap).toFixed(1)} behind you`; }
   get rivalPaddockCards(): RivalPaddockCard[] {
     const self = this as unknown as AppComponent;
     return self.constructors.filter(team => team.name !== self.selectedCareerConstructorName).map(team => {

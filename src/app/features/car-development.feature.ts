@@ -1,3 +1,4 @@
+import { carSeconds, signedSeconds } from '../domain/car-seconds';
 import type { CarArea } from '../domain/car-design';
 import type {
   UpgradeKey,
@@ -123,18 +124,15 @@ export class CarDevelopmentFeature {
   isDevelopmentDisciplinePlanned(this: AppComponent, category: UpgradeKey): boolean { return this.developmentQueue.some(project => project.category === category); }
   canStartDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.packageBanned(item.id) && !this.seasonComplete && !(this.isLevelPart(item) && this.careerUpgrades[item.category] >= carDesign.MAX_LEVEL) && this.developmentProjects.length < 3 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
   canQueueDevelopmentProject(this: AppComponent, item: DevelopmentPackage): boolean { return this.careerStarted && !this.packageBanned(item.id) && !this.seasonComplete && this.developmentQueue.length < 5 && !this.developmentProjects.some(project => project.category === item.category) && !this.isDevelopmentDisciplinePlanned(item.category) && this.careerPackages[item.category] !== item.id && this.careerBudget - this.queuedDevelopmentCommitment >= item.cost && this.costCapLeft - this.queuedDevelopmentCommitment >= item.cost; }
+  /** What the car gains when this package replaces the one that is on it now. */
   packageImpactPreview(this: AppComponent, item: DevelopmentPackage): string {
-    const stat = item.category === 'engine' ? 'power' : item.category;
-    const current = this.carPerformanceStats.find(candidate => candidate.key === stat)?.value ?? 0;
-    const installed = this.selectedDevelopmentPackage(item.category);
-    const quality = this.careerPackageQuality[item.category] ?? 1;
-    const effect = (lapGain: number, reliability: number) => item.category === 'reliability' ? reliability : carDesign.packagePoints(lapGain) / carDesign.AREA_WEIGHT[item.category];
-    const projected = Math.max(35, Math.min(99, Math.round(current - effect(installed?.lapGain ?? 0, installed?.reliabilityBonus ?? 0) * quality + effect(item.lapGain, item.reliabilityBonus))));
-    const label = item.category === 'engine' ? 'Power' : item.category === 'aero' ? 'Aero' : item.category === 'chassis' ? 'Grip' : 'Reliability';
-    return `${label}: ${current} → ${projected} (${projected >= current ? '+' : ''}${projected-current})`;
+    const installed = this.selectedDevelopmentPackage(item.category), quality = this.careerPackageQuality[item.category] ?? 1;
+    if (item.category === 'reliability') {
+      const now = Math.round(this.effectiveReliability), then = Math.min(99, Math.round(now + item.reliabilityBonus - (installed?.reliabilityBonus ?? 0) * quality));
+      return `${now} → ${then}`;
+    }
+    return `${signedSeconds(carSeconds(carDesign.packagePoints((installed?.lapGain ?? 0) * quality - item.lapGain) * this.regulationEfficiency(item.category)))} a lap`;
   }
-  /** What a package adds to the overall car rating, for its card. */
-  packageRatingGain(this: AppComponent, item: DevelopmentPackage): number { return carDesign.packagePoints(item.lapGain); }
   rebuildPhilosophyLabel(this: AppComponent, philosophy: CareerRebuildPhilosophy): string { return ({facilities:'Facilities & simulation',academy:'Young driver pathway',reliability:'Reliability first',performance:'Immediate performance'} as const)[philosophy]; }
   rebuildPhilosophyDescription(this: AppComponent, philosophy: CareerRebuildPhilosophy): string { return ({facilities:'Build better engineering tools. The owner is easier to convince about buildings, and new parts gain quality and need one week less analysis.',academy:'Invest in the next generation. Current drivers gain motivation and loyalty, while academy prospects receive a modest potential boost.',reliability:'Protect the points you already earn. Component wear is reduced, and reliability becomes the centre of the technical plan.',performance:'Prioritise lap time now. A new aero or chassis part starts at once, but board and garage pressure rises as expectations increase.'} as const)[philosophy]; }
   setCareerRebuildPhilosophy(this: AppComponent, philosophy: CareerRebuildPhilosophy): void {
@@ -237,6 +235,7 @@ export class CarDevelopmentFeature {
     const key = project.category, levelPart = this.isLevelPart(project);
     const statIndex = key === 'aero' ? 0 : key === 'chassis' ? 1 : key === 'engine' ? 2 : 4;
     const beforeStat = this.carPerformanceStats[statIndex]?.value ?? 0;
+    const beforeRating = this.effectiveConstructorRating;
     const previous = levelPart ? undefined : this.selectedDevelopmentPackage(key);
     if (levelPart) { if (this.careerUpgrades[key] < carDesign.MAX_LEVEL) this.careerUpgrades[key]++; }
     else {
@@ -249,7 +248,7 @@ export class CarDevelopmentFeature {
     if (project.headStart) this.tellHeadStartResult(project, item.name);
     const afterStat = this.carPerformanceStats[statIndex]?.value ?? beforeStat;
     const name = levelPart ? `${item.name} · level ${this.careerUpgrades[key]}` : item.name;
-    this.developmentReports = [{year:this.seasonYear,round:completedRound,packageName:name,category:key,quality:levelPart ? 1 : this.careerPackageQuality[key],tested:project.tested,replacedPackage:previous?.name ?? '',beforeStat,afterStat,statLabel:this.carPerformanceStats[statIndex]?.label ?? 'Car capability'}, ...this.developmentReports].slice(0,30);
+    this.developmentReports = [{year:this.seasonYear,round:completedRound,packageName:name,category:key,quality:levelPart ? 1 : this.careerPackageQuality[key],tested:project.tested,replacedPackage:previous?.name ?? '',beforeStat,afterStat,statLabel:this.carPerformanceStats[statIndex]?.label ?? 'Car capability',seconds:carSeconds(beforeRating - this.effectiveConstructorRating)}, ...this.developmentReports].slice(0,30);
     this.toast = `${name} passed its test and is on the car${previous ? `, replacing ${previous.name}` : ''}.`;
   }
   packageCategoryLabel(this: AppComponent, key: UpgradeKey): string { return key === 'engine' ? 'POWER UNIT' : key === 'aero' ? 'AERODYNAMICS' : key === 'chassis' ? 'CHASSIS' : 'RELIABILITY'; }

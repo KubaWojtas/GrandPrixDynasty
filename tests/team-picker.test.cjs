@@ -8,6 +8,7 @@ test('the team picker shows the fastest car first, and equal cars share a place'
   const team = (name, rating) => ({ name, color: '#fff', rating, reliability: 80, drivers: [{ name: 'Slow', rating: 70 }, { name: 'Quick', rating: 90 }] });
   const list = pickerTeams([team('D', 70), team('B', 90), team('C', 90), team('A', 95)]);
   assert.deepEqual(list.map(item => [item.team.name, item.place]), [['A', '1st'], ['B', '2nd'], ['C', '2nd'], ['D', '4th']]);
+  assert.deepEqual(list.map(item => item.gap), ['Fastest', '+0.35 s', '+0.35 s', '+1.75 s']);
   assert.deepEqual(list[0].drivers.map(driver => driver.name), ['Quick', 'Slow']);
 });
 

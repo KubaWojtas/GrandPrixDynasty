@@ -23,6 +23,7 @@ test('car upgrades panel is mounted only on the car development destination or H
 });
 
 test('car specification draws the car from above in team colours', () => {
-  assert.match(html, /class="car-drawing"[^>]*\[style\.--car\]="carColor\(\)"/);
-  for (const part of ['car-tyre', 'car-wing', 'car-halo', 'car-cockpit', 'car-paint']) assert.match(html, new RegExp('class="' + part + '"'));
+  const hero = require('node:fs').readFileSync('src/app/pit-wall/pit-wall-panels.component.html', 'utf8');
+  assert.match(hero, /class="car-drawing"[^>]*\[style\.--car\]="g\.carColor\(\)"/);
+  for (const part of ['car-tyre', 'car-wing', 'car-halo', 'car-cockpit', 'car-paint']) assert.match(hero, new RegExp('class="' + part + '"'));
 });

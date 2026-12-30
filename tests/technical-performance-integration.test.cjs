@@ -26,7 +26,7 @@ test('qualifying and race simulation both use shared regulation-adjusted managed
   assert.match(app, /this\.developmentPackageWearMultiplier/);
 });
 
-test('development impact UI explains regulation-adjusted car rating and reliability', () => {
-  assert.match(app, /Car rating<\/small><b>\{\{ effectiveConstructorRating/);
-  assert.match(app, /effectiveReliability \| number/);
+test('development impact UI shows seconds and reliability', () => {
+  assert.match(app, /packageSeconds\(\)/);
+  assert.match(require('node:fs').readFileSync('src/app/pit-wall/pit-wall-panels.component.html', 'utf8'), /effectiveReliability \| number/);
 });

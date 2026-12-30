@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, NgZone } from '@angular/core';
 import { DriverNameLinksDirective, type DriverNameLinks } from './driver-name-links.directive';
 import * as lapPace from './domain/lap-pace';
+import { carSeconds, signedSeconds } from './domain/car-seconds';
 import { LOCAL_BACKEND, hasLocalBackend } from './local-backend';
 import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
@@ -367,7 +368,7 @@ export class AppComponent {
   costCapSpent = 0;
   careerPackages: Record<UpgradeKey,string> = {engine:'',aero:'',chassis:'',reliability:''};
   careerPackageQuality: Record<UpgradeKey,number> = {engine:1,aero:1,chassis:1,reliability:1};
-  carViewTab: 'spec' | 'development' | 'history' | 'rivals' | 'regulations' = 'spec';
+  carViewTab: 'spec' | 'development' | 'rivals' | 'regulations' = 'spec';
   developmentProjects: DevelopmentProject[] = [];
   developmentQueue: QueuedDevelopmentProject[] = [];
   developmentReports: DevelopmentReport[] = [];
@@ -836,9 +837,9 @@ export class AppComponent {
   ];
   careerSettledRaceKeys: string[] = [];
   readonly upgradeCards: {key:UpgradeKey; icon:string; title:string; description:string; nextEffect:string}[] = [
-    {key:'engine',icon:'ϟ',title:'Power unit',description:'More power and a higher top speed.',nextEffect:'+0.9 car rating when the part is fitted'},
-    {key:'aero',icon:'↗',title:'Aerodynamics',description:'More downforce and better cornering performance.',nextEffect:'+1.1 car rating when the part is fitted'},
-    {key:'chassis',icon:'◈',title:'Chassis & suspension',description:'Improve platform stability and tyre performance.',nextEffect:'+0.8 car rating when the part is fitted'},
+    {key:'engine',icon:'ϟ',title:'Power unit',description:'More power and a higher top speed.',nextEffect:`${signedSeconds(carSeconds(-carDesign.LEVEL_POINTS.engine))} a lap when the part is fitted`},
+    {key:'aero',icon:'↗',title:'Aerodynamics',description:'More downforce and better cornering performance.',nextEffect:`${signedSeconds(carSeconds(-carDesign.LEVEL_POINTS.aero))} a lap when the part is fitted`},
+    {key:'chassis',icon:'◈',title:'Chassis & suspension',description:'Improve platform stability and tyre performance.',nextEffect:`${signedSeconds(carSeconds(-carDesign.LEVEL_POINTS.chassis))} a lap when the part is fitted`},
     {key:'reliability',icon:'⚙',title:'Power-unit reliability',description:'Reduce mechanical risk across both cars.',nextEffect:'+2 reliability points when the part is fitted'}
   ];
   readonly sponsorNamePool = ['Apex Dynamics','Helix Technologies','Northstar Energy','VoltEdge','Stratos Cloud','Veloce Mobility','Pinnacle Finance','BluePeak Systems','Vertex Logistics','Nova Performance','Titan Materials','Orbit Communications'];

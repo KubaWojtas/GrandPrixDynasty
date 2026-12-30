@@ -30,7 +30,7 @@ test('a rival team shows its plan, drivers, money and what it means to you', () 
   assert.ok(view.money.some(fact => fact.label === 'Development budget'));
   assert.deepEqual(view.totals, { constructorsTitles: 16, driversTitles: 15, wins: 250 });
   assert.ok(!view.money.some(fact => fact.value === 'About €0 a year'), 'no sponsor income line without sponsors');
-  assert.ok(view.you.some(line => /car is (faster|about as fast)/.test(line)));
+  assert.ok(view.you.some(line => /^Their car is (as fast as yours|\d\.\d\d s a lap (faster|slower) than yours)\.$/.test(line)));
   assert.match(view.standing, /^The 2027 season has not started yet$/);
   assert.equal(view.position, null);
 });

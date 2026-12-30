@@ -1,3 +1,4 @@
+import { carSeconds, signedSeconds } from '../domain/car-seconds';
 import type { CarArea } from '../domain/car-design';
 import * as teamCosts from '../domain/team-costs';
 import type {
@@ -140,7 +141,7 @@ export class SeasonRolloverFeature {
     this.recordCarSpending(`Technical regulation adaptation · ${this.currentRegulation.title}`,cost);
     const ratingBefore=this.effectiveConstructorRating;
     if(this.currentRegulation.major)this.carDesigns[this.selectedCareerConstructorName]=carDesign.rebuiltDesign(this.carDesignOf(this.selectedCareerConstructorName),this.currentRegulation.category as carDesign.CarArea,this.ownRebuildSuccess());
-    this.currentRegulation.adapted=true; this.addCareerChronicle(this.seasonYear,'regulations',`Technical adaptation completed: ${this.currentRegulation.title}`,`${this.packageCategoryLabel(this.currentRegulation.category)} adaptation cost €${cost.toLocaleString('en-GB')}. Rebuilding philosophy expertise contributed to the adaptation programme.`); this.save(); this.toast=this.currentRegulation.major?`Rebuild finished: the car rating goes from ${ratingBefore.toFixed(1)} to ${this.effectiveConstructorRating.toFixed(1)}.`:`Design adaptation completed. ${this.packageCategoryLabel(this.currentRegulation.category)} effectiveness restored to ${Math.round(this.regulationEfficiency(this.currentRegulation.category)*100)}%.`; setTimeout(()=>this.toast='',4000);
+    this.currentRegulation.adapted=true; this.addCareerChronicle(this.seasonYear,'regulations',`Technical adaptation completed: ${this.currentRegulation.title}`,`${this.packageCategoryLabel(this.currentRegulation.category)} adaptation cost €${cost.toLocaleString('en-GB')}. Rebuilding philosophy expertise contributed to the adaptation programme.`); this.save(); this.toast=this.currentRegulation.major?`Rebuild finished: ${signedSeconds(carSeconds(ratingBefore-this.effectiveConstructorRating))} a lap.`:`Design adaptation completed. ${this.packageCategoryLabel(this.currentRegulation.category)} effectiveness restored to ${Math.round(this.regulationEfficiency(this.currentRegulation.category)*100)}%.`; setTimeout(()=>this.toast='',4000);
   }
 
   /** Three seasons of strategic choices build technical expertise instead of resetting every January. */

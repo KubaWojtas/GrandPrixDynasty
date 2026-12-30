@@ -1,3 +1,4 @@
+import { carSeconds } from '../domain/car-seconds';
 import type { RivalTeamProfile, UpgradeKey } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
@@ -22,16 +23,10 @@ export class CarSeasonFeature {
     return { engine: profile.engine, aero: profile.aero, chassis: profile.chassis, reliability: profile.reliability };
   }
 
-  /** One area's strength on the car-rating scale, for the car screens. */
+  /** One area's strength on the scale of the car ratings. Never shown: the screens speak in seconds. */
   carAreaStrength(this: AppComponent, teamName: string, area: CarArea): number {
     const own = teamName === this.selectedCareerConstructorName;
     return Math.round(Math.max(35, Math.min(99, carDesign.areaStrength(this.carDesignOf(teamName), this.carLevelsOf(teamName), area, own ? this.regulationEfficiency(area) : 1))));
-  }
-
-  /** The area in which a team is strongest and weakest compared with its own car. */
-  carStrengthSummary(this: AppComponent, teamName: string): string {
-    const areas = [...carDesign.CAR_AREAS].sort((a, b) => this.carAreaStrength(teamName, b) - this.carAreaStrength(teamName, a));
-    return `Best: ${this.packageCategoryLabel(areas[0]).toLowerCase()} · weakest: ${this.packageCategoryLabel(areas[2]).toLowerCase()}`;
   }
 
   /** Whether the team can pay for car development: the money must be there and it must fit under the cost cap. */
@@ -111,9 +106,9 @@ export class CarSeasonFeature {
     const own = this.selectedCareerConstructorName;
     const byLoss = this.constructors.map(team => team.name).sort((a, b) => lost(b) - lost(a));
     const rank = byLoss.indexOf(own) + 1;
-    this.rivalPaddockNews = [`New ${label} rules: ${byLoss[0]} loses the most (about ${lost(byLoss[0]).toFixed(1)} rating points), ${byLoss.at(-1)} the least.`, ...this.rivalPaddockNews].slice(0, 12);
+    this.rivalPaddockNews = [`New ${label} rules: ${byLoss[0]} loses the most (about ${carSeconds(lost(byLoss[0])).toFixed(2)} s a lap), ${byLoss.at(-1)} the least.`, ...this.rivalPaddockNews].slice(0, 12);
     this.addCareerMail('management', 'Technical director', `${this.currentRegulation.title}: our car after the rule change`,
-      `The new rules cost us about ${lost(own).toFixed(1)} car-rating points in ${label}, which is number ${rank} of ${byLoss.length} on the list of biggest losses. ${byLoss[0]} is hit hardest and ${byLoss.at(-1)} least. A rebuild costs €${(this.regulationAdaptationCost / 1_000_000).toFixed(1)}m and wins back between 10% and 95% of that. It counts towards the €${(this.costCap / 1_000_000).toFixed(0)}m cost cap, so it leaves less for the rest of the car.`);
+      `The new rules cost us about ${carSeconds(lost(own)).toFixed(2)} s a lap in ${label}, which is number ${rank} of ${byLoss.length} on the list of biggest losses. ${byLoss[0]} is hit hardest and ${byLoss.at(-1)} least. A rebuild costs €${(this.regulationAdaptationCost / 1_000_000).toFixed(1)}m and wins back between 10% and 95% of that. It counts towards the €${(this.costCap / 1_000_000).toFixed(0)}m cost cap, so it leaves less for the rest of the car.`);
   }
 
   /** How well the player's rebuild works out, from 0 to 1: partly luck, partly the technical team and wind tunnel. */

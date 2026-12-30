@@ -35,7 +35,12 @@ export class PageHeroFeature {
     if (tab === 'drivers') return hero('Team', 'Driver management', 'Drivers', 'Your race seats, their form, mood and how they get on');
     if (tab === 'staff') return hero('Team', 'Staff & career moves', 'Staff', 'The people behind the car. Keep your best and plan who takes over');
     if (tab === 'market') return hero('Team', 'Academy & market', 'The market', 'Sign, scout and grow drivers');
-    if (tab === 'development') return hero('Car', 'Car development', 'The car', 'Specification, new parts and how you compare');
+    if (tab === 'development') {
+      if (this.carViewTab === 'development') return hero('Car', 'Development', 'New parts', 'What you build next and what it costs');
+      if (this.carViewTab === 'regulations') return hero('Car', 'Rules', 'The rules', 'What changes for the car, and when');
+      const { title, sub } = this.carHeadline();
+      return hero('Car', this.carViewTab === 'rivals' ? 'Rivals' : '', title, sub);
+    }
     if (tab === 'history') {
       if (dock === 'season') return hero('Season', 'Regulations & technical cycles', 'The rules', 'What changes and when');
       if (hq === 'sponsors') return hero('Business', 'Sponsors & partnerships', 'Sponsors', 'Who pays you and what they expect');
@@ -73,7 +78,7 @@ export class PageHeroFeature {
     const own = this.championshipStandings.findIndex(row => row.fantasy);
     const points = own >= 0 ? this.championshipStandings[own].points : 0;
     const leader = this.championshipStandings[0]?.points ?? 0;
-    const car: PageHeroItem = { kicker: 'Car', value: n(this.effectiveConstructorRating), note: this.homeDevelopmentNote(), tone: toneOf(this.effectiveConstructorRating) };
+    const car: PageHeroItem = { kicker: 'Car', ...this.carGapNote() };
     const reliability: PageHeroItem = { kicker: 'Reliability', value: `${n(this.effectiveReliability)}%`, note: this.homeEngineNote() || 'Engines healthy', tone: toneOf(this.effectiveReliability, 85, 70) };
     if (tab === 'race') return null;
     if (tab === 'career' && hq === 'legacy') return tiles([
@@ -115,6 +120,10 @@ export class PageHeroFeature {
       { kicker: 'Academy', value: String(this.academyReserveCount), note: 'Young drivers' },
       { kicker: 'Budget', value: this.shortMoney(this.careerBudget), note: 'For fees and wages' },
     ]);
+    if (tab === 'development' && this.carViewTab === 'rivals') {
+      const note = (tone: string) => tone === 'good' ? 'Your strongest area' : tone === 'warn' ? 'Your weakest area' : `a lap to ${this.carBenchmark()?.name ?? 'the best car'}`;
+      return tiles(this.carAreaLosses().map(area => ({ kicker: area.label, value: area.text, note: note(area.tone), tone: area.tone || undefined })));
+    }
     if (tab === 'development') return tiles([car, reliability, { kicker: 'New parts', value: String(this.developmentProjects.length), note: 'In development' }]);
     if (tab === 'history' && dock === 'season') return null;
     if (tab === 'history') {

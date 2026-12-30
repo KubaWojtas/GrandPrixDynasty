@@ -172,9 +172,16 @@ export function compoundForNextStint(used: readonly DryCompound[], stintLaps: nu
   return bestCompoundForStint(Math.max(1, stintLaps), exclude, wearFactor);
 }
 
-/** How much the driver, the car and its reliability count in a pace rating. The car matters most: a great driver helps, but does not hide a bad car. */
+/** Seconds a lap for one point of pace rating. */
+export const PACE_POINT_SECONDS = 0.035;
+/** Seconds a lap for one point of car rating. The best and the worst car start about 1.3 s apart. */
+export const CAR_POINT_SECONDS = 0.07;
+/** The rating of an average car. It laps the same whatever a point is worth. */
+const AVERAGE_CAR = 84;
+
+/** Driver, car and reliability in one number. The car matters most: a great driver helps, but does not hide a bad car. */
 export function paceRating(driver: number, car: number, reliability: number): number {
-  return driver * 0.36 + car * 0.58 + reliability * 0.06;
+  return driver * 0.36 + AVERAGE_CAR * 0.58 + (car - AVERAGE_CAR) * CAR_POINT_SECONDS / PACE_POINT_SECONDS + reliability * 0.06;
 }
 
 /** Seconds a lap a driver is faster (negative) in a race than the overall rating says, or slower. */
@@ -189,7 +196,7 @@ export function consistencyCost(consistencySkill: number): number {
 
 /** Car and driver pace relative to a reference of 88, minus any upgrade-based gain on the managed car. */
 export function paceAdvantage(i: { paceRating: number; racePaceSkill: number; driverRating: number; managedCarLapTimeGain: number }): number {
-  return (88 - i.paceRating) * 0.035 + racePaceEffect(i.racePaceSkill, i.driverRating) - i.managedCarLapTimeGain;
+  return (88 - i.paceRating) * PACE_POINT_SECONDS + racePaceEffect(i.racePaceSkill, i.driverRating) - i.managedCarLapTimeGain;
 }
 
 /** A full tank costs 0.55 s on the first lap, fading to a 0.55 s gain by the last. */

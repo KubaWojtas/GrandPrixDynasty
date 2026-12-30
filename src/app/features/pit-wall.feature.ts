@@ -118,6 +118,7 @@ export class PitWallFeature {
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
     if (this.activeTab === 'staff') return 'org';
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
+    if (this.activeTab === 'development' && this.carViewTab === 'spec') return 'car';
     if (this.activeTab !== 'race') return 'default';
     const stage = this.raceStage();
     if (stage === 'practice' || stage === 'qualifying') return 'circuit-track';
@@ -189,7 +190,7 @@ export class PitWallFeature {
       const goal = this.currentWeekendGoal();
       return [
         ...(goal ? [{ label: 'Goal', value: goal.title }] : []),
-        { label: 'Car', value: String(Math.round(this.effectiveConstructorRating)) },
+        { label: 'Car', value: `${this.carGapNote().value} ${this.carGapNote().note}` },
         ...(sunday ? [{ label: 'Race day', value: `${sunday.condition} ${sunday.temperature}°C` }] : []),
         { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
       ];
@@ -200,7 +201,7 @@ export class PitWallFeature {
       if (stage === 'practice') return [];
       if (stage === 'qualifying') return [
         ...(this.currentWeekendGoal() ? [{ label: 'Goal', value: this.currentWeekendGoal()!.title }] : []),
-        { label: 'Car', value: String(Math.round(this.effectiveConstructorRating)) },
+        { label: 'Car', value: `${this.carGapNote().value} ${this.carGapNote().note}` },
         { label: 'Wing', value: this.wingLevelSummary.split(':')[0] },
         { label: 'Tyres', value: wear, tone: wear === 'High wear' ? 'warn' as PwTone : '' as PwTone },
       ];

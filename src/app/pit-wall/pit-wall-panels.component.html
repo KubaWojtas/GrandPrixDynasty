@@ -9,6 +9,31 @@
           <div class="pw-track-legend"><span><i class="own"></i>Your cars</span><span><i class="rivals"></i>Rivals in team colours</span><span><i class="yellow"></i>Yellow flag</span><span><i class="line"></i>Start / finish</span></div></div></div>
         <div class="page-hero-side side-timing" *ngSwitchCase="'timing'"><div class="pw-timing-card"><small class="pw-side-title"><i class="pw-live">● Live</i> Timing</small><div class="pw-timing-row" *ngFor="let row of g.raceTiming()" [class.own]="row.own"><span>{{ row.position }}</span><i [style.background]="row.color"></i><b>{{ row.name }}</b><em>{{ row.gap }}</em><span class="pw-tyre" *ngIf="row.tyre">{{ row.tyre }}</span></div></div></div>
         <div class="page-hero-side side-desk" *ngSwitchCase="'desk'"><div class="pw-desk-card"><div class="pw-desk-head"><small class="pw-side-title">On your desk</small><em>{{ g.inboxDesk().length }} deadline{{ g.inboxDesk().length === 1 ? '' : 's' }}</em></div><button type="button" class="pw-desk-row" *ngFor="let item of g.inboxDesk()" (click)="g.navigateDock('inbox','inbox'); g.openCareerMail(item.id)"><span [class]="'pw-mail-avatar tone-' + item.tone">{{ item.initials }}</span><span class="pw-desk-copy"><b>{{ item.subject }}</b><small>{{ item.sender }}</small></span><i [class]="'pw-pill tone-' + (item.urgent ? (item.when === 'Before qualifying' ? 'warn' : 'accent') : 'soft')">{{ item.when }}</i></button></div></div>
+        <div class="page-hero-side side-car" *ngSwitchCase="'car'"><div class="pw-car">
+            <svg class="car-drawing" viewBox="0 -76 600 372" role="img" [style.--car]="g.carColor()" aria-label="Your car seen from above, in team colours">
+              <path class="car-floor" d="M92 92C140 84 168 50 212 48L300 48C334 50 352 78 370 90L370 130C352 142 334 170 300 172L212 172C168 170 140 136 92 128Z"/>
+              <g class="car-arm"><path d="M140 98L100 62M176 90L128 62M140 122L100 158M176 130L128 158M392 104L430 62M420 106L448 62M392 116L430 158M420 114L448 158"/></g>
+              <g class="car-tyre"><rect x="72" y="20" width="78" height="42" rx="12"/><rect x="72" y="158" width="78" height="42" rx="12"/><rect x="408" y="24" width="62" height="38" rx="11"/><rect x="408" y="158" width="62" height="38" rx="11"/></g>
+              <g class="car-tread"><path d="M82 30H140M82 52H140M82 168H140M82 190H140M417 33H461M417 53H461M417 167H461M417 187H461"/></g>
+              <rect class="car-wing" x="18" y="50" width="30" height="120" rx="4"/><rect class="car-paint" x="18" y="50" width="10" height="120" rx="3"/>
+              <rect class="car-plate" x="12" y="42" width="42" height="9" rx="3"/><rect class="car-plate" x="12" y="169" width="42" height="9" rx="3"/>
+              <rect class="car-dark" x="46" y="101" width="62" height="18" rx="6"/>
+              <path class="car-paint" d="M100 98C140 94 170 64 214 62L292 62C322 62 338 82 352 96L392 102C450 105 510 107 552 108Q562 110 552 112C510 113 450 115 392 118L352 124C338 138 322 158 292 158L214 158C170 156 140 126 100 122Z"/>
+              <path class="car-shade" d="M120 104C200 97 262 97 304 100L304 120C262 123 200 123 120 116Z"/>
+              <path class="car-shade" d="M392 104C450 107 510 108 548 109.5L548 110.5C510 112 450 113 392 116Z"/>
+              <rect class="car-dark" x="284" y="68" width="16" height="15" rx="4"/><rect class="car-dark" x="284" y="137" width="16" height="15" rx="4"/>
+              <path class="car-line" d="M140 110H300"/>
+              <ellipse class="car-cockpit" cx="333" cy="110" rx="24" ry="12"/>
+              <circle class="car-helmet" cx="327" cy="110" r="7"/>
+              <path class="car-halo" d="M313 110C313 96 346 94 357 106M313 110C313 124 346 126 357 114M357 110H373"/>
+              <rect class="car-plate" x="360" y="83" width="11" height="5" rx="2"/><rect class="car-plate" x="360" y="132" width="11" height="5" rx="2"/>
+              <path class="car-wing" d="M532 28L568 34Q584 110 568 186L532 192Q548 110 532 28Z"/>
+              <path class="car-flap" d="M548 42Q564 110 548 178"/>
+              <rect class="car-plate" x="526" y="21" width="46" height="9" rx="3"/><rect class="car-plate" x="526" y="190" width="46" height="9" rx="3"/>
+              <path class="car-lead" d="M245 82V-62M404 100V-62M95 178V282M268 150V282M541 184V282"/><g class="car-lead-dot"><circle cx="245" cy="82" r="4"/><circle cx="404" cy="100" r="4"/><circle cx="95" cy="178" r="4"/><circle cx="268" cy="150" r="4"/><circle cx="541" cy="184" r="4"/></g>
+            </svg>
+            <dl class="pw-car-facts"><div *ngFor="let area of g.carAreaLosses()" [class]="'at-' + area.key"><dd [class]="area.tone ? 'tone-' + area.tone : ''">{{ area.text }}</dd><dt>{{ area.label }}</dt></div><div class="at-tyres"><dd>{{ g.carTyreWear() }}</dd><dt>Tyre wear</dt></div><div class="at-reliability"><dd>{{ g.effectiveReliability | number:'1.0-0' }}</dd><dt>Reliability of 100</dt></div></dl></div>
+            <p>{{ g.carGrid()[0].own ? 'The seconds at the car compare each area with ' + g.carBenchmark()?.name + ', the next best car. Minus is faster.' : 'The seconds at the car show what each area loses to ' + g.carBenchmark()?.name + '.' }}</p></div>
         <div class="page-hero-side side-org" *ngSwitchCase="'org'"><div class="pw-org-you"><small>You</small><b>Team principal</b><em>Reputation {{ g.managerReputationScore | number:'1.0-0' }}</em></div><div class="pw-org-line"></div><div class="pw-org-roles"><div class="pw-org-role" *ngFor="let role of g.staffChart()" [class]="'pw-org-role tone-' + role.tone"><small>{{ role.title }}</small><b><button type="button" class="name-link" *ngIf="role.staffId as id; else vacantRoleName" (click)="g.openStaffProfile(id)">{{ role.name }}</button><ng-template #vacantRoleName>{{ role.name }}</ng-template></b><em>{{ role.note }}</em></div></div></div>
         </ng-container>
 </ng-container>

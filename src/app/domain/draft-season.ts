@@ -5,7 +5,6 @@
 import { pointsForPosition } from './classification';
 import { draftRandom } from './draft-picks';
 import type { DraftPicks } from './draft-picks';
-import { paceRating } from './lap-pace';
 import { startSeason } from './start-seasons';
 
 export const DRAFT_TEAM_COLOR = '#e5b053';
@@ -42,6 +41,9 @@ const RETIREMENT_PER_POINT = 0.003;
 const INJURY_CHANCE = 0.015;
 const LONGEST_INJURY = 3;
 
+/** A draft season has its own balance: the car counts less than in the career. */
+const draftPace = (driver: number, car: number, reliability: number): number => driver * 0.36 + car * 0.58 + reliability * 0.06;
+
 type Seat = { driver: DraftDriverResult; standing: DraftStanding; pace: number; reliability: number };
 
 export function draftCar(picks: Required<DraftPicks>): { rating: number; reliability: number } {
@@ -55,7 +57,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
   // Three even rolls together are bell-shaped, like the getaways in a career race.
   const luck = (spread: number): number => (random() + random() + random() - 1.5) * 2 * spread;
   const seat = (name: string, rating: number, car: { rating: number; reliability: number }, form: number, standing: DraftStanding): Seat =>
-    ({ driver: { name, points: 0, wins: 0, races: 0, missed: [], place: 0 }, standing, pace: paceRating(rating, car.rating, car.reliability) + form, reliability: car.reliability });
+    ({ driver: { name, points: 0, wins: 0, races: 0, missed: [], place: 0 }, standing, pace: draftPace(rating, car.rating, car.reliability) + form, reliability: car.reliability });
 
   const rivals = season.teams.map(rival => ({ rival, standing: { name: rival.name, color: rival.color, points: 0, wins: 0, own: false } }));
   const own: DraftStanding = { name: team.name, color: DRAFT_TEAM_COLOR, points: 0, wins: 0, own: true };
@@ -126,7 +128,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
 
 const PLACE_WORDS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth',
   'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', '21st', '22nd', '23rd', '24th', '25th'];
-const placeWord = (place: number): string => PLACE_WORDS[place - 1];
+export const placeWord = (place: number): string => PLACE_WORDS[place - 1];
 const capital = (text: string): string => text[0].toUpperCase() + text.slice(1);
 
 const pointsText = (points: number): string => `${points} ${points === 1 ? 'point' : 'points'}`;

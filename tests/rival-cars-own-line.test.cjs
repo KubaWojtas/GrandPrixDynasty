@@ -1,21 +1,22 @@
 const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { newCareer } = require('./helpers/real-game.cjs');
 
-const html = appTemplate();
-const css = fs.readFileSync('src/styles.css', 'utf8');
-const ts = require('./helpers/component-source.cjs').readComponent('src/app/app.component.ts');
-
-test('every rival car bar shows a line for your own car and the gap to it', () => {
-  assert.match(html, /<i class="car-rival-you" \[style\.left\.%\]="rivalBarPercent\(effectiveConstructorRating\)" title="Your car"><\/i>/);
-  assert.match(html, /\[style\.width\.%\]="rivalBarPercent\(rival\.rating\)"/);
-  assert.match(html, /\{\{ rivalGapLabel\(rival\.rating\) \}\}/);
-  assert.match(html, /Engine \{\{ carAreaStrength\(rival\.name, 'engine'\) \}\} \(you \{\{ carAreaStrength\(selectedCareerConstructorName, 'engine'\) \}\}\)/);
-  assert.match(css, /\.car-rival-you\{position:absolute;/);
+test('the rivals page puts every car on the track by speed, and marks yours', () => {
+  const game = newCareer('Williams', 11, 2027), track = game.carTrack();
+  assert.equal(track.cars.length, game.constructors.length);
+  assert.equal(track.cars.filter(car => car.own).length, 1);
+  const x = track.cars.map(car => car.x);
+  assert.deepEqual(x, [...x].sort((a, b) => b - a), 'the faster car is further to the right');
+  assert.ok(x.at(-1) >= 60 && x[0] <= track.width - 60, 'every car fits');
+  for (const lane of [0, 1, 2]) {
+    const row = track.cars.filter(car => car.lane === lane);
+    row.slice(1).forEach((car, i) => assert.ok(row[i].x - car.x >= 106, `${row[i].name} and ${car.name} do not touch`));
+  }
 });
 
-test('the bars zoom in on the range of the grid', () => {
-  assert.match(ts, /return \{ min: Math\.floor\(Math\.min\(\.\.\.ratings\) - 2\), max: Math\.ceil\(Math\.max\(\.\.\.ratings\) \+ 0\.5\) \};/);
-  assert.match(ts, /gap > 0 \? `\$\{gap\.toFixed\(1\)\} ahead of you` : `\$\{Math\.abs\(gap\)\.toFixed\(1\)\} behind you`/);
+test('the table compares each area with your car in seconds', () => {
+  const html = appTemplate();
+  for (const column of ['To the best', 'To you', 'Power unit', 'Aero', 'Chassis', 'Working on']) assert.ok(html.includes(`<th scope="col">${column}</th>`), column);
 });

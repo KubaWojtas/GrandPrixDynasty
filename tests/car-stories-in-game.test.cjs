@@ -81,7 +81,7 @@ test('new part: one car has it for one race, and then both', () => {
   const own = game.driverLapTimeAdjustment(name), other = game.driverLapTimeAdjustment(mate);
   const morale = game.driverMoraleValue(mate);
   game.answerStory(mailOf(game, 'new-part').id, `give:${name}`);
-  assert.ok(game.driverLapTimeAdjustment(name) < own); assert.ok(game.driverLapTimeAdjustment(name) > own - 0.1, 'only a little');
+  assert.ok(game.driverLapTimeAdjustment(name) < own); assert.ok(game.driverLapTimeAdjustment(name) > own - 0.3, 'only a little');
   assert.ok(game.driverMoraleValue(mate) < morale); assert.ok(game.driverLapTimeAdjustment(mate) >= other);
   game.advanceDevelopmentProjects(game.nextRound); assert.equal(game.developmentProjects[0].id, project.id, 'it does not test again');
   race(game);

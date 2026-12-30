@@ -30,7 +30,7 @@ export type DevelopmentProject = { id: string; packageId: string; category: Upgr
 /** A talk with the owner about a building. There is no answer until the manager has made their case. */
 export type FacilityTalk = { key: BuildingKey; funding: BuildingFunding; answer: OwnerAnswer | null };
 export type QueuedDevelopmentProject = { id: string; packageId: string; category: UpgradeKey; queuedYear: number; queuedRound: number };
-export type DevelopmentReport = { year: number; round: number; packageName: string; category: UpgradeKey; quality: number; tested: boolean; replacedPackage: string; beforeStat?: number; afterStat?: number; statLabel?: string }; 
+export type DevelopmentReport = { year: number; round: number; packageName: string; category: UpgradeKey; quality: number; tested: boolean; replacedPackage: string; beforeStat?: number; afterStat?: number; statLabel?: string; /** Seconds a lap the part brought when it was fitted; a minus is faster. */ seconds?: number }; 
 export type FinanceTransaction = { round: number; label: string; amount: number; type: 'income' | 'expense' };
 export type CareerChronicleEntry = { id:string; year:number; category:'championship'|'market'|'rookie'|'regulations'|'rivalry'|'team'|'race'|'media'|'politics'; title:string; body:string; } ;
 export type CareerWorldEvent = { id:string; year:number; round:number; kind:'race'|'media'|'politics'|'milestone'|'market'; title:string; body:string; outcome?:string };

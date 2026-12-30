@@ -32,8 +32,7 @@ test('rival development is seasonal, bounded, used in qualifying and race pace, 
 });
 
 test('career UI explains the gain of this season and rival progress', () => {
-  assert.match(app, /Gained this season/);
-  assert.match(app, /Rivals gained/);
+  assert.match(app, /Fitted this season/);
+  assert.match(app, /upgradeComparison\(\)/);
   assert.match(app, /get carPerformanceStats/);
-  assert.match(app, /What the car is good at/);
 });

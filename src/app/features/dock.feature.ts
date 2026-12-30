@@ -67,11 +67,10 @@ export class DockFeature {
     if (section === 'car') {
       const onCar = this.activeTab === 'development';
       return [
-        page('development', 'Car specification', '▣', 0, 'Performance by area', onCar && this.carViewTab === 'spec', 'spec'),
+        page('development', 'Car', '▣', 0, 'Lap time by area, engines and gearboxes', onCar && this.carViewTab === 'spec', 'spec'),
         page('development', 'Development', '⚙', count('car:development'), count('car:development') ? 'An upgrade is about to be delivered' : `${this.developmentProjects.length} active project${this.developmentProjects.length === 1 ? '' : 's'}`, onCar && this.carViewTab === 'development', 'development'),
-        page('development', 'Evolution', '↗', 0, 'How the car has developed', onCar && this.carViewTab === 'history', 'history'),
-        page('development', 'Rivals', '◎', 0, 'Rival development watch', onCar && this.carViewTab === 'rivals', 'rivals'),
-        page('development', 'Regulations', '§', 0, 'Current and upcoming rules', onCar && this.carViewTab === 'regulations', 'regulations'),
+        page('development', 'Rivals', '◎', 0, 'Every car in seconds a lap', onCar && this.carViewTab === 'rivals', 'rivals'),
+        page('development', 'Rules', '§', 0, 'Current and upcoming rules', onCar && this.carViewTab === 'regulations', 'regulations'),
         page('team', 'Facilities', '⌂', 0, 'Factory and infrastructure', this.activeTab === 'team' && this.careerHqTab === 'team'),
       ];
     }

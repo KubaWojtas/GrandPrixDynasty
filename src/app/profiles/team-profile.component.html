@@ -7,7 +7,7 @@
         <p>{{ team.totals.constructorsTitles }} constructors' title{{ team.totals.constructorsTitles === 1 ? '' : 's' }} and {{ team.totals.wins }} win{{ team.totals.wins === 1 ? '' : 's' }} in Formula 1.</p>
         <div class="driver-profile-chips"><ng-container *ngFor="let fact of team.overview"><span *ngIf="fact.label !== 'This season'"><small>{{ fact.label }}</small>{{ fact.value }}</span></ng-container></div>
       </div>
-      <div class="driver-profile-tiles"><div><small>Car</small><strong>{{ team.rating }}</strong></div><div><small>Reliability</small><strong>{{ team.reliability }}</strong></div><div><small>Season</small><strong>{{ team.position ? 'P' + team.position : '–' }}</strong><em>{{ team.position ? team.points + (team.points === 1 ? ' point' : ' points') : 'Not started' }}</em></div></div>
+      <div class="driver-profile-tiles"><div><small>Car</small><strong>{{ team.gap }}</strong><em>{{ team.gap === 'Fastest' ? 'of all cars' : 'a lap to the best' }}</em></div><div><small>Reliability</small><strong>{{ team.reliability }}</strong></div><div><small>Season</small><strong>{{ team.position ? 'P' + team.position : '–' }}</strong><em>{{ team.position ? team.points + (team.points === 1 ? ' point' : ' points') : 'Not started' }}</em></div></div>
       <button type="button" class="ui-btn driver-profile-close" (click)="g.closeTeamProfile()" aria-label="Close the profile">Close</button>
     </header>
     <div class="driver-profile-bar"><div class="ui-tabs" role="tablist" aria-label="Team profile pages">

@@ -9,9 +9,9 @@ const css = fs.readFileSync('src/styles.css','utf8');
 test('Exposes a live car specification instead of only lap-time gain', () => {
   assert.match(ts, /get carPerformanceStats\(\)/);
   for (const stat of ['Aerodynamics','Chassis & grip','Power unit','Tyre management','Reliability']) assert.ok(ts.includes(stat));
-  assert.match(html, /What the car is good at/);
-  assert.match(html, /class="car-drawing"/);
-  assert.match(html, /\*ngFor="let stat of carPerformanceStats"/);
+  const hero = fs.readFileSync('src/app/pit-wall/pit-wall-panels.component.html','utf8');
+  assert.match(hero, /class="car-drawing"/);
+  assert.match(hero, /\*ngFor="let area of g\.carAreaLosses\(\)/);
   assert.match(css, /\.car-drawing\{/);
 });
 

@@ -13,7 +13,7 @@ const page = html.slice(start, html.indexOf('\n          </section>', start));
 test('the car is painted in the team colour', () => {
   const game = newCareer('Williams', 5);
   assert.equal(game.carColor(), game.selectedCareerConstructor.color);
-  assert.match(page, /\[style\.--car\]="carColor\(\)"/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/app/pit-wall/pit-wall-panels.component.html'), 'utf8'), /\[style\.--car\]="g\.carColor\(\)"/);
   assert.match(css, /\.car-drawing \.car-paint\{fill:var\(--car\)\}/);
 });
 
@@ -22,12 +22,10 @@ test('upgrade buttons say plainly why they cannot be used', () => {
   assert.equal(game.upgradeButtonLabel('aero'), 'Start new part');
   game.careerUpgrades.aero = 5;
   assert.equal(game.upgradeButtonLabel('aero'), 'Max level');
-  assert.equal(game.upgradeCapability('reliability'), null);
-  assert.equal(game.upgradeCapability('engine'), game.carPerformanceStats.find(stat => stat.key === 'power').value);
 });
 
 test('each car tab has its own view', () => {
-  for (const tab of ['spec', 'development', 'history', 'rivals', 'regulations']) assert.ok(page.includes(`*ngIf="carViewTab === '${tab}'"`), tab);
+  for (const tab of ['spec', 'development', 'rivals', 'regulations']) assert.ok(page.includes(`*ngIf="carViewTab === '${tab}'"`), tab);
 });
 
 test('every action of the old R&D panel is still here', () => {

@@ -1372,8 +1372,6 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 .car-drawing .car-helmet{fill:#f1f3f6}
 .car-drawing .car-halo{fill:none;stroke:#d5dae2;stroke-width:4;stroke-linecap:round}
 .car-drawing .car-flap{fill:none;stroke:var(--car);stroke-width:5;stroke-linecap:round}
-.car-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
-.car-stat{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--ui-line)}.ui-head+.car-stat{border-top:0;padding-top:0}.car-stat .ui-bar{margin:2px 0}
 .car-project{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--ui-line)}.ui-head+.ui-soft+.car-project,.ui-head+.car-project{border-top:0;padding-top:0}
 .car-project>.ui-row{border-top:0;padding:0}.car-project-foot{align-items:center}
 .car-stages{display:flex;gap:8px;flex-wrap:wrap}
@@ -1381,17 +1379,31 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
 .car-area>.market-row-actions{align-items:center}.car-area>.market-row-actions>small{color:var(--ui-soft);font:500 13px/1.3 Inter,Arial,sans-serif}
 .car-fitted{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--ui-raised);color:var(--ui-good,#4cc38a);font:600 13px/1.4 Inter,Arial,sans-serif}
 .car-focus{flex-wrap:wrap}.car-focus button{flex:1 1 auto;padding:0 12px;white-space:nowrap}
-.car-change{display:grid;gap:2px;text-align:right}.car-change small{color:var(--ui-soft)}
-.ui-row>.car-delta{flex:none;width:44px;text-align:right;color:var(--ui-soft);font:600 15px/1.3 Inter,Arial,sans-serif}.ui-row>.car-delta.up{color:var(--ui-good,#4cc38a)}
-.car-rival{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--ui-line)}
-.car-rival-bar{position:relative;max-width:none;height:10px;overflow:visible}.car-rival-bar>span{border-radius:99px}
-.car-rival-you{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #090b10}
-.car-rival-legend{display:flex;align-items:center;gap:8px}.car-rival-you-key{display:inline-block;width:3px;height:14px;border-radius:2px;background:#fff;flex:none}.ui-head+.car-rival{border-top:0;padding-top:0}
+.ui-row>.car-seconds{flex:none;color:var(--ui-soft);font:700 24px/1.2 'Barlow Condensed',sans-serif;white-space:nowrap}.ui-row>.car-seconds.up{color:var(--ui-good,#4cc38a)}
+.car-note{margin-top:14px;padding:14px 18px;border-radius:12px;background:var(--ui-raised)}.car-note p{margin:4px 0 0;color:var(--ui-soft);font-size:14px;line-height:1.45}
+.car-units{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.car-unit{display:grid;align-content:start;gap:8px;padding:18px 20px;border:1px solid transparent;border-radius:12px;background:var(--ui-raised)}.car-unit.failed{border-color:#7d333d;background:#24161c}
+.car-unit-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.car-unit-head h3{margin:0;font:700 28px/1.1 'Barlow Condensed',sans-serif}.car-unit-head .pw-pill{font-size:13px}
+.car-unit .market-line b{font:700 20px/1.2 'Barlow Condensed',sans-serif}.car-unit>p{margin:2px 0 4px;font-size:14px}.car-unit .ui-bar{margin:0 0 4px;background:#2a3240}.car-unit .market-line{margin:0;padding:0}
+.car-unit-blocks{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:6px}.car-unit-blocks>span{display:flex;align-items:center;gap:6px}.car-unit-blocks small{margin-right:8px;font-size:14px}
+.car-unit-blocks i{width:14px;height:18px;border-radius:4px;background:#2f3847}.car-unit-blocks i.used{background:#f4f5f7}
+.car-track,.car-table{overflow-x:auto}.car-track svg{display:block;width:100%;min-width:1000px}
+.car-track-road{fill:#161b24}.car-track-line{stroke:#2a3240}.car-track text{fill:#c3cad6;font:600 14px Inter,Arial,sans-serif;text-anchor:middle}.car-track .car-track-name.own{fill:#fff;font-weight:800}
+.car-table table{width:100%;min-width:860px;border-collapse:collapse;font-size:15px}.car-table th,.car-table td{padding:9px 12px;border-top:1px solid var(--ui-line);text-align:left;white-space:nowrap}
+.car-table thead th{border-top:0;color:var(--ui-soft);font-size:13px;font-weight:600}.car-table b{font:700 21px/1.1 'Barlow Condensed',sans-serif}.car-table .own>*{background:#1c2f40}
+.app-shell .car-table tbody th{color:var(--ui-text);font:600 15px/1.3 Inter,Arial,sans-serif;letter-spacing:0;text-transform:none}.app-shell .car-table td{font-size:15px}.app-shell .car-table thead th{letter-spacing:0;text-transform:none}
+.app-shell .car-table .faster,.app-shell .car-table .faster b{color:var(--ui-warn)}.app-shell .car-table .slower,.app-shell .car-table .slower b{color:var(--ui-good)}
+.app-shell>.main>.topbar .side-car{display:block;width:min(660px,52%);margin-top:30px}.pw-car{position:relative}.pw-car .car-drawing{max-height:none;margin:0}.side-car>p{margin:10px 0 0;color:var(--ui-soft);font-size:14px;text-align:right}
+.car-lead{fill:none;stroke:#a9b2c1;stroke-width:1.2}.car-lead-dot{fill:#f4f5f7}
+.pw-car-facts{margin:0}.pw-car-facts>div{position:absolute;display:flex;flex-direction:column}.pw-car-facts dd{margin:0;color:var(--ui-text);font:800 34px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.pw-car-facts dt{color:var(--ui-soft);font-size:14px}
+.pw-car-facts .tone-good{color:var(--ui-good)}.pw-car-facts .tone-warn{color:var(--ui-warn)}
+.pw-car-facts .at-engine{left:42.4%;top:0}.pw-car-facts .at-chassis{left:69%;top:0}.pw-car-facts .at-tyres{left:17.4%;bottom:0}.pw-car-facts .at-reliability{left:46.4%;bottom:0}.pw-car-facts .at-aero{right:11.5%;bottom:0;text-align:right}
+@media(max-width:1200px){.app-shell>.main>.topbar .side-car{width:min(660px,100%);margin-top:20px}}
+@media(max-width:760px){.pw-car-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.pw-car-facts>div{position:static;text-align:left!important}.pw-car-facts dd{font-size:28px}.car-lead,.car-lead-dot{display:none}.side-car>p{text-align:left}.car-units{grid-template-columns:minmax(0,1fr)}.car-table th[scope=row],.car-table thead th:first-child{position:sticky;left:0;background:var(--pw-panel,#11151d)}.car-table .own>th[scope=row]{background:#1c2f40}}
 .car-dot{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;vertical-align:middle}
 .ui-card .car-warn{color:var(--ui-warn)}
 @media(max-width:760px){
   .car-page{gap:12px}
-  .car-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .car-area,.car-project-foot{flex-wrap:wrap}.car-area>div{flex:1 1 220px}.car-project-foot>.ui-btn{margin-left:auto}
 }
 

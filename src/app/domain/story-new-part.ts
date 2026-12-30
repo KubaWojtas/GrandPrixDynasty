@@ -1,3 +1,4 @@
+import { carSeconds } from './car-seconds';
 import type { CarFinish, CarStory } from './car-stories';
 
 const finish = (car: CarFinish | null) => !car ? '' : car.place ? `${car.name} finished P${car.place}` : `${car.name} did not finish`;
@@ -7,9 +8,9 @@ export const newPartStory: CarStory = {
   causes: { new: 'Only one new part was ready for the race' },
   endings: { ahead: 'The car with the new part finished in front', behind: 'The car with the new part finished behind', stopped: 'The race told little about the new part', waited: 'Both cars waited for the new part', absent: 'The driver with the new part did not race' },
   opening: (_cause, f) => [{ key: 'new-part', versions: [
-    { subject: 'One new part, two drivers', body: `The ${f.part} has passed its test. It should bring about ${f.gain.toFixed(1)} points of car rating. The problem: only one is ready for the next race. After that race both cars get it. Who drives with it first?` },
-    { subject: `The ${f.part} is ready, but only one of them`, body: `Good news from the test rig: the ${f.part} works. We expect about ${f.gain.toFixed(1)} points of car rating from it. The factory can finish just one before the next race, and the second one straight after it. You decide which car gets it.` },
-    { subject: 'Who gets the new part first?', body: `We have one ${f.part} ready to race, worth about ${f.gain.toFixed(1)} points of car rating according to our tests. The second one comes after the next race. Whoever does not get it will not like that, so I leave the choice to you.` },
+    { subject: 'One new part, two drivers', body: `The ${f.part} has passed its test. It should bring about ${carSeconds(f.gain).toFixed(2)} s a lap. The problem: only one is ready for the next race. After that race both cars get it. Who drives with it first?` },
+    { subject: `The ${f.part} is ready, but only one of them`, body: `Good news from the test rig: the ${f.part} works. We expect about ${carSeconds(f.gain).toFixed(2)} s a lap from it. The factory can finish just one before the next race, and the second one straight after it. You decide which car gets it.` },
+    { subject: 'Who gets the new part first?', body: `We have one ${f.part} ready to race, worth about ${carSeconds(f.gain).toFixed(2)} s a lap according to our tests. The second one comes after the next race. Whoever does not get it will not like that, so I leave the choice to you.` },
   ] }],
   options: (_cause, f) => [
     ...f.drivers.map(name => ({ key: `give:${name}`, label: `Give it to ${name}` })),

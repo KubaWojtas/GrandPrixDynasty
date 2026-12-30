@@ -4,9 +4,9 @@
         <div class="team-picker-seasons" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of g.startSeasonYears" [attr.aria-pressed]="g.startSeason === year" (click)="pickSeason(year)">{{ year }} season</button></div>
       </div>
       <h1>Choose your team</h1>
-      <p class="team-picker-order"><span>Fastest car first</span><span>Car rating</span></p>
+      <p class="team-picker-order"><span>Fastest car first</span><span>Lap time to the best</span></p>
       <button type="button" class="team-picker-row" *ngFor="let item of teams" [style.--team]="item.team.color" [attr.aria-pressed]="item === chosen" (click)="open(item)">
-        <i></i><span><b>{{ item.team.name }}</b><small>{{ item.drivers[0].name }}, {{ item.drivers[1].name }}</small></span><strong>{{ item.team.rating }}</strong>
+        <i></i><span><b>{{ item.team.name }}</b><small>{{ item.drivers[0].name }}, {{ item.drivers[1].name }}</small></span><strong>{{ item.gap }}</strong>
       </button>
     </div>
     <section class="team-picker-team" aria-labelledby="team-picker-name" [style.--team]="chosen.team.color">
@@ -17,11 +17,11 @@
         <g gpdTopCar [color]="chosen.team.color"></g>
       </g></svg></div>
       <button type="button" class="ui-btn team-picker-all" (click)="close()">All teams</button>
-      <div class="team-picker-name"><p>{{ chosen.place }} of {{ teams.length }} on car rating</p><h2 id="team-picker-name">{{ chosen.team.name }}</h2></div>
+      <div class="team-picker-name"><p>{{ chosen.place }} of {{ teams.length }} on car speed</p><h2 id="team-picker-name">{{ chosen.team.name }}</h2></div>
       <div class="team-picker-facts">
         <h3>Your drivers</h3>
         <p *ngFor="let driver of chosen.drivers"><b>{{ driver.name }}</b><b>{{ driver.rating }}</b></p>
-        <div class="team-picker-bar"><span>Car rating</span><b>{{ chosen.team.rating }}</b><i [style.--value.%]="chosen.team.rating"></i></div>
+        <div class="team-picker-bar"><span>Lap time to the best car</span><b>{{ chosen.gap }}</b><i [style.--value.%]="chosen.team.rating"></i></div>
         <div class="team-picker-bar"><span>Reliability</span><b>{{ chosen.team.reliability }}</b><i [style.--value.%]="chosen.team.reliability"></i></div>
         <dl><div><dt>Starting budget</dt><dd>€{{ chosen.budget / 1000000 | number:'1.1-1' }}m</dd></div><div><dt>Title sponsor wants</dt><dd>{{ chosen.sponsorWants }}</dd></div></dl>
       </div>

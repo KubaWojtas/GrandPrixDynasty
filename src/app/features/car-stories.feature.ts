@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { CAR_POINT_SECONDS } from '../domain/lap-pace';
 import { CAR_AREAS, MAX_LEVEL, type CarArea } from '../domain/car-design';
 import { CAR_STORIES, refundLetter, STORY_COSTS, type CarFinish, type CarStoryFacts } from '../domain/car-stories';
 import { aWeekSooner, partWeeks, stageOf } from '../domain/part-development';
@@ -16,8 +17,6 @@ const EQUAL_AREAS = 1;
 /** Points in the standings that count as close. */
 const CLOSE_POINTS = 12;
 const HEAD_START_RACES = 8;
-/** Seconds a lap for one point of car rating, the same as the pace formula gives it. */
-const SECONDS_PER_POINT = 0.58 * 0.035;
 /** A head start of at least this size also saves a week. */
 const FULL_HEAD_START = 25;
 /** Software: nobody makes a second one in the factory. */
@@ -287,7 +286,7 @@ export class CarStoriesFeature {
 
   /** Seconds a lap for the driver who has the only new part. */
   newPartPace(this: AppComponent, name: string): number {
-    return -this.developmentProjects.reduce((sum, project) => sum + (project.onlyOne?.driver === name ? project.onlyOne.gain : 0), 0) * SECONDS_PER_POINT;
+    return -this.developmentProjects.reduce((sum, project) => sum + (project.onlyOne?.driver === name ? project.onlyOne.gain : 0), 0) * CAR_POINT_SECONDS;
   }
 
   /** The race with one new part is over: the mail about it, and from now on both cars have it. */

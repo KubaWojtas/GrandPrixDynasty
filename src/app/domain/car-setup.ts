@@ -80,9 +80,9 @@ export function setupScore(values: readonly number[], ideal: readonly number[], 
   return scores.reduce((sum, score) => sum + score, 0) / scores.length;
 }
 
-/** Seconds a lap a setup is worth: a score of 80 is an ordinary setup, 100 is worth 0.08 s. */
+/** Seconds a lap a setup is worth: a score of 80 is an ordinary setup, 100 is worth 0.28 s. */
 export function setupSeconds(score: number): number {
-  return (score - 80) * 0.004;
+  return (score - 80) * 0.014;
 }
 
 const LEARNING_RATE: Record<PracticeProgramme, number> = { setup: 1, qualifying: 0.6, longRuns: 0.45, wet: 0.5 };

@@ -1,3 +1,4 @@
+import { signedSeconds } from '../domain/car-seconds';
 import type { AppComponent } from '../app.component';
 import { realTeamRecord, type RealTeam } from '../domain/team-history';
 
@@ -7,8 +8,8 @@ type PlayedSeason = { year: number; position: number | null; points: number; win
 
 export type TeamProfileView = {
   name: string; color: string; own: boolean;
-  /** Car rating and reliability, as on the grid now. */
-  rating: number; reliability: number;
+  /** The car's lap time to the best car, and reliability, as on the grid now. */
+  gap: string; reliability: number;
   /** "P3 · 210 points" this season, or a line saying the season has not started. */
   standing: string;
   /** Place and points this season; the place is null before the first race. */
@@ -74,6 +75,7 @@ export class TeamProfileFeature {
     const index = this.championshipStandings.findIndex(row => own ? !!row.fantasy : !row.fantasy && row.name === name);
     const row = index >= 0 ? this.championshipStandings[index] : null;
     const standing = this.completedRaces.length && row ? `P${index + 1} · ${row.points} point${row.points === 1 ? '' : 's'}` : `The ${this.seasonYear} season has not started yet`;
+    const speed = this.carGrid().find(car => car.name === (own ? this.selectedCareerConstructorName : name));
     const real = realTeamRecord(name, this.startSeason);
     const card = own ? null : this.rivalPaddockCards.find(item => item.name === name) ?? null;
     const intel = own ? null : this.rivalTeamIntelligence.find(item => item.name === name) ?? null;
@@ -127,11 +129,10 @@ export class TeamProfileFeature {
         const gap = this.championshipStandings[mine].points - row.points;
         you.push(gap === 0 ? 'Level on points with you this season.' : `${Math.abs(gap)} point${Math.abs(gap) === 1 ? '' : 's'} ${gap > 0 ? 'behind' : 'ahead of'} you this season.`);
       }
-      const pace = team.rating - this.effectiveConstructorRating;
-      you.push(pace >= 3 ? 'Their car is faster than yours.' : pace <= -3 ? 'Your car is faster than theirs.' : 'Their car is about as fast as yours.');
+      if (speed) you.push(speed.toYou === 0 ? 'Their car is as fast as yours.' : `Their car is ${Math.abs(speed.toYou).toFixed(2)} s a lap ${speed.toYou < 0 ? 'faster' : 'slower'} than yours.`);
       if (intel) you.push(`If you ever join them: ${intel.opportunity} ${intel.risk}`);
     }
 
-    return { name, color: team.color, own, rating: own ? Math.round(this.effectiveConstructorRating) : team.rating, reliability: team.reliability, standing, position: this.completedRaces.length && row ? index + 1 : null, points: row?.points ?? 0, overview, plan, drivers, staff, money: moneyFacts, sponsors, real, totals, seasons: seasons.slice().reverse(), you };
+    return { name, color: team.color, own, gap: !speed || speed.place === 1 ? 'Fastest' : signedSeconds(speed.toBest), reliability: team.reliability, standing, position: this.completedRaces.length && row ? index + 1 : null, points: row?.points ?? 0, overview, plan, drivers, staff, money: moneyFacts, sponsors, real, totals, seasons: seasons.slice().reverse(), you };
   }
 }

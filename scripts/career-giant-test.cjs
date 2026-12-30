@@ -4,6 +4,7 @@
 // Plays many complete careers with the real game code and reports how they turn out.
 //   node scripts/career-giant-test.cjs --careers 1000 --seasons 10 --workers 6 --out <folder>
 //   node scripts/career-giant-test.cjs --report --out <folder>
+// Careers start in 2026; `--start 2027` plays the newest grid.
 // Results are written career by career, so a stopped run continues where it left off.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -165,7 +166,7 @@ function playCareer(index, seasons) {
   const team = TEAMS[index % TEAMS.length], style = STYLES[Math.floor(index / TEAMS.length) % STYLES.length], seed = 1000 + index;
   let state = (seed * 2654435761) >>> 0;
   Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const game = newCareer(team, seed);
+  const game = newCareer(team, seed, Number(option('start', 2026)));
   const career = { index, team, style, seasons: [], problems: {}, blockers: {}, forced: 0, ended: '' };
   const problem = (text, details) => {
     career.problems[text] = (career.problems[text] ?? 0) + 1;
@@ -268,7 +269,7 @@ function runAll() {
   console.log(`${careers} careers of ${seasons} seasons: ${done.size} already done, ${total} to play with ${workers} workers. Results: ${out}`);
   const startWorker = () => {
     if (!queue.length) return;
-    const child = fork(__filename, ['--worker', '--seasons', String(seasons)], { execArgv: ['--max-old-space-size=1500'] });
+    const child = fork(__filename, ['--worker', '--seasons', String(seasons), '--start', option('start', '2026')], { execArgv: ['--max-old-space-size=1500'] });
     let current = -1;
     const next = () => { if (queue.length) { current = queue.shift(); child.send(current); } else { current = -1; child.disconnect(); } };
     active++;

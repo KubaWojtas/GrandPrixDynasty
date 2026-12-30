@@ -19,7 +19,7 @@ So the player pays millions for something nobody can see, and the screens show r
 
 ## Lap time
 
-- The game keeps the hidden car rating, because winters, rule changes and rivals are balanced on it. Only its worth changes: one car point is 0.075 s a lap instead of 0.020 s. In 2027 the best and the worst car are then about 1.5 s apart.
+- The game keeps the hidden car rating, because winters, rule changes and rivals are balanced on it. Only its worth changes: one car point is 0.07 s a lap instead of 0.020 s. In 2027 the best and the worst car are then about 1.3 s apart. (The design started at 0.075 s; see the results under the balance check.)
 - Drivers keep what they are worth today: 0.0126 s a lap for a point of driver rating.
 - Screens never show car rating points. They show a gain ("−0.12 s a lap") or a gap ("0.45 s behind Ferrari"). Reliability stays a number out of 100, because it is not lap time.
 - Draft mode keeps its own formula and does not change.
@@ -124,6 +124,18 @@ Play at least 50 careers of three seasons and compare them with today's game. Al
 - Neither "everything on this year's car" nor "everything on next year's car" is the best choice in every season.
 
 If a check fails, we change the 0.075 s first, then the gains.
+
+Results for the wider field (GPD-105), 55 careers of three seasons that start in 2027:
+
+| Check | Before | 0.075 s | 0.07 s and a setup worth more (chosen) |
+| --- | --- | --- | --- |
+| Best to worst car, start of season 1 | 0.39 s | 1.42 s | 1.33 s |
+| Best to worst car, start of season 3 | 0.31 s | 1.15 s | 1.06 s, in single careers as low as 0.69 s |
+| A rival gains in a season | 0.11 s | 0.42 s | 0.39 s |
+| The slowest car at the start scores points | 85% of seasons | 21% | 35% |
+| Titles for the best team (Mercedes) | 62% | 90% | 84% |
+
+A perfect weekend setup is now worth 0.28 s a lap instead of 0.08 s, so a slow team can have a good weekend. The title check fails: Mercedes has the best car and two of the best drivers. A smaller step does not solve it (75% at 0.05 s). Ten parts, tunnel time by championship place and the choice for next year's car have to bring the field together, so this check is measured again with GPD-88.
 
 ## Approaches considered
 
