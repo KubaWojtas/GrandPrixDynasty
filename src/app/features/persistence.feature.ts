@@ -21,6 +21,7 @@ import { restoredPlan } from '../domain/part-development';
 import { partCategory } from '../domain/car-parts';
 import { oldCarWork, oldPartsRefund, oldRivalWork } from '../domain/old-car-development';
 import type { DevelopmentProject } from '../app.models';
+import { restoreFreeAgent } from '../domain/free-agent';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 import { LEAGUES, type LeagueId } from '../domain/leagues';
@@ -156,6 +157,7 @@ export class PersistenceFeature {
         this.leagueState = restoreLeague(parsed?.leagueState); this.parkedLeagues = restoreLeague(parsed?.parkedLeagues, true); this.pastLeagueSeasons = Array.isArray(parsed?.pastLeagueSeasons) ? parsed.pastLeagueSeasons : [];
         for (const world of [this.leagueState, this.parkedLeagues]) if (world) addMissingLeagues(world, Number(parsed?.seasonYear) || this.startSeason, String(parsed?.careerSaveId ?? ''));
         if (this.parkedLeagues) this.applyF1World(this.parkedLeagues.f1);
+        this.freeAgent = parsed?.careerStarted === false ? restoreFreeAgent(parsed.freeAgent) : null;
         this.applyLeague();
         this.restoreConstructorLineups(parsed?.constructorLineups);
         this.restoreDriverMarketAndScouting(parsed);
@@ -189,6 +191,7 @@ export class PersistenceFeature {
         }
         this.restoreRegulations(parsed);
         this.migrateLoadedSave();
+        if (!this.manager) this.freeAgent = null;
         // Careers from before the real friendships and rivalries get them during their first season.
         if (this.careerStarted && this.seasonYear === this.startSeason) this.seedRealDriverTies();
         this.save();

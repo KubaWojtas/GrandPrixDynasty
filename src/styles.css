@@ -3081,3 +3081,16 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .team-picker-years{margin-top:12px}.team-picker-facts .team-picker-drivers{margin-top:28px}
 .page-hero-side.side-league{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}.side-league .pw-side-title{margin:0}
 @media(max-width:760px){.pw-quali,.pw-gridstage,.page-hero-side.side-grid{grid-template-columns:minmax(0,1fr)}.page-hero-side.side-grid{display:grid;gap:10px}.side-grid .pw-side-title{margin:0}.pw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pw-grid-car{min-width:0;padding:10px}.pw-grid-car span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* A career without a team */
+.free-columns{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;align-items:start}
+.free-offer{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:12px;padding:18px 20px;border-radius:12px;background:#1a202c}
+.free-offer-text{min-width:0}.free-offer-text h3{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.ui-card .free-offer-text h3{font-size:28px}.free-offer .pw-pill{font-size:13px}
+.free-offer-text p{margin-top:6px;color:var(--ui-soft)}.ui-card .free-offer-terms{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px;color:var(--ui-text)}.free-offer-terms span{color:var(--ui-warn)}.free-offer .ui-actions{flex:none}.free-offer .ui-btn{min-height:44px}
+.free-sit-out{border:1px solid #394254;background:none}
+.free-league{display:flex;align-items:center;gap:14px;min-height:46px}.ui-card .free-league b,.free-league strong{flex:none;font:700 21px/1.2 'Barlow Condensed',sans-serif}.free-league b{width:28px}.free-league span{flex:1;min-width:0;color:var(--ui-soft)}.free-league .pw-dot{background:var(--ui-warn)}.free-league .pw-dot.good{background:var(--ui-good)}
+.free-number{font:700 34px/1 'Barlow Condensed',sans-serif}.free-contacts{color:var(--ui-soft);font-size:14px}.page-hero-ghost:disabled{opacity:.45;cursor:default}
+.free-letters{display:grid;gap:12px;max-width:900px}.ui-card .ui-soft+p{margin-top:8px}
+.free-agent .free-pass{display:block;flex:none;margin-top:24px}.free-agent .dock-item:disabled{opacity:.35;cursor:default;pointer-events:none}
+.free-agent .settings-launcher{margin-left:auto}.team-picker-pass{display:block;margin-bottom:22px}.team-picker-none{--team:#a9b2c1}
+@media(max-width:1100px){.free-columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.free-offer{display:grid;gap:14px;padding:16px}.free-offer .ui-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.free-agent .free-pass{width:100%}}

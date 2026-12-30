@@ -20,7 +20,7 @@ export function licencePoints(state: Pick<LeagueState, 'tables'>, name: string, 
     .reduce((sum, table) => sum + (LEAGUES[table.id].licence[table.drivers.findIndex(row => row.name === name)] ?? 0), 0);
 }
 
-export type WinterInput = { year: number; seed: string; /** The final tables of your own league, which was raced live. */ teams?: QuickTable; drivers?: QuickTable };
+export type WinterInput = { year: number; seed: string; /** The final tables of your own league, which was raced live. */ teams?: QuickTable; drivers?: QuickTable; /** You have no team at all, so F1 was played as quick results too. */ quickF1?: boolean };
 export type WinterNews = {
   /** Names of your drivers who came and went. */ joined: string[]; lost: string[];
   /** What the team gets for drivers who went to a higher league. */ fee: number;
@@ -35,10 +35,10 @@ export const moveFee = (id: LeagueId): number => near(FEE * LEAGUES[id].money, 1
 export const f1Rating = (rating: number): number => clamp(rating + 3, 74, 84);
 
 /** From the last race of `year` to the start of the next season, in every league, from the top down. */
-export function winter(state: LeagueState, { year, seed, teams, drivers }: WinterInput): WinterNews {
-  const next = year + 1, key = `${seed}|winter|${year}`, inF1 = !state.team;
+export function winter(state: LeagueState, { year, seed, teams, drivers, quickF1 }: WinterInput): WinterNews {
+  const next = year + 1, key = `${seed}|winter|${year}`, inF1 = !state.team && !quickF1;
   const news: WinterNews = { joined: [], lost: [], fee: 0, graduates: [] };
-  const own = inF1 ? [] : seatsOf(state).map(driver => driver.name);
+  const own = !state.team ? [] : seatsOf(state).map(driver => driver.name);
   // The final tables come first: they decide who may stay and who can go up.
   for (const id of LADDER) {
     const final = gridOf(state, id) === state ? { teams: teams!, drivers: drivers! } : quickTable(state.others.find(league => league.id === id)!);
@@ -104,7 +104,7 @@ export function winter(state: LeagueState, { year, seed, teams, drivers }: Winte
 
   state.moves = { year: next, rows: driverMoves(state, year, before) };
   for (const league of state.others) league.races = [];
-  if (inF1) return news;
+  if (!state.team) return news;
   const after = seatsOf(state).map(driver => driver.name);
   news.joined = after.filter(name => !own.includes(name));
   news.lost = own.filter(name => !after.includes(name));
@@ -235,12 +235,12 @@ export function chooseForSeat(state: LeagueState, name: string): void {
 // ---- Job offers ----
 
 /** The reputation you need before a league calls. A sister team asks less. */
-const KNOWN_ENOUGH: Record<AnyLeague, number> = { F1: 47, F2: 40, F3: 32, F4: 0 };
+export const KNOWN_ENOUGH: Record<AnyLeague, number> = { F1: 47, F2: 40, F3: 32, F4: 8 };
 const SISTER_DISCOUNT = 6;
 export type OfferInput = { year: number; /** Where your team finished. */ place: number; seed: string; fired: boolean };
 
 const f1Salary = (rating: number, reputation: number): number => near((900_000 + rating * 28_000) * (1 + (reputation - 50) / 250), 10_000);
-function offerFrom(state: LeagueState, league: AnyLeague, team: { name: string; rating: number }, kind: JobKind): JobOffer {
+export function offerFrom(state: LeagueState, league: AnyLeague, team: { name: string; rating: number }, kind: JobKind): JobOffer {
   const salary = league === 'F1' ? f1Salary(team.rating, state.reputation) : near(managerSalary(team.rating, league) * (1 + (state.reputation - 40) / 250), 10_000);
   return { league, team: team.name, kind, salary, years: kind === 'skip' ? 1 : league === 'F1' ? 3 : 2, asked: '' };
 }

@@ -5,14 +5,14 @@ import * as moves from '../domain/league-moves';
 import * as seasons from '../domain/league-seasons';
 import * as teamCosts from '../domain/team-costs';
 import { countWord } from '../domain/words';
-import type { CareerMarketDriver, CareerSeasonRecord, ManagerJobOffer, PendingManagerTakeover } from '../app.models';
+import type { CareerMarketDriver, CareerSeasonRecord, ManagerJobOffer, PendingManagerTakeover, Race } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { stable } from './dock.feature';
 import type { DockNextStep } from './dock.feature';
 import { placeWord, surname } from './league.feature';
 
 /** What startCareer needs to know when you change between F1 and a lower league inside one career. */
-export type CareerMove = { year: number; /** The lower league you start in. Not there when you go to F1. */ league?: seasons.LeagueState };
+export type CareerMove = { year: number; /** The lower league you start in. Not there when you go to F1. */ league?: seasons.LeagueState; /** Rounds the team raced this season before you came. */ races?: Race[] };
 const DAYS_TO_ANSWER = 7;
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
@@ -22,7 +22,7 @@ const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateStrin
  */
 export class LeagueMovesFeature {
   /** The leagues below F1, whether you race in one of them or not. Null in a career that never left F1. */
-  get leagueWorldState(): seasons.LeagueState | null { const self = this as unknown as AppComponent; return self.leagueState ?? self.parkedLeagues; }
+  get leagueWorldState(): seasons.LeagueState | null { const self = this as unknown as AppComponent; return self.leagueState ?? self.parkedLeagues ?? self.freeAgent?.world ?? null; }
 
   /** Every finished season of your career, in whichever league. */
   get allMySeasons(): CareerSeasonRecord[] { const self = this as unknown as AppComponent; return self.pastLeagueSeasons.length ? [...self.pastLeagueSeasons, ...self.careerSeasonHistory] : self.careerSeasonHistory; }
@@ -104,18 +104,33 @@ export class LeagueMovesFeature {
     this.archiveLeagueEmployer(state.fired);
     moves.leaveLeague(state);
     this.parkedLeagues = state;
-    this.leagueState = null;
-    this.showF1Grid();
-    this.applyStartSeason(this.startSeason);
-    this.applyF1World(state.f1);
-    this.startCareer(this.constructors.find(team => team.name === offer.team)!, { year: this.seasonYear });
-    for (const driver of state.f1.teams.flatMap(team => team.drivers)) this.driverCareerProfile(driver.name).age = driver.age;
-    this.addLeagueGraduates(state.f1.reserves);
-    state.f1.reserves = [];
-    this.managerAnnualSalary = offer.salary; this.managerContractYears = offer.years; this.managerContractEndYear = this.seasonYear + offer.years - 1;
+    this.openF1Job(state, offer);
     this.addCareerMail('management', offer.team, 'Welcome to F1', `You came from ${state.id}, and now everything is bigger: you build your own car, you have a factory, and the board looks at every race. Your contract runs until the end of ${this.managerContractEndYear}.`);
     this.addCareerChronicle(this.seasonYear, 'team', `From ${state.id} to F1 with ${offer.team}`, `You start in F1 as the team principal of ${offer.team}.`);
     this.save();
+  }
+  /** The F1 of the quick results becomes the live one, with you at this team. */
+  openF1Job(this: AppComponent, world: seasons.LeagueState, offer: seasons.JobOffer, races: Race[] = []): void {
+    this.leagueState = null;
+    this.showF1Grid();
+    this.applyStartSeason(this.startSeason);
+    this.applyF1World(world.f1);
+    this.startCareer(this.constructors.find(team => team.name === offer.team)!, { year: this.seasonYear, races });
+    for (const driver of world.f1.teams.flatMap(team => team.drivers)) this.driverCareerProfile(driver.name).age = driver.age;
+    this.addLeagueGraduates(world.f1.reserves);
+    world.f1.reserves = [];
+    this.managerAnnualSalary = offer.salary; this.managerContractYears = offer.years; this.managerContractEndYear = this.seasonYear + offer.years - 1;
+    if (races.length) this.joinF1Midway();
+  }
+  /** Contracts have fewer races left. The parts rivals brought before today are in the results already, so nobody gets them again. */
+  joinF1Midway(this: AppComponent): void {
+    this.driverContracts = {};
+    this.ensureDriverContracts();
+    for (const { name } of this.constructors) {
+      const parts = this.carParts[name];
+      this.deliverRivalPlan(name, this.completedRaces.length);
+      if (parts) this.carParts[name] = parts; else delete this.carParts[name];
+    }
   }
   /** Cars and drivers of an F1 season that was played as quick results. */
   applyF1World(this: AppComponent, f1: seasons.F1World): void {

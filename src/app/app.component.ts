@@ -200,6 +200,9 @@ import { SecondCareersFeature } from './features/second-careers.feature';
 import { SprintWeekendFeature } from './features/sprint-weekend.feature';
 import { LeagueFeature, type StartLeague } from './features/league.feature';
 import { LeagueMovesFeature } from './features/league-moves.feature';
+import { FreeAgentFeature } from './features/free-agent.feature';
+import type { FreeAgentPage } from './features/free-agent.feature';
+import type { FreeAgent } from './domain/free-agent';
 import type { AnyLeague, LeagueState } from './domain/league-seasons';
 import { emptySprint, type SprintState } from './domain/sprint-weekends';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
@@ -652,6 +655,9 @@ export class AppComponent {
   parkedLeagues: LeagueState | null = null;
   /** Seasons from before you changed between F1 and the leagues below. Their tables do not count for the league you are in now. */
   pastLeagueSeasons: CareerSeasonRecord[] = [];
+  /** Your search for a team, or null once you have one. */
+  freeAgent: FreeAgent | null = null;
+  freeAgentPage: FreeAgentPage = 'home';
   leagueOfferTeam = '';
   leagueWorldChoice: AnyLeague = 'F1';
   /** The league on the start screen, and the F1 teams while another league is shown. */
@@ -1143,6 +1149,7 @@ export interface AppComponent extends
   SprintWeekendFeature,
   LeagueFeature,
   LeagueMovesFeature,
+  FreeAgentFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1219,6 +1226,7 @@ applyFeatures(AppComponent, [
   SprintWeekendFeature,
   LeagueFeature,
   LeagueMovesFeature,
+  FreeAgentFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

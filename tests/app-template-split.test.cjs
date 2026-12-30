@@ -24,7 +24,8 @@ test('no page template comes near the size Angular can check', () => {
 });
 
 test('every page sits on an element of exactly one parent template, and reads the game through g', () => {
-  const templates = [shell, ...pages.map(page => page.html)].join('\n');
+  // Without a team you have a shell of your own, which shows the League page and the search a second time.
+  const templates = [shell, ...pages.filter(page => page.selector !== 'gpdFreeAgent').map(page => page.html)].join('\n');
   for (const page of pages) {
     assert.ok(page.selector, `${page.name} has an attribute selector`);
     assert.equal(templates.split(` ${page.selector} [g]=`).length - 1, 1, `${page.selector} is used once`);

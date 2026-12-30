@@ -427,5 +427,6 @@
   "startSeason",
   "leagueState",
   "parkedLeagues",
-  "pastLeagueSeasons"
+  "pastLeagueSeasons",
+  "freeAgent"
 ]

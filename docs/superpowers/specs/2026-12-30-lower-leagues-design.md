@@ -78,6 +78,22 @@ Trident and Van Amersfoort Racing. LN4 Fusion races in F2 and F4. Check the F4 t
 - Kept for each league: results of this season, standings, teams and drivers. For older seasons only the final tables.
 - When you change league, your old league becomes a quick one and the new one becomes live.
 
+## Without a team (GPD-78)
+
+- You can start on 1 February 2027 without a team. Your reputation is 10 plus half of your stat points.
+- The smallest team of a league asks for 8 (F4), 32 (F3), 40 (F2) or 47 (F1). Stronger teams ask for more. Every team
+  looks for one stat, and a 6 or higher there counts as five more reputation at that team.
+- An offer has a last day. You can ask once for more money, and once a week you can ask your contacts for an extra offer.
+- Teams stop looking three days before the first race of their league. Until then F4 always has a job for you.
+- During a season a job comes free when a team is three or more places below its goal: after each round there is a one in
+  five chance that its manager goes. This happens between a quarter and three quarters of the season.
+- That job is open for two weeks, and the team asks for three reputation less.
+- The points, results and place of the team stay as they are. Below F1 you get the money for the rounds that are left; in
+  F1 you get the normal starting budget.
+- The goal is one place better than now, but never more than the car can do. The contract runs until the end of the next
+  season, and the first season does not count as a missed goal. Wins from before you came pay no manager points.
+- You can sit out a season. Every league is worked out as quick results, and it costs three reputation.
+
 ## Order of work
 
 1. GPD-20: sprint weekends. F1 needs them too, and every lower league uses them.

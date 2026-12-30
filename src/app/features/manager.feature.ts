@@ -15,7 +15,7 @@ export const newManagerDraft = (): ManagerDraft => ({ name: '', nationality: '',
  */
 export class ManagerFeature {
   /** "Who are you?" is on screen: before the team picker, or once in a career from before managers. */
-  makingManager(this: AppComponent): boolean { return this.managerMakerOpen || !this.homeScreenOpen && !this.careerStarted && !this.managerReady; }
+  makingManager(this: AppComponent): boolean { return this.managerMakerOpen || !this.homeScreenOpen && !this.careerStarted && !this.freeAgent && !this.managerReady; }
 
   openManagerMaker(this: AppComponent): void {
     if (this.manager || !this.careerStarted) return;
@@ -78,7 +78,7 @@ export class ManagerFeature {
     const raced = this.completedRaces.length > 0, over = this.seasonComplete;
     const paid = over ? this.manager?.seasons.find(item => item.year === this.seasonYear)?.rules : undefined;
     const position = raced ? this.finalFantasyStanding?.position ?? null : null;
-    const raceWins = this.completedRaces.filter(race => (race.fantasyResults ?? []).some(row => row.position === 1 && row.status !== 'DNF')).length;
+    const raceWins = this.completedRaces.filter(race => !race.beforeYou && (race.fantasyResults ?? []).some(row => row.position === 1 && row.status !== 'DNF')).length;
     const titles = Number(position === 1) + Number(raced && !!this.driverStandings[0]?.fantasy);
     return rules.seasonPoints({ finished: true, position, target: BOARD_GOALS[this.boardSeasonGoal].last, raceWins, titles }).map(rule => {
       const met = paid ? paid.includes(rule.key) : rule.met;

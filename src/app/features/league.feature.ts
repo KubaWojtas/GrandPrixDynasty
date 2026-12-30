@@ -95,14 +95,19 @@ export class LeagueFeature {
     this.applyLeague();
     this.seatLeagueDrivers();
     this.payLeagueBudget(0);
-    this.addCareerMail('management', 'Team owner', `Welcome to ${team}`, `Every ${id} team runs the same car, so the drivers, the engineers and the setup make the difference. ${this.leagueGoalText()} Your money for the season is ${this.shortMoney(this.leagueState.budget)}. When it is gone, it is gone.`);
+    const raced = this.completedRaces.length;
+    if (raced) this.addCareerMail('management', 'Team owner', `Welcome to ${team}`, `You start after round ${raced} of ${this.seasonRaceCount}. We are ${placeWord(this.leaguePlace())}, and the points so far stay with the team. ${this.leagueGoalText()} There is ${this.shortMoney(this.leagueState.budget)} for the rest of the season.`);
+    else this.addCareerMail('management', 'Team owner', `Welcome to ${team}`, `Every ${id} team runs the same car, so the drivers, the engineers and the setup make the difference. ${this.leagueGoalText()} Your money for the season is ${this.shortMoney(this.leagueState.budget)}. When it is gone, it is gone.`);
     this.save();
   }
   /** Every payment in for a new season, one by one. `left` is what the owner lets you keep from last season. */
   payLeagueBudget(this: AppComponent, left: number): void {
     const state = this.leagueState!;
     this.careerBudget = 0;
-    const total = seasons.openBudget(state, left), money = (amount: number, label: string) => { if (amount > 0) this.recordFinance(label, amount, 'income'); };
+    // Whoever comes in during a season gets the money for the rounds that are left.
+    const share = (this.seasonRaceCount - this.completedRaces.length) / this.seasonRaceCount;
+    const total = seasons.openBudget(state, left), money = (amount: number, label: string) => { if (amount > 0) this.recordFinance(label, Math.round(amount * share), 'income'); };
+    state.budget = Math.round(state.budget * share);
     const deals = state.deals.reduce((sum, deal) => sum + deal.money, 0), seats = seasons.seatsOf(state);
     money(left, 'Left from last season');
     money(total - left - deals - seats.reduce((sum, driver) => sum + Math.max(0, -driver.pay), 0), 'Season money from the owner');
@@ -371,6 +376,7 @@ export class LeagueFeature {
 
   /** Which page of a lower league is open. The F1 pages for staff, buildings, the market and the board do not exist here. */
   leagueView(this: AppComponent): LeagueView | '' {
+    if (this.freeAgent) return 'world';
     if (!this.leagueState) return this.parkedLeagues && this.activeTab === 'career' && this.careerHqTab === 'world' ? 'world' : '';
     switch (this.activeTab as string) {
       case 'career': return this.careerHqTab === 'world' || this.careerHqTab === 'offer' && this.leagueOffer() || this.careerHqTab === 'winter' && this.leagueState.moves.year === this.seasonYear ? this.careerHqTab as LeagueView : 'home';
@@ -388,7 +394,7 @@ export class LeagueFeature {
     if (view === 'money') return hero('Finances', '', `${this.shortMoney(this.careerBudget)} left`, `For ${this.seasonRaceCount - this.completedRaces.length} more race weekends`);
     if (view === 'world') {
       const league = this.leagueWorldTab(), races = this.leagueQuickRaces(league), race = races[races.length - 1];
-      return hero('Season', 'Other leagues', race ? `${surname(race.results[0].name)} wins ${leagues.racePlace(race.race)}` : `${league} starts soon`, `What happened in ${league} while you raced in ${this.leagueState?.id ?? 'F1'}.`);
+      return hero('Season', 'Other leagues', race ? `${surname(race.results[0].name)} wins ${leagues.racePlace(race.race)}` : `${league} starts soon`, this.freeAgent ? `What happens in ${league} while you look for a team.` : `What happened in ${league} while you raced in ${this.leagueState?.id ?? 'F1'}.`);
     }
     if (view === 'winter') { const { title, sub } = this.leagueWinterHero(); return hero(state.id, 'Winter, driver moves', title, sub); }
     if (view === 'offer') { const { page, title, sub } = this.leagueOfferHero(); return hero('Job offer', page, title, sub); }
@@ -460,14 +466,16 @@ export class LeagueFeature {
   }
   /** The leagues you do not race in, and which of them is open. */
   leagueWorldTabs(this: AppComponent): { league: seasons.AnyLeague; own: boolean; open: boolean }[] {
-    const own = this.leagueState?.id ?? 'F1', open = this.leagueWorldTab();
+    const own = this.ownLeague(), open = this.leagueWorldTab();
     return stable(this, 'league-tabs', (['F1', ...leagues.LADDER] as seasons.AnyLeague[]).map(league => ({ league, own: league === own, open: league === open })));
   }
+  /** The league you work in, or nothing while you have no team. */
+  ownLeague(this: AppComponent): seasons.AnyLeague | '' { return this.freeAgent ? '' : this.leagueState?.id ?? 'F1'; }
   leagueWorldTab(this: AppComponent): seasons.AnyLeague {
-    const own = this.leagueState?.id ?? 'F1';
+    const own = this.ownLeague();
     return this.leagueWorldChoice !== own ? this.leagueWorldChoice : own === 'F1' ? leagues.LADDER[0] : 'F1';
   }
-  openLeagueWorld(this: AppComponent, league: seasons.AnyLeague): void { if (league === (this.leagueState?.id ?? 'F1')) this.navigateDock('season', 'standings'); else this.leagueWorldChoice = league; }
+  openLeagueWorld(this: AppComponent, league: seasons.AnyLeague): void { if (league === this.ownLeague()) this.navigateDock('season', 'standings'); else this.leagueWorldChoice = league; }
   leagueQuickRaces(this: AppComponent, league: seasons.AnyLeague): seasons.QuickRound[] { const state = this.leagueWorldState!; return league === 'F1' ? state.f1.races : state.others.find(row => row.id === league)!.races; }
   /** Where a driver you know is now. */
   whereIsDriver(this: AppComponent, name: string): string {

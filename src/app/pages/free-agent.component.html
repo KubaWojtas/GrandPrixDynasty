@@ -1,0 +1,54 @@
+<ng-container *ngIf="g.freeAgentView() as view">
+  <nav class="icon-dock" aria-label="Main navigation">
+    <gpd-hq-dock-item [active]="g.freeAgentPage === 'home'" (selected)="g.openFreeAgentPage('home')"></gpd-hq-dock-item>
+    <gpd-inbox-dock-item [active]="g.freeAgentPage === 'inbox'" [count]="g.unreadMailCount" (selected)="g.openFreeAgentPage('inbox')"></gpd-inbox-dock-item>
+    <button type="button" class="dock-item" disabled title="You have no team yet" *ngFor="let item of [['♟', 'Team'], ['⚙', 'Car'], ['€', 'Finances']]"><span class="dock-icon-wrap"><span class="dock-icon">{{ item[0] }}</span></span><span class="dock-label">{{ item[1] }}</span></button>
+    <gpd-season-dock-item [active]="g.freeAgentPage === 'season'" (selected)="g.openFreeAgentPage('season')"></gpd-season-dock-item>
+    <gpd-search-dock-item (selected)="g.openCommandPalette()"></gpd-search-dock-item>
+    <button type="button" class="dock-next-step urgent" (click)="g.waitWithoutTeam()" [attr.aria-label]="'Next step: ' + view.step.label"><ng-container *ngTemplateOutlet="next"></ng-container></button>
+  </nav>
+  <button type="button" class="dock-next-step dock-next-step-floating urgent" (click)="g.waitWithoutTeam()" [attr.aria-label]="'Next step: ' + view.step.label"><ng-container *ngTemplateOutlet="next"></ng-container></button>
+  <ng-template #next><span class="dock-next-icon" aria-hidden="true">›</span><span class="dock-next-copy"><small>NEXT STEP</small><b>{{ view.step.label }}</b><em>{{ view.step.hint }}</em></span></ng-template>
+
+  <main class="main">
+    <header class="topbar page-hero-race">
+      <div class="page-hero-top"><span class="page-hero-mark">GPD</span><b>{{ g.manager!.name }}</b><small>No team, {{ g.seasonYear }} season</small><button type="button" class="settings-launcher" (click)="g.openSettingsPanel()" aria-label="Career settings" title="Career settings"><span>⚙</span></button></div>
+      <div class="page-hero-main" *ngIf="g.freeAgentPage === 'home'">
+        <div class="page-hero-body"><p class="page-hero-kicker">{{ view.kicker }}</p><h1>{{ view.title }}</h1><p class="page-hero-sub">{{ view.sub }}</p>
+          <div class="page-hero-actions"><button type="button" class="page-hero-ghost" [disabled]="!view.contacts.open" (click)="g.askFreeContacts()">Ask your contacts</button><span class="free-contacts" role="status">{{ view.contacts.text }}</span></div>
+        </div>
+        <gpd-manager-pass class="manager-pass-small free-pass" [name]="g.manager!.name" [nationality]="g.manager!.nationality" [style]="g.manager!.style" [stats]="g.manager!.stats"></gpd-manager-pass>
+      </div>
+      <div class="page-hero-main" *ngIf="g.freeAgentPage === 'inbox'"><div class="page-hero-body"><p class="page-hero-kicker">Inbox</p><h1>Your letters</h1><p class="page-hero-sub">Teams and contacts write to you here.</p></div></div>
+      <ng-container *ngIf="g.freeAgentPage === 'season'"><div class="page-hero-main" *ngIf="g.leagueHero() as hero"><div class="page-hero-body"><p class="page-hero-kicker">Season</p><h1>{{ hero.title }}</h1><p class="page-hero-sub">{{ hero.sub }}</p></div></div></ng-container>
+    </header>
+
+    <div class="free-columns" *ngIf="g.freeAgentPage === 'home'">
+      <section class="ui-card" aria-label="Job offers"><div class="ui-head"><h2>Job offers</h2></div>
+        <article class="free-offer" *ngFor="let offer of view.offers" [style.--team]="offer.color">
+          <div class="free-offer-text"><h3><i class="pw-dot" [style.background]="offer.color"></i>{{ offer.team }}<em class="pw-pill">{{ offer.league }}</em></h3><p>{{ offer.text }}</p>
+            <p class="free-offer-terms"><b>{{ offer.money }}</b><b>{{ offer.years }}</b><span>{{ offer.answer }}</span></p><p class="ui-soft" *ngIf="offer.note" role="status">{{ offer.note }}</p></div>
+          <div class="ui-actions"><button type="button" class="ui-btn" *ngIf="!offer.asked" [attr.aria-label]="'Ask ' + offer.team + ' for more money'" (click)="g.askMoreForFreeOffer(offer.league, offer.team)">Ask for more</button><button type="button" class="ui-btn ui-btn-main" [attr.aria-label]="'Sign with ' + offer.team" (click)="g.signFreeOffer(offer.league, offer.team)">Sign</button></div>
+        </article>
+        <p class="ui-soft" *ngIf="!view.offers.length">Nobody asks for you today. Wait, or ask your contacts.</p>
+        <article class="free-offer free-sit-out" *ngIf="view.canSitOut">
+          <div class="free-offer-text"><h3>Sit out this season</h3><p>You follow all four leagues as results. New offers come in the winter. It costs 3 reputation.</p></div>
+          <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.sitOutSeason()">Sit out this season</button></div>
+        </article>
+      </section>
+      <div class="lg-stack">
+        <section class="ui-card" aria-label="Who can hire you"><div class="ui-head"><h2>Who can hire you</h2><small>Reputation needed</small></div>
+          <div class="free-league" *ngFor="let row of view.leagues"><i class="pw-dot" [class.good]="row.open"></i><b>{{ row.league }}</b><span>{{ row.text }}</span><strong>{{ row.need }}</strong></div>
+        </section>
+        <section class="ui-card" aria-label="Your reputation"><div class="ui-head"><h2>Your reputation</h2><strong class="free-number">{{ view.reputation }}</strong></div>
+          <span class="ui-bar" aria-hidden="true"><span class="high" [style.width.%]="view.reputation"></span></span><p class="lg-note">{{ view.reputationText }}</p>
+        </section>
+      </div>
+    </div>
+    <section class="free-letters" *ngIf="g.freeAgentPage === 'inbox'" aria-label="Your letters">
+      <article class="ui-card" *ngFor="let mail of g.inboxMail"><div class="ui-head"><h2>{{ mail.subject }}</h2><small>{{ mail.dateLabel }}</small></div><p class="ui-soft">{{ mail.sender }}</p><p>{{ mail.body }}</p></article>
+    </section>
+    <section class="lg-page" *ngIf="g.freeAgentPage === 'season'" gpdLeaguePage [g]="g"></section>
+  </main>
+  <section class="command-palette-backdrop" *ngIf="g.commandPaletteOpen" (click)="g.closeCommandPalette()" aria-label="Close command palette" gpdCommandPalette [g]="g"></section>
+</ng-container>

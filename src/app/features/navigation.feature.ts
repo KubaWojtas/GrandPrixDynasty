@@ -4,6 +4,7 @@ import type { StaffRole } from '../app.models';
 import type {
   CommandPaletteItem,
 } from '../app.models';
+import type { FreeAgentPage } from './free-agent.feature';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -21,7 +22,7 @@ export class NavigationFeature {
   isNotificationSnoozed(this: AppComponent, id:string):boolean { const snooze=this.notificationSnoozes[id]; if(!snooze)return false; return snooze.untilYear>this.seasonYear || (snooze.untilYear===this.seasonYear && snooze.untilRound>this.nextRound); }
 
   openCommandPalette(this: AppComponent): void {
-    if (!this.careerStarted || this.weekendMode()) return;
+    if (!this.freeAgent && (!this.careerStarted || this.weekendMode())) return;
     this.commandPaletteOpen = true;
     this.commandPaletteQuery = '';
     this.commandPaletteIndex = 0;
@@ -37,6 +38,7 @@ export class NavigationFeature {
   runSelectedCommand(this: AppComponent): void { const items=this.filteredCommandItems; const item=items[Math.min(this.commandPaletteIndex,Math.max(0,items.length-1))]; if(item) this.executeCommand(item); }
 
   executeCommand(this: AppComponent, item: CommandPaletteItem): void {
+    if(this.freeAgent) { this.closeCommandPalette(); this.openFreeAgentPage(item.tab as FreeAgentPage); return; }
     if(item.action==='qualifying') { this.activeTab='race'; this.expandedDockGroup=''; this.closeCommandPalette(); this.runFullQualifying(); return; }
     if(item.action==='strategy') { this.activeTab='race'; this.expandedDockGroup=''; this.closeCommandPalette(); this.openStrategyScreen(); return; }
     if(item.action==='driver-profile' && item.driverName) { this.openDriverProfile(item.driverName); return; }
@@ -145,7 +147,7 @@ export class NavigationFeature {
   get filteredCommandItems(): CommandPaletteItem[] {
     const self = this as unknown as AppComponent;
     const query=self.commandPaletteQuery.trim().toLocaleLowerCase();
-    const items=self.commandPaletteItems.filter(item=>!query || `${item.label} ${item.description} ${item.category} ${item.id}`.toLocaleLowerCase().includes(query));
+    const items=(self.freeAgent?self.freeAgentCommands():self.commandPaletteItems).filter(item=>!query || `${item.label} ${item.description} ${item.category} ${item.id}`.toLocaleLowerCase().includes(query));
     // The same objects while nothing changed: leaving the search box refreshes the page, and new rows would lose the click.
     return stable(self, 'command-items', items.slice(0,12));
   }

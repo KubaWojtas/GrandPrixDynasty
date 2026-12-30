@@ -7,18 +7,21 @@
         <div class="team-picker-seasons" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of g.startSeasonYears" [attr.aria-pressed]="g.startSeason === year" (click)="pickSeason(year)">{{ year }} season</button></div>
       </div>
       <h1>Choose your team</h1>
+      <button type="button" class="team-picker-row team-picker-own team-picker-none" [attr.aria-pressed]="noTeam" (click)="openNoTeam()">
+        <i aria-hidden="true">?</i><span><b>Start without a team</b><small>Teams come to you, in any league</small></span><strong>Offers</strong>
+      </button>
       <ng-container *ngIf="!league; else leagueList">
-      <button type="button" class="team-picker-row team-picker-own" [style.--team]="ownColor" [attr.aria-pressed]="own" (click)="openOwn()">
+      <button type="button" class="team-picker-row team-picker-own" [style.--team]="ownColor" [attr.aria-pressed]="own && !noTeam" (click)="openOwn()">
         <i aria-hidden="true">+</i><span><b>Build your own team</b><small>Join as the twelfth team</small></span><strong>€{{ ownMoney / 1000000 | number:'1.1-1' }}m</strong>
       </button>
       <p class="team-picker-order"><span>Fastest car first</span><span>Lap time to the best</span></p>
-      <button type="button" class="team-picker-row" *ngFor="let item of teams" [style.--team]="item.team.color" [attr.aria-pressed]="!own && item === chosen" (click)="open(item)">
+      <button type="button" class="team-picker-row" *ngFor="let item of teams" [style.--team]="item.team.color" [attr.aria-pressed]="!own && !noTeam && item === chosen" (click)="open(item)">
         <i></i><span><b>{{ item.team.name }}</b><small>{{ item.drivers[0].name }}, {{ item.drivers[1].name }}</small></span><strong>{{ item.gap }}</strong>
       </button>
       </ng-container>
       <ng-template #leagueList>
         <p class="team-picker-order"><span>Best team first</span><span>Team rating</span></p>
-        <button type="button" class="team-picker-row" *ngFor="let item of league" [style.--team]="item.team.color" [attr.aria-pressed]="item === chosenLeague" (click)="openLeague(item)">
+        <button type="button" class="team-picker-row" *ngFor="let item of league" [style.--team]="item.team.color" [attr.aria-pressed]="!noTeam && item === chosenLeague" (click)="openLeague(item)">
           <i></i><span><b>{{ item.name }}</b><small>{{ item.drivers[0].name }}, {{ item.drivers[1].name }}</small></span><strong>{{ item.rating }}</strong>
         </button>
       </ng-template>
@@ -31,6 +34,13 @@
         <g gpdTopCar [color]="teamColor()"></g>
       </g></svg></div>
       <button type="button" class="ui-btn team-picker-all" (click)="close()">All teams</button>
+      <ng-container *ngIf="noTeam; else withTeam">
+        <div class="team-picker-name"><h2 id="team-picker-name">No team yet</h2></div>
+        <gpd-manager-pass class="manager-pass-small team-picker-pass" [name]="g.managerDraft.name" [nationality]="g.managerDraft.nationality" [style]="g.managerDraft.style" [stats]="g.managerDraft.stats"></gpd-manager-pass>
+        <div class="team-picker-facts"><p class="team-picker-note">Your reputation is {{ reputation() }}. {{ knownText() }} You start on 1 February 2027.</p></div>
+        <button type="button" class="ui-btn ui-btn-main team-picker-manage" (click)="g.startWithoutTeam()">Start without a team</button>
+      </ng-container>
+      <ng-template #withTeam>
       <ng-container *ngIf="chosenLeague as item">
         <div class="team-picker-name"><p>{{ item.place }} of {{ league!.length }} in {{ g.startLeague }}</p><h2 id="team-picker-name">{{ item.name }}</h2></div>
         <div class="team-picker-facts">
@@ -61,4 +71,5 @@
         </div>
         <button type="button" class="ui-btn ui-btn-main team-picker-manage" (click)="g.startCareer(chosen.team)">Manage {{ chosen.team.name }}</button>
       </ng-template></ng-container>
+      </ng-template>
     </section>

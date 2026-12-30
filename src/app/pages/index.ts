@@ -42,6 +42,7 @@ import { PartChoiceComponent } from './part-choice.component';
 import { NegotiationComponent } from './negotiation.component';
 import { CommandPaletteComponent } from './command-palette.component';
 import { DriverProfileComponent } from './driver-profile.component';
+import { FreeAgentComponent } from './free-agent.component';
 import { LeaguePageComponent } from './league-page.component';
 
 /** Every page component the main template uses directly. */
@@ -89,4 +90,5 @@ export const APP_PAGES = [
   CommandPaletteComponent,
   DriverProfileComponent,
   LeaguePageComponent,
+  FreeAgentComponent,
 ] as const;

@@ -4,9 +4,9 @@
   <section class="home-screen" *ngIf="homeScreenOpen && !draftOpen" aria-label="Home screen" gpdHomeScreen [g]="this"></section>
   <section class="draft" *ngIf="draftOpen" aria-label="Draft season" gpdDraftSeason [g]="this"></section>
   <section class="team-picker manager-maker" *ngIf="makingManager()" aria-label="Your manager" gpdManagerMaker [g]="this"></section>
-  <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted && managerReady && !teamMakerOpen" gpdCareerStart [g]="this"></section>
+  <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted && !freeAgent && managerReady && !teamMakerOpen" gpdCareerStart [g]="this"></section>
   <section class="team-picker team-maker" *ngIf="makingTeam()" aria-label="Your team" gpdTeamMaker [g]="this"></section>
-  <div class="save-failing" role="alert" *ngIf="careerStarted && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
+  <div class="save-failing" role="alert" *ngIf="(careerStarted || freeAgent) && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
   <div class="app-shell" *ngIf="!homeScreenOpen && careerStarted && !managerMakerOpen" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
       <div class="brand"><div class="brand-mark">GP</div><div><strong>GRAND PRIX DYNASTY</strong><span>{{ teamName || 'CAREER CONTROL' }}</span></div></div>
       <div class="nav-label">CAREER</div>
@@ -78,4 +78,5 @@
     <gpd-staff-profile [g]="this"></gpd-staff-profile>
     <gpd-team-profile [g]="this"></gpd-team-profile>
   </div>
+  <div class="app-shell free-agent" *ngIf="!homeScreenOpen && freeAgent" gpdFreeAgent [g]="this"></div>
   <div class="toast" *ngIf="toast">{{ toast }}</div>

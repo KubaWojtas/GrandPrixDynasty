@@ -32,6 +32,7 @@ export class HomeScreenComponent implements OnInit {
     this.draftBest = readBest(browserStorage);
     this.cars = homeGrid(g.constructors, g.careerStarted ? g.driverStandings : null, raced);
     this.ownCars = raced ? this.cars.filter(car => car.own) : [];
+    if (g.freeAgent) { const count = g.freeAgent.offers.length; this.status = `${g.shortDate(g.careerCalendarDateIso, true)}. ${count ? `${count} team${count === 1 ? ' wants' : 's want'} to talk` : 'You look for a team'}.`; }
     if (!g.careerStarted) return;
     this.status = `${g.seasonComplete ? '' : `Round ${g.nextRound} of ${g.calendar.length}. `}${g.nextRaceSentence()}.`;
     this.place = raced && g.finalFantasyStanding ? `P${g.finalFantasyStanding.position} in the constructors’ championship.` : '';

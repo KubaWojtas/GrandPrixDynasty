@@ -1,3 +1,5 @@
+import { ManagerPassComponent } from '../pit-wall/manager-pass.component';
+import { knownText, reputationFrom } from '../domain/free-agent';
 import { CommonModule } from '@angular/common';
 import { LADDER } from '../domain/leagues';
 import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
@@ -17,7 +19,7 @@ import { TopCarComponent } from '../pit-wall/top-car.component';
 @Component({
   selector: '[gpdCareerStart]',
   standalone: true,
-  imports: [CommonModule, TopCarComponent],
+  imports: [CommonModule, ManagerPassComponent, TopCarComponent],
   templateUrl: './career-start.component.html',
   host: { '[class.team-opened]': 'opened' }
 })
@@ -31,6 +33,8 @@ export class CareerStartComponent implements OnInit {
   opened = false;
   /** "Build your own team" is chosen instead of a team. */
   own = false;
+  /** "Start without a team" is chosen instead of a team. */
+  noTeam = false;
   readonly leagues: StartLeague[] = ['F1', ...LADDER];
   /** The teams of a league below F1, or null while the F1 teams are on screen. */
   league: ReturnType<AppComponent['leagueStartTeams']> | null = null;
@@ -43,11 +47,14 @@ export class CareerStartComponent implements OnInit {
 
   /** Ratings and drivers differ per season. The chosen team stays chosen. */
   pickSeason(year: StartSeasonYear): void { this.g.chooseStartSeason(year); this.loadTeams(); }
-  pickLeague(id: StartLeague): void { this.g.chooseStartLeague(id); this.own = false; this.loadTeams(); }
-  teamColor(): string { return this.chosenLeague ? this.chosenLeague.team.color : this.own ? this.ownColor : this.chosen.team.color; }
-  openLeague(item: ReturnType<AppComponent['leagueStartTeams']>[number]): void { this.chosenLeague = item; this.opened = true; this.moveFocus('.team-picker-all'); }
-  open(item: PickerTeam<Constructor>): void { this.chosen = item; this.own = false; this.opened = true; this.moveFocus('.team-picker-all'); }
-  openOwn(): void { this.own = true; this.opened = true; this.moveFocus('.team-picker-all'); }
+  pickLeague(id: StartLeague): void { this.g.chooseStartLeague(id); this.own = this.noTeam = false; this.loadTeams(); }
+  teamColor(): string { return this.noTeam ? '#5b6472' : this.chosenLeague ? this.chosenLeague.team.color : this.own ? this.ownColor : this.chosen.team.color; }
+  openLeague(item: ReturnType<AppComponent['leagueStartTeams']>[number]): void { this.chosenLeague = item; this.noTeam = false; this.opened = true; this.moveFocus('.team-picker-all'); }
+  open(item: PickerTeam<Constructor>): void { this.chosen = item; this.own = this.noTeam = false; this.opened = true; this.moveFocus('.team-picker-all'); }
+  openNoTeam(): void { this.noTeam = true; this.own = false; this.opened = true; this.moveFocus('.team-picker-all'); }
+  reputation(): number { return reputationFrom(this.g.managerDraft.stats); }
+  knownText(): string { return knownText(this.reputation()); }
+  openOwn(): void { this.noTeam = false; this.own = true; this.opened = true; this.moveFocus('.team-picker-all'); }
   close(): void { this.opened = false; this.moveFocus('[aria-pressed=true].team-picker-row'); }
 
   private loadTeams(): void {

@@ -204,7 +204,7 @@ export function playQuickUntil(league: QuickLeague, year: number, dayIso: string
 export function playOthersUntil(state: LeagueState, year: number, dayIso: string, seed: string): void {
   for (const league of state.others) playQuickUntil(league, year, dayIso, seed);
 }
-function playQuickRound(league: QuickLeague, index: number, year: number, seed: string): QuickRound {
+function playQuickRound(league: QuickLeague, index: number, year: number, seed: string, all = false): QuickRound {
   const rules = LEAGUES[league.id], race = leagueRaces(rules)[index], key = `${seed}|${league.id}|${year}`, random = draftRandom(`${key}|${index}`);
   const bell = (from: () => number) => (spread: number) => (from() + from() + from() - 1.5) * 2 * spread;
   const seats = league.teams.flatMap(team => {
@@ -212,16 +212,19 @@ function playQuickRound(league: QuickLeague, index: number, year: number, seed: 
     return league.drivers.filter(driver => driver.team === team.name).map(driver => ({ name: driver.name, team: team.name, reliability: LEAGUE_RELIABILITY, pace: draftPace(driver.rating, pace, LEAGUE_RELIABILITY) + form }));
   });
   const row = (entry: { name: string; team: string }, points: number = 0, gap = 0): QuickRow => ({ name: entry.name, team: entry.team, points, gap, out: false });
-  const { grid, finish } = quickRace(seats, bell(random), random), sprint = raceFromGrid(reversedTopTen(grid.map(({ entry }) => entry)), bell(random), random).finish;
+  const { grid, results, finish } = quickRace(seats, bell(random), random), sprint = raceFromGrid(reversedTopTen(grid.map(({ entry }) => entry)), bell(random), random).finish;
   const quickest = Math.floor(random() * Math.min(10, finish.length)), pole = grid[0].entry;
   // Only the rows that are shown or that scored are kept, so a save stays small.
   return {
     round: index + 1, race: race.name, pole: Math.round((circuitLapSeconds(race.name) * rules.lapFactor + random() * 0.4) * 1000) / 1000,
-    quali: grid.slice(0, 8).map(({ entry, score }) => row(entry, 0, Math.round((grid[0].score - score) * 70) / 1000)),
-    results: finish.map(({ entry }, place) => row(entry, pointsForPosition(place + 1) + (entry === pole ? rules.polePoints : 0) + (place === quickest ? rules.fastestLapPoints : 0))).filter((entry, place) => place < 8 || entry.points),
-    sprint: sprint.slice(0, rules.sprintPoints.length).map(({ entry }, place) => row(entry, rules.sprintPoints[place])),
+    quali: grid.slice(0, all ? grid.length : 8).map(({ entry, score }) => row(entry, 0, Math.round((grid[0].score - score) * 70) / 1000)),
+    results: finish.map(({ entry }, place) => row(entry, pointsForPosition(place + 1) + (entry === pole ? rules.polePoints : 0) + (place === quickest ? rules.fastestLapPoints : 0))).filter((entry, place) => all || place < 8 || entry.points)
+      .concat(all ? results.filter(result => result.out).map(({ entry }) => ({ ...row(entry), out: true })) : []),
+    sprint: sprint.slice(0, all ? sprint.length : rules.sprintPoints.length).map(({ entry }, place) => row(entry, rules.sprintPoints[place])),
   };
 }
+/** The rounds of this season again, now with every driver. The same seed gives the same races. */
+export const fullRounds = (league: QuickLeague, year: number, seed: string): QuickRound[] => league.races.map((_, index) => playQuickRound(league, index, year, seed, true));
 export function quickTable({ teams, drivers, races }: Pick<QuickLeague, 'teams' | 'drivers' | 'races'>): { teams: QuickTable; drivers: QuickTable } {
   const byTeam = new Map(teams.map(team => [team.name, 0])), byDriver = new Map(drivers.filter(driver => driver.team).map(driver => [driver.name, 0]));
   for (const race of races) for (const row of [...race.results, ...race.sprint ?? []]) {
@@ -316,17 +319,17 @@ export function candidates(state: LeagueState, year: number): LeagueDriver[] {
 
 // ---- Saves ----
 
-const num = (value: unknown, fallback = 0): number => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-const text = (value: unknown): string => typeof value === 'string' ? value.slice(0, 80) : '';
-const list = (value: unknown, most: number): any[] => (Array.isArray(value) ? value : []).filter(row => row && typeof row === 'object').slice(0, most);
+export const num = (value: unknown, fallback = 0): number => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+export const text = (value: unknown): string => typeof value === 'string' ? value.slice(0, 80) : '';
+export const list = (value: unknown, most: number): any[] => (Array.isArray(value) ? value : []).filter(row => row && typeof row === 'object').slice(0, most);
 const rows = (value: unknown): QuickTable => list(value, 40).map(row => ({ name: text(row.name), points: num(row.points) }));
 const quickRows = (value: unknown): QuickRow[] => list(value, 40).map(row => ({ name: text(row.name), team: text(row.team), points: num(row.points), gap: num(row.gap), out: row.out === true }));
 
 const leagueRows = (value: unknown): LeagueRow[] => list(value, 20).map(row => ({ name: text(row.name), rating: num(row.rating, 70) }));
 const leagueDrivers = (value: unknown): LeagueDriver[] => list(value, 60).map(row => ({ name: text(row.name), rating: num(row.rating, 65), potential: num(row.potential, 70), age: num(row.age, 20), team: text(row.team), until: num(row.until), pay: num(row.pay), junior: text(row.junior) }));
 const rounds = (value: unknown): QuickRound[] => list(value, 30).map(row => ({ round: num(row.round), race: text(row.race), pole: num(row.pole), quali: quickRows(row.quali), results: quickRows(row.results), ...(row.sprint ? { sprint: quickRows(row.sprint) } : {}) }));
-const anyLeague = (value: unknown): value is AnyLeague => value === 'F1' || isLeagueId(value);
-const offer = (row: any): JobOffer => ({ league: row.league, team: text(row.team), kind: ['own', 'up', 'sister', 'skip', 'down'].includes(row.kind) ? row.kind : 'own', salary: num(row.salary), years: num(row.years, 1), asked: ['yes', 'no'].includes(row.asked) ? row.asked : '' });
+export const anyLeague = (value: unknown): value is AnyLeague => value === 'F1' || isLeagueId(value);
+export const jobOffer = (row: any): JobOffer => ({ league: row.league, team: text(row.team), kind: ['own', 'up', 'sister', 'skip', 'down'].includes(row.kind) ? row.kind : 'own', salary: num(row.salary), years: num(row.years, 1), asked: ['yes', 'no'].includes(row.asked) ? row.asked : '' });
 
 /** The leagues of a saved career, or null when there are none. `parked` is for a career that is in F1 now and has no team there. */
 export function restoreLeague(raw: any, parked = false): LeagueState | null {
@@ -355,7 +358,7 @@ export function restoreLeague(raw: any, parked = false): LeagueState | null {
     openSeat: raw.openSeat && Array.isArray(raw.openSeat.options) ? { left: text(raw.openSeat.left), options: raw.openSeat.options.map(text).filter(Boolean).slice(0, 5) } : null,
     salary: num(raw.salary, managerSalary(teams.find(row => row.name === raw.team)?.rating ?? 75, id)), contract: { until: num(raw.contract?.until, since + 1), short: raw.contract?.short === true },
     misses: num(raw.misses), fired: raw.fired === true, reviewed: num(raw.reviewed),
-    offers: list(raw.offers, 5).filter(row => anyLeague(row.league)).map(offer), offersUntil: text(raw.offersUntil), signed: anyLeague(raw.signed?.league) ? offer(raw.signed) : null,
+    offers: list(raw.offers, 5).filter(row => anyLeague(row.league)).map(jobOffer), offersUntil: text(raw.offersUntil), signed: anyLeague(raw.signed?.league) ? jobOffer(raw.signed) : null,
   };
   return state;
 }
