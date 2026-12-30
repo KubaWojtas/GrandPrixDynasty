@@ -32,6 +32,7 @@ test('a rival team shows its plan, drivers, money and what it means to you', () 
   assert.ok(!view.money.some(fact => fact.value === 'About €0 a year'), 'no sponsor income line without sponsors');
   assert.ok(view.you.some(line => /car is (faster|about as fast)/.test(line)));
   assert.match(view.standing, /^The 2027 season has not started yet$/);
+  assert.equal(view.position, null);
 });
 
 test('your own team shows your staff, money and sponsors, and the season adds to the history', () => {
@@ -48,6 +49,7 @@ test('your own team shows your staff, money and sponsors, and the season adds to
   assert.equal(view.seasons.length, 1);
   assert.equal(view.seasons[0].running, true);
   assert.match(view.standing, /^P\d+ · \d+ points?$/);
+  assert.equal(view.standing.startsWith(`P${view.position} · ${view.points} point`), true);
 });
 
 test('one popup at a time, and only teams on the grid open', () => {
@@ -63,8 +65,8 @@ test('one popup at a time, and only teams on the grid open', () => {
   assert.equal(game.teamProfileView(), null);
 });
 
-test('the popup has the four tabs, and team names in the standings and profiles open it', () => {
-  for (const tab of ['overview', 'people', 'money', 'history']) assert.ok(popup.includes(`*ngIf="g.teamProfileTab === '${tab}'"`), tab);
+test('the popup has two tabs, and team names in the standings and profiles open it', () => {
+  for (const tab of ['overview', 'history']) assert.ok(popup.includes(`*ngIf="g.teamProfileTab === '${tab}'"`), tab);
   assert.match(html, /<gpd-team-profile \[g\]="this"><\/gpd-team-profile>/);
   assert.ok((html.match(/openTeamProfile\(row\.fantasy \? selectedCareerConstructorName : row\.name\)/g) || []).length >= 3, 'standings tables');
   assert.match(html, /openTeamProfile\(rival\.name\)/);

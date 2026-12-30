@@ -14,6 +14,8 @@ export type StaffProfileView = {
   status: string;
   biography: string[];
   contract: Term[];
+  /** The numbers at the top, and the contract without them. */
+  tiles: { label: string; value: string; note: string }[]; terms: Term[]; experience: number;
   /** Jobs, newest first; `to: null` is the job the person has now. */
   jobs: StaffJob[];
   /** What happened while working for you, newest first. */
@@ -31,7 +33,7 @@ type Found = { person: StaffPerson; status: string; contract: Term[]; specialism
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class StaffProfileFeature {
-  openStaffProfile(this: AppComponent, id: string): void { if (!id) return; this.teamProfileName = ''; this.driverProfileName = ''; this.staffProfileId = id; this.staffProfileTab = 'overview'; this.commandPaletteOpen = false; }
+  openStaffProfile(this: AppComponent, id: string): void { if (!id) return; this.teamProfileName = ''; this.driverProfileName = ''; this.staffProfileId = id; this.commandPaletteOpen = false; }
   closeStaffProfile(this: AppComponent): void { this.staffProfileId = ''; }
 
   /** Experience for people the game gives none: better people have usually worked longer. */
@@ -139,7 +141,12 @@ export class StaffProfileFeature {
     // A former employee's jobs before they joined you end where their time with you began.
     const before = formerJob ? pastJobs({ ...person, since: formerJob.from, experienceYears: Math.max(0, person.experienceYears - (year - formerJob.from)) }, formerJob.from) : pastJobs(person, year);
     const current: StaffJob[] = person.team ? [{ from: person.since, to: null, team: person.team, title: sentenceCase(person.roleTitle) }] : [];
+    const tile = (label: string) => { const term = found.contract.find(item => item.label === label); return term ? [{ label, value: term.value.replace(/ of 100$/, ''), note: 'of 100' }] : []; };
+    const marks = ['Trust in you', 'Loyalty', 'Reputation'].flatMap(tile);
+    const years = person.experienceYears;
     return {
+      tiles: [{ label: 'Rating', value: String(person.rating), note: 'of 100' }, ...(marks.length ? marks : [{ label: 'Experience', value: String(years), note: years === 1 ? 'year' : 'years' }])],
+      terms: found.contract.filter(term => !marks.some(mark => mark.label === term.label)), experience: years,
       id: person.id, name: person.name, roleTitle: person.roleTitle, team: person.team || 'No team', rating: person.rating, age: staffAge(person),
       status: found.status, biography: staffBiography(person, before, year, found.specialism), contract: found.contract,
       jobs: [...before, ...(formerJob ? [formerJob] : []), ...current].reverse(), withYou: found.withYou, place: found.place,

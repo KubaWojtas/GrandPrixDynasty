@@ -21,7 +21,7 @@
             <div class="pw-skill" *ngFor="let skill of panel.skills"><span>{{ skill.label }}</span><b>{{ skill.value }}</b><i><em [style.width.%]="skill.value" [class]="'tone-' + skill.tone"></em></i></div>
             <div class="pw-tags"><span *ngFor="let tag of panel.tags" [class]="'pw-pill tone-' + (tag.tone || 'soft')">{{ tag.label }}</span></div>
             <p class="pw-quote" *ngIf="panel.quote">{{ panel.quote }}</p>
-            <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.openDriverProfile(panel.name)">Profile</button><button type="button" class="ui-btn" (click)="g.openDriverTalks(panel.name)">Talk</button><button type="button" class="ui-btn" (click)="g.openDriverContractProfile(panel.name)">Contract</button></div>
+            <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.openDriverProfile(panel.name)">Profile</button><button type="button" class="ui-btn" (click)="g.openDriverTalks(panel.name)">Talk</button></div>
           </section>
           <section class="ui-card pw-between" *ngIf="g.fantasyDriverAssets.length >= 2 && g.teammateRelationship() as pair" aria-label="Between them"><div class="ui-head"><h2>Between them</h2><small>{{ g.teammateRelationshipLabel(pair) }}</small></div>
             <div class="pw-pair"><span class="pw-avatar">{{ pair.driverA.split(' ')[0].slice(0,1) }}{{ pair.driverA.split(' ').slice(-1)[0].slice(0,1) }}</span><i><em [style.width.%]="pair.trust" [class.tone-good]="pair.trust >= 65" [class.tone-warn]="pair.trust < 65 && pair.trust >= 45" [class.tone-accent]="pair.trust < 45"></em></i><span class="pw-avatar">{{ pair.driverB.split(' ')[0].slice(0,1) }}{{ pair.driverB.split(' ').slice(-1)[0].slice(0,1) }}</span></div>

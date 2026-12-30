@@ -437,7 +437,6 @@ export class PitWallFeature {
     }));
   }
 
-  openDriverContractProfile(this: AppComponent, name: string): void { this.openDriverProfile(name); this.driverProfileTab = 'contract'; }
   openDriverTalks(this: AppComponent, name: string): void { this.openDriverPage(name); this.driversTab = 'talks'; }
 
   /** Race header, right side: the front of the grid and your cars. */

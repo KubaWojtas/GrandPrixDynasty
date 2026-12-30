@@ -59,14 +59,37 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
   assert.equal(view({ ...driver, currentTeam: 'Ferrari', racesRemaining: 10 })['Runs until'], 'End of 2026 (this season)');
 });
 
-test('the profile has five tabs, and the long lists scroll inside their own card', () => {
-  for (const tab of ['overview', 'contract', 'relationships', 'career', 'compare']) {
+test('the profile has four tabs, and the long lists scroll inside their own card', () => {
+  for (const tab of ['overview', 'career', 'relationships', 'compare']) {
     assert.ok(html.includes(`(click)="driverProfileTab = '${tab}'"`), tab);
     assert.ok(html.includes(`*ngIf="driverProfileTab === '${tab}'"`), tab);
   }
   const css = fs.readFileSync('src/styles.css', 'utf8');
   // The Career tab has its own template, because the main template is at Angular's size limit.
   const driverPopup = html.slice(html.indexOf('*ngIf="driverProfileView() as profile"'), html.indexOf('<gpd-staff-profile')) + fs.readFileSync('src/app/profiles/driver-career.component.html', 'utf8');
-  assert.equal((driverPopup.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 5, 'all five lists can be scrolled with the keyboard');
+  assert.equal((driverPopup.match(/driver-profile-scroll [^"]*" tabindex="0"/g) || []).length, 4, 'all four lists can be scrolled with the keyboard');
   assert.match(css, /\.driver-profile-history\{max-height:410px\}/);
+});
+
+test('the overview has the contract, the skills from strong to weak and the place in the season', () => {
+  const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
+  const game = newCareer('Williams', 5, 2027);
+  game.openDriverProfile(game.driverName(game.fantasyDriverAssets[0]));
+  assert.equal(game.driverProfileView().seasonPlace, null, 'no place before the first race');
+  startNextRace(game, true);
+  const view = game.driverProfileView();
+  assert.deepEqual(view.skills.map(skill => skill.value), view.attributes.map(skill => skill.value).sort((a, b) => b - a));
+  assert.equal(game.driverStandings[view.seasonPlace - 1].name, view.name);
+  const overview = html.slice(html.indexOf(`*ngIf="driverProfileTab === 'overview'"`), html.indexOf(`*ngIf="driverProfileTab === 'relationships'"`));
+  assert.match(overview, /let term of profile\.contract/);
+  assert.match(html, /\(click\)="talkToDriverFromProfile\(market\)"/);
+});
+
+test('search results stay the same objects while nothing changes, so a mouse press on one is not lost', () => {
+  const { newCareer } = require('./helpers/real-game.cjs');
+  const game = newCareer('Williams', 5, 2027);
+  game.commandPaletteQuery = 'Carlos Sainz';
+  const before = game.filteredCommandItems, after = game.filteredCommandItems;
+  assert.ok(before.length);
+  before.forEach((item, i) => assert.equal(after[i], item));
 });

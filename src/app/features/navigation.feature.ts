@@ -1,3 +1,4 @@
+import { stable } from './dock.feature';
 import type { StaffRole } from '../app.models';
 import type {
   CommandPaletteItem,
@@ -140,6 +141,7 @@ export class NavigationFeature {
     const self = this as unknown as AppComponent;
     const query=self.commandPaletteQuery.trim().toLocaleLowerCase();
     const items=self.commandPaletteItems.filter(item=>!query || `${item.label} ${item.description} ${item.category} ${item.id}`.toLocaleLowerCase().includes(query));
-    return items.slice(0,12);
+    // The same objects while nothing changed: leaving the search box refreshes the page, and new rows would lose the click.
+    return stable(self, 'command-items', items.slice(0,12));
   }
 }

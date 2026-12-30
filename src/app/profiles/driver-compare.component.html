@@ -1,24 +1,27 @@
-<div class="driver-compare" role="tabpanel" aria-label="Compare" *ngIf="g.driverCompareView(name) as view">
-  <section class="ui-card" aria-label="In short"><div class="ui-head"><h3>In short</h3><small>{{ view.columns[0].own ? 'Against his teammate' : 'Against your drivers' }}</small></div>
-    <p class="driver-compare-verdict" *ngFor="let verdict of view.verdicts">{{ verdict }}</p>
-    <p class="ui-soft" *ngIf="!view.columns[0].exact">Skills of {{ name }} are estimates, rounded to five, so only a gap of five or more is marked. A full scout report gives the exact figures.</p>
+<ng-container *ngIf="against() as rival">
+<div class="driver-profile-grid driver-compare" role="tabpanel" aria-label="Compare" *ngIf="g.driverCompareView(name, rival) as view">
+  <section class="ui-card" aria-label="Skills side by side">
+    <div class="ui-switch" role="group" aria-label="Compare with" *ngIf="others().length > 1"><button type="button" *ngFor="let other of others()" [attr.aria-pressed]="other === rival" (click)="chosen = other">{{ other }}</button></div>
+    <div class="driver-compare-names"><b>{{ name }}</b><b><button type="button" class="name-link" (click)="g.openDriverProfile(rival)">{{ rival }}</button></b></div>
+    <ng-container *ngFor="let group of view.groups"><ng-container *ngIf="group.title === 'Skills'">
+      <div class="driver-compare-skill" *ngFor="let row of group.rows; let i = index"><b [class.best]="row.best.includes(0)">{{ row.values[0] }}</b><span class="ui-bar left"><span [style.width.%]="view.columns[0].skills[i]" [class.high]="row.best.includes(0)"></span></span><small>{{ row.label }}</small><span class="ui-bar"><span [style.width.%]="view.columns[1].skills[i]" [class.high]="row.best.includes(1)"></span></span><b [class.best]="row.best.includes(1)">{{ row.values[1] }}</b></div>
+    </ng-container></ng-container>
+    <p class="ui-soft">Green marks the clearly better value.</p>
   </section>
-  <section class="ui-card" aria-label="Side by side">
-    <div class="ui-table-wrap driver-compare-wrap" tabindex="0" role="region" aria-label="Side by side table">
-      <table class="ui-table driver-compare-table">
-        <thead><tr><td></td>
-          <th scope="col" *ngFor="let column of view.columns; let i = index" [class.subject]="i === 0">
-            <button type="button" class="name-link" *ngIf="i > 0; else subjectName" (click)="g.openDriverProfile(column.name)">{{ column.name }}</button>
-            <ng-template #subjectName>{{ column.name }}</ng-template>
-            <small>{{ column.own ? 'Your driver' : column.team }}</small>
-          </th></tr></thead>
-        <tbody *ngFor="let group of view.groups">
-          <tr class="driver-compare-group"><th scope="rowgroup" [attr.colspan]="view.columns.length + 1">{{ group.title }}</th></tr>
-          <tr *ngFor="let row of group.rows"><th scope="row">{{ row.label }}</th>
-            <td *ngFor="let value of row.values; let i = index" [class.subject]="i === 0" [class.best]="row.best.includes(i)">{{ value }}</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="ui-soft driver-compare-key">Green marks the clearly better value.</p>
-  </section>
+  <div class="driver-profile-story">
+    <section class="ui-card" aria-label="In short"><div class="ui-head"><h3>In short</h3></div>
+      <p *ngFor="let verdict of view.verdicts">{{ verdict }}</p>
+      <p class="ui-soft" *ngIf="!view.columns[0].exact">Skills of {{ name }} are estimates, rounded to five, so only a gap of five or more is marked. A full scout report gives the exact figures.</p>
+    </section>
+    <section class="ui-card" aria-label="The rest"><div class="ui-head"><h3>The rest</h3></div>
+      <div class="ui-table-wrap"><table class="ui-table driver-compare-table">
+        <thead><tr><td></td><th scope="col" *ngFor="let column of view.columns">{{ column.name }}</th></tr></thead>
+        <ng-container *ngFor="let group of view.groups"><tbody *ngIf="group.title !== 'Skills'">
+          <tr class="driver-compare-group"><th scope="rowgroup" colspan="3">{{ group.title }}</th></tr>
+          <tr *ngFor="let row of group.rows"><th scope="row">{{ row.label }}</th><td *ngFor="let value of row.values; let i = index" [class.best]="row.best.includes(i)">{{ value }}</td></tr>
+        </tbody></ng-container>
+      </table></div>
+    </section>
+  </div>
 </div>
+</ng-container>

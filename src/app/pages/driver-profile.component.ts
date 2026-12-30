@@ -19,4 +19,11 @@ export class DriverProfileComponent {
   @Input({ required: true }) g!: AppComponent;
   /** The same value the main template has here. */
   @Input({ required: true }) profile!: NonNullable<ReturnType<AppComponent['driverProfileView']>>;
+  /** The round chosen in "This season", for the driver it was chosen for. */
+  picked = { name: '', round: 0 };
+  /** The race written out under the season: the chosen round, or the last one. */
+  shownRace() {
+    const races = this.profile.season.races;
+    return (this.picked.name === this.profile.name && races.find(race => race.round === this.picked.round)) || races[races.length - 1];
+  }
 }

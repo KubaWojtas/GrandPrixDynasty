@@ -650,13 +650,12 @@ export class AppComponent {
   /** Every driver and team name on the screen opens its profile, also inside mails and news. */
   readonly driverNameLinks: DriverNameLinks = { names: () => [...this.driverNamesInGame(), ...this.teamNamesInGame()], open: name => this.openNameLink(name) };
   driverProfileName = '';
-  driverProfileTab: 'overview' | 'contract' | 'relationships' | 'career' | 'compare' = 'overview';
+  driverProfileTab: 'overview' | 'career' | 'relationships' | 'compare' = 'overview';
   /** The staff member whose profile is open, by id; empty when none is. */
   staffProfileId = '';
-  staffProfileTab: 'overview' | 'contract' | 'history' = 'overview';
   /** The team whose profile is open; empty when none is. */
   teamProfileName = '';
-  teamProfileTab: 'overview' | 'people' | 'money' | 'history' = 'overview';
+  teamProfileTab: 'overview' | 'history' = 'overview';
   /** Which role the staff hire list shows. */
   staffHireRoleFilter: StaffRole | 'all' = 'all';
   /** Whether the player has promised a yearly sponsor showcase in the open sponsor talks. */

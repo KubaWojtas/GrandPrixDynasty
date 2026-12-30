@@ -59,6 +59,8 @@ test('your race engineer opens with contract, trust and the job at your team', (
   assert.ok(view.contract.some(term => term.label === 'Trust in you'));
   assert.deepEqual([view.jobs[0].team, view.jobs[0].to, view.jobs[0].title], ['Williams', null, 'Race engineer'], 'the newest job is the one at your team');
   assert.ok(view.jobs[0].from < game.seasonYear, 'starting staff were at the team before you');
+  assert.deepEqual(view.tiles.map(tile => tile.label), ['Rating', 'Trust in you', 'Loyalty']);
+  assert.deepEqual(view.terms.map(term => term.label), ['Salary', 'Contract', 'Renewals'], 'a number on a tile is not repeated in the contract');
   assert.deepEqual(view.place, { label: 'Manage on the staff page', tab: 'staff' });
   game.goToStaffFromProfile(view.place);
   assert.deepEqual([game.staffProfileId, game.staffTab], ['', 'staff']);
@@ -71,6 +73,7 @@ test('people you can hire show what they ask for and no team', () => {
   const view = game.staffProfileView();
   assert.equal(view.team, 'No team');
   assert.equal(view.status, 'Free to hire');
+  assert.deepEqual(view.tiles.map(tile => tile.label), ['Rating', 'Experience']);
   assert.ok(view.contract.some(term => term.label === 'Asks for'));
   assert.ok(view.jobs.every(job => job.to !== null), 'no current job');
   const scout = game.scoutCandidates[0];

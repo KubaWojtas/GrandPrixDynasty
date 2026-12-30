@@ -46,6 +46,9 @@ test('the Compare tab puts a rival next to both your drivers, and your driver ne
   assert.equal(view.verdicts.length, mine.length);
   assert.equal(view.groups.find(group => group.title === 'Skills').rows.length, game.driverAttributeDefinitions.length);
   assert.equal(view.columns[1].exact, true, 'your own drivers are measured exactly');
+  const pair = game.driverCompareView(rival, mine[1]);
+  assert.deepEqual(pair.columns.map(item => item.name), [rival, mine[1]], 'one of your drivers at a time');
+  assert.equal(pair.verdicts.length, 1);
   const teammate = game.driverCompareView(mine[0]);
   assert.deepEqual(teammate.columns.map(item => item.name), [mine[0], ...mine.slice(1)]);
   assert.ok(teammate.columns[0].salary > 0);

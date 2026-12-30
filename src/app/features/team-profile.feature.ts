@@ -11,6 +11,8 @@ export type TeamProfileView = {
   rating: number; reliability: number;
   /** "P3 · 210 points" this season, or a line saying the season has not started. */
   standing: string;
+  /** Place and points this season; the place is null before the first race. */
+  position: number | null; points: number;
   overview: Fact[];
   /** The plan and the board, in words; empty for your own team. */
   plan: Fact[];
@@ -130,6 +132,6 @@ export class TeamProfileFeature {
       if (intel) you.push(`If you ever join them: ${intel.opportunity} ${intel.risk}`);
     }
 
-    return { name, color: team.color, own, rating: own ? Math.round(this.effectiveConstructorRating) : team.rating, reliability: team.reliability, standing, overview, plan, drivers, staff, money: moneyFacts, sponsors, real, totals, seasons: seasons.slice().reverse(), you };
+    return { name, color: team.color, own, rating: own ? Math.round(this.effectiveConstructorRating) : team.rating, reliability: team.reliability, standing, position: this.completedRaces.length && row ? index + 1 : null, points: row?.points ?? 0, overview, plan, drivers, staff, money: moneyFacts, sponsors, real, totals, seasons: seasons.slice().reverse(), you };
   }
 }

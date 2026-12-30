@@ -11,6 +11,10 @@ export type DriverProfileView = {
   name: string; team: string; age: number; rating: number; potential: string; type: string; typeSummary: string;
   own: boolean; exact: boolean;
   attributes: { label: string; value: number }[];
+  /** The same skills, strongest first. */
+  skills: { label: string; value: number }[];
+  /** Place in the drivers' championship, or null before he has raced. */
+  seasonPlace: number | null;
   season: DriverSeasonStats;
   history: DriverHistorySeason[]; totals: { titles: number; wins: number; points: number }; biography: string[]; moments: DriverMoment[];
   contract: { label: string; value: string }[]; health: string;
@@ -55,10 +59,10 @@ export class DriverProfileFeature {
     return this.driverProfileName ? this.driverProfileFor(this.driverProfileName) : null;
   }
 
-  /** The profiled driver next to your own drivers, so you see at once whether he would be an upgrade. */
-  driverCompareView(this: AppComponent, name: string): DriverCompareView | null {
+  /** The profiled driver next to your own drivers, or only the one named in `against`, so you see at once whether he would be an upgrade. */
+  driverCompareView(this: AppComponent, name: string, against = ''): DriverCompareView | null {
     const subject = this.driverProfileFor(name);
-    const own = this.fantasyDriverAssets.map(asset => asset.displayName || asset.name).filter(item => item !== name);
+    const own = this.fantasyDriverAssets.map(asset => asset.displayName || asset.name).filter(item => item !== name && (!against || item === against));
     if (!own.length) return null;
     const column = (view: DriverProfileView): CompareColumn => ({
       name: view.name, team: view.team, own: view.own, exact: view.exact, rating: view.rating, age: view.age, potential: view.potential, type: view.type,
@@ -142,7 +146,8 @@ export class DriverProfileFeature {
       name, team, age, rating,
       potential: own || team === 'Academy' ? String(profile.potential) : this.driverComparisonPotentialLabel(name),
       type: this.driverTypeLabel(name), typeSummary: this.driverTypeSummary(name),
-      own: !!own, exact: measured, attributes,
+      own: !!own, exact: measured, attributes, skills: [...attributes].sort((a, b) => b.value - a.value),
+      seasonPlace: season.starts && standing ? this.driverStandings.findIndex(row => row.name === name) + 1 : null,
       season, history: history.slice().reverse(), totals: historyTotals(history), moments,
       biography: this.driverBiography(name, age, team, history, careerStart),
       contract, health: health ? `${health.condition === 'illness' ? 'Ill' : 'Injured'}, out ${health.roundsRemaining} race${health.roundsRemaining === 1 ? '' : 's'}` : '',
