@@ -167,7 +167,8 @@ export class AgentTalksFeature {
 
   /** Checks the teammate promises: they break when the idol leaves your team before the end of the promise. */
   checkTeammatePromises(this: AppComponent): void {
-    const mine = this.teamDriverNames(this.selectedCareerConstructorName);
+    // A stand-in for one race does not take the seat away.
+    const mine = this.regularRaceSeatAssets.map(asset => this.driverName(asset));
     const keep: talks.TeammatePromise[] = [];
     for (const promise of this.agentTalks.promises) {
       if (this.seasonYear > promise.untilYear) {
@@ -355,6 +356,8 @@ export class AgentTalksFeature {
     if (!this.canManageTeamOrders || this.racesLeftThisSeason() < 2) return;
     for (const asset of this.driversLeavingAfterSeason()) {
       const name = asset.displayName || asset.name;
+      // An option can still keep him another year, so rivals wait until it is decided.
+      if ((this.contractState(asset).contractOption ?? 'none') !== 'none') continue;
       const eventKey = `rival-match-${this.seasonYear}-${name}`;
       if (this.departureAccepted(asset) || this.driverReleased(asset) || this.pendingTalkFor(name) || this.storyTalkBlock(name) || this.agentTalks.matchedKeys.includes(eventKey)) continue;
       const chance = talks.rivalMatchChance({ rating: asset.rating, loyalty: this.driverRelation(name).loyalty });

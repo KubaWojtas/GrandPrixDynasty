@@ -12,7 +12,7 @@ test('a paid release is final and the leaving card offers no way back', () => {
   assert.match(contracts, /driverReleased\(this: AppComponent, driver: FantasyAsset\): boolean \{ return this\.contractState\(driver\)\.releasedYear === this\.seasonYear; \}/);
   assert.match(contracts, /contract\.departureAcceptedYear = this\.seasonYear; contract\.releasedYear = this\.seasonYear;/);
   assert.match(contracts, /if \(!this\.canManageTeamOrders \|\| this\.driverReleased\(driver\)\) return;/);
-  assert.match(html, /<button type="button" class="ui-btn" \*ngIf="!driverReleased\(driver\)" \(click\)="toggleDriverDeparture\(driver\)"/);
+  assert.match(html, /<button type="button" class="ui-btn" \*ngIf="!driverReleased\(driver\) && !leavesForRival\(driver\)" \(click\)="toggleDriverDeparture\(driver\)"/);
 });
 
 test('a driver you let go raises no renewal alerts', () => {

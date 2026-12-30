@@ -92,8 +92,10 @@ export class AgentAnswersFeature {
 
   /** Puts a rival's deal into effect for the new season: the driver takes the place of their weakest driver. */
   applyRivalDriverDeals(this: AppComponent, year: number): void {
-    const due = this.agentTalks.rivalDeals.filter(deal => deal.year === year);
-    this.agentTalks.rivalDeals = this.agentTalks.rivalDeals.filter(deal => deal.year > year);
+    // Your own drivers stay until the new year: the rollover frees their seats and calls this again.
+    const waiting = (deal: { driver: string; year: number }) => deal.year > this.seasonYear && this.teamDriverNames(this.selectedCareerConstructorName).includes(deal.driver);
+    const due = this.agentTalks.rivalDeals.filter(deal => deal.year === year && !waiting(deal));
+    this.agentTalks.rivalDeals = this.agentTalks.rivalDeals.filter(deal => deal.year > year || waiting(deal));
     for (const deal of due) {
       const team = this.constructors.find(item => item.name === deal.team);
       const incoming = this.careerDriverMarket.find(driver => driver.name === deal.driver);

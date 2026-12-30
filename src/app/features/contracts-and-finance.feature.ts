@@ -62,9 +62,12 @@ export class ContractsAndFinanceFeature {
   departureAccepted(this: AppComponent, driver: FantasyAsset): boolean { return this.contractState(driver).departureAcceptedYear === this.seasonYear; }
   /** Leaving drivers the player has neither re-signed nor agreed to let go. */
   undecidedDriverContracts(this: AppComponent): FantasyAsset[] { return this.lowerLeague ? [] : this.driversLeavingAfterSeason().filter(driver => !this.departureAccepted(driver)); }
+  /** He leaves, and has signed with a rival for next season. */
+  leavesForRival(this: AppComponent, driver: FantasyAsset): boolean { return this.departureAccepted(driver) && this.agentTalks.rivalDeals.some(deal => deal.driver === this.driverName(driver) && deal.year > this.seasonYear); }
   toggleDriverDeparture(this: AppComponent, driver: FantasyAsset): void {
     // A paid release is final: the settlement is spent and the contract already ends with the season.
     if (!this.canManageTeamOrders || this.driverReleased(driver)) return;
+    if (this.leavesForRival(driver)) { this.toast = this.agentTalkBlock(this.driverName(driver)); return; }
     if (this.leftAfterStory(this.driverName(driver))) { this.toast = this.storyTalkBlock(this.driverName(driver)); return; }
     const contract = this.contractState(driver);
     contract.departureAcceptedYear = this.departureAccepted(driver) ? undefined : this.seasonYear;
