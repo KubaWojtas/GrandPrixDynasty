@@ -7,6 +7,7 @@ import * as livePitPlan from '../domain/live-pit-plan';
 import * as pitWall from '../domain/pit-wall';
 import * as tyreLife from '../domain/tyre-life';
 import * as raceEnvironment from '../domain/race-environment';
+import * as raceWeather from '../domain/race-weather';
 import * as raceRisk from '../domain/race-risk';
 import type {
   RaceLapSnapshot,
@@ -67,7 +68,8 @@ export class LiveRaceFeature {
     if (/red flag/.test(text)) return 'event-red-flag';
     if (/safety car|virtual safety car|\bvsc\b/.test(text)) return 'event-safety-car';
     if (/yellow flag|yellow flags|caution/.test(text)) return 'event-yellow-flag';
-    if (/rain|wet conditions|intermediate|weather|slick tyres/.test(text)) return 'event-weather';
+    if (/ pits on lap /.test(text)) return 'event-pit-stop';
+    if (/rain|drizzle|wet conditions|intermediate|weather|slick tyres/.test(text)) return 'event-weather';
     if (/retires|retirement|mechanical failure|driver incident|dnf/.test(text)) return 'event-incident';
     if (/completes an aggressive overtake|completes an overtake|overtake/.test(text)) return 'event-overtake';
     if (/strategy:|undercut|overcut|engineer recommends|engineer suggests|pit window/.test(text)) return 'event-strategy';
@@ -115,16 +117,17 @@ export class LiveRaceFeature {
     if (snapshot) {
       this.applyLivePaceMode(snapshot);
       this.generateTeamRadio(snapshot);
+      this.announceWeatherCall(snapshot);
       const newEvents = snapshot.events.filter(event => !previousEvents.has(event));
       const scEvent = newEvents.find(event => /SAFETY CAR|VIRTUAL SAFETY CAR|\bVSC\b/i.test(event));
-      const rainEvent = newEvents.find(event => /rain starts on lap|rain arrives on lap/i.test(event));
+      const weatherCars = this.newWeatherCalls(snapshot);
       // One question per damaged car, also when both of your cars are hit on the same lap.
       const damagedCar = snapshot.entries.find(entry => entry.fantasy && entry.status !== 'DNF' && entry.damage?.some(item => item.part === 'front-wing' && !item.reported));
       const teamEvent = newEvents.find(event => /TEAMMATES RUNNING CLOSE:/i.test(event));
       const strategyOpportunity = !this.strategyPromptMade ? this.findUndercutOpportunity(snapshot) : null;
       if (scEvent && /VIRTUAL SAFETY CAR|\bVSC\b/i.test(scEvent)) this.openRaceDecision('vsc', scEvent);
       else if (scEvent) this.openRaceDecision('safety-car', scEvent);
-      else if (rainEvent) this.openRaceDecision('rain', rainEvent);
+      else if (weatherCars.length) this.openRaceDecision('rain', `WEATHER: ${weatherCars.map(car => car.name).join(' and ')}: the tyres no longer suit the track.`);
       else if (damagedCar) {
         damagedCar.damage = damagedCar.damage!.map(item => ({ ...item, reported: true }));
         this.openRaceDecision('damage', `DAMAGE: ${damagedCar.name} has ${carDamage.describeDamage(damagedCar.damage.find(item => item.part === 'front-wing')!)}.`);
@@ -140,6 +143,8 @@ export class LiveRaceFeature {
     const lapsRemaining = (this.pendingRace?.totalLaps ?? 0) - snapshot.lap;
     const race = this.pendingRace;
     if (!race) return null;
+    // A stop for fresh slicks makes no sense when the engineer expects rain.
+    if (this.weatherExpected(race, snapshot.lap)?.sky) return null;
     // Avoid a routine strategy interruption in wet conditions or during neutralisation;
     // those situations have their own dedicated decision prompts.
     if (lapsRemaining < 4 || this.rainOnLap(race, snapshot.lap) || this.neutralisationOnLap(race, snapshot.lap)) return null;
@@ -221,19 +226,19 @@ export class LiveRaceFeature {
     const lap = this.liveRaceLap;
     const isPit = ['pit','undercut','weather-pit','sc-pit'].includes(action);
     // The stop suits the conditions of this lap: rain tyres in the wet, the best dry compound otherwise.
-    const compound = isPit ? this.boxOwnCar(target, lap, tyre ?? (action === 'weather-pit' ? (/heavy/i.test(this.pendingRace.weather ?? '') ? 'Wet' : 'Intermediate') : undefined), this.neutralisationOnLap(this.pendingRace, lap)) : target.tyre;
+    const compound = isPit ? this.boxOwnCar(target, lap, tyre, this.neutralisationOnLap(this.pendingRace, lap)) : target.tyre;
     if (isPit) this.reorderLiveLap(snapshot);
     const eventName = action === 'pit' && tyre ? `${target.name} pits on lap ${lap} for fresh ${tyre.toLowerCase()} tyres.`
       : action === 'pit' ? `${target.name} pits on lap ${lap} after the race engineer's tyre-window call.`
       : action === 'undercut' ? `${target.name} attempts an undercut on lap ${lap}, fitting fresh ${compound.toLowerCase()} tyres.`
       : action === 'overcut' ? `${target.name} attempts an overcut on lap ${lap}, staying out and pushing on the current tyres.`
-      : action === 'weather-pit' ? `${target.name} pits for intermediate tyres on lap ${lap} after the weather call.`
+      : action === 'weather-pit' ? `${target.name} pits for ${compound.toLowerCase()} tyres on lap ${lap} after the weather call.`
       : `${target.name} pits under the Safety Car on lap ${lap} for fresh ${compound.toLowerCase()} tyres.`;
     // Staying out to push is a real choice: more pace now, more tyre wear.
     if (action === 'overcut') this.racePaceByDriver = { ...this.racePaceByDriver, [target.name]: 'push' };
     for (const future of this.pendingRace.liveSnapshots ?? []) if (future.lap >= lap && !future.events.includes(eventName)) future.events.push(eventName);
     this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), eventName];
-    this.teamRadioMessages = [{ id:`response-${lap}-${action}-${target.name}`, lap, category:'strategy', driver:'RACE ENGINEER', message: action === 'overcut' ? `Copy. ${target.name} stays out and will push to make the overcut work.` : `Copy. ${target.name} strategy updated: ${action === 'weather-pit' ? 'intermediate tyres' : `pit stop on lap ${lap}`}.`, } as TeamRadioMessage, ...this.teamRadioMessages].slice(0,20);
+    this.teamRadioMessages = [{ id:`response-${lap}-${action}-${target.name}`, lap, category:'strategy', driver:'RACE ENGINEER', message: action === 'overcut' ? `Copy. ${target.name} stays out and will push to make the overcut work.` : `Copy. ${target.name} strategy updated: ${action === 'weather-pit' ? `${compound.toLowerCase()} tyres` : `pit stop on lap ${lap}`}.`, } as TeamRadioMessage, ...this.teamRadioMessages].slice(0,20);
     this.save();
   }
 
@@ -267,13 +272,13 @@ export class LiveRaceFeature {
     for (const car of fantasy) {
       for (const item of car.damage ?? []) if (item.lap >= snapshot.lap - 1) add('damage', car.name, `We see ${carDamage.describeDamage(item)}: ${carDamage.damageConsequence(item)}.`, item.part === 'sidepod' || item.part === 'suspension' ? 'conserve' : 'balanced');
       const lapsRemaining = (this.pendingRace.totalLaps ?? snapshot.lap) - snapshot.lap;
-      const wetNow = this.rainOnLap(this.pendingRace, snapshot.lap);
+      const weatherCall = this.weatherTyreCall(this.pendingRace, car, snapshot.lap);
       if (car.tyreAge >= 9 && lapsRemaining > 2 && car.pitStops < 2) add('tyres', car.name, `Tyres are ${car.tyreAge} laps old with ${lapsRemaining} laps remaining. The pit window is open; a stop could protect your pace.`, 'pit');
       if ((car.engineWearPercent ?? 0) >= 60) add('damage', car.name, `Engine health is down to ${(100 - (car.engineWearPercent ?? 0)).toFixed(0)}%. Reliability risk is rising; consider a more conservative pace.`, 'conserve');
       if ((car.gearboxWearPercent ?? 0) >= 65) add('damage', car.name, `Gearbox health is down to ${(100 - (car.gearboxWearPercent ?? 0)).toFixed(0)}%. Shift performance is beginning to cost lap time.`, 'conserve');
       if ((car.fuelPercent ?? 100) <= 12 && lapsRemaining > 0) add('strategy', car.name, `Fuel reserve is low at ${(car.fuelPercent ?? 0).toFixed(0)}%. Conserve pace to protect the finish.`, 'conserve');
       else if (car.tyreAge >= 6 && car.tyre !== 'Intermediate' && car.tyre !== 'Wet') add('tyres', car.name, `Tyres have reached lap ${car.tyreAge} of the stint. Manage the degradation and consider conserving pace.`, 'conserve');
-      if (wetNow && car.tyre !== 'Intermediate' && car.tyre !== 'Wet' && lapsRemaining > 1) add('weather', car.name, 'Grip is changing. Slicks may become a liability if the rain persists; box for intermediates if the track is wet enough.', 'weather-pit');
+      if (weatherCall && lapsRemaining > 1) add('weather', car.name, weatherCall === 'slicks' ? 'The track is drying. Slicks are quicker now.' : `These tyres do not suit the track. ${weatherCall === 'Wet' ? 'Full wets' : 'Intermediates'} are quicker now.`, 'weather-pit');
       const ahead = snapshot.entries.find(e => e.position === car.position - 1 && e.status !== 'DNF');
       const behind = snapshot.entries.find(e => e.position === car.position + 1 && e.status !== 'DNF');
       const parseGap = (gap: string): number | null => { const m = gap.match(/([0-9]+(?:\.[0-9]+)?)/); return m ? Number(m[1]) : null; };
@@ -333,12 +338,6 @@ export class LiveRaceFeature {
       if (!(this.pendingRace.raceEvents ?? []).includes(event)) this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), event];
     }
   }
-  /** Is it raining on this lap? Read from the announced start or arrival of rain, never from a forecast in the race log. */
-  rainOnLap(this: AppComponent, race: Race, lap: number): boolean {
-    const log = (race.raceEvents ?? []).join(' ');
-    const from = /Wet conditions at lights out/i.test(log) ? 1 : Number(log.match(/Rain (?:arrives|starts) on lap (\d+)/i)?.[1] ?? 0);
-    return from > 0 && lap >= from;
-  }
   /** How much faster tyres wear on race day because of the temperature; 1 is an ordinary day. */
   trackHeatWear(this: AppComponent, race: Race): number { return lapPace.trackTemperatureFactor(race.forecastUsed?.[2]?.temperature ?? 25); }
   /** The Safety Car or VSC that is out on this lap, or '' when the race is green. */
@@ -352,9 +351,10 @@ export class LiveRaceFeature {
   raceTyreWear(this: AppComponent, race: Race, car: { fantasy: boolean }): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race) * this.packageTyreWear(car.fantasy); }
   /** The compound a car may not fit now: a dry race needs two, so the first stop always fits a different one. */
   usedDryTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string { return car.pitStops === 0 && !this.rainOnLap(race, lap) ? car.tyre : ''; }
-  /** The tyre the engineer fits when nobody chooses one: rain tyres in the wet, otherwise the quickest compound for the laps ahead. */
+  /** The tyre the engineer fits when nobody chooses one: rain tyres when the coming laps ask for them, otherwise the quickest compound. */
   engineerTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string {
-    if (this.rainOnLap(race, lap)) return /heavy/i.test(race.weather ?? '') ? 'Wet' : 'Intermediate';
+    const call = raceWeather.tyreForStop(this.skyOf(race), lap, race.totalLaps ?? lap);
+    if (call !== 'slicks') return call;
     const laps = race.liveSnapshots ?? [], next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, 'Medium');
     const stint = livePitPlan.newStintLength(laps, car, lap, car.pitStops, next, race.totalLaps ?? lap);
     return lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), [this.usedDryTyre(race, car, lap) as lapPace.DryCompound], this.raceTyreWear(race, car));
@@ -370,9 +370,9 @@ export class LiveRaceFeature {
    */
   stopOutsidePlan(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number, chosenTyre?: string): string {
     const laps = race.liveSnapshots ?? [];
-    const rainTyre = chosenTyre ? tyreLife.isRainTyre(chosenTyre) : this.rainOnLap(race, lap);
-    const next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, rainTyre ? 'Intermediate' : 'Medium');
     const tyre = chosenTyre ?? this.engineerTyre(race, car, lap);
+    const next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, tyreLife.isRainTyre(tyre) ? 'Intermediate' : 'Medium');
+    if (race.plannedCalls) delete race.plannedCalls[car.name];
     const cancelled = livePitPlan.stopNow(laps, car, lap, car.pitStops, tyre, next);
     if (cancelled.length) race.raceEvents = (race.raceEvents ?? []).filter(event => !cancelled.includes(event));
     return tyre;
@@ -432,11 +432,8 @@ export class LiveRaceFeature {
     const heatWear = this.trackHeatWear(race);
     const hotDay = (race.forecastUsed?.[2]?.temperature ?? 25) >= HOT_DAY;
     const virtualSafetyCar = !!deployment && /VIRTUAL SAFETY CAR|\bVSC\b/i.test(deployment);
-    // Rain only counts from the lap it actually arrives (or from the start in a wet race). Matching the word
-    // "rain" anywhere also caught "dry race despite a 16% forecast rain chance" and slowed every dry race.
-    const raceLog = `${planned.events.join(' ')} ${(race.raceEvents ?? []).join(' ')}`;
-    const rainFromLap = /Wet conditions at lights out/i.test(raceLog) ? 1 : Number(raceLog.match(/Rain (?:arrives|starts) on lap (\d+)/i)?.[1] ?? 0);
-    const rainActive = rainFromLap > 0 && lap >= rainFromLap;
+    const sky = this.skyOf(race), wetness = raceWeather.trackWetness(sky), wet = wetness[lap - 1] ?? 0;
+    const rainActive = wet > raceWeather.SLICKS_WORK, rainRace = wetness.some(value => value > 0);
     const baseLap = planned.entries.find(entry => entry.baseLapSeconds)?.baseLapSeconds ?? this.circuitLapSeconds(this.nextRace.name);
     const seed = race.simulationSeed ?? `f1draft-${race.round}-${race.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const randomFor = (name: string) => this.hashRandom(`stage22-live-${seed}-${lap}-${name}`);
@@ -446,7 +443,8 @@ export class LiveRaceFeature {
     const liveNeutralisation = neutralised && /after a live/i.test(deployment ?? '') ? (virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR') : '';
     for (const car of previous.entries) {
       const scheduled = scheduledByKey.get(`${car.fantasy ? 'F' : 'R'}:${car.name}`);
-      if (car.status === 'DNF' || !scheduled || scheduled.status === 'DNF' || scheduled.pitStops > car.pitStops) continue;
+      if (car.status === 'DNF' || !scheduled || scheduled.status === 'DNF') continue;
+      if (scheduled.pitStops > car.pitStops) { if (rainRace) this.correctPlannedTyre(race, car, scheduled.tyre, lap); continue; }
       const next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, rainActive ? 'Intermediate' : car.tyre);
       // Laps this set may still do, this lap included.
       const allowed = tyreLife.isRainTyre(car.tyre) ? Number.POSITIVE_INFINITY : (liveCircuit.maxStint ?? Number.POSITIVE_INFINITY) - car.tyreAge;
@@ -462,11 +460,13 @@ export class LiveRaceFeature {
       }
       const pitCost = 22.8 + pitWall.trackPositionCost(raceRisk.passingEase(liveCircuit.overtaking));
       const newNose = !neutralised && carDamage.repairWorthIt({ secondsPerLap: carDamage.repairablePace(car.damage), repairSeconds: carDamage.repairSeconds(car.damage), lapsToPlannedStop: next.lap - lap, lapsRemaining: totalLaps - lap, stopCost: pitCost });
-      const reason = newNose ? 'damage' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
+      // The plan already holds the rivals' weather stops; this catches a car whose plan changed in the race.
+      const weatherStop = rainRace && next.lap > lap + 3 && !!this.weatherStopFor({ tyre: car.tyre, fantasy: false, driver: car }, { sky, lap, laps: totalLaps, isNeutralised: neutralised, pitLoss: pitWall.expectedPitLoss(22.8, neutralised, virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR'), seed });
+      const reason = newNose ? 'damage' : weatherStop ? 'conditions' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
       if (!reason) continue;
       const tyre = this.stopOutsidePlan(race, car, lap);
       if (reason === 'damage') this.logLiveRaceEvent(planned, race, `${car.name} is called in early to replace the damaged front wing.`);
-      else this.logLiveRaceEvent(planned, race, pitWall.pitWallEvent(reason === 'neutralisation' ? 'neutralisation' : 'tyre-limit', car.name, liveNeutralisation));
+      else this.logLiveRaceEvent(planned, race, pitWall.pitWallEvent(reason === 'neutralisation' || reason === 'conditions' ? reason : 'tyre-limit', car.name, liveNeutralisation));
       this.logLiveRaceEvent(planned, race, `${car.name} pits on lap ${lap} for fresh tyres (${tyre}).`);
     }
     let stoppedCar: '' | 'breakdown' | 'crash' = '';
@@ -508,7 +508,6 @@ export class LiveRaceFeature {
       const driverStress = Math.max(0, 90 - (prior.driverRating ?? entry.driverRating ?? 80)) * 0.003;
       const engineWearPercent = Math.min(100, (prior.engineWearPercent ?? 0) + 0.2 + nameStress * 0.008 + driverStress + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.22 : 0) + (hotDay ? 0.12 : 0));
       const gearboxWearPercent = Math.min(100, (prior.gearboxWearPercent ?? 0) + 0.22 + (nameStress % 5) * 0.014 + driverStress * 0.7 + (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.12 : 0));
-      const wetTyre = tyre === 'Intermediate' || tyre === 'Wet';
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
       const liveWing = circuitProfiles.WING_SETUPS[this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy)];
       const circuitWear = liveCircuit.tyreWear * liveWing.tyreWear * heatWear * hurt.tyreWear * this.packageTyreWear(entry.fantasy);
@@ -521,7 +520,7 @@ export class LiveRaceFeature {
       const tyreWearFactor=lapPace.tyreWearFactor(tyreManagementSkill);
       // Same compound wear as the race engine, so watching a race live and simulating it agree.
       const degradation = lapPace.compoundWear(tyreAge * paceWearFactor * tyreWearFactor * circuitWear, tyre);
-      const tyreConditionPercent = tyreLife.tyreCondition(tyre, tyreAge, tyreWearFactor * circuitWear);
+      const tyreConditionPercent = Math.max(5, tyreLife.tyreCondition(tyre, tyreAge, tyreWearFactor * circuitWear) - raceWeather.dryTrackWear(tyre, wetness, lap, tyreAge));
       // A car that is out rolls the same dice, so nobody else's race changes, but it no longer makes the news.
       if (entry.fantasy && !isDnf && tyreConditionPercent < 40 && (prior.tyreConditionPercent ?? 100) >= 40) {
         const event = `TYRE WARNING: ${entry.name}'s ${tyre.toLowerCase()} tyres are below 40% condition on lap ${lap}; staying out risks lock-ups, punctures and a large pace loss.`;
@@ -586,7 +585,7 @@ export class LiveRaceFeature {
       const pushRisk = entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 0.035 : 0;
       // Worn tyres reduce braking grip: they increase lock-up likelihood in addition to lap-time loss.
       const wornTyreLockupRisk = Math.max(0, 65 - tyreConditionPercent) * 0.00065 + Math.max(0, 78 - tyreConditionPercent) * 0.00025 + Math.max(0, (tyreAge - (tyre === 'Soft' ? 14 : tyre === 'Medium' ? 22 : tyre === 'Hard' ? 34 : 12))) * 0.0012 + Math.max(0, 35 - tyreConditionPercent) * 0.0025 + Math.max(0, 20 - tyreConditionPercent) * 0.006;
-      const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes;
+      const mistakes = mindset.mistakeFactor(this.driverMind(entry.name)) * hurt.mistakes * raceWeather.wetMistakes(tyre, wet);
       const lockup = !neutralised && random() < (pushRisk + raceRisk.liveLockupChance(composureSkill) * mistakes + wornTyreLockupRisk);
       const spin = !lockup && !isDnf && random() < raceRisk.liveSpinChance(composureSkill, consistencySkill) * mistakes;
       const lockupPenalty = lockup ? 0.45 + random() * 0.85 : spin ? 1.8 + random() * 2.4 : 0;
@@ -595,15 +594,8 @@ export class LiveRaceFeature {
         const event = `${entry.name} suffers a puncture on lap ${lap} from critically worn tyres and makes an unscheduled stop.`;
         this.logLiveRaceEvent(planned, race, event);
       }
-      // Slicks lose substantially more time in rain; full wets are safer in heavy rain,
-      // while intermediates remain the compromise in light/moderate conditions.
-      const heavyRain = /heavy/i.test(`${race.weather ?? ''} ${planned.events.join(' ')}`);
-      const wetPenaltyBase = rainActive && !wetTyre
-        ? (heavyRain ? 3.0 : 1.7) + random() * (heavyRain ? 1.2 : 0.9)
-        : rainActive && tyre === 'Intermediate' && heavyRain ? 1.0
-        : rainActive && tyre === 'Wet' && !heavyRain ? 0.55
-        : 0;
-      const wetPenalty = wetPenaltyBase*Math.max(0.78,Math.min(1.18,1-(wetWeatherSkill-70)*0.004))*liveWing.wetPenalty*(!wetPenaltyBase ? 1 : entry.fantasy ? this.practiceWetSetupFor(entry.name) : this.rivalPracticeWetSetup(entry.team)) + lapPace.wetPace(rainActive, wetWeatherSkill);
+      // What the tyres lose on a track they do not suit, for this driver, wing and practice setup.
+      const wetPenalty = raceWeather.wetGripLoss(tyre, wet, wetWeatherSkill, liveWing.wetPenalty * (entry.fantasy ? this.practiceWetSetupFor(entry.name) : this.rivalPracticeWetSetup(entry.team))) + lapPace.wetPace(rainActive, wetWeatherSkill);
       const safetyCarPace = lapPace.neutralisationPace(baseLap, neutralised, virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR');
       const damagePenalty = hurt.pace;
       const fuelEffect = (fuelPercent / 100) * 2.6;
@@ -797,10 +789,9 @@ export class LiveRaceFeature {
     if (!car || !self.pendingRace) return [];
     const remaining = self.strategyLapsRemaining;
     const snapshot = self.liveRaceLapSnapshot;
-    const events = snapshot?.events.join(' ') ?? '';
     const neutralisation = self.neutralisationOnLap(self.pendingRace, self.liveRaceLap);
     const neutralised = !!neutralisation;
-    const wet = self.rainOnLap(self.pendingRace, self.liveRaceLap);
+    const weatherCall = self.weatherTyreCall(self.pendingRace, car, self.liveRaceLap);
     const pitLoss = self.pitStopSeconds(car, neutralisation);
     const tyreGainPerLap = Math.max(0, Math.min(1.05, (car.tyreAge - 3) * 0.075 + Math.min(0.5, carDamage.repairablePace(car.damage))));
     const benefit = tyreGainPerLap * remaining;
@@ -815,7 +806,10 @@ export class LiveRaceFeature {
       { key:'undercut', title:'Try the undercut', subtitle:'Pit now and attack on fresh tyres', netSeconds:pitNet - (undercutChance ? Math.min(2.5, remaining * 0.45) : 0), positionDelta:undercutChance && gap < 3 ? 1 : pitDelta, risk:undercutChance && gap < 3 ? 'Medium' : 'High', reason:undercutChance ? 'Tyre age and the gap to the car ahead create a possible undercut window.' : 'The tyre-age or race-distance window is weak, so the undercut is speculative.', actionLabel:'ATTEMPT UNDERCUT' },
       { key:'overcut', title:'Try the overcut', subtitle:'Stay out and push before stopping', netSeconds:Math.max(-1.5, tyreGainPerLap * Math.min(2, remaining) - (car.tyreAge >= 9 ? 2.5 : 0)), positionDelta:car.tyreAge < 8 && remaining > 3 ? 1 : 0, risk:car.tyreAge >= 9 ? 'High' : 'Medium', reason:'Works best if the current tyres still have pace and you can run in clear air while the rival pits.', actionLabel:'ATTEMPT OVERCUT' }
     ];
-    if (wet) options.push({ key:'weather-pit', title:'Switch to intermediates', subtitle:'Weather-driven stop', netSeconds:pitLoss - (remaining > 3 ? 5 : 1), positionDelta:remaining > 3 ? 0 : -1, risk:/heavy rain|storm/i.test(events) ? 'Low' : 'Medium', reason:'The conditions suggest slicks may lose grip. The benefit depends on how wet the circuit becomes.', actionLabel:'BOX FOR INTERS' });
+    if (weatherCall) {
+      const gain = raceWeather.tyreChangeGain({ sky: self.skyOf(self.pendingRace), lap: self.liveRaceLap, laps: self.liveRaceLap + remaining, tyre: car.tyre }, weatherCall);
+      options.push({ key:'weather-pit', title: weatherCall === 'slicks' ? 'Switch to slicks' : weatherCall === 'Wet' ? 'Switch to full wets' : 'Switch to intermediates', subtitle:'Stop for the weather', netSeconds:pitLoss - gain, positionDelta:gain > pitLoss + 4 ? 1 : 0, risk:gain > pitLoss * 1.5 ? 'Low' : 'Medium', reason:'The tyres no longer suit the track. What the stop wins back depends on what the weather does next.', actionLabel:'BOX THIS LAP' });
+    }
     // The same objects while nothing changed, so the page keeps its buttons and a press on one is not lost.
     return stable(self, 'strategy-options', options);
   }
@@ -856,8 +850,8 @@ export class LiveRaceFeature {
     if (self.pendingRace && self.neutralisationOnLap(self.pendingRace, snapshot.lap)) {
       return { level: 'opportunity', title: 'Safety Car: pit window open', detail: 'The pit-stop time loss is usually lower under neutralisation. Compare a stop now against staying out before committing.', action: 'COMPARE PIT OPTIONS' };
     }
-    if (self.pendingRace && self.rainOnLap(self.pendingRace, snapshot.lap) && cars.some(car => car.tyre !== 'Intermediate' && car.tyre !== 'Wet')) {
-      return { level: 'urgent', title: 'Weather watch: review tyre choice', detail: 'Conditions may be changing. Check the forecast and compare an immediate switch to intermediates or wets with staying on slicks.', action: 'REVIEW STRATEGY' };
+    if (self.pendingRace && cars.some(car => self.weatherTyreCall(self.pendingRace!, car, snapshot.lap))) {
+      return { level: 'urgent', title: 'Weather watch: review tyre choice', detail: 'The tyres no longer suit the track. Compare a stop now with staying out.', action: 'REVIEW STRATEGY' };
     }
     const worn = cars.find(car => (car.tyreConditionPercent ?? 100) <= 42 && (self.pendingRace?.totalLaps ?? 0) - snapshot.lap >= 3);
     if (worn) {
@@ -893,7 +887,9 @@ export class LiveRaceFeature {
     const self = this as unknown as AppComponent;
     const race = self.pendingRace;
     if (!race) return 'Dry';
-    if (self.rainOnLap(race, Math.max(1, self.liveRaceLap))) return /heavy/i.test(race.weather ?? '') ? 'Heavy rain' : 'Rain';
+    const lap = Math.max(1, self.liveRaceLap), sky = raceWeather.skyOn(self.skyOf(race), lap);
+    if (sky) return raceWeather.SKY_NAMES[sky];
+    if (self.rainOnLap(race, lap)) return 'Dry, wet track';
     return `Dry · ${race.forecastUsed?.[2]?.rainChance ?? 0}% chance of rain`;
   }
   /** Overtakes completed up to the lap being shown, so the live header never reveals the final count. */
@@ -908,7 +904,7 @@ export class LiveRaceFeature {
   get liveRaceControlEvent(): string | null {
     const self = this as unknown as AppComponent;
     const events = self.liveRaceLapSnapshot?.events ?? [];
-    const important = events.filter(event => /red flag|safety car|virtual safety car|\bvsc\b|yellow flag|yellow flags|rain starts|rain arrives|track clear|weather|intermediate tyres|wet conditions/i.test(event));
+    const important = events.filter(event => /red flag|safety car|virtual safety car|\bvsc\b|yellow flag|yellow flags|rain starts|rain arrives|the rain|drizzle|track clear|weather|intermediate tyres|wet conditions/i.test(event));
     return important.length ? important[important.length - 1] : null;
   }
 }

@@ -6,15 +6,13 @@ const source = (require('./helpers/component-source.cjs').readComponent('src/app
 
 test('Re-evaluates AI stops from live weather, neutralisation and tyre age', () => {
   assert.match(source, /AI pit wall re-evaluates the planned stop using live race conditions/);
-  assert.match(source, /const wetTyresMismatch = pitWall\.wetTyresMismatch\(\{rainActive,heavyRain,tyre:entry\.tyre\}\)/);
+  assert.match(source, /wetTyresMismatch:!!weatherStop/);
   assert.match(source, /const neutralisationWindow = pitWall\.neutralisationWindow\(\{isNeutralised,lap,laps\}\)/);
   assert.match(source, /const tyreUrgency = pitWall\.tyreUrgency\(entry\.tyreAge, entry\.tyre\)/);
   const pitWall = require('./helpers/load-ts.cjs').loadTs('src/app/domain/pit-wall.ts');
   assert.equal(pitWall.tyreUrgency(11, 'Hard'), true);
   assert.equal(pitWall.tyreUrgency(10, 'Hard'), false);
   assert.equal(pitWall.tyreUrgency(8, 'Soft'), true);
-  assert.equal(pitWall.wetTyresMismatch({ rainActive: true, heavyRain: true, tyre: 'Intermediate' }), true);
-  assert.equal(pitWall.wetTyresMismatch({ rainActive: false, heavyRain: false, tyre: 'Wet' }), true);
   assert.equal(pitWall.neutralisationWindow({ isNeutralised: true, lap: 3, laps: 57 }), false);
   assert.equal(pitWall.neutralisationWindow({ isNeutralised: true, lap: 20, laps: 57 }), true);
 });

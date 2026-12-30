@@ -43,8 +43,8 @@ test('under a Safety Car teams keep fresh tyres on, and take a stop that is due'
 });
 
 test('rain replaces the stops that were planned for dry tyres', () => {
-  assert.deepEqual(pitWall.stopsWithRain([15, 36], 20, 22, 50), [15, 22]);
-  assert.deepEqual(pitWall.stopsWithRain([25], 20, 22, 70), [22, 46], 'a long wet run gets one more stop');
+  assert.deepEqual(pitWall.stopsAfterWeather([15], 22, 50), [15, 22]);
+  assert.deepEqual(pitWall.stopsAfterWeather([], 22, 70), [22, 46], 'a long wet run gets one more stop');
 });
 
 test('a rival stops early under a live Safety Car and does not stop again for the same reason', () => {

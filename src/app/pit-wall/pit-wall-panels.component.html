@@ -166,8 +166,15 @@
           </section>
         </section>
         <ng-container *ngIf="g.raceStage() === 'live'">
-          <section class="ui-card pw-gapline" *ngIf="g.liveGapLine() as line" aria-label="The field by gap to the leader"><div class="ui-head"><h2>The field · gap to the leader</h2><small>Lap {{ g.liveRaceLap }} of {{ g.pendingRace?.totalLaps }} · {{ g.liveWeatherLabel }}</small></div>
-            <div class="pw-gl">
+          <section class="ui-card pw-gapline" *ngIf="g.liveGapLine() as line" [attr.aria-label]="g.liveBox === 'weather' ? 'Weather' : 'The field by gap to the leader'"><div class="ui-head pw-box-head"><h2>{{ g.liveBox === 'weather' ? 'Weather' : 'The field · gap to the leader' }}</h2>
+              <div class="pw-seg pw-box-switch" role="group" aria-label="What this box shows"><button type="button" [attr.aria-pressed]="g.liveBox === 'field'" (click)="g.liveBox = 'field'">The field</button><button type="button" [attr.aria-pressed]="g.liveBox === 'weather'" (click)="g.liveBox = 'weather'">Weather<i *ngIf="g.liveWeather()?.change" title="A change is expected"></i></button></div>
+              <small>Lap {{ g.liveRaceLap }} of {{ g.pendingRace?.totalLaps }} · {{ g.liveWeatherLabel }}</small></div>
+            <div class="pw-weather" *ngIf="g.liveBox === 'weather' && g.liveWeather() as weather">
+              <div class="pw-weather-now"><div><small>Now</small><b>{{ weather.now }}</b><p>{{ weather.detail }}</p></div><div><small>Next</small><b>{{ weather.next }}</b><p>{{ weather.sure }}</p></div></div>
+              <div class="pw-sky" aria-hidden="true"><span *ngFor="let part of weather.strip" [class]="'sky-' + part.sky" [class.past]="part.past" [style.flex-grow]="part.laps"></span><i [style.left.%]="weather.place"></i></div>
+              <div class="pw-sky-key"><span><i class="sky-0"></i>Dry</span><span><i class="sky-1"></i>Drizzle</span><span><i class="sky-2"></i>Rain</span><span><i class="sky-3"></i>Heavy rain</span><em>Faded laps are what the engineer expects</em></div>
+            </div>
+            <div class="pw-gl" *ngIf="g.liveBox === 'field'">
               <span class="pw-gl-axis"></span>
               <span class="pw-gl-tick" *ngFor="let tick of line.ticks" [style.left.%]="tick.x"><small>{{ tick.label }}</small></span>
               <span class="pw-gl-name" *ngFor="let car of line.cars" [style.left.%]="car.lx" [class.own]="car.own" [class.lead]="car.position === 1">P{{ car.position }} {{ car.name }}</span>
@@ -191,7 +198,7 @@
               <section class="ui-card pw-livecars" aria-label="Your cars"><div class="ui-head"><h2>Your cars</h2><small>Tyre life in the ring</small></div>
                 <div class="pw-lc" *ngFor="let car of g.liveCars()">
                   <span class="pw-ring big" [style.--h]="car.health" [style.--c]="car.ring"><b>{{ car.letter }}</b></span>
-                  <div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.tyre }} · {{ car.age }} laps · {{ car.health }}% life</small><small>{{ car.ahead }}{{ car.fuel != null ? ' · fuel ' + car.fuel + '%' : '' }} · {{ car.pits }} stop{{ car.pits === 1 ? '' : 's' }}</small></div>
+                  <div><b>P{{ car.position }} · {{ car.name }}</b><small>{{ car.tyre }} · {{ car.age }} laps · {{ car.health }}% life</small><small>{{ car.ahead }}{{ car.fuel != null ? ' · fuel ' + car.fuel + '%' : '' }} · {{ car.pits }} stop{{ car.pits === 1 ? '' : 's' }}</small><small class="pw-lc-grip" *ngIf="car.grip">{{ car.grip }}</small><small class="pw-lc-stop" *ngIf="car.stop">{{ car.stop }}</small></div>
                   <button type="button" class="ui-btn pw-pitbtn" *ngIf="g.strategyLapsRemaining > 0" (click)="g.pwOpenPit(car.name)">Pit</button>
                   <div class="pw-lc-modes">
                     <div class="pw-seg" role="group" [attr.aria-label]="'Pace for ' + car.name"><button type="button" *ngFor="let m of [['push','Push'],['balanced','Balanced'],['conserve','Save tyres']]" [attr.aria-pressed]="g.paceModeFor(car.name) === m[0]" (click)="g.setDriverPace(car.name, $any(m[0]))">{{ m[1] }}</button></div>
@@ -226,6 +233,17 @@
             <div class="money-note warn race-rule" *ngFor="let rule of g.raceRuleNotes()"><small>{{ rule }}</small></div>
             <div class="pw-outlook-nums"><div *ngIf="g.oneStopAllowed" [class.best]="g.strategyOneStopTotal <= g.strategyTwoStopTotal"><small>One stop</small><strong>{{ g.strategyOneStopTotal | number:'1.0-0' }} s</strong><span>lost · {{ g.strategyOneStopTitle }}</span></div><div [class.best]="!g.oneStopAllowed || g.strategyTwoStopTotal < g.strategyOneStopTotal"><small>Two stops</small><strong>{{ g.strategyTwoStopTotal | number:'1.0-0' }} s</strong><span>lost · {{ g.strategyTwoStopTitle }}</span></div></div>
             <p class="pw-radio" *ngIf="g.oneStopAllowed"><span aria-hidden="true">📻</span>{{ g.strategyTwoStopTotal < g.strategyOneStopTotal ? 'Two stops look quicker' : 'One stop looks quicker' }} by {{ (g.strategyTwoStopTotal < g.strategyOneStopTotal ? g.strategyOneStopTotal - g.strategyTwoStopTotal : g.strategyTwoStopTotal - g.strategyOneStopTotal) | number:'1.1-1' }} s. Weather, traffic and crashes can change the best call.</p>
+          </section>
+          <section class="ui-card pw-planweather" *ngIf="g.planWeather() as weather" aria-label="Weather for the race"><div class="ui-head"><h2>Weather for the race</h2><small>The forecast can still be wrong on race day</small></div>
+            <div class="pw-pwx">
+              <div><h3 class="pw-mini">When it could rain</h3>
+                <div class="pw-rainbars"><div *ngFor="let part of weather.parts"><b>{{ part.chance }}%</b><span><i [class]="'sky-' + part.sky" [style.height.%]="part.chance"></i></span><strong>{{ part.name }}</strong><small>Laps {{ part.from }}–{{ part.to }}</small></div></div></div>
+              <div><h3 class="pw-mini">This weekend</h3>
+                <div class="pw-raindays"><div *ngFor="let day of weather.days"><small>{{ day.day }}</small><span aria-hidden="true">{{ day.icon }}</span><b>{{ day.name }}</b><small>{{ day.chance }}% rain · {{ day.temperature }}°C</small></div></div></div>
+              <div><h3 class="pw-mini">Which tyres work</h3>
+                <div class="ui-table-wrap"><table class="ui-table pw-raintyres"><thead><tr><th>Tyres</th><th>Dry</th><th>Drizzle</th><th>Rain</th><th>Heavy rain</th></tr></thead><tbody><tr *ngFor="let row of weather.tyres"><td><b>{{ row.name }}</b></td><td *ngFor="let fit of row.fits" [class.money-in]="fit.good">{{ fit.text }}</td></tr></tbody></table></div></div>
+            </div>
+            <p class="pw-radio"><span aria-hidden="true">📻</span>{{ weather.advice }}</p>
           </section>
           <section class="ui-card pw-ourplan" aria-label="Our plan"><div class="ui-head"><h2>Our plan</h2><small>Drivers on "Our plan" race it</small></div>
             <div class="pw-ourplan-top"><div class="pw-choice" role="group" aria-label="Number of stops"><button type="button" *ngIf="g.oneStopAllowed" [class.on]="g.strategyChartFocus === 'one'" [attr.aria-pressed]="g.strategyChartFocus === 'one'" (click)="g.strategyChartFocus = 'one'; g.save()">One stop</button><button type="button" [class.on]="g.strategyChartFocus === 'two'" [attr.aria-pressed]="g.strategyChartFocus === 'two'" (click)="g.strategyChartFocus = 'two'; g.save()">Two stops</button></div>

@@ -93,7 +93,7 @@ test('the race engine and qualifying use track fit, circuit wear, Safety Car ris
   assert.match(ts, /- \(this\.driverLapTimeAdjustment\(driver\.name\) \+ setup\.fit\) \/ 0\.035;/);
   assert.match(ts, /raceEnvironment\.rollNeutralisation\(random,laps,circuit\.safetyCar\)/);
   assert.match(ts, /const raceTemperatureWear = lapPace\.trackTemperatureFactor\(sundayForecast\.temperature\) \* circuit\.tyreWear;/);
-  assert.match(ts, /const wetGripPenalty = \(rawWetGripPenalty > 0 \? rawWetGripPenalty \* entry\.wetSetup : rawWetGripPenalty\) \+ /);
+  assert.match(ts, /const wetGripPenalty = raceWeather\.wetGripLoss\(entry\.tyre, wet, wetWeatherSkill, entry\.wetSetup\) \+ /);
   assert.match(ts, /lapPace\.compareStopCounts\(laps, pitBaseLoss \+ 1\.6, entryWear\(entry\)\)/);
   assert.doesNotMatch(ts, /random\(\) < 0\.27 \? 2 : 1/);
   // Friday practice gains come on top of the setup gain (GPD-38).

@@ -8,6 +8,7 @@ import * as lapPace from '../domain/lap-pace';
 import * as pitWall from '../domain/pit-wall';
 import * as raceRules from '../domain/race-rules';
 import * as raceEnvironment from '../domain/race-environment';
+import * as raceWeather from '../domain/race-weather';
 import * as raceRisk from '../domain/race-risk';
 import type {
   Driver,
@@ -49,7 +50,7 @@ export class RaceSimulationFeature {
       gridPosition: number; powerUnitKey?: string; elapsed: number; bestLap: number; completedLaps: number;
       status: string; lapTimes: number[]; tyre: Compound; tyreAge: number;
       pitStops: number; plannedStops: number; pitLaps: number[]; strategy: string; compoundPlan: lapPace.DryCompound[];
-      passCount: number; wing: circuitProfiles.WingLevel; straightLineEdge: number; tyreWearSetup: number; wetSetup: number; rainCallLap?: number; incident?: string; penaltySeconds?: number; lockups?: number;
+      passCount: number; wing: circuitProfiles.WingLevel; straightLineEdge: number; tyreWearSetup: number; wetSetup: number; incident?: string; penaltySeconds?: number; lockups?: number;
     };
     const entries: RaceEntry[] = [];
     // Every entry starts the race with the same blank state; only the identity, rating and grid slot differ.
@@ -121,8 +122,16 @@ export class RaceSimulationFeature {
     const sundayForecast = forecastUsed[2] ?? {day:'Sunday',icon:'☀️',condition:'Sunny',temperature:25,rainChance:0};
     // Sunday's forecast sets the chance of rain. Actual weather remains uncertain, but
     // the displayed forecast is now a real input into the seeded race simulation.
-    const {startsWet,rainLap,heavyRain,weather}=raceEnvironment.rollWeather(random,laps,sundayForecast.rainChance);
-    raceEvents.push(raceEnvironment.weatherOpeningEvent(startsWet,rainLap,sundayForecast.rainChance));
+    const firstRain=raceEnvironment.rollWeather(random,laps,sundayForecast.rainChance);
+    const {startsWet}=firstRain;
+    // Their own seeded streams, so the way the rain develops does not change any other roll in the race.
+    const weatherSeed = `${round}-${race.name}${this.raceSeasonSeedSuffix}`;
+    const sky = raceWeather.raceSky(this.hashRandom(`sky-${weatherSeed}`), laps, firstRain);
+    const wetness = raceWeather.trackWetness(sky);
+    const rainRace = sky.includes('1') || sky.includes('2') || sky.includes('3');
+    const weatherCalls = raceWeather.weatherCalls(this.hashRandom(`sky-calls-${weatherSeed}`), sky, sundayForecast.rainChance);
+    const weatherLines = new Map(raceWeather.weatherEvents(sky).map(event => [event.lap, event.text]));
+    raceEvents.push(raceEnvironment.weatherOpeningEvent(startsWet,raceWeather.skyOn(sky, 1) === 3,sundayForecast.rainChance));
     raceEvents.push(`TRACK: ${circuit.shortName}. ${circuit.character}`);
     if (circuit.maxStint) raceEvents.push(`RULES: one set of dry tyres may do at most ${circuit.maxStint} laps in this race.`);
     if (hotRace) raceEvents.push('RULES: a heat hazard is declared. Every car carries a cooling system for the driver.');
@@ -150,7 +159,7 @@ export class RaceSimulationFeature {
       entry.plannedStops = selectedStrategy === 'aggressive' ? 2 : selectedStrategy === 'conservative' ? 1 : (entry.fantasy ? (this.strategyChartFocus === 'two' ? 2 : 1) : aiStopCount(entry));
       if (!startsWet) entry.plannedStops = Math.max(entry.plannedStops, raceRules.minimumStops(laps, circuit.maxStint));
       const chosenStartTyre = entry.fantasy ? (this.fantasyStartingTyres[entry.driver.name] ?? this.strategyChartStartingTyre) as Compound : (selectedStrategy === 'aggressive' ? 'Soft' : selectedStrategy === 'conservative' ? 'Hard' : 'Medium');
-      entry.tyre = startsWet ? (heavyRain ? 'Wet' : 'Intermediate') : chosenStartTyre;
+      entry.tyre = startsWet ? raceWeather.tyreForStop(sky, 1, laps) as Compound : chosenStartTyre;
       entry.pitLaps = entry.plannedStops === 1
         // Your cars stop on the best lap for their own starting tyre, unless you set a lap yourself.
         ? [Math.max(8, Math.min(laps - 5, entry.fantasy ? (this.strategyCustomLap(this.customStrategyPitLapOne) || lapPace.bestOneStopLap(laps, this.strategyWearFactor, ['Soft','Medium','Hard'].includes(chosenStartTyre) ? chosenStartTyre as lapPace.DryCompound : undefined)) : lapPace.bestOneStopLap(laps, this.strategyWearFactor, ['Soft','Medium','Hard'].includes(chosenStartTyre) ? chosenStartTyre as lapPace.DryCompound : undefined) + Math.round((random() - 0.5) * 6)))]
@@ -191,13 +200,7 @@ export class RaceSimulationFeature {
           : lapPace.planDryCompounds(stints, entry.fantasy ? entry.tyre as lapPace.DryCompound : undefined, entryWear(entry));
         entry.tyre = entry.compoundPlan[0];
       }
-      entry.strategy = startsWet ? (heavyRain ? 'W → W' : 'I → I') : entry.compoundPlan.map(tyre => tyre[0]).join(' → ');
-      if (rainLap > 0) {
-        const rainStop = Math.min(laps - 2, rainLap + Math.round(1 + random() * 2));
-        // Every team, yours and the rivals, needs the same one to three laps to judge the rain and call the car in.
-        entry.rainCallLap = rainStop;
-        entry.pitLaps = pitWall.stopsWithRain(entry.pitLaps, rainLap, rainStop, laps);
-      }
+      entry.strategy = startsWet ? entry.tyre[0] : entry.compoundPlan.map(tyre => tyre[0]).join(' → ');
     }
 
     // Contact and damage come from the real fights in the live race, so the plan holds none.
@@ -214,7 +217,8 @@ export class RaceSimulationFeature {
       const isNeutralised = neutralisationLap > 0 && lap >= neutralisationLap && lap < neutralisationLap + neutralisationDuration;
       if (neutralisationLap === lap) raceEvents.push(`${neutralisationType} deployed on lap ${lap} ${neutralisationCause}.`);
       if (neutralisationLap > 0 && lap === neutralisationLap + neutralisationDuration) raceEvents.push(`Track clear on lap ${lap}; racing resumes.`);
-      if (rainLap === lap) raceEvents.push(`Rain starts on lap ${lap}; pit crews prepare intermediate tyres.`);
+      if (weatherLines.has(lap)) raceEvents.push(weatherLines.get(lap)!);
+      const wet = wetness[lap - 1], trackWet = wet > raceWeather.SLICKS_WORK;
       for (const entry of running) {
         let pitLoss = 0;
         const attributeName=entry.driver.name;
@@ -232,11 +236,12 @@ export class RaceSimulationFeature {
         // and re-planning it let a "tyre limit" call add a stop every 11 laps (AI cars averaged 3.7 stops to the
         // player's 1.2). After the last planned stop, only a weather change can bring a car in again.
         const nextStopIndex = entry.pitStops;
+        // Every team, yours and the rivals, needs one to three laps to judge a change of weather. Some gamble sooner than others.
+        const weatherStop = rainRace ? this.weatherStopFor(entry, { sky, lap, laps, isNeutralised, pitLoss: pitWall.expectedPitLoss(pitBaseLoss, isNeutralised, neutralisationType), seed: weatherSeed }) : null;
+        if (weatherStop) entry.pitLaps = pitWall.stopsAfterWeather(entry.pitLaps.slice(0, entry.pitStops), lap, laps);
         const hasPlannedStop = nextStopIndex < entry.pitLaps.length;
         if (!entry.fantasy && entry.status === 'Finished' && entry.pitLaps.length) {
           const scheduledStop = hasPlannedStop ? entry.pitLaps[nextStopIndex] : Number.POSITIVE_INFINITY;
-          const rainActive = (startsWet || (rainLap > 0 && lap >= rainLap));
-          const wetTyresMismatch = pitWall.wetTyresMismatch({rainActive,heavyRain,tyre:entry.tyre});
           const neutralisationWindow = pitWall.neutralisationWindow({isNeutralised,lap,laps});
           const tyreUrgency = pitWall.tyreUrgency(entry.tyreAge, entry.tyre);
           // Teams answer a Safety Car once, when it comes out. A new roll every lap spread the stops over five laps,
@@ -257,9 +262,7 @@ export class RaceSimulationFeature {
             isNeutralised
           });
           const rivalResponseLikely = !!carAhead && carAhead.pitLaps?.some(stopLap => Math.abs(stopLap - lap) <= 1);
-          // While the team is still judging the rain, only a cheap stop under a neutralisation brings the car in early.
-          const judgingRain = wetTyresMismatch && lap < (entry.rainCallLap ?? 0);
-          const pitDecision = judgingRain && !isNeutralised ? null : pitWall.decide({lap,laps,scheduledStop,tyreAge:entry.tyreAge,tyre:entry.tyre,neutralisationType,isNeutralised,rainActive,wetTyresMismatch:wetTyresMismatch && !judgingRain,neutralisationWindow,tyreUrgency,undercutValue,rivalResponseLikely,decisionRoll,lapsSinceDeployed:isNeutralised ? lap - neutralisationLap : 0});
+          const pitDecision = pitWall.decide({lap,laps,scheduledStop,tyreAge:entry.tyreAge,tyre:entry.tyre,neutralisationType,isNeutralised,rainActive:trackWet,wetTyresMismatch:!!weatherStop,neutralisationWindow,tyreUrgency,undercutValue,rivalResponseLikely,decisionRoll,lapsSinceDeployed:isNeutralised ? lap - neutralisationLap : 0});
           if (pitDecision && (hasPlannedStop || pitDecision.kind === 'conditions' || pitDecision.kind === 'neutralisation')) {
             entry.pitLaps[nextStopIndex] = pitDecision.stopLap;
             raceEvents.push(pitWall.pitWallEvent(pitDecision.kind, entry.driver.name, neutralisationType));
@@ -285,8 +288,10 @@ export class RaceSimulationFeature {
           else if (projectedPlace > oldPlace + 1) raceEvents.push(`PIT EXIT: ${entry.driver.name} is projected to lose track position after the stop.`);
           entry.pitStops++;
           raceEvents.push(`${entry.driver.name} pits on lap ${lap} for fresh tyres (${entry.tyre}).`);
-          if (startsWet || (rainLap > 0 && lap >= rainLap)) {
-            entry.tyre = heavyRain ? 'Wet' : 'Intermediate'; entry.strategy += heavyRain ? ' → W' : ' → I';
+          const tyreCall = rainRace ? raceWeather.tyreForStop(sky, lap, laps) : 'slicks';
+          if (tyreCall !== 'slicks') {
+            // The rain tyre takes its place in the plan, so the rule about two dry compounds no longer counts.
+            entry.tyre = tyreCall; entry.compoundPlan[entry.pitStops] = tyreCall as lapPace.DryCompound; entry.strategy += ` → ${tyreCall[0]}`;
           } else {
             // The stop can come earlier than planned (Safety Car) or not be planned at all, so the tyre is
             // chosen for the laps it really has to last.
@@ -305,14 +310,13 @@ export class RaceSimulationFeature {
         const ahead = running[currentPosition - 2];
         const gapToAhead = ahead ? Math.max(0, (elapsedAtLapStart.get(entry) ?? entry.elapsed) - (elapsedAtLapStart.get(ahead) ?? ahead.elapsed)) : Number.POSITIVE_INFINITY;
         const tyreIsWet = entry.tyre === 'Intermediate' || entry.tyre === 'Wet';
-        const rawWetGripPenalty = lapPace.wetGripPenalty({rainActive:(rainLap > 0 && lap >= rainLap || startsWet),tyreIsWet,heavyRain,tyre:entry.tyre,wetWeatherSkill},random);
-        const wetGripPenalty = (rawWetGripPenalty > 0 ? rawWetGripPenalty * entry.wetSetup : rawWetGripPenalty) + lapPace.wetPace(rainLap > 0 && lap >= rainLap || startsWet, wetWeatherSkill);
+        const wetGripPenalty = raceWeather.wetGripLoss(entry.tyre, wet, wetWeatherSkill, entry.wetSetup) + lapPace.wetPace(trackWet, wetWeatherSkill);
         const compoundPace = lapPace.compoundPace(entry.tyre);
         // Temperature, circuit and wing level together set how fast this car's tyres age.
         const trackTemperatureFactor = entryWear(entry);
         const tyreWearFactor=lapPace.tyreWearFactor(tyreManagementSkill);
         // Wear plus the grip that fades on a worn tyre, as in the live race.
-        const tyreDegradation = lapPace.tyreDegradation({tyreAge:entry.tyreAge,tyreIsWet,trackTemperatureFactor,tyreWearFactor,tyre:entry.tyre}) + lapPace.fadePenalty(lapPace.tyreCondition(entry.tyre, entry.tyreAge, trackTemperatureFactor * tyreWearFactor));
+        const tyreDegradation = lapPace.tyreDegradation({tyreAge:entry.tyreAge,tyreIsWet,trackTemperatureFactor,tyreWearFactor,tyre:entry.tyre}) + lapPace.fadePenalty(lapPace.tyreCondition(entry.tyre, entry.tyreAge, trackTemperatureFactor * tyreWearFactor) - raceWeather.dryTrackWear(entry.tyre, wetness, lap, entry.tyreAge));
         const paceAdvantage = lapPace.paceAdvantage({paceRating:entry.paceRating,racePaceSkill,driverRating:entry.driverRating,managedCarLapTimeGain:(entry.fantasy && this.careerStarted ? this.managedCarLapTimeGain : 0)});
         const fuelEffect = lapPace.fuelEffect(lap, laps);
         const gridTraffic = lapPace.gridTraffic(lap, entry.gridPosition);
@@ -368,7 +372,7 @@ export class RaceSimulationFeature {
 
         // Reliability and driver error can cause retirements; risk is intentionally low for strong/reliable cars.
         const failureChance = raceRisk.failureChance(entry.reliability);
-        const incidentChance = raceRisk.incidentChance(composureSkill) * mistakeFactor(minds[entry.driver.name]);
+        const incidentChance = raceRisk.incidentChance(composureSkill) * mistakeFactor(minds[entry.driver.name]) * raceWeather.wetMistakes(entry.tyre, wet);
         if (lap < laps && random() < failureChance) { entry.status = 'DNF'; entry.incident = 'Mechanical failure'; raceEvents.push(`${entry.driver.name} retires on lap ${lap} with a ${raceRisk.mechanicalFailureCause(this.hash(`${entry.driver.name}-${lap}-${laps}-${race.name}`))} failure.`); }
         else if (lap < laps && random() < incidentChance) { entry.status = 'DNF'; entry.incident = 'Driver incident'; raceEvents.push(`${entry.driver.name} retires on lap ${lap} after a driver incident.`); }
       }
@@ -424,7 +428,7 @@ export class RaceSimulationFeature {
       simulationVersion: 22, simulationSeed: `f1draft-${round}-${race.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${this.raceSeasonSeedSuffix}`, processedLaps: [],
       winner:winner ? `${winner.name}${winner.fantasy ? ' (Your Team)' : ''}` : '—',fantasyPoints,
       qualifying:[...this.qualifyingResults],fantasyQualifying:[...this.fantasyQualifyingResults],
-      q1:[...this.q1Results],q2:[...this.q2Results],q3:[...this.q3Results],weather,forecastUsed,raceEvents:[...raceEvents, ...this.appliedGridPenaltyEvents],overtakes,totalLaps:laps,driverMinds:minds,liveSnapshots};
+      q1:[...this.q1Results],q2:[...this.q2Results],q3:[...this.q3Results],weather:raceWeather.weatherSummary(sky),sky,weatherCalls,forecastUsed,raceEvents:[...raceEvents, ...this.appliedGridPenaltyEvents],overtakes,totalLaps:laps,driverMinds:minds,liveSnapshots};
     this.carryPowerUnitWearIntoRace(completed);
     // The live race works out its own passes from the positions on screen; drop the pre-calculated ones so nothing is counted or narrated twice.
     const preCalculatedPass = /completes an aggressive overtake|on-track overtakes across the field/i;
@@ -445,6 +449,13 @@ export class RaceSimulationFeature {
     setTimeout(() => this.toast = '', 3600);
     this.racePlaybackSpeed = this.savedPlaybackSpeed();
     this.autoRace();
+  }
+
+  /** Does this team stop now for other tyres because of the weather? Behind a Safety Car it decides at once, because the stop is cheap. */
+  weatherStopFor(this: AppComponent, car: { tyre: string; fantasy: boolean; driver: { name: string } }, i: { sky: string; lap: number; laps: number; isNeutralised: boolean; pitLoss: number; seed: string }): raceWeather.TyreCall | null {
+    const roll = this.hashRandom(`weather-stop-${i.seed}-${car.driver.name}-${raceWeather.skyOn(i.sky, i.lap)}`);
+    const reaction = 1 + Math.floor(roll() * 3), nerve = car.fantasy ? 1 : 0.75 + roll() * 0.5;
+    return raceWeather.tyreChangeAfter(i.isNeutralised ? 0 : reaction, { sky: i.sky, lap: i.lap, laps: i.laps, tyre: car.tyre, pitLoss: i.pitLoss, nerve });
   }
 
   /**

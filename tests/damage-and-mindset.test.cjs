@@ -91,7 +91,7 @@ test('contact comes from character, skill and circumstances', () => {
 });
 
 test('in a live race each damage costs its own time', () => {
-  const game = liveRace(31, 20), name = quietCar(game);
+  const game = liveRace(33, 20), name = quietCar(game);
   for (const [part, severity] of [['floor', 'light'], ['floor', 'heavy'], ['rear-wing', 'medium']]) {
     const hit = damage.createDamage(part, severity, 0.5, 18);
     const [whole, broken] = compareNextLap(game, name, car => { car.damage = [hit]; });
@@ -112,7 +112,7 @@ test('a hot race day wears the tyres faster in the live race too', () => {
   const [, cold] = compareNextLap(game, name, () => {}, temperature(12));
   assert.ok(hot.tyreConditionPercent < mild.tyreConditionPercent && mild.tyreConditionPercent < cold.tyreConditionPercent);
   assert.ok(hot.engineWearPercent > mild.engineWearPercent, 'and the engine');
-  const [dry, downpour] = compareNextLap(game, name, () => {}, race => { race.weather = 'Wet start · heavy rain'; });
+  const [dry, downpour] = compareNextLap(game, name, () => {}, race => { race.sky = '3'.repeat(race.totalLaps); });
   assert.equal(downpour.engineWearPercent, dry.engineWearPercent, 'heavy rain is not heat');
 });
 

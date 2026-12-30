@@ -1544,7 +1544,7 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-call{margin:0 0 16px;padding:18px;border:1px solid var(--ui-accent);border-radius:14px;background:rgba(245,59,69,.07)}
 .race-call h3{margin:4px 0 6px;font:600 20px/1.3 Inter,Arial,sans-serif;color:var(--ui-text)}.race-call>p{margin:0 0 12px;color:var(--ui-soft);font:400 14px/1.5 Inter,Arial,sans-serif}.race-call>small{color:var(--ui-soft)}
 .race-call-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
-.race-call-options button{display:grid;gap:4px;padding:12px 14px;border:1px solid #394254;border-radius:10px;background:var(--ui-raised);color:var(--ui-text);text-align:left;cursor:pointer}
+.race-call-options button{display:grid;align-content:start;gap:4px;padding:12px 14px;border:1px solid #394254;border-radius:10px;background:var(--ui-raised);color:var(--ui-text);text-align:left;cursor:pointer}
 .race-call-options button b{font:600 15px/1.3 Inter,Arial,sans-serif}.race-call-options button small{color:var(--ui-soft);font:400 13px/1.45 Inter,Arial,sans-serif}
 .race-call-options button.pick{border-color:var(--ui-accent)}.race-call-options button.pick b::after{content:' · engineer picks this';color:var(--ui-accent);font-weight:500}
 .race-own{display:grid;gap:6px;margin-bottom:14px}
@@ -2422,6 +2422,48 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 
 /* Live race: the field on a gap line, the battle card and tyre-life rings (GPD-36). */
 .pw-gapline{margin-bottom:20px}
+.pw-box-head{flex-wrap:wrap;gap:10px 16px}
+.pw-seg.pw-box-switch{grid-template-columns:auto auto;margin:0 auto 0 0}
+.pw-seg.pw-box-switch button{padding:8px 14px}
+.pw-box-switch i{display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#4b93e6;vertical-align:1px}
+.pw-box-switch button[aria-pressed="true"] i{background:#fff}
+
+/* The weather in the live race and on the race plan (GPD-101). */
+.sky-0{background:#2a303c}.sky-1{background:#8fc0ee}.sky-2{background:#4b93e6}.sky-3{background:#2a5fd0}
+.pw-weather{min-height:170px}
+.pw-weather-now{display:grid;grid-template-columns:1fr 1fr;gap:12px 32px}
+.pw-weather-now small,.pw-raindays small{color:var(--ui-soft);font-size:13px}
+.pw-weather-now b{display:block;margin:2px 0 4px;font:800 28px/1.05 'Barlow Condensed',sans-serif}
+.pw-weather-now p{margin:0;color:var(--ui-soft);font-size:14px}
+.pw-sky{position:relative;display:flex;gap:2px;height:16px;margin:20px 0 14px}
+.pw-sky span{flex:1 1 0;border-radius:3px;opacity:.4}.pw-sky span.past{opacity:1}
+.pw-sky>i{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff}
+.pw-sky-key{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ui-soft);font-size:13px}
+.pw-sky-key i{display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:3px}.pw-sky-key em{margin-left:auto;font-style:normal}
+.pw-livecars .pw-lc-grip{color:#e5b053}.pw-livecars .pw-lc-stop{color:#8fc0ee}
+.pw-planweather{grid-column:1/-1}
+.pw-pwx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px}
+.pw-pwx>:last-child{grid-column:1/-1}
+.pw-pwx h3.pw-mini{margin:0 0 12px;font:800 13px/1.3 Inter,Arial,sans-serif}
+.pw-planweather .pw-radio{margin-top:18px}
+.pw-rainbars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pw-rainbars>div{display:grid;gap:3px;justify-items:center;text-align:center;font-size:14px}
+.pw-rainbars>div>span{display:flex;align-items:flex-end;width:100%;height:84px;overflow:hidden;border-radius:8px;background:#0b0e14}
+.pw-rainbars span i{display:block;width:100%;min-height:3px}
+.pw-rainbars small{color:var(--ui-soft);font-size:13px;white-space:nowrap}
+.pw-raindays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pw-raindays>div{display:grid;align-content:start;gap:4px;padding:14px;border:1px solid #232a36;border-radius:12px;background:#0d1016}
+.pw-raindays span{font-size:24px;line-height:1.2}
+.app-shell>.main .pw-raintyres th{font-size:13px}
+@media(max-width:760px){
+  .pw-box-head h2{flex:1 0 100%}
+  .pw-weather-now,.pw-pwx{grid-template-columns:minmax(0,1fr)}
+  .pw-raindays{grid-template-columns:minmax(0,1fr)}
+  .pw-rainbars{gap:6px}
+  .app-shell>.main .pw-raintyres{min-width:0}
+  .app-shell>.main .pw-raintyres th,.app-shell>.main .pw-raintyres td{padding:10px 4px;font-size:13px;letter-spacing:0;text-transform:none;white-space:normal}
+  .pw-sky-key em{flex:1 0 100%;margin:0}
+}
 .pw-gl{position:relative;height:170px;margin:0 22px 0}
 .pw-gl-axis{position:absolute;left:0;right:0;top:118px;height:4px;border-radius:2px;background:#2a303c}
 .pw-gl-tick{position:absolute;top:130px;width:1px;height:10px;background:#3a4252}
@@ -2505,6 +2547,13 @@ gpd-pit-wall:has(.pw-livestage)~.race-live .race-call{border-color:var(--ui-acce
 .pit-call-car dd{margin:2px 0 0;font-weight:600}
 .pit-call h3{margin:0;font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 .pit-call h4{margin:6px 0 -4px;color:var(--ui-soft);font:600 13px/1.3 Inter,Arial,sans-serif}
+.pit-call-weather{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:14px 28px;padding:16px 18px;border:1px solid #29405e;border-radius:14px;background:#101a28}
+.pit-call-weather small{color:var(--ui-soft);font-size:13px}.pit-call-weather b{display:block;margin:2px 0;font-size:17px}.pit-call-weather p{color:var(--ui-soft)}
+.pit-call-track>div{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#2a5fd0,#8fc0ee 65%,#2a303c 82%)}
+.pit-call-track i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid #fff;border-radius:50%;background:var(--ui-accent)}
+.pit-call-track em{position:absolute;top:-4px;bottom:-4px;left:82%;width:2px;background:#fff}
+.pit-call-track p{display:flex;justify-content:space-between;margin-top:12px;font-size:13px}
+@media(max-width:760px){.pit-call-weather{grid-template-columns:minmax(0,1fr)}}
 .pit-call-line{position:relative;height:4px;margin:24px 12px 20px;border-radius:2px;background:#2a303c}
 .pit-call-line i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;opacity:.7}
 .pit-call-line i.own{opacity:1}

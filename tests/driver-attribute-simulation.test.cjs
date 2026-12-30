@@ -45,5 +45,6 @@ test('consistency and composure reduce variability and driver error', () => {
 test('wet-weather skill changes qualifying and race wet penalties', () => {
   assert.match(source, /driverAttributeValue\(driver\.name,'wetWeather',driver\.rating\)/);
   assert.match(source, /driverAttributeValue\(entry\.name,'wetWeather',driverRating\)/);
-  assert.match(source, /wetPenaltyBase\*Math\.max\(0\.78/);
+  const weather = require('./helpers/load-ts.cjs').loadTs('src/app/domain/race-weather.ts');
+  assert.ok(weather.wetGripLoss('Medium', 0.7, 95) < weather.wetGripLoss('Medium', 0.7, 60));
 });

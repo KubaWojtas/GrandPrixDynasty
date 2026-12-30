@@ -74,7 +74,7 @@ test('the live race keeps cars in order in dirty air and narrates no phantom pun
   const live = read('src/app/features/live-race.feature.ts');
   assert.match(live, /this\.holdPositionsInDirtyAir\(updated, previous\.entries, liveCircuit\.overtaking/);
   assert.match(live, /\(random\(\) < punctureRisk \|\| cutTyre\);/, 'the same puncture risk for every car');
-  assert.match(live, /const rainActive = rainFromLap > 0 && lap >= rainFromLap;/, 'rain only from the lap it arrives');
+  assert.match(live, /const rainActive = wet > raceWeather\.SLICKS_WORK/, 'rain only while the track is wet');
   assert.match(live, /const pitCycle = /);
   assert.match(read('src/app/features/race-simulation.feature.ts'), /completed\.overtakes = 0;/);
 });

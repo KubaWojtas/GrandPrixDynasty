@@ -78,10 +78,10 @@ test('a choice for one driver does not carry over to the other, and a used tyre 
   assert.equal(game.pitTyre, '');
 });
 
-test('in the rain the choice is between the two rain tyres', () => {
+test('in the rain every tyre can be chosen, the rain tyres too', () => {
   const { game, car } = openPitPopup();
-  game.pendingRace.raceEvents = [...game.pendingRace.raceEvents, `Rain arrives on lap ${game.liveRaceLap}`];
-  assert.deepEqual(game.pitPopupView().tyres.map(tyre => tyre.name), ['Intermediate', 'Wet']);
+  game.pendingRace.sky = '2'.repeat(game.pendingRace.totalLaps);
+  assert.deepEqual(game.pitPopupView().tyres.map(tyre => tyre.name), ['Soft', 'Medium', 'Hard', 'Intermediate', 'Wet']);
   game.pitTyre = 'Wet';
   game.boxFromPopup();
   assert.equal(own(game, car).tyre, 'Wet');

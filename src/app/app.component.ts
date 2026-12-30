@@ -184,6 +184,7 @@ import { StaffProfileFeature } from './features/staff-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
 import { PageHeroFeature } from './features/page-hero.feature';
 import { PitWallFeature } from './features/pit-wall.feature';
+import { RaceWeatherFeature } from './features/race-weather.feature';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
 import type { WingLevelChoice } from './features/circuit-setup.feature';
@@ -904,6 +905,8 @@ export class AppComponent {
   selectedStrategyDriver = '';
   /** The tyres chosen in the pit pop-up; empty means the engineer's pick. Not saved. */
   pitTyre = '';
+  /** What the box above the race wire shows: the field by gap, or the weather. Not saved. */
+  liveBox: 'field' | 'weather' = 'field';
   strategyChartStartingTyre: 'Soft' | 'Medium' | 'Hard' = 'Soft';
   chosenStops: 'one' | 'two' = 'one';
   customStrategyPitLapOne = 0;
@@ -1100,6 +1103,7 @@ export interface AppComponent extends
   NewsFeature,
   PageHeroFeature,
   PitWallFeature,
+  RaceWeatherFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1163,6 +1167,7 @@ applyFeatures(AppComponent, [
   NewsFeature,
   PageHeroFeature,
   PitWallFeature,
+  RaceWeatherFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

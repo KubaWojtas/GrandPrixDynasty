@@ -40,13 +40,6 @@ export function carsNear(otherElapsed: ReadonlyArray<number>, projectedElapsed: 
   return otherElapsed.filter((elapsed) => Math.abs(elapsed - projectedElapsed) < window).length;
 }
 
-/** Does the tyre on the car suit the weather? Wet tyres on a dry track (or dry tyres on a wet one) is a mismatch. */
-export function wetTyresMismatch(i: { rainActive: boolean; heavyRain: boolean; tyre: string }): boolean {
-  return i.rainActive
-    ? (i.heavyRain ? i.tyre !== 'Wet' : i.tyre !== 'Intermediate' && i.tyre !== 'Wet')
-    : (i.tyre === 'Wet' || i.tyre === 'Intermediate');
-}
-
 /** A neutralisation is a good moment to stop, unless it is very early or near the end. */
 export function neutralisationWindow(i: { isNeutralised: boolean; lap: number; laps: number }): boolean {
   return i.isNeutralised && i.lap >= 4 && i.lap < i.laps - 2;
@@ -92,14 +85,9 @@ export function extraSafetyCarStop(i: { neutralisationType: NeutralisationKind; 
   return i.neutralisationType === 'SAFETY CAR' && i.tyreAge >= 18 && i.lapsRemaining >= 12 && i.decisionRoll < 0.6;
 }
 
-/**
- * The stops of a car once rain arrives: stops made before the rain stay, the car changes to rain tyres on `rainStop`,
- * and stops that were planned for dry tyres are dropped. A long wet run gets one more stop halfway.
- */
-export function stopsWithRain(dryStops: readonly number[], rainLap: number, rainStop: number, laps: number): number[] {
-  const stops = [...dryStops.filter(stop => stop < rainLap), rainStop];
-  if (laps - rainStop > RAIN_TYRE_STINT_LAPS) stops.push(Math.round((rainStop + laps) / 2));
-  return stops;
+/** The stops of a car that changes tyres on `lap` because of the weather. Stops planned for the old conditions are dropped; a long run gets one more. */
+export function stopsAfterWeather(madeStops: readonly number[], lap: number, laps: number): number[] {
+  return laps - lap > RAIN_TYRE_STINT_LAPS ? [...madeStops, lap, Math.round((lap + laps) / 2)] : [...madeStops, lap];
 }
 
 export type PitWallKind = 'undercut' | 'conditions' | 'neutralisation' | 'tyre-limit' | 'extend';

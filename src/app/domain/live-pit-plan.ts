@@ -83,6 +83,21 @@ export function cancelPlannedStops(laps: readonly PlannedLap[], car: CarKey, lap
   }
 }
 
+/** Fits another tyre at the stop on `lap`; the car keeps it until its next stop. */
+export function changePlannedTyre(laps: readonly PlannedLap[], car: CarKey, lap: number, tyre: string): void {
+  const stops = carOn(laps.find(planned => planned.lap === lap), car)?.pitStops;
+  for (const planned of laps) {
+    const entry = planned.lap >= lap ? carOn(planned, car) : undefined;
+    if (entry && entry.pitStops === stops) entry.tyre = tyre;
+  }
+}
+
+/** Puts one stop in the plan, on a later lap. Until then the car keeps its tyres; other stops in the plan are dropped. */
+export function planStop(laps: readonly PlannedLap[], car: CarKey, lap: number, stopLap: number, stopsMade: number, tyre: string, newTyre: string): void {
+  cancelPlannedStops(laps, car, lap, stopsMade, tyre);
+  cancelPlannedStops(laps, car, stopLap - 1, stopsMade + 1, newTyre);
+}
+
 /** The tyres a car really used, in order, for example "M → H". */
 export function tyresUsed(laps: readonly PlannedLap[], car: CarKey): string {
   const used: string[] = [];

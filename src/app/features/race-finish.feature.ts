@@ -3,7 +3,7 @@ import * as carDamage from '../domain/car-damage';
 import * as livePitPlan from '../domain/live-pit-plan';
 import * as pitWall from '../domain/pit-wall';
 import * as raceEngineer from '../domain/race-engineer';
-import { isRainTyre } from '../domain/tyre-life';
+import type { RainChoice } from './race-weather.feature';
 import type {
   Result,
   Race } from '../app.models';
@@ -42,7 +42,7 @@ export class RaceFinishFeature {
       : kind === 'vsc'
         ? {kind, event, lap:this.liveRaceLap, title:'Virtual Safety Car: pit or stay out?', description:'The field is controlled at reduced speed, but it does not bunch up like a full Safety Car. A stop is cheaper than under green flags, but track position still matters.'}
       : kind === 'rain'
-        ? {kind, event, lap:this.liveRaceLap, title:'Rain is hitting the circuit', description:'Grip is changing and your current tyre choice may no longer be optimal. Choose how your drivers respond.'}
+        ? {kind, event, lap:this.liveRaceLap, ...this.rainDecisionText()}
         : kind === 'damage'
           ? {kind, event, lap:this.liveRaceLap, title:'Front-wing damage reported', description:`${damagedName ?? 'One of your drivers'} has a damaged front wing and loses about ${this.wingRepairGain(damagedName).toFixed(1)}s a lap. Fit a new one in the pits, or stay out and live with it.`, driverName:damagedName}
           : kind === 'team-orders'
@@ -87,7 +87,7 @@ export class RaceFinishFeature {
     return `Engineer estimate: a Safety Car stop costs about ${pitLoss.toFixed(1)}s of pit-lane time versus about ${greenFlagLoss.toFixed(1)}s under green flags (saving ~${saved.toFixed(1)}s).${gapInfo}Current order: ${positions}. This is an estimate, not a guaranteed number of places lost; traffic and the pack gaps decide where each car rejoins.`;
   }
 
-  applyRaceDecision(this: AppComponent, choice: 'pit' | 'pit-leader' | 'pit-trailer' | 'stay' | 'intermediate' | 'wet' | 'stay-slicks' | 'repair' | 'limp' | 'hold' | 'race' | 'help' | 'ignore'): void {
+  applyRaceDecision(this: AppComponent, choice: 'pit' | 'pit-leader' | 'pit-trailer' | 'stay' | RainChoice | 'repair' | 'limp' | 'hold' | 'race' | 'help' | 'ignore'): void {
     if (!this.pendingRace || !this.pendingRaceDecision) return;
     const decision = this.pendingRaceDecision;
     const key = `${decision.kind}:${decision.lap}`;
@@ -124,12 +124,11 @@ export class RaceFinishFeature {
     } else if (decision.kind === 'damage') {
       const car = ownCars.find(entry => entry.name === decision.driverName);
       if (car && choice === 'repair') this.boxOwnCar(car, decision.lap);
-    } else if (choice === 'stay-slicks') {
-      // Staying out means staying out: the planned change to rain tyres is cancelled. The radio keeps offering the stop.
-      for (const car of ownCars) if (!isRainTyre(car.tyre)) livePitPlan.cancelPlannedStops(snapshots, car, decision.lap, car.pitStops, car.tyre);
+    } else if (decision.kind === 'rain') {
+      this.applyRainChoice(choice as RainChoice, decision.lap);
     } else if (choice !== 'stay') {
       const boxed = choice === 'pit-leader' ? ownCars.slice(0, 1) : choice === 'pit-trailer' ? ownCars.slice(-1) : ownCars;
-      for (const car of boxed) this.boxOwnCar(car, decision.lap, choice === 'intermediate' ? 'Intermediate' : choice === 'wet' ? 'Wet' : undefined, neutralisation);
+      for (const car of boxed) this.boxOwnCar(car, decision.lap, undefined, neutralisation);
     }
     this.reorderLiveLap(current);
     if (decision.kind === 'team-orders' && choice === 'ignore' && this.driverContractPolitics && ['conflict','transfer-demand'].includes(this.driverContractPolitics.phase)) {
@@ -144,7 +143,7 @@ export class RaceFinishFeature {
       this.addCareerMail('management', 'Race operations', 'Team orders ignored on track', note, decision.lap);
       this.driverContractPolitics.lastOutcome = note;
     }
-    const decisionEvent = `TEAM DECISION: ${decision.kind === 'vsc' ? (choice === 'pit' ? 'both drivers boxed during the Virtual Safety Car' : 'drivers stayed out during the Virtual Safety Car') : choice === 'pit' ? 'both drivers boxed under Safety Car' : choice === 'pit-leader' ? 'leading fantasy driver boxed under Safety Car while the other stayed out' : choice === 'pit-trailer' ? 'trailing fantasy driver boxed under Safety Car while the leader stayed out' : choice === 'stay' ? 'drivers stayed out under Safety Car' : choice === 'intermediate' ? 'drivers switched to intermediate tyres' : choice === 'wet' ? 'drivers switched to full wet tyres' : choice === 'stay-slicks' ? 'drivers stayed on slick tyres in the rain' : choice === 'repair' ? `${decision.driverName} pitted for a replacement front wing` : choice === 'limp' ? `${decision.driverName} stayed out with front-wing damage` : choice === 'hold' ? 'drivers were ordered to hold position' : choice === 'help' ? 'the trailing driver was asked to support the leading teammate' : choice === 'ignore' ? 'the unhappy driver ignored the team instruction and raced their teammate' : 'drivers were allowed to race'}. Pit timing now affects elapsed time, including rejoin traffic and tyre warm-up.`;
+    const decisionEvent = `TEAM DECISION: ${decision.kind === 'vsc' ? (choice === 'pit' ? 'both drivers boxed during the Virtual Safety Car' : 'drivers stayed out during the Virtual Safety Car') : choice === 'pit' ? 'both drivers boxed under Safety Car' : choice === 'pit-leader' ? 'leading fantasy driver boxed under Safety Car while the other stayed out' : choice === 'pit-trailer' ? 'trailing fantasy driver boxed under Safety Car while the leader stayed out' : choice === 'stay' ? 'drivers stayed out under Safety Car' : choice === 'intermediate' ? 'drivers switched to intermediate tyres' : choice === 'wet' ? 'drivers switched to full wet tyres' : choice === 'slicks' ? 'drivers switched back to slick tyres' : choice === 'split' ? 'one car changed tyres for the weather while the other stayed out' : choice === 'stay-slicks' ? 'drivers kept their tyres in the changing weather' : choice === 'repair' ? `${decision.driverName} pitted for a replacement front wing` : choice === 'limp' ? `${decision.driverName} stayed out with front-wing damage` : choice === 'hold' ? 'drivers were ordered to hold position' : choice === 'help' ? 'the trailing driver was asked to support the leading teammate' : choice === 'ignore' ? 'the unhappy driver ignored the team instruction and raced their teammate' : 'drivers were allowed to race'}. Pit timing now affects elapsed time, including rejoin traffic and tyre warm-up.`;
     this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), decisionEvent];
     for (const snap of snapshots) if (snap.lap >= decision.lap) snap.events = [...snap.events, decisionEvent];
     this.handledRaceDecisionKeys = [...this.handledRaceDecisionKeys, key];
@@ -225,16 +224,15 @@ export class RaceFinishFeature {
     const cars = (this.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a,b) => a.position-b.position);
     const planned = (car: typeof cars[number] | undefined) => car ? livePitPlan.nextPlannedStop(race.liveSnapshots ?? [], car, decision.lap + 1, car.pitStops, car.tyre).lap - decision.lap : Number.POSITIVE_INFINITY;
     const subject = cars.find(car => car.name === decision.driverName);
-    const situation: raceEngineer.EngineerSituation = { cars, lapsRemaining: (race.totalLaps ?? 0) - decision.lap, heavyRain: /heavy/i.test(race.weather ?? ''),
-      lapsToPlannedStop: decision.kind === 'rain' ? Math.max(...cars.filter(car => !isRainTyre(car.tyre)).map(planned), 0) : planned(subject) };
+    const situation: raceEngineer.EngineerSituation = { cars, lapsRemaining: (race.totalLaps ?? 0) - decision.lap,
+      lapsToPlannedStop: decision.kind === 'rain' ? Math.max(...this.carsForRainCall().map(planned), 0) : planned(subject) };
     switch (decision.kind) {
       case 'safety-car': case 'vsc': return this.applyRaceDecision(raceEngineer.neutralisationCall(situation));
       case 'damage': return this.applyRaceDecision(raceEngineer.damageCall({ ...situation, damage: subject?.damage }));
       case 'strategy': return this.resolveEngineerStrategy(raceEngineer.undercutCall(situation));
       case 'team-orders': return this.applyRaceDecision('hold');
       case 'rain': {
-        const call = raceEngineer.rainCall(situation);
-        if (call !== 'follow-plan') return this.applyRaceDecision(call);
+        if (raceEngineer.rainCall(situation) === 'box') return this.applyRaceDecision(this.rainDecisionOptions()[0].choice);
         this.handledRaceDecisionKeys = [...this.handledRaceDecisionKeys, `rain:${decision.lap}`];
         this.pendingRaceDecision = null;
       }

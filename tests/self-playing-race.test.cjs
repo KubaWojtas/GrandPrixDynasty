@@ -137,7 +137,7 @@ test('a stop you choose costs time, suits the weather and replaces the planned s
   assert.equal(car.damage, undefined);
   assert.equal(car.pitStops, stops + 1);
   assert.equal(car.tyreAge, 0);
-  game.pendingRace.raceEvents.push('Rain starts on lap 15; pit crews prepare intermediate tyres.');
+  game.pendingRace.sky = '0'.repeat(14) + '2'.repeat(game.pendingRace.totalLaps - 14);
   playTo(game, 16);
   game.boxOwnCar(car, 16);
   assert.match(ownCars(game).length ? car.tyre : 'Wet', /Intermediate|Wet/, 'nobody fits slicks in the rain');
@@ -174,7 +174,7 @@ test('conditions are read from what happened, not from the forecast or an earlie
 
 test('the screen does not give away when the rain will come', () => {
   let game;
-  for (let seed = 30; seed < 60; seed++) { game = startedRace(seed); if (/on lap \d+/.test(game.pendingRace.weather)) break; }
+  for (let seed = 30; seed < 60; seed++) { game = startedRace(seed); if (/ rain on lap \d+/.test(game.pendingRace.weather)) break; }
   const rainLap = Number(game.pendingRace.weather.match(/on lap (\d+)/)[1]);
   playTo(game, rainLap - 1);
   assert.match(game.liveWeatherLabel, /^Dry · \d+% chance of rain$/);
@@ -185,12 +185,12 @@ test('the screen does not give away when the rain will come', () => {
 });
 
 test('the engineer makes sensible calls', () => {
-  const situation = { lapsRemaining: 30, heavyRain: false, lapsToPlannedStop: 10, cars: [
+  const situation = { lapsRemaining: 30, lapsToPlannedStop: 10, cars: [
     { name: 'Old Tyres', tyre: 'Medium', tyreAge: 24, tyreConditionPercent: 45, pitStops: 0 }, { name: 'Fresh Tyres', tyre: 'Hard', tyreAge: 3, tyreConditionPercent: 98, pitStops: 1 }] };
   assert.equal(engineer.neutralisationCall(situation), 'pit-leader');
   assert.equal(engineer.neutralisationCall({ ...situation, cars: [] }), 'stay');
   assert.equal(engineer.rainCall({ ...situation, lapsToPlannedStop: 2 }), 'follow-plan');
-  assert.equal(engineer.rainCall({ ...situation, lapsToPlannedStop: Infinity, heavyRain: true }), 'wet');
+  assert.equal(engineer.rainCall({ ...situation, lapsToPlannedStop: Infinity }), 'box');
   assert.equal(engineer.damageCall(situation), 'repair');
   assert.equal(engineer.damageCall({ ...situation, lapsToPlannedStop: 1 }), 'limp', 'the planned stop replaces the wing');
   assert.equal(engineer.damageCall({ ...situation, lapsToPlannedStop: Infinity, lapsRemaining: 12 }), 'limp');

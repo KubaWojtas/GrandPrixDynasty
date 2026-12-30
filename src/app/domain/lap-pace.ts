@@ -1,7 +1,7 @@
 /**
  * Lap-time model: how much each factor adds to or removes from a car's reference lap time, in seconds.
  * Negative numbers are faster. Pure functions with explicit inputs; no random numbers are drawn here
- * except in `wetGripPenalty`, which takes the race's seeded generator so the draw order stays unchanged.
+ * except in `getaway`, which takes a seeded generator.
  */
 import type { Random } from './race-environment';
 
@@ -221,19 +221,6 @@ export function getaway(gridPosition: number, wet: boolean, random: Random): num
 /** Start skill affects lap 1 and, less so, lap 2. */
 export function launchEffect(lap: number, startsSkill: number): number {
   return lap === 1 ? (AVERAGE_SKILL - startsSkill) * 0.03 : lap === 2 ? (AVERAGE_SKILL - startsSkill) * 0.008 : 0;
-}
-
-/**
- * Grip lost when the tyres do not match the conditions. Dry tyres on a wet track cost 2.0 to 3.2 s (one random
- * number is drawn, and only in that case); matching wet-weather tyres cost nothing, or even gain slightly.
- * Wet-weather skill scales the loss by 0.78 to 1.18.
- */
-export function wetGripPenalty(
-  i: { rainActive: boolean; tyreIsWet: boolean; heavyRain: boolean; tyre: string; wetWeatherSkill: number },
-  random: Random
-): number {
-  const base = i.rainActive ? (i.tyreIsWet ? (i.heavyRain && i.tyre === 'Intermediate' ? 0.75 : -0.1) : 2.0 + random() * 1.2) : 0;
-  return base > 0 ? base * Math.max(0.78, Math.min(1.18, 1 - (i.wetWeatherSkill - 70) * 0.004)) : base;
 }
 
 /** Extra lap time while the race is neutralised: laps take 40% longer behind a Safety Car and 30% longer under a VSC. */

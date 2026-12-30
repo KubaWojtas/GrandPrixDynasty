@@ -7,7 +7,6 @@ import { neutralisedPitCalls, recommendedPitChoice, type NeutralisedPitChoice } 
 
 export type EngineerSituation = {
   lapsRemaining: number;
-  heavyRain: boolean;
   /** Laps until the car's next planned stop; Infinity when none is left. */
   lapsToPlannedStop: number;
   /** Your running cars in race order. */
@@ -19,9 +18,9 @@ export function neutralisationCall(situation: EngineerSituation): NeutralisedPit
   return recommendedPitChoice('safety-car', neutralisedPitCalls(situation.cars, situation.lapsRemaining)) ?? 'stay';
 }
 
-/** Rain: the planned change to rain tyres is followed when there is one, otherwise the cars come in now. */
-export function rainCall(situation: EngineerSituation): 'follow-plan' | 'intermediate' | 'wet' {
-  return situation.lapsToPlannedStop <= 4 ? 'follow-plan' : situation.heavyRain ? 'wet' : 'intermediate';
+/** A change of weather: the planned change of tyres is followed when there is one, otherwise the cars come in now. */
+export function rainCall(situation: EngineerSituation): 'follow-plan' | 'box' {
+  return situation.lapsToPlannedStop <= 4 ? 'follow-plan' : 'box';
 }
 
 /** A broken front wing: replace it when the pace it wins back is worth the stop. Without details, a clear loss is assumed. */

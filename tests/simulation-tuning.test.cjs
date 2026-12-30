@@ -17,8 +17,6 @@ test('Tyre condition contributes directly to lap pace', () => {
   assert.match(source, /degradation \+ tyreFadePenalty \+ tyreWarmupPenalty/);
 });
 
-test('Distinguishes heavy-rain tyre mismatch from intermediate and wet conditions', () => {
-  assert.match(source, /const heavyRain = \/heavy\/i\.test/);
-  assert.match(source, /heavyRain \? 3\.0 : 1\.7/);
-  assert.match(source, /tyre === 'Wet' && !heavyRain \? 0\.55/);
+test('Both race engines take the loss of the wrong tyres from the same weather model', () => {
+  assert.equal(source.match(/raceWeather\.wetGripLoss\(/g).length, 2);
 });

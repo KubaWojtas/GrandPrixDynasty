@@ -29,7 +29,7 @@
           <section class="race-radio" aria-label="Race engineer team radio">
             <h3 class="drivers-sub">Team radio <small>{{ g.teamRadioMessages.length }} message{{ g.teamRadioMessages.length === 1 ? '' : 's' }}</small></h3>
             <p class="ui-soft" *ngIf="!g.teamRadioMessages.length">Quiet for now. Your engineer calls out tyre wear, traffic, damage and chances as they come.</p>
-            <div class="ui-row sponsors-action" *ngFor="let radio of g.teamRadioMessages.slice(0,3)"><div><small>{{ radio.driver }} · lap {{ radio.lap }} · {{ radio.category.replace('-', ' ') }}</small><b>{{ radio.message }}</b></div><button type="button" class="ui-btn" *ngIf="radio.action" (click)="g.handleRadioAction(radio)">{{ radio.action === 'push' ? 'Push now' : radio.action === 'conserve' ? 'Save the tyres' : radio.action === 'balanced' ? 'Stay balanced' : radio.action === 'pit' ? 'Pit this lap' : radio.action === 'undercut' ? 'Try the undercut' : radio.action === 'overcut' ? 'Try the overcut' : radio.action === 'weather-pit' ? 'Box for inters' : 'Pit under the Safety Car' }}</button></div>
+            <div class="ui-row sponsors-action" *ngFor="let radio of g.teamRadioMessages.slice(0,3)"><div><small>{{ radio.driver }} · lap {{ radio.lap }} · {{ radio.category.replace('-', ' ') }}</small><b>{{ radio.message }}</b></div><button type="button" class="ui-btn" *ngIf="radio.action" (click)="g.handleRadioAction(radio)">{{ radio.action === 'push' ? 'Push now' : radio.action === 'conserve' ? 'Save the tyres' : radio.action === 'balanced' ? 'Stay balanced' : radio.action === 'pit' ? 'Pit this lap' : radio.action === 'undercut' ? 'Try the undercut' : radio.action === 'overcut' ? 'Try the overcut' : radio.action === 'weather-pit' ? 'Change the tyres' : 'Pit under the Safety Car' }}</button></div>
           </section>
           </div>
           <div class="pit-call-back" *ngIf="g.strategyPlannerOpen && g.liveRaceLap > 0 && g.liveRaceLap < (liveRace.totalLaps || 0)" (click)="g.toggleStrategyPlanner()">
@@ -44,6 +44,8 @@
               <div><b>{{ pit.car.health }}% tyre life</b><small>{{ pit.car.tyre }}, {{ pit.car.age }} lap{{ pit.car.age === 1 ? '' : 's' }} old</small></div>
               <dl><div><dt>Ahead</dt><dd>{{ pit.car.ahead }}</dd></div><div><dt>Behind</dt><dd>{{ pit.behind }}</dd></div><div><dt>Stops made</dt><dd>{{ pit.car.pits }}</dd></div><div><dt>Laps left</dt><dd>{{ pit.left }}</dd></div></dl>
             </div>
+            <section class="pit-call-weather" aria-label="Weather" *ngIf="pit.weather as weather"><div><small>Weather</small><b>{{ weather.title }}</b><p>{{ weather.text }}. {{ weather.sure }}.</p></div>
+              <div class="pit-call-track"><div aria-hidden="true"><i [style.left.%]="weather.dry"></i><em></em></div><p><span>Wet track</span><span>Slicks work</span></p></div></section>
             <section class="pit-call-field" aria-label="Where a stop puts him" *ngIf="pit.field as field"><h3>Where a stop puts him</h3>
               <div class="pit-call-line" aria-hidden="true"><i *ngFor="let dot of field.dots" [style.left.%]="dot.x" [style.background]="dot.color" [class.own]="dot.own"></i><i class="now" [style.left.%]="field.now"></i><i class="after" [style.left.%]="field.after"></i></div>
               <div class="pit-call-places"><p><small>Now</small><b>P{{ pit.car.position }}</b></p><p><small>After a stop</small><b>P{{ pit.after.position }}</b><span>{{ pit.after.text }}</span></p></div>
@@ -57,7 +59,9 @@
               </section>
               <section class="pit-call-choice" [class.pick]="pit.pick === 'stay'" aria-label="Stay out"><h3>Stay out</h3><span class="pit-call-pick" *ngIf="pit.pick === 'stay'">Engineer's pick</span>
                 <p>{{ pit.stay }}</p><button type="button" class="ui-btn" [class.ui-btn-main]="pit.pick === 'stay'" [disabled]="!!g.pendingRaceDecision" (click)="g.stayOutFromPopup('stay')">Stay out</button></section>
-              <section class="pit-call-choice" [class.pick]="pit.pick === 'push'" aria-label="Push, then stop"><h3>Push, then stop</h3><span class="pit-call-pick" *ngIf="pit.pick === 'push'">Engineer's pick</span>
+              <section class="pit-call-choice" *ngIf="pit.wait as wait" [class.pick]="pit.pick === 'wait'" aria-label="Wait for the weather"><h3>Wait {{ wait.laps }} lap{{ wait.laps === 1 ? '' : 's' }}</h3><span class="pit-call-pick" *ngIf="pit.pick === 'wait'">Engineer's pick</span>
+                <p>{{ wait.text }}</p><button type="button" class="ui-btn" [class.ui-btn-main]="pit.pick === 'wait'" [disabled]="!!g.pendingRaceDecision" (click)="g.planStopFromPopup()">Plan the stop</button></section>
+              <section class="pit-call-choice" *ngIf="!pit.wait" [class.pick]="pit.pick === 'push'" aria-label="Push, then stop"><h3>Push, then stop</h3><span class="pit-call-pick" *ngIf="pit.pick === 'push'">Engineer's pick</span>
                 <p>{{ pit.push }}</p><button type="button" class="ui-btn" [class.ui-btn-main]="pit.pick === 'push'" [disabled]="!!g.pendingRaceDecision" (click)="g.stayOutFromPopup('overcut')">Push on</button></section>
             </div>
           </section>
@@ -83,9 +87,7 @@
               </div>
             </ng-container>
             <div class="race-call-options" *ngIf="decision.kind === 'rain'">
-              <button type="button" class="pick" (click)="g.applyRaceDecision('intermediate')"><b>Box for intermediates</b><small>The safe choice on a wet track. Lose pit time now for grip.</small></button>
-              <button type="button" (click)="g.applyRaceDecision('wet')"><b>Box for full wets</b><small>Best in heavy rain; slow if the track is only damp.</small></button>
-              <button type="button" (click)="g.applyRaceDecision('stay-slicks')"><b>Stay on slicks</b><small>Gamble that the rain stays light or passes quickly.</small></button>
+              <button type="button" *ngFor="let option of g.rainDecisionOptions(); let first = first" [class.pick]="first" (click)="g.applyRaceDecision(option.choice)"><b>{{ option.title }}</b><small>{{ option.text }}</small></button>
             </div>
             <div class="race-call-options" *ngIf="decision.kind === 'damage'">
               <button type="button" class="pick" (click)="g.applyRaceDecision('repair')"><b>Pit for a new front wing</b><small>Costs a stop now and wins back about {{ g.wingRepairGain(decision.driverName) | number:'1.1-1' }} s every lap.</small></button>

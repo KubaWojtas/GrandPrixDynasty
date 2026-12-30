@@ -37,14 +37,18 @@ export type PwStartOdds = { name: string; position: number; gain: number; hold: 
 export type PwPlanOption = { key: 'conservative' | 'balanced' | 'aggressive'; label: string; tyres: string; lost: number; quickest: boolean };
 export type PwDriverPlan = { asset: FantasyAsset; name: string; grid: number; start: string; stints: PwStint[]; stops: number; options: PwPlanOption[] };
 export type PwGapCar = { name: string; position: number; color: string; own: boolean; x: number; lx: number };
-export type PwLiveCar = { name: string; position: number; tyre: string; letter: string; health: number; ring: string; age: number; fuel: number | null; pits: number; ahead: string };
+export type PwLiveCar = { name: string; position: number; tyre: string; letter: string; health: number; ring: string; age: number; fuel: number | null; pits: number; ahead: string; /** What the wrong tyres cost on this track, and a stop you planned; empty when there is none. */ grip: string; stop: string };
 export type PitPopup = {
   kicker: string; title: string; drivers: { name: string; short: string; position: number }[];
   car: PwLiveCar; left: number; behind: string;
   /** The field as dots on a line, in percent; null when he is lapped. */
   field: { dots: { x: number; color: string; own: boolean }[]; now: number; after: number } | null;
   after: { position: number; text: string };
-  pick: 'stop' | 'stay' | 'push'; cost: number; costText: string; stay: string; push: string;
+  /** The weather now and next with the track from wet (0) to dry (100); null on a dry day. */
+  weather: { title: string; text: string; sure: string; dry: number } | null;
+  /** Waiting a few laps for the weather, when that makes sense. */
+  wait: { laps: number; tyre: string; text: string } | null;
+  pick: 'stop' | 'stay' | 'push' | 'wait'; cost: number; costText: string; stay: string; push: string;
   tyre: string; tyres: { name: string; letter: string; ring: string; note: string; used: boolean; chosen: boolean }[];
 };
 export type PwWage = { label: string; value: number; color: string; width: number };
@@ -718,15 +722,16 @@ export class PitWallFeature {
   pitPopupView(this: AppComponent): PitPopup | null {
     const race = this.pendingRace, entry = this.selectedStrategyEntry, lap = this.liveRaceLap;
     const rows = this.liveGaps(), index = rows.findIndex(row => row.entry === entry), car = this.liveCars().find(item => item.name === entry?.name);
-    const pit = this.strategyPlannerOptions.find(option => option.key === 'pit');
+    const pit = this.strategyPlannerOptions.find(option => option.key === 'weather-pit') ?? this.strategyPlannerOptions.find(option => option.key === 'pit');
     if (!race || !entry || !car || !pit || index < 0) return null;
-    const flag = this.neutralisationOnLap(race, lap), wet = this.rainOnLap(race, lap), left = this.strategyLapsRemaining;
+    const flag = this.neutralisationOnLap(race, lap), weather = this.pitWeather(race, lap), wait = this.waitForWeather(race, entry, lap), left = this.strategyLapsRemaining;
     const cost = this.pitStopSeconds(entry, flag), winBack = cost - pit.netSeconds, repair = carDamage.repairSeconds(entry.damage);
-    const names = wet ? ['Intermediate', 'Wet'] : ['Soft', 'Medium', 'Hard'], used = this.usedDryTyre(race, entry, lap), engineer = this.engineerTyre(race, entry, lap);
+    const names = weather || isRainTyre(entry.tyre) ? ['Soft', 'Medium', 'Hard', 'Intermediate', 'Wet'] : ['Soft', 'Medium', 'Hard'], used = this.usedDryTyre(race, entry, lap), engineer = this.engineerTyre(race, entry, lap);
     const tyre = names.includes(this.pitTyre) && this.pitTyre !== used ? this.pitTyre : engineer;
     const note = (name: string) => {
       if (name === used) return 'Used already';
-      if (wet) return name === 'Wet' ? 'For heavy rain' : 'For a damp track';
+      if (weather && (this.rainOnLap(race, lap) || isRainTyre(name))) return weather.notes[name];
+      if (isRainTyre(name)) return 'Only for rain';
       const lasts = punctureRisk(tyreCondition(name, left, this.raceTyreWear(race, entry))) === 0;
       return `${name === 'Soft' ? 'Quickest' : name === 'Medium' ? 'Quick' : 'Slowest'}, ${lasts ? 'can reach the flag' : 'needs another stop'}`;
     };
@@ -740,10 +745,11 @@ export class PitWallFeature {
       car, left, behind: next && next.gap < 999 && gap < 999 ? `${(next.gap - gap).toFixed(1)} s to ${surname(next.entry.name)}` : 'Nobody close',
       field: gap >= 999 ? null : { dots: line.cars.map(({ x, color, own }) => ({ x, color, own })), now: gap / line.max * 100, after: Math.min(100, after / line.max * 100) },
       after: { position: rows.filter((row, i) => i !== index && (row.gap >= 999 ? i < index : row.gap < after)).length + 1, text: near ? `${near.d.toFixed(1)} s ${near.text}${near.d < 4.5 && !flag ? ', in traffic' : ', no traffic'}` : '' },
-      pick: key === 'stay' ? 'stay' : key === 'overcut' ? 'push' : 'stop',
-      cost, costText: `Costs ${cost.toFixed(1)} s now${repair > 0 ? `, with ${repair.toFixed(1)} s to repair the car` : flag ? `, less than usual under the ${flag === 'SAFETY CAR' ? 'Safety Car' : 'Virtual Safety Car'}` : ''}. ${winBack >= 1 ? `Fresh tyres win back about ${Math.round(winBack)} s in ${left} lap${left === 1 ? '' : 's'}.` : 'These tyres are still fresh, so new ones win back very little.'}`,
+      weather: weather && { title: weather.title, text: weather.text, sure: weather.sure, dry: weather.dry }, wait,
+      pick: wait && key !== 'weather-pit' && isRainTyre(entry.tyre) ? 'wait' : key === 'stay' ? 'stay' : key === 'overcut' ? 'push' : 'stop',
+      cost, costText: `Costs ${cost.toFixed(1)} s now${repair > 0 ? `, with ${repair.toFixed(1)} s to repair the car` : flag ? `, less than usual under the ${flag === 'SAFETY CAR' ? 'Safety Car' : 'Virtual Safety Car'}` : ''}. ${pit.key === 'weather-pit' ? `If the weather stays like this, the right tyres win back about ${Math.round(winBack)} s.` : winBack >= 1 ? `Fresh tyres win back about ${Math.round(winBack)} s in ${left} lap${left === 1 ? '' : 's'}.` : 'These tyres are still fresh, so new ones win back very little.'}`,
       tyre, tyres: names.map(name => ({ name, letter: this.tyreLetter(name), ring: TYRE_RING[name], note: note(name), used: name === used, chosen: name === tyre })),
-      stay: `He keeps P${entry.position} for now. ${wet && !isRainTyre(entry.tyre) ? 'These tyres have little grip in the rain.' : entry.tyreAge >= 8 ? 'The old tyres get slower every lap.' : 'The tyres still have life in them.'}`,
+      stay: `He keeps P${entry.position} for now. ${car.grip ? `${car.grip.replace('Loses', 'He loses')}.` : entry.tyreAge >= 8 ? 'The old tyres get slower every lap.' : 'The tyres still have life in them.'}`,
       push: `He goes flat out on these tyres and stops later. ${entry.tyreAge >= 9 ? 'Risky: they are already well worn.' : 'Best with clear air in front of him.'}`,
     } as PitPopup);
   }
@@ -755,6 +761,7 @@ export class PitWallFeature {
   /** Pit pop-up: he stays out, at his own pace or flat out. */
   stayOutFromPopup(this: AppComponent, key: 'stay' | 'overcut'): void {
     const option = this.strategyPlannerOptions.find(item => item.key === key);
+    if (this.selectedStrategyEntry) this.dropPlannedCall(this.selectedStrategyEntry);
     if (option) this.applyStrategyPlan(option);
   }
 
@@ -788,6 +795,7 @@ export class PitWallFeature {
         health: Math.round(e.tyreConditionPercent ?? 100), ring: TYRE_RING[e.tyre] ?? '#d9dee7', age: e.tyreAge,
         fuel: e.fuelPercent != null ? Math.round(e.fuelPercent) : null, pits: e.pitStops,
         ahead: ahead ? (row.gap >= 999 ? 'lapped' : `${(row.gap - ahead.gap).toFixed(1)} s to ${surname(ahead.entry.name)}`) : 'Leading',
+        grip: this.tyreGripText(e), stop: this.plannedStopText(e),
       } as PwLiveCar;
     }));
   }

@@ -11,8 +11,6 @@ export type Weather = {
   /** Lap on which rain arrives, or -1 when it does not rain during the race. */
   rainLap: number;
   heavyRain: boolean;
-  /** Display label, e.g. "Changeable · rain on lap 14". */
-  weather: string;
 };
 
 /**
@@ -27,19 +25,13 @@ export function rollWeather(random: Random, laps: number, sundayRainChance: numb
     ? Math.max(3, Math.round(laps * (0.25 + random() * 0.45)))
     : -1;
   const heavyRain = (startsWet || rainLap > 0) && (sundayRainChance >= 60 ? random() < 0.32 : random() < 0.14);
-  const weather = startsWet
-    ? (heavyRain ? 'Wet start · heavy rain' : 'Wet start')
-    : rainLap > 0
-      ? (heavyRain ? 'Changeable · heavy rain on lap ' + rainLap : 'Changeable · rain on lap ' + rainLap)
-      : 'Dry';
-  return { startsWet, rainLap, heavyRain, weather };
+  return { startsWet, rainLap, heavyRain };
 }
 
-/** The race-log line announcing the conditions at the start. */
-export function weatherOpeningEvent(startsWet: boolean, rainLap: number, sundayRainChance: number): string {
-  if (startsWet) return 'Wet conditions at lights out; intermediate tyres are required.';
-  if (rainLap > 0) return `Dry at the start with a ${sundayRainChance}% forecast rain chance; teams are watching the sky.`;
-  return `Dry race conditions throughout despite a ${sundayRainChance}% forecast rain chance.`;
+/** The race-log line announcing the conditions at the start. It never tells whether rain is still to come. */
+export function weatherOpeningEvent(startsWet: boolean, heavyRain: boolean, sundayRainChance: number): string {
+  return startsWet ? `Wet conditions at lights out; ${heavyRain ? 'full wet' : 'intermediate'} tyres are required.`
+    : `Dry at the start with a ${sundayRainChance}% forecast rain chance; teams are watching the sky.`;
 }
 
 export type NeutralisationType = 'SAFETY CAR' | 'VIRTUAL SAFETY CAR' | '';

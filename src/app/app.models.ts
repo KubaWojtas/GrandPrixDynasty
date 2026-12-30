@@ -4,6 +4,7 @@ import type { DevelopmentStep } from './domain/car-design';
 import type { DriverMind } from './domain/driver-mindset';
 import type { BuildingFunding, BuildingKey, OwnerAnswer } from './domain/owner-talks';
 import type { PartStages } from './domain/part-development';
+import type { WeatherCall } from './domain/race-weather';
 import type { InboxCategory } from './domain/career-inbox';
 /** Shared domain types for Grand Prix Dynasty. Keep these independent from UI code. */
 export type Driver = { name: string; rating: number; team: string };
@@ -14,7 +15,7 @@ export type RaceLapSnapshot = { lap: number; entries: { name: string; team: stri
 export type RaceDecision = { kind: 'safety-car' | 'vsc' | 'rain' | 'damage' | 'team-orders' | 'strategy'; event: string; lap: number; title: string; description: string; driverName?: string };
 export type TeamRadioMessage = { id: string; lap: number; category: 'strategy' | 'tyres' | 'traffic' | 'damage' | 'weather' | 'race-control'; driver: string; message: string; action?: 'push' | 'balanced' | 'conserve' | 'pit' | 'undercut' | 'overcut' | 'weather-pit' | 'sc-pit' };
 export type StrategyPlanOption = { key: 'pit' | 'stay' | 'undercut' | 'overcut' | 'weather-pit'; title: string; subtitle: string; netSeconds: number; positionDelta: number; risk: 'Low' | 'Medium' | 'High'; reason: string; actionLabel: string }; 
-export type Race = { round: number; name: string; country: string; results: Result[]; fantasyResults: Result[]; winner: string; fantasyPoints: number; qualifying?: Result[]; fantasyQualifying?: Result[]; q1?: Result[]; q2?: Result[]; q3?: Result[]; weather?: string; forecastUsed?: ForecastDay[]; raceEvents?: string[]; overtakes?: number; totalLaps?: number; liveSnapshots?: RaceLapSnapshot[]; holdTeammates?: boolean; driverMinds?: Record<string, DriverMind>; simulationVersion?: number; simulationSeed?: string; processedLaps?: number[] }
+export type Race = { round: number; name: string; country: string; results: Result[]; fantasyResults: Result[]; winner: string; fantasyPoints: number; qualifying?: Result[]; fantasyQualifying?: Result[]; q1?: Result[]; q2?: Result[]; q3?: Result[]; weather?: string; /** What falls on each lap, one digit per lap; see domain/race-weather.ts. */ sky?: string; weatherCalls?: WeatherCall[]; /** Stops you planned from the pit pop-up: the lap, by driver. */ plannedCalls?: Record<string, number>; forecastUsed?: ForecastDay[]; raceEvents?: string[]; overtakes?: number; totalLaps?: number; liveSnapshots?: RaceLapSnapshot[]; holdTeammates?: boolean; driverMinds?: Record<string, DriverMind>; simulationVersion?: number; simulationSeed?: string; processedLaps?: number[] }
 export type PowerUnitState = { driverName: string; engineWearPercent: number; gearboxWearPercent: number; engineBroken: boolean; engineReplacements: number; gearboxReplacements: number; gridPenaltyNextRace: number };
 export type QualifyingCandidate = { name: string; team: string; rating: number; teamRating: number; reliability: number; fantasy: boolean; pace: number; lapSeconds: number; eliminated?: boolean };
 export type FantasyAsset = { type: string; name: string; displayName?: string; detail: string; rating: number; season?: number; constructorName?: string };

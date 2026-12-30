@@ -22,7 +22,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-81 | Season pages in the pit wall style | Penpot design approved on 2026-12-26. Two tabs instead of six: Calendar and Standings (with the statistics). Board and Career move to Team (GPD-92). Regulations is only under Car. |
 | GPD-82 | The next race estimate leaves out costs | The estimate counts running the race and salaries, but not the factory staff and the buildings (about €454k a race for Williams), so it looks too good. |
 | GPD-83 | A career that starts in 2027 has a manager contract from 2026 | The contract shows 2026 to 2028. It should start in the season the career starts: 2027 to 2029. |
-| GPD-101 | More kinds of rain | Drizzle (slicks still work but are slower), rain (intermediates) and heavy rain (full wets, more crashes and Safety Cars). Rain can start, get heavier, ease off or stop during the race, and the track then dries over a few laps. The forecast shows the kind of rain, and the engineer warns before a change but can be wrong. Penpot design first. Compare many simulated races before and after. |
+| GPD-101 | More kinds of rain | Drizzle (slicks still work but are slower), rain (intermediates) and heavy rain (full wets, more crashes and Safety Cars). Rain can start, get heavier, ease off or stop during the race, and the track then dries over a few laps. The forecast shows the kind of rain, and the engineer warns before a change but can be wrong. Built on `features/GPD-101`, waiting for approval to merge. |
 | GPD-102 | Wind | Calm, breezy or strong for each day. Strong wind causes more mistakes and makes a low wing harder to drive; drivers with high consistency lose less. After GPD-101, Penpot design first. |
 
 ## Epics: new ways to play
