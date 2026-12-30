@@ -334,9 +334,9 @@ export class WeekendAndStatsFeature {
   get strategyTwoStopTitle(): string { const self = this as unknown as AppComponent; return `${self.strategyPlanTyres('two').join(' → ')} · laps ${self.strategyPitLapTwoA} & ${self.strategyPitLapTwoB}`; }
   get strategyOneStopSummary(): string { const self = this as unknown as AppComponent; const [first, second] = self.strategyPlanTyres('one'); return `One pit stop on lap ${self.strategyPitLapOne}: ${first.toLowerCase()} tyres to the stop, then ${second.toLowerCase()} to the finish.`; }
   get strategyTwoStopSummary(): string { const self = this as unknown as AppComponent; return `Two stops on laps ${self.strategyPitLapTwoA} and ${self.strategyPitLapTwoB}: three shorter stints on younger tyres, for one extra trip through the pit lane.`; }
-  /** How fast tyres age in the strategy planner: forecast temperature, circuit and the weekend wing level. */
+  /** How fast tyres age in the strategy planner: forecast temperature, circuit, the weekend wing level and the car's own parts. */
   /** Tyre wear the race plan works with. Without long runs on Friday it is the team's guess, a few per cent off. */
-  get strategyWearFactor(): number { const self = this as unknown as AppComponent; return lapPace.trackTemperatureFactor(self.weekendForecast[2]?.temperature ?? 25) * self.nextCircuitProfile.tyreWear * circuitProfiles.WING_SETUPS[self.effectiveWingLevel].tyreWear * self.tyreReadError(); }
+  get strategyWearFactor(): number { const self = this as unknown as AppComponent; return lapPace.trackTemperatureFactor(self.weekendForecast[2]?.temperature ?? 25) * self.nextCircuitProfile.tyreWear * circuitProfiles.WING_SETUPS[self.effectiveWingLevel].tyreWear * self.packageTyreWear(true) * self.tyreReadError(); }
   get strategyOneStopTotal(): number { const self = this as unknown as AppComponent; return self.strategyTotalLoss('one'); }
   get strategyTwoStopTotal(): number { const self = this as unknown as AppComponent; return self.strategyTotalLoss('two'); }
   get weekendDebrief(): {good:string[]; bad:string[]; tip:string} {

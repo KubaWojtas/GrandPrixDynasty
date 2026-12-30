@@ -99,7 +99,7 @@ test('the race engine and qualifying use track fit, circuit wear, Safety Car ris
   // Friday practice gains come on top of the setup gain (GPD-38).
   assert.match(ts, /- \(this\.trackFitFor\(team\.name, false\) - lapPace\.setupGain\(this\.teamFeedback\(team\.name\)\) - this\.rivalPracticeGain\(team\.name, 'qualifying'\)\) \/ \.035;/);
   assert.match(ts, /- \(this\.trackFitFor\(this\.playerEntryTeamName\(driverName\), true\) - lapPace\.setupGain\(this\.teamFeedback\(this\.playerEntryTeamName\(driverName\)\)\) - this\.practiceGainFor\(driverName, 'qualifying'\)\) \/ \.035;/);
-  assert.match(ts, /const circuitWear = liveCircuit\.tyreWear \* liveWing\.tyreWear \* heatWear \* hurt\.tyreWear;/);
+  assert.match(ts, /const circuitWear = liveCircuit\.tyreWear \* liveWing\.tyreWear \* heatWear \* hurt\.tyreWear \* this\.packageTyreWear\(entry\.fantasy\);/);
 });
 
 test('the player chooses a wing level before qualifying; it is saved and resets after each race', () => {

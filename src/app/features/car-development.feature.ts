@@ -274,6 +274,8 @@ export class CarDevelopmentFeature {
   }
   get developmentPackagePoints(): number { const self = this as unknown as AppComponent; const points = self.installedPackagePoints(); return points.engine + points.aero + points.chassis; }
   get developmentPackageWearMultiplier(): number { const self = this as unknown as AppComponent; return (Object.keys(self.careerPackages) as UpgradeKey[]).reduce((multiplier,key) => multiplier * (self.selectedDevelopmentPackage(key)?.tyreWearMultiplier ?? 1), 1); }
+  /** What the car's own parts do to its tyre wear. Only your car has development packages. */
+  packageTyreWear(this: AppComponent, own: boolean): number { return own && this.careerStarted ? this.developmentPackageWearMultiplier : 1; }
   get developmentPackageReliabilityBonus(): number { const self = this as unknown as AppComponent; return (Object.keys(self.careerPackages) as UpgradeKey[]).reduce((sum,key) => sum + (self.selectedDevelopmentPackage(key)?.reliabilityBonus ?? 0) * (self.careerPackageQuality[key] ?? 1) * self.regulationEfficiency(key), 0); }
   get queuedDevelopmentCommitment(): number { const self = this as unknown as AppComponent; return self.developmentQueue.reduce((sum, queued) => sum + (self.developmentPackages.find(item => item.id === queued.packageId)?.cost ?? 0), 0); }
   get canChooseCareerRebuildPhilosophy(): boolean { const self = this as unknown as AppComponent; return self.canManageTeamOrders && self.careerRebuildPhilosophyYear !== self.seasonYear; }

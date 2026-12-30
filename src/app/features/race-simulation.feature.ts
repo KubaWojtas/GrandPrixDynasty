@@ -85,7 +85,7 @@ export class RaceSimulationFeature {
       const setup = circuitProfiles.WING_SETUPS[wing];
       const friday = fantasy ? this.practiceGainFor(driverName, 'race') : this.rivalPracticeGain(teamName, 'race');
       const wetFriday = fantasy ? this.practiceWetSetupFor(driverName) : this.rivalPracticeWetSetup(teamName);
-      return { fit: circuitProfiles.trackFitSeconds(car, circuit, wing) - lapPace.setupGain(this.teamFeedback(teamName)) - friday, fields: { wing, straightLineEdge: car.powerEdge + setup.power, tyreWearSetup: setup.tyreWear, wetSetup: setup.wetPenalty * wetFriday } };
+      return { fit: circuitProfiles.trackFitSeconds(car, circuit, wing) - lapPace.setupGain(this.teamFeedback(teamName)) - friday, fields: { wing, straightLineEdge: car.powerEdge + setup.power, tyreWearSetup: setup.tyreWear * this.packageTyreWear(fantasy), wetSetup: setup.wetPenalty * wetFriday } };
     };
     const gridPos = (name: string, fantasy: boolean, fallback: number) => { const index = grid.findIndex(q => q.name === name && q.fantasy === fantasy); return index >= 0 ? index + 1 : fallback; };
     for (const team of this.constructors) for (const driver of team.drivers) {
@@ -134,7 +134,7 @@ export class RaceSimulationFeature {
     const passingFactor = raceEnvironment.passingFactor(race.name);
     const pitBaseLoss = raceEnvironment.pitBaseLoss(race.name);
 
-    // Tyres age faster on hard-wearing circuits, on hot days and with a low wing (more sliding).
+    // Tyres age faster on hard-wearing circuits, on hot days, with a low wing (more sliding) and with parts that are hard on them.
     const raceTemperatureWear = lapPace.trackTemperatureFactor(sundayForecast.temperature) * circuit.tyreWear;
     const entryWear = (entry: RaceEntry) => raceTemperatureWear * entry.tyreWearSetup;
     // Rival strategists compare a one-stop with a two-stop for this circuit, temperature and wing level.

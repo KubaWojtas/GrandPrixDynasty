@@ -727,7 +727,7 @@ export class PitWallFeature {
     const note = (name: string) => {
       if (name === used) return 'Used already';
       if (wet) return name === 'Wet' ? 'For heavy rain' : 'For a damp track';
-      const lasts = punctureRisk(tyreCondition(name, left, this.raceTyreWear(race))) === 0;
+      const lasts = punctureRisk(tyreCondition(name, left, this.raceTyreWear(race, entry))) === 0;
       return `${name === 'Soft' ? 'Quickest' : name === 'Medium' ? 'Quick' : 'Slowest'}, ${lasts ? 'can reach the flag' : 'needs another stop'}`;
     };
     const gap = rows[index].gap, after = gap + cost, running = rows.filter((row, i) => i !== index && row.gap < 999);

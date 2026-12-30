@@ -348,8 +348,8 @@ export class LiveRaceFeature {
     const clear = Number(log.map(event => event.match(/^Track clear on lap (\d+)/)?.[1]).find(value => !!value) ?? Number.POSITIVE_INFINITY);
     return deployed && lap >= Number(deployed[2]) && lap < clear ? deployed[1] as 'SAFETY CAR' | 'VIRTUAL SAFETY CAR' : '';
   }
-  /** How fast tyres wear at this race: the circuit and the heat of the day. */
-  raceTyreWear(this: AppComponent, race: Race): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race); }
+  /** How fast this car wears its tyres at this race: the circuit, the heat of the day and the car's own parts. */
+  raceTyreWear(this: AppComponent, race: Race, car: { fantasy: boolean }): number { return this.circuitProfileForRace(race).tyreWear * this.trackHeatWear(race) * this.packageTyreWear(car.fantasy); }
   /** The compound a car may not fit now: a dry race needs two, so the first stop always fits a different one. */
   usedDryTyre(this: AppComponent, race: Race, car: RaceLapSnapshot['entries'][number], lap: number): string { return car.pitStops === 0 && !this.rainOnLap(race, lap) ? car.tyre : ''; }
   /** The tyre the engineer fits when nobody chooses one: rain tyres in the wet, otherwise the quickest compound for the laps ahead. */
@@ -357,7 +357,7 @@ export class LiveRaceFeature {
     if (this.rainOnLap(race, lap)) return /heavy/i.test(race.weather ?? '') ? 'Wet' : 'Intermediate';
     const laps = race.liveSnapshots ?? [], next = livePitPlan.nextPlannedStop(laps, car, lap, car.pitStops, 'Medium');
     const stint = livePitPlan.newStintLength(laps, car, lap, car.pitStops, next, race.totalLaps ?? lap);
-    return lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), [this.usedDryTyre(race, car, lap) as lapPace.DryCompound], this.raceTyreWear(race));
+    return lapPace.bestCompoundForStint(Math.min(stint, this.circuitProfileForRace(race).maxStint ?? stint), [this.usedDryTyre(race, car, lap) as lapPace.DryCompound], this.raceTyreWear(race, car));
   }
   /** Seconds one of your cars loses with a stop now: the pit lane, your crew and the repair of any damage. */
   pitStopSeconds(this: AppComponent, car: RaceLapSnapshot['entries'][number], neutralisation: string): number {
@@ -511,7 +511,7 @@ export class LiveRaceFeature {
       const wetTyre = tyre === 'Intermediate' || tyre === 'Wet';
       // The car's weekend wing level and the circuit change how fast its tyres age and how it copes in the wet.
       const liveWing = circuitProfiles.WING_SETUPS[this.wingLevelFor(entry.fantasy ? this.playerEntryTeamName(entry.name) : entry.team, entry.fantasy)];
-      const circuitWear = liveCircuit.tyreWear * liveWing.tyreWear * heatWear * hurt.tyreWear;
+      const circuitWear = liveCircuit.tyreWear * liveWing.tyreWear * heatWear * hurt.tyreWear * this.packageTyreWear(entry.fantasy);
       const compound = lapPace.compoundPace(tyre);
       // A visible tyre-life model. Softs are quick but fade earlier;
       // hards last longer. Push mode accelerates wear, while conserve mode protects it.
