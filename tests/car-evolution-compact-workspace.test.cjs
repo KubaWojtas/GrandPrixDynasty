@@ -23,7 +23,7 @@ test('Delivered parts record what they brought', () => {
 
 test('Rival and regulation views disclose estimate/context limitations', () => {
   assert.match(html, /Seconds a lap behind the best car, estimates/);
-  assert.match(html, /Next year<\/h2><small>\{\{ upcomingRegulation\.year \}\}/);
+  assert.match(html, /An estimate with the car you have today/);
   assert.match(html, /carViewTab === 'rivals'/);
   assert.match(html, /carViewTab === 'regulations'/);
 });

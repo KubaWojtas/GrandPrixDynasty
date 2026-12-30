@@ -40,7 +40,7 @@
                 <section class="ui-card car-next" aria-label="Next year's car"><h2>Next year's car</h2>
                   <p class="car-next-found"><strong>{{ work.found }}</strong><span>a lap found for the {{ work.year }} car so far</span></p>
                   <p>If you keep dividing the work like this, it becomes about {{ work.forecast }} before the winter. The real car can turn out better or worse.</p>
-                  <p class="ui-soft" *ngIf="g.upcomingRegulation.major">Work on {{ g.packageCategoryLabel(g.upcomingRegulation.category) | lowercase }} counts one and a half times, because of the new rules.</p>
+                  <p class="ui-soft" *ngIf="g.upcomingRegulation.major">{{ g.newRulesNextYear() }} work counts one and a half times, because of the new rules.</p>
                   <p class="ui-soft">{{ work.tunnelNote }}</p>
                 </section>
               </div>
@@ -97,18 +97,25 @@
               </section>
             </ng-container>
 
-            <div class="market-split" *ngIf="g.carViewTab === 'regulations'">
-              <div class="market-main">
-                <section class="ui-card" aria-label="This year's rules"><div class="ui-head"><h2>{{ g.currentRegulation.title }}</h2><small>{{ g.currentRegulation.year }} rules</small></div>
-                  <p class="ui-soft">{{ g.currentRegulation.description }}</p>
-                  <div class="drivers-facts market-gap"><div><small>{{ g.currentRegulation.major ? 'Change' : 'Development efficiency' }}</small><b>{{ g.currentRegulation.major ? 'Major, ' + (g.packageCategoryLabel(g.currentRegulation.category) | lowercase) : (g.currentRegulation.efficiency * 100).toFixed(0) + '%' }}</b></div><div *ngIf="!g.currentRegulation.major"><small>Adapting costs</small><b>{{ g.shortMoney(g.regulationAdaptationCost) }}</b></div><div><small>Your car</small><b [class.car-warn]="!g.currentRegulation.adapted">{{ g.currentRegulation.adapted ? 'Adapted' : 'Not adapted' }}</b></div></div>
-                  <div class="ui-actions market-gap" *ngIf="g.canAdaptCurrentRegulation"><button type="button" class="ui-btn" [class.ui-btn-main]="g.canAdaptCurrentRegulation" (click)="g.adaptToCurrentRegulation()">Adapt the design, {{ g.shortMoney(g.regulationAdaptationCost) }}</button></div>
+            <ng-container *ngIf="g.carViewTab === 'regulations'"><ng-container *ngIf="g.rulesView() as rules">
+              <section class="ui-card rules-years" aria-label="The next four seasons"><div class="ui-head"><h2>The next four seasons</h2><small *ngIf="g.seasonYear < 2030">The 2030 rules are planned, not final</small></div>
+                <div class="rules-line" aria-hidden="true"><span [style.width.%]="rules.progress"></span></div>
+                <ol><li *ngFor="let rule of rules.years" [class]="rule.tone ? 'tone-' + rule.tone : ''"><i aria-hidden="true"></i>
+                  <div class="rules-year"><b>{{ rule.year }}</b><em>{{ rule.pill }}</em></div>
+                  <div><h3>{{ rule.title }}</h3><p>{{ rule.text }}</p><strong>{{ rule.note }}</strong>
+                    <button type="button" class="ui-btn" *ngIf="rule.adapt" (click)="g.adaptToCurrentRegulation()" [disabled]="!g.canAdaptCurrentRegulation">Adapt the car, {{ g.shortMoney(g.regulationAdaptationCost) }}</button></div>
+                </li></ol>
+              </section>
+              <div class="rules-columns" *ngIf="rules.big as big">
+                <section class="ui-card" aria-label="What the big change takes away"><div class="ui-head"><h2>What {{ big.year }} takes away</h2><small>The more an area is worth now, the more you lose</small></div>
+                  <div class="rules-loss" *ngFor="let row of big.losses"><div><h3>{{ row.label }}</h3><p>{{ row.text }}</p></div><span class="ui-bar"><span [style.width.%]="row.width"></span></span><b>{{ row.seconds | number:'1.2-2' }} s</b></div>
+                  <p class="ui-soft">An estimate with the car you have today. The real loss can be smaller or bigger.</p>
+                </section>
+                <section class="ui-card rules-early" aria-label="Start early or late"><div class="ui-head"><h2>Start early or late</h2></div>
+                  <b class="rules-times">1.5×</b><p>In {{ big.before }}, work on next year's car counts one and a half times in {{ big.areas }}.</p>
+                  <p class="rules-split"><span>On the {{ rules.carYear }} car from next month</span><b>{{ rules.split }}</b></p><p>You can change this each month.</p>
+                  <button type="button" class="ui-btn" (click)="g.carViewTab = 'development'">Divide the work</button>
                 </section>
               </div>
-              <div class="market-side">
-                <section class="ui-card" aria-label="Next year's rules"><div class="ui-head"><h2>Next year</h2><small>{{ g.upcomingRegulation.year }}</small></div>
-                  <div class="ui-row"><div><b>{{ g.upcomingRegulation.title }}{{ g.upcomingRegulation.major ? ', a major change' : '' }}</b><small>{{ g.upcomingRegulation.description }}</small></div></div>
-                </section>
-              </div>
-            </div>
-          
+              <section class="ui-card rules-after" aria-label="Later"><b>{{ g.seasonYear < 2030 ? 'After 2030' : 'Later' }}</b><span>A big change comes every four to five years. You always hear it at least a year ahead.</span></section>
+            </ng-container></ng-container>

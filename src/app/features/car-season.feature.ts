@@ -1,3 +1,4 @@
+import { areaNames, ruleAreas } from '../domain/rule-calendar';
 import { nextCarHelp, tunnelHelp } from '../domain/staff-roles';
 import { carSeconds } from '../domain/car-seconds';
 import type { RivalTeamProfile, UpgradeKey } from '../app.models';
@@ -104,27 +105,27 @@ export class CarSeasonFeature {
   /** Builds every team's new car for the season, after the new rules are known. Also resets the cost cap. */
   buildCarsForNewSeason(this: AppComponent, year: number): void {
     this.costCapSpent = 0;
-    const rule = this.currentRegulation.year === year && this.currentRegulation.major ? this.currentRegulation : null;
+    const areas = this.currentRegulation.year === year ? ruleAreas(this.currentRegulation) : [], lost: Record<string, number> = {};
     for (const team of this.constructors) {
       const own = team.name === this.selectedCareerConstructorName;
       const quality = nextCar.newCarQuality(own ? this.ownNewCarSuccess(year) : this.hashRandom(`${this.careerSaveId}|new-car|${year}|${team.name}`)());
       const work = this.workPlan.work[team.name] ?? 0;
       if (own) this.announceNewCar(work, quality);
-      let design = carDesign.winterDesign(this.carDesignOf(team.name), this.carWorkOf(team.name), nextCar.nextCarWork(work, rule?.category as CarArea | undefined, quality));
+      let design = carDesign.winterDesign(this.carDesignOf(team.name), this.carWorkOf(team.name), nextCar.nextCarWork(work, areas, quality));
       const engine = this.storylines.engines[team.name];
       if (engine?.from === year) design = carDesign.withNewEngine(design, engine.before, engine.supplier);
-      if (rule) {
-        const area = rule.category as CarArea;
-        const random = this.hashRandom(`${this.careerSaveId}|rule-change|${year}|${carDesign.ruleChangeGroup(team.name, area, this.engineSupplierOf(team.name, year))}`)();
-        const specialist = own ? this.recentTechnicalPlanCount('facilities') * 0.08 : this.rivalTeamPhilosophy(team.name) === 'Regulation specialist' ? 0.2 : 0;
+      const before = carDesign.carRating(design), specialist = own ? this.recentTechnicalPlanCount('facilities') * 0.08 : this.rivalTeamPhilosophy(team.name) === 'Regulation specialist' ? 0.2 : 0;
+      for (const area of areas) {
+        const random = this.hashRandom(`${this.careerSaveId}|rule-change|${year}|${area}|${carDesign.ruleChangeGroup(team.name, area, this.engineSupplierOf(team.name, year))}`)();
         design = carDesign.applyRuleChange(design, area, carDesign.ruleChangeShare(random) * (1 - specialist));
       }
+      lost[team.name] = before - carDesign.carRating(design);
       this.carDesigns[team.name] = design;
     }
     this.movePromisesToNewCar();
     this.carParts = {};
     this.workPlan = { ...this.workPlan, order: [], work: {} };
-    if (rule) this.announceRuleChange(rule.category as CarArea);
+    if (areas.length) this.announceRuleChange(areas, lost);
   }
 
   /** A promise to a driver counts the parts from the day you made it, so it moves along when the new car starts without parts. */
@@ -138,15 +139,14 @@ export class CarSeasonFeature {
     }
   }
 
-  announceRuleChange(this: AppComponent, area: CarArea): void {
-    const label = this.packageCategoryLabel(area).toLowerCase();
-    const lost = (team: string) => this.carDesignOf(team).lost * carDesign.AREA_WEIGHT[area];
+  announceRuleChange(this: AppComponent, areas: CarArea[], points: Record<string, number>): void {
+    const label = areaNames(areas).toLowerCase(), lost = (team: string) => points[team] ?? 0;
     const own = this.selectedCareerConstructorName;
     const byLoss = this.constructors.map(team => team.name).sort((a, b) => lost(b) - lost(a));
     const rank = byLoss.indexOf(own) + 1;
     this.rivalPaddockNews = [`New ${label} rules: ${byLoss[0]} loses the most (about ${carSeconds(lost(byLoss[0])).toFixed(2)} s a lap), ${byLoss.at(-1)} the least.`, ...this.rivalPaddockNews].slice(0, 12);
     this.addCareerMail('management', 'Technical director', `${this.currentRegulation.title}: our car after the rule change`,
-      `The new rules cost us about ${carSeconds(lost(own)).toFixed(2)} s a lap in ${label}, which is number ${rank} of ${byLoss.length} on the list of biggest losses. ${byLoss[0]} is hit hardest and ${byLoss.at(-1)} least. The work we did on this car last year is already in it, and it counted one and a half times in this area. New parts have to do the rest.`);
+      `The new rules cost us about ${carSeconds(lost(own)).toFixed(2)} s a lap in ${label}, which is number ${rank} of ${byLoss.length} on the list of biggest losses. ${byLoss[0]} is hit hardest and ${byLoss.at(-1)} least. The work we did on this car last year is already in it, and it counted one and a half times ${areas.length > 1 ? 'in these areas' : 'in this area'}. New parts have to do the rest.`);
   }
 
   /** Tells you what last year's work brought, and whether the car does what was promised. */
@@ -237,18 +237,6 @@ export class CarSeasonFeature {
   /** The team the player leaves becomes a rival. Designs and parts belong to the teams, so every car stays as it is. */
   swapManagedCar(this: AppComponent, previousTeam: string, newTeam: string): void {
     if (previousTeam && previousTeam !== newTeam) this.rivalTeamProfiles[previousTeam] = this.defaultRivalProfile(previousTeam, this.seasonYear);
-  }
-
-  /** Whether a year brings a major rule change, and to which area. Two changes in a row never hit the same area. */
-  majorRuleChange(this: AppComponent, year: number): CarArea | null {
-    let change: number = this.startSeason, area: CarArea | null = null;
-    while (change < year) {
-      const random = this.hashRandom(`${this.careerSaveId}|major-rules|${change}`);
-      change += carDesign.yearsToNextMajorChange(random());
-      const options = carDesign.CAR_AREAS.filter(item => item !== area);
-      area = options[Math.floor(random() * options.length)];
-    }
-    return change === year ? area : null;
   }
 
   /** At the end of a season the owners take most of the cash above the limit they set. */

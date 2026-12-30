@@ -94,10 +94,15 @@ export function withWork(design: CarDesign, work: CarWork): CarDesign {
   return car;
 }
 
-/** Applies a major rule change. `share` (0 to 1) is how much of the area's advantage no longer works. */
-export function applyRuleChange(design: CarDesign, area: CarArea, share: number): CarDesign {
+/** Car rating points a big rule change takes from one area. `share` (0 to 1) is how much of its advantage no longer works. */
+export function ruleChangeLoss(design: CarDesign, area: CarArea, share: number): number {
   const points = RULE_CHANGE_BASE_POINTS + Math.max(0, design[area] - RULE_CHANGE_LEVEL) * clamp(share, 0, 1) * RULE_CHANGE_POINTS_PER_POINT;
-  const lost = Math.min(points / AREA_WEIGHT[area], design[area] - LOWEST_DESIGN);
+  return Math.min(points, (design[area] - LOWEST_DESIGN) * AREA_WEIGHT[area]);
+}
+
+/** Applies a big rule change to one area. */
+export function applyRuleChange(design: CarDesign, area: CarArea, share: number): CarDesign {
+  const lost = ruleChangeLoss(design, area, share) / AREA_WEIGHT[area];
   return { ...design, [area]: design[area] - lost, lost };
 }
 
@@ -126,11 +131,6 @@ export function ruleChangeGroup(teamName: string, area: CarArea, supplier = TEAM
 /** Share of the area a team loses, from a random value in [0, 1). */
 export function ruleChangeShare(random: number): number {
   return 0.15 + clamp(random, 0, 1) * 0.8;
-}
-
-/** Years until the next major rule change after one: two, three or four. */
-export function yearsToNextMajorChange(random: number): number {
-  return 2 + Math.min(2, Math.floor(clamp(random, 0, 1) * 3));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

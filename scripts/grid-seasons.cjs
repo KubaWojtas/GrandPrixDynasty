@@ -26,16 +26,18 @@ function playGrid(seed, seasons = 10) {
     appetite: { engine: 0.85 + random() * 0.4, aero: 0.85 + random() * 0.4, chassis: 0.85 + random() * 0.4, reliability: 0.6 + random() * 0.3 },
   }));
   const history = [];
-  let nextChange = design.yearsToNextMajorChange(random());
+  // Four or five years between two big changes, as in the game.
+  const years = () => 4 + Math.floor(random() * 2);
+  let nextChange = years();
   for (let season = 0; season < seasons; season++) {
     const major = season === nextChange ? design.CAR_AREAS[Math.floor(random() * 3)] : null;
-    if (major) nextChange += design.yearsToNextMajorChange(random());
+    if (major) nextChange += years();
     const shares = {};
     for (const team of teams) {
       if (season) {
         // Every team divides its work the normal way; its place decides the tunnel time.
         const work = MONTHS * 30 * next.dayOfNextCarWork(next.NORMAL_SPLIT, team.place, 30);
-        team.design = design.winterDesign(team.design, parts.workOf(team.fitted), next.nextCarWork(work, major, next.newCarQuality(random())));
+        team.design = design.winterDesign(team.design, parts.workOf(team.fitted), next.nextCarWork(work, major ? [major] : [], next.newCarQuality(random())));
       }
       team.fitted = [];
       const overweight = parts.startingOverweight(random());

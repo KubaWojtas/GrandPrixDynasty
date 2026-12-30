@@ -1,3 +1,4 @@
+import { isQuiet, rulesOf } from '../domain/rule-calendar';
 import * as teamCosts from '../domain/team-costs';
 import type {
   UpgradeKey,
@@ -7,14 +8,6 @@ import type {
   TechnicalRegulation,
 } from '../app.models';
 import type { AppComponent } from '../app.component';
-import * as carDesign from '../domain/car-design';
-
-/** The big rule changes that come every two to four years. Each throws away part of one area of every car. */
-const MAJOR_RULES: Record<carDesign.CarArea, { title: string; description: string }> = {
-  engine: { title: 'New power-unit formula', description: 'The engine rules change completely. Part of every power unit is no longer legal, and teams with the same supplier share the same fate.' },
-  aero: { title: 'New aerodynamic concept', description: 'New rules for wings and floor make part of every aerodynamic design illegal. Cars that relied on downforce lose the most.' },
-  chassis: { title: 'New chassis and suspension rules', description: 'New dimensions, weight and suspension rules make part of every chassis unusable.' },
-};
 
 /**
  * New year rollover and technical regulations.
@@ -82,7 +75,7 @@ export class SeasonRolloverFeature {
     this.settleOwnerWishes();
     this.settleSponsorDrivers();
     for(const relation of Object.values(this.driverRelations)){relation.talksThisSeason=0;}
-    this.currentRegulation = {...this.upcomingRegulation, adapted:!!this.upcomingRegulation.major};
+    this.currentRegulation = {...this.upcomingRegulation, adapted:!!this.upcomingRegulation.major || isQuiet(this.upcomingRegulation)};
     this.upcomingRegulation = this.generateRegulation(this.seasonYear + 1);
     for (const junior of this.academyRoster) junior.academySeasons += 1;
     this.buildCarsForNewSeason(this.seasonYear);
@@ -105,28 +98,18 @@ export class SeasonRolloverFeature {
   sanitizeAcademyProspect(this: AppComponent, item:any): AcademyProspect { const potential = Math.max(45,Math.min(99,Math.round(Number(item.potential)||60))); const rating = Math.max(35,Math.min(potential,Math.round(Number(item.rating)||45))); return {id:String(item.id),name:String(item.name).slice(0,40),age:Math.max(15,Math.min(22,Math.floor(Number(item.age)||18))),rating,potential,pace:Math.max(30,Math.min(potential,Math.round(Number(item.pace)||rating))),consistency:Math.max(30,Math.min(potential,Math.round(Number(item.consistency)||rating))),racecraft:Math.max(30,Math.min(potential,Math.round(Number(item.racecraft)||rating))),wetWeather:Math.max(30,Math.min(potential,Math.round(Number(item.wetWeather)||rating))),scoutingCost:250000}; }
   hash(this: AppComponent, text: string): number { let h = 2166136261; for (let i=0;i<text.length;i++) h = Math.imul(h ^ text.charCodeAt(i),16777619); return h >>> 0; }
   validQuality(this: AppComponent, value: any): number { return Number.isFinite(value) ? Math.max(0.9, Math.min(1.1, Number(value))) : 1; }
-  baselineRegulation(this: AppComponent): TechnicalRegulation { return {id:`baseline-${this.startSeason}`,year:this.startSeason,title:'Stable technical baseline',description:'The opening season starts under the baseline technical framework. A future technical change has been announced for next year.',category:'aero',efficiency:1,adaptationCost:0,adapted:true}; }
+  /** The first season of a career: the car already fits the rules of that year. */
+  baselineRegulation(this: AppComponent): TechnicalRegulation { return {...this.generateRegulation(this.startSeason),id:`baseline-${this.startSeason}`,adapted:true}; }
   generateRegulation(this: AppComponent, year:number, previousTitle?:string): TechnicalRegulation {
-    const profiles: Omit<TechnicalRegulation,'id'|'year'|'adapted'>[] = [
-      {title:'Floor and aero efficiency review',description:'Tighter floor-edge and aerodynamic efficiency limits reduce the effectiveness of existing aero upgrades until the design is adapted.',category:'aero',efficiency:0.82,adaptationCost:2_400_000},
-      {title:'Chassis load and minimum-weight revision',description:'A revised chassis load and minimum-weight framework reduces the return from existing chassis upgrades until the team adapts its platform.',category:'chassis',efficiency:0.84,adaptationCost:2_100_000},
-      {title:'Power-unit durability framework',description:'Stricter component-life requirements reduce the effectiveness of existing reliability upgrades until the team completes a durability adaptation.',category:'reliability',efficiency:0.85,adaptationCost:2_600_000},
-      {title:'Aero balance and wake-management rules',description:'Revised aerodynamic balance and wake-management requirements reduce the effectiveness of existing aero packages until they are adapted.',category:'aero',efficiency:0.86,adaptationCost:2_200_000},
-      {title:'Suspension and tyre-load controls',description:'Updated suspension geometry and tyre-load controls reduce the effectiveness of existing chassis development until the platform is adapted.',category:'chassis',efficiency:0.80,adaptationCost:2_500_000}
-    ];
-    const seed=this.hash(`${this.careerSaveId}|technical-regulations|${year}`);
-    const area=this.majorRuleChange(year);
-    if(area)return {...MAJOR_RULES[area],category:area,efficiency:1,adaptationCost:0,major:true,id:`technical-regulation-${year}-${seed.toString(16)}`,year,adapted:false};
-    const previous=previousTitle ?? this.currentRegulation?.title;
-    let profile=profiles[seed % profiles.length];
-    if (profiles.length > 1 && profile.title === previous) profile=profiles[(seed+1)%profiles.length];
-    return {...profile,id:`technical-regulation-${year}-${seed.toString(16)}`,year,adapted:false};
+    const random=(at:number)=>this.hashRandom(`${this.careerSaveId}|technical-regulations|${at}`)();
+    const rule=rulesOf(year,random,previousTitle ?? this.currentRegulation?.title);
+    return {...rule,...(rule.areas?{major:true}:{}),id:`technical-regulation-${year}-${this.hash(`${this.careerSaveId}|technical-regulations|${year}`).toString(16)}`,year,adapted:isQuiet({...rule,major:!!rule.areas})};
   }
   recentTechnicalPlanCount(this: AppComponent, philosophy:CareerRebuildPhilosophy): number {
     return this.careerRebuildPlanHistory.filter(plan=>plan.philosophy===philosophy&&plan.year>=this.seasonYear-2&&plan.year<=this.seasonYear).length;
   }
   regulationEfficiency(this: AppComponent, category:UpgradeKey): number {
-    if (this.currentRegulation.year !== this.seasonYear || this.currentRegulation.category !== category || this.currentRegulation.year <= this.startSeason || this.currentRegulation.major) return 1;
+    if (this.currentRegulation.year !== this.seasonYear || this.currentRegulation.category !== category || this.currentRegulation.year <= this.startSeason || this.currentRegulation.major || isQuiet(this.currentRegulation)) return 1;
     if(this.currentRegulation.adapted)return Math.min(0.995,0.97+this.recentTechnicalPlanCount('facilities')*0.005);
     const performanceExpertise=(category==='aero'||category==='chassis')?this.recentTechnicalPlanCount('performance'):category==='reliability'?this.recentTechnicalPlanCount('reliability'):0;
     return Math.min(0.94,this.currentRegulation.efficiency+performanceExpertise*0.025);
@@ -139,13 +122,13 @@ export class SeasonRolloverFeature {
   }
 
   /** Three seasons of strategic choices build technical expertise instead of resetting every January. */
-  get regulationCycleForecast(): {year:number;title:string;category:UpgradeKey;description:string;status:'current'|'announced'|'projected';efficiency:number;major:boolean}[] {
+  get regulationCycleForecast(): {year:number;title:string;category:UpgradeKey;description:string;status:'current'|'announced'|'projected';efficiency:number;adaptationCost:number;major:boolean;areas?:TechnicalRegulation['areas']}[] {
     const self = this as unknown as AppComponent;
     const current={...self.currentRegulation};
     const upcoming={...self.upcomingRegulation};
     const projectedA=self.generateRegulation(self.seasonYear+2,upcoming.title);
     const projectedB=self.generateRegulation(self.seasonYear+3,projectedA.title);
-    return [current,upcoming,projectedA,projectedB].map((rule,index)=>({year:rule.year,title:rule.title,category:rule.category,description:rule.description,status:(index===0?'current':index===1?'announced':'projected') as 'current'|'announced'|'projected',efficiency:rule.efficiency,major:!!rule.major}));
+    return [current,upcoming,projectedA,projectedB].map((rule,index)=>({year:rule.year,title:rule.title,category:rule.category,description:rule.description,status:(index===0?'current':index===1?'announced':'projected') as 'current'|'announced'|'projected',efficiency:rule.efficiency,adaptationCost:rule.adaptationCost,major:!!rule.major,areas:rule.areas}));
   }
   get regulationAdaptationCost(): number {
     const self = this as unknown as AppComponent;

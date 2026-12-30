@@ -1,3 +1,4 @@
+import { areaNames, isQuiet, ruleAreas } from '../domain/rule-calendar';
 import type { DriverCareerProfile, RivalPaddockCard, ManagerObjective } from '../app.models';
 import type {
   UpgradeKey,
@@ -64,7 +65,7 @@ export class RivalsAndLegacyFeature {
     const profile=this.rivalTeamProfiles[teamName];
     // A small rule change costs a rival the same efficiency as the player until it has adapted.
     const rule=this.currentRegulation;
-    const affected=rule.year===this.seasonYear&&rule.year>this.startSeason&&!rule.major?rule.category:null;
+    const affected=rule.year===this.seasonYear&&rule.year>this.startSeason&&!rule.major&&!isQuiet(rule)?rule.category:null;
     const efficiency=profile?.adaptedYear===rule.year?0.97:rule.efficiency;
     return carDesign.carRating(this.carDesignOf(teamName,baseRating),this.carWorkOf(teamName),area=>area===affected?efficiency:1);
   }
@@ -86,14 +87,15 @@ export class RivalsAndLegacyFeature {
     for(const category of categories) scores[category]=2+Math.max(-1,Math.min(1,(own.reliability-own[category])*0.1))-(category==='reliability'?0.8:0);
     if(philosophy==='Reliability-first operation') scores.reliability+=1.6;
     if(philosophy==='Aggressive developer'){scores.aero+=1.1;scores.engine+=0.6;scores.chassis+=0.4;}
-    if(philosophy==='Regulation specialist') scores[this.currentRegulation.category]+=1.25;
+    const changes=!isQuiet(this.currentRegulation);
+    if(philosophy==='Regulation specialist'&&changes) scores[this.currentRegulation.category]+=1.25;
     if(philosophy==='Driver-led team') scores.chassis+=0.6;
-    if(this.currentRegulation.year===year) scores[this.currentRegulation.category]+=1.4;
-    else if(this.currentRegulation.year===year+1) scores[this.currentRegulation.category]+=0.65;
+    if(changes&&this.currentRegulation.year===year) scores[this.currentRegulation.category]+=1.4;
+    else if(changes&&this.currentRegulation.year===year+1) scores[this.currentRegulation.category]+=0.65;
     // After a major change the rebuild already takes care of that area, so teams keep following their own plan.
     if(this.currentRegulation.year===year&&this.currentRegulation.major) scores[this.currentRegulation.category]-=1;
     if(priorPosition>=7){const weakest=categories.slice().sort((a,b)=>own[a]-own[b])[0];scores[weakest]+=0.55;}
-    if(priorPosition>0&&priorPosition<=3) scores[this.currentRegulation.category]+=0.25;
+    if(changes&&priorPosition>0&&priorPosition<=3) scores[this.currentRegulation.category]+=0.25;
     // Rival intelligence: benchmark the strongest competitor from the previous archived season.
     // Teams only copy a rival's technical direction when that rival clearly outperformed them.
     const previous=this.careerSeasonHistory.filter(record=>record.year<year).sort((a,b)=>b.year-a.year)[0];
@@ -231,7 +233,7 @@ export class RivalsAndLegacyFeature {
       const focus:UpgradeKey=this.chooseRivalDevelopmentFocus(team.name,philosophy,profile,year,priorPosition,seed);
       profile.focus=focus;
       let decision='';
-      if(rule&&!rule.major){
+      if(rule&&!rule.major&&!isQuiet(rule)){
         const adaptChance=Math.max(20,Math.min(94,58+Math.min(25,Math.round((team.rating-75)*1.2))+(philosophy==='Regulation specialist'?14:philosophy==='Budget-conscious builder'?-6:0)+(focus===rule.category?8:0)));
         if((seed>>>11)%100<adaptChance&&profile.budget>=rule.adaptationCost+2_000_000){profile.adaptedYear=year;profile.budget-=rule.adaptationCost;decision=`Adapted to the new ${this.packageCategoryLabel(rule.category).toLowerCase()} rules. `;}
         else {profile.adaptedYear=year-1;decision=`Did not adapt its ${this.packageCategoryLabel(rule.category).toLowerCase()} to the new rules, to save money. `;}
@@ -239,7 +241,7 @@ export class RivalsAndLegacyFeature {
       const spent=this.planRivalSeason(team.name,profile,year,focus,philosophy);
       const label=this.packageCategoryLabel(focus).toLowerCase();
       if(rule?.major){
-        const area=this.packageCategoryLabel(rule.category).toLowerCase();
+        const area=areaNames(ruleAreas(rule)).toLowerCase();
         decision+=`Built a new car for the new ${area} rules. `;
       }
       decision+=`Spends €${millions(spent)}m of the €${millions(this.costCap)}m cost cap, with ${label} as its priority.`;
@@ -350,7 +352,7 @@ export class RivalsAndLegacyFeature {
     const self = this as unknown as AppComponent;
     return self.constructors.filter(team => team.name !== self.selectedCareerConstructorName).map(team => {
       const profile = self.rivalTeamProfiles[team.name] ?? self.defaultRivalProfile(team.name, self.seasonYear);
-      const regulationStatus = self.currentRegulation.year <= self.startSeason || self.currentRegulation.major || profile.adaptedYear === self.currentRegulation.year ? 'Adapted' : 'Studying new rules';
+      const regulationStatus = self.currentRegulation.year <= self.startSeason || self.currentRegulation.major || isQuiet(self.currentRegulation) || profile.adaptedYear === self.currentRegulation.year ? 'Adapted' : 'Studying new rules';
       return {name:team.name,color:team.color,rating:self.rivalRating(team.name,team.rating),development:self.rivalRating(team.name,team.rating)-carDesign.carRating(self.carDesignOf(team.name)),focus:profile.focus,regulationStatus,budget:profile.budget,lastDecision:profile.lastDecision};
     }).sort((a,b)=>b.rating-a.rating || a.name.localeCompare(b.name));
   }

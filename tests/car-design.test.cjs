@@ -48,10 +48,6 @@ test('a plan reaches the car in steps and is complete after four fifths of the s
   assert.ok(design.stepsDelivered(9, 12, 24, 1.3) < 6, 'a team with few engineers on this car is later');
 });
 
-test('major changes come every two to four years', () => {
-  assert.deepEqual([0, 0.4, 0.99, 1].map(design.yearsToNextMajorChange), [2, 3, 4, 4]);
-});
-
 test('the owners leave a working budget and take most of the rest', () => {
   assert.equal(design.ownersProfitShare(design.OWNER_CASH_LIMIT), 0);
   const share = design.ownersProfitShare(design.OWNER_CASH_LIMIT + 100_000_000);

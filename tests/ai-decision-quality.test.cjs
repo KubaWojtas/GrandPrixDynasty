@@ -11,12 +11,12 @@ test('rival development focus is selected by current weaknesses and team philoso
   assert.match(app, /for\(const category of categories\) scores\[category\]=2\+Math\.max\(-1,Math\.min\(1,\(own\.reliability-own\[category\]\)\*0\.1\)\)/);
   assert.match(app, /philosophy==='Reliability-first operation'\) scores\.reliability\+=1\.6/);
   assert.match(app, /philosophy==='Aggressive developer'\)\{scores\.aero\+=1\.1;scores\.engine\+=0\.6;scores\.chassis\+=0\.4;\}/);
-  assert.match(app, /philosophy==='Regulation specialist'\) scores\[this\.currentRegulation\.category\]\+=1\.25/);
+  assert.match(app, /philosophy==='Regulation specialist'&&changes\) scores\[this\.currentRegulation\.category\]\+=1\.25/);
 });
 
 test('rival focus responds to current and upcoming regulation changes', () => {
-  assert.match(app, /if\(this\.currentRegulation\.year===year\) scores\[this\.currentRegulation\.category\]\+=1\.4/);
-  assert.match(app, /else if\(this\.currentRegulation\.year===year\+1\) scores\[this\.currentRegulation\.category\]\+=0\.65/);
+  assert.match(app, /if\(changes&&this\.currentRegulation\.year===year\) scores\[this\.currentRegulation\.category\]\+=1\.4/);
+  assert.match(app, /else if\(changes&&this\.currentRegulation\.year===year\+1\) scores\[this\.currentRegulation\.category\]\+=0\.65/);
   assert.match(app, /if\(priorPosition>=7\)\{const weakest=categories\.slice\(\)\.sort/);
 });
 

@@ -1,3 +1,4 @@
+import { areaNames, bigChangeName, ruleAreas } from '../domain/rule-calendar';
 import type { AppComponent } from '../app.component';
 import type { DevelopmentProject, DevelopmentReport, FantasyAsset } from '../app.models';
 import * as carDesign from '../domain/car-design';
@@ -17,6 +18,12 @@ export type CarTrack = { width: number; height: number; cars: { name: string; co
 
 /** One of the ten parts on the development page. `problem` says why it cannot start now. */
 export type PartCard = { key: PartKey; name: string; line: string; busy: boolean; gain: string; nextTrack: string; price: string; runs: string; problem: string };
+/** The Rules page. `big` is the next big change, if one is known. `progress` is how far this season is, in percent. */
+export type RulesView = {
+  years: { year: number; pill: string; tone: 'good' | 'warn' | 'accent' | ''; title: string; text: string; note: string; adapt: boolean }[];
+  big: { year: number; before: number; areas: string; losses: { label: string; text: string; seconds: number; width: number }[] } | null;
+  progress: number; carYear: number; split: string;
+};
 /** The sliders for this year's and next year's car. `month` is the month in which the choice starts. */
 export type WorkView = {
   month: string; split: nextCar.WorkSplit; runs: number; runsThis: number; runsNext: number; thisMonth: string;
@@ -176,6 +183,38 @@ export class CarPageFeature {
       tunnelNote: `You count as P${place}, so you get ${nextCar.tunnelPercent(place)}% of the normal tunnel time ${until}.${help.tunnel > 1 ? ` Your head of aerodynamics gets ${Math.round((help.tunnel - 1) * 100)}% more runs out of it.` : ''}`,
     });
   }
+
+  /** The next big change that is known: this year's does not count any more. */
+  nextBigChange(this: AppComponent) { return this.regulationCycleForecast.slice(1).find(rule => rule.major); }
+
+  rulesHeadline(this: AppComponent): { title: string; sub: string } {
+    const big = this.nextBigChange();
+    if (!big) return { title: this.currentRegulation.major ? 'A new car for everyone' : 'No big change soon', sub: 'You always hear about a big change at least a year ahead.' };
+    const areas = ruleAreas(big);
+    return { title: `${bigChangeName(big.title)} in ${big.year}`, sub: `${areaNames(areas)} ${areas.length > 2 ? 'all change' : areas.length > 1 ? 'both change' : 'changes'} at once. Every team starts with a new car.`.replace('changes at once', 'changes') };
+  }
+
+  rulesView(this: AppComponent): RulesView {
+    const own = this.selectedCareerConstructorName, supplier = this.engineSupplierOf(own, this.seasonYear), design = this.carDesignOf(own), big = this.nextBigChange(), plan = this.workView();
+    const text = { engine: carDesign.buysItsEngine(own, supplier) ? `${supplier} builds your engine, so their new engine is yours.` : 'You build your own engine, so the new one is your work.', aero: 'New wings and floor. Old aero parts stop working.', chassis: 'New sizes and weights. Old chassis parts stop working.' };
+    // Nobody knows the share before the winter, so the page shows the middle.
+    const losses = big ? ruleAreas(big).map(area => ({ label: areaNames([area]), text: text[area], seconds: carSeconds(carDesign.ruleChangeLoss(design, area, carDesign.ruleChangeShare(0.5))) })) : [];
+    const widest = Math.max(0.5, ...losses.map(row => row.seconds));
+    return stable(this, 'rules-view', {
+      years: this.regulationCycleForecast.map((rule, index) => {
+        const now = index === 0, quiet = !rule.major && rule.efficiency >= 1, adapted = now && this.currentRegulation.adapted;
+        const note = now ? adapted ? 'Your car is adapted' : 'Not adapted yet' : rule.major ? areaNames(ruleAreas(rule)) : quiet ? 'Nothing to adapt' : `About ${this.shortMoney(rule.adaptationCost)} to adapt`;
+        const tone = now ? adapted ? 'good' as const : 'warn' as const : rule.major ? 'accent' as const : index === 1 && !quiet ? 'warn' as const : '' as const;
+        return { year: rule.year, pill: now ? 'Now' : rule.major ? 'Big change' : index === 1 ? 'Announced' : 'Forecast', tone, title: rule.title, text: rule.description, note, adapt: now && !adapted };
+      }),
+      big: big ? { year: big.year, before: big.year - 1, areas: ruleAreas(big).length > 2 ? 'all three areas' : areaNames(ruleAreas(big)).toLowerCase(), losses: losses.map(row => ({ ...row, width: Math.round(row.seconds / widest * 100) })) } : null,
+      progress: Math.round(Math.min(1, this.completedRaces.length / Math.max(1, this.seasonRaceCount)) * 25),
+      carYear: this.seasonYear + 1, split: `${100 - plan.split.engineers}% of the engineers and ${plan.runsNext} tunnel runs`,
+    });
+  }
+
+  /** "Engine, aero and chassis", for the big change that comes next year. */
+  newRulesNextYear(this: AppComponent): string { return areaNames(ruleAreas(this.upcomingRegulation)); }
 
   /** The ten parts, with what each would bring if you started it now. */
   partCards(this: AppComponent): PartCard[] {

@@ -172,13 +172,6 @@ test('new engine rules hit every car with that engine, and reset the cap', () =>
   assert.match(game.careerMail[0].subject, /our car after the rule change/);
 });
 
-test('two major changes never follow within a year or hit the same area twice in a row', () => {
-  const game = newCareer('Audi', 9);
-  const changes = Array.from({ length: 40 }, (_, index) => [2027 + index, game.majorRuleChange(2027 + index)]).filter(([, area]) => area);
-  assert.ok(changes.length >= 10 && changes.length <= 20, `${changes.length} changes`);
-  changes.slice(1).forEach(([year, area], index) => { assert.ok(year - changes[index][0] >= 2); assert.notEqual(area, changes[index][1]); });
-});
-
 test('a driver promised development still sees it kept after the winter', () => {
   const game = newCareer('Williams', 10);
   const contract = Object.values(game.driverContracts)[0];

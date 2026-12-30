@@ -57,9 +57,9 @@ export const nextCarSeconds = (work: number): number => MOST_SECONDS * (1 - Math
 /** A new car never does exactly what was promised: from half of it to half as much again. `success` runs from 0 to 1. */
 export const newCarQuality = (success: number): number => 1 + (Math.max(0, Math.min(1, success)) - 0.5) * QUALITY_RANGE;
 
-/** The same work in car-rating points per area. `newRules` is the area with a major rule change next year. */
-export function nextCarWork(work: number, newRules?: CarArea | null, quality = 1): CarWork {
+/** The same work in car-rating points per area. `newRules` are the areas with a big rule change next year. */
+export function nextCarWork(work: number, newRules: CarArea[] = [], quality = 1): CarWork {
   const points = nextCarSeconds(work) / CAR_POINT_SECONDS * quality;
-  const area = (key: CarArea) => points * AREA_SHARE[key] * (key === newRules ? NEW_RULES_BONUS : 1);
+  const area = (key: CarArea) => points * AREA_SHARE[key] * (newRules.includes(key) ? NEW_RULES_BONUS : 1);
   return { engine: area('engine'), aero: area('aero'), chassis: area('chassis'), reliability: 0 };
 }

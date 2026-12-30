@@ -40,7 +40,7 @@ test('30% all season finds about a quarter of a second, and the last tenths are 
 
 test('the work reaches the new car, half as much again in the area that gets new rules', () => {
   const raw = months(10, { engineers: 60, tunnel: 60 }, 7);
-  const plain = next.nextCarWork(raw), change = next.nextCarWork(raw, 'aero');
+  const plain = next.nextCarWork(raw), change = next.nextCarWork(raw, ['aero']);
   near(change.aero, plain.aero * 1.5); near(change.engine, plain.engine); assert.equal(plain.reliability, 0);
   near((plain.engine + plain.aero + plain.chassis) * 0.07, next.nextCarSeconds(raw));
   const car = design.startingDesign('Haas', 80);
