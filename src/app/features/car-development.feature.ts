@@ -2,6 +2,7 @@ import * as staffRoles from '../domain/staff-roles';
 import { buysItsEngine } from '../domain/car-design';
 import { carSeconds } from '../domain/car-seconds';
 import type { UpgradeKey, DevelopmentProject, CareerRebuildPhilosophy, StaffRole } from '../app.models';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 import * as carParts from '../domain/car-parts';
 import type { FittedPart, PartChoice, PartKey, PartRisk } from '../domain/car-parts';
@@ -196,7 +197,7 @@ export class CarDevelopmentFeature {
   /** The chance that a part fails its test, in percent. */
   partFailurePercent(this: AppComponent, project: Pick<DevelopmentProject, 'risk' | 'tested' | 'failedTests' | 'headStart'> & Partial<Pick<DevelopmentProject, 'part'>>): number {
     const building = project.part && buildings.buildingOfPart(project.part);
-    return Math.round(partDevelopment.testFailureChance({ownBuilding:building ? this.facilityPower(building) : 0,simulator:this.facilityPower('simulator'),director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests,risk:carParts.PART_RISKS[project.risk].fail,factoryHelp:staffRoles.factoryTestHelp(this.staffEffectiveRating('factoryManager'))}) * (100 - (project.headStart ?? 0)));
+    return Math.round(partDevelopment.testFailureChance({ownBuilding:building ? this.facilityPower(building) : 0,simulator:this.facilityPower('simulator'),director:this.staffEffectiveRating('technicalDirector'),feedback:this.teamFeedback(this.selectedCareerConstructorName),extraTests:project.tested,failedTests:project.failedTests,risk:carParts.PART_RISKS[project.risk].fail,factoryHelp:staffRoles.factoryTestHelp(this.staffEffectiveRating('factoryManager'))}) * managerRules.partFailure(this.managerStat('engineering')) * (100 - (project.headStart ?? 0)));
   }
   isDevelopmentDisciplineBusy(this: AppComponent, category: UpgradeKey): boolean { return this.developmentProjects.some(project => project.category === category); }
   rebuildPhilosophyLabel(this: AppComponent, philosophy: CareerRebuildPhilosophy): string { return ({facilities:'Facilities & simulation',academy:'Young driver pathway',reliability:'Reliability first',performance:'Immediate performance'} as const)[philosophy]; }

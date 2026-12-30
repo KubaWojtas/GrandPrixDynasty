@@ -2,11 +2,11 @@ import type { AppComponent } from '../app.component';
 import type { CareerRebuildPhilosophy } from '../app.models';
 import type { HistoryTab } from './season-page.feature';
 
-export type JobView = 'board' | HistoryTab;
+export type JobView = 'you' | 'board' | HistoryTab;
 export type SeasonPlan = { key: CareerRebuildPhilosophy; name: string; text: string; cost: number; chosen: boolean; open: boolean; note: string };
 
 /** The last place that still meets each target, and how the board would say it. */
-const TARGETS = {
+export const TARGET_PLACES = {
   top10: { last: 10, text: 'a place in the top ten' },
   top6: { last: 6, text: 'a place in the top six' },
   top3: { last: 3, text: 'a place in the top three' },
@@ -25,11 +25,11 @@ export class YourJobFeature {
   /** The open view of the tab, or null on any other page. */
   jobView(this: AppComponent): JobView | null {
     if (this.activeTab !== 'career') return null;
-    return this.careerHqTab === 'legacy' ? 'board' : this.careerHqTab === 'seasonFinance' ? this.historyTab : null;
+    return this.careerHqTab === 'legacy' ? this.jobTab : this.careerHqTab === 'seasonFinance' ? this.historyTab : null;
   }
 
   openJobView(this: AppComponent, view: JobView): void {
-    if (view === 'board') { this.navigateDock('team', 'careerLegacy'); return; }
+    if (view === 'you' || view === 'board') { this.navigateDock('team', 'careerLegacy'); this.jobTab = view; return; }
     this.navigateDock('team', 'careerHistory');
     this.historyTab = view;
   }
@@ -40,14 +40,14 @@ export class YourJobFeature {
     const confidence = this.boardConfidence, place = this.boardPlaces().find(item => item.own)?.place;
     return {
       title: confidence >= 75 ? 'The board is happy' : confidence >= 50 ? 'The board is patient' : confidence >= 30 ? 'The board has doubts' : 'Your job is at risk',
-      sub: `They asked for ${TARGETS[this.boardSeasonGoal].text}${place ? `, and you are P${place}` : ''}.`
+      sub: `They asked for ${TARGET_PLACES[this.boardSeasonGoal].text}${place ? `, and you are P${place}` : ''}.`
     };
   }
 
   /** Every place in the championship: does it meet the target, and is it yours now? */
   boardPlaces(this: AppComponent): { place: number; meets: boolean; own: boolean }[] {
     const own = this.completedRaces.length ? this.finalFantasyStanding?.position : undefined;
-    return this.constructors.map((_, index) => ({ place: index + 1, meets: index < TARGETS[this.boardSeasonGoal].last, own: index + 1 === own }));
+    return this.constructors.map((_, index) => ({ place: index + 1, meets: index < TARGET_PLACES[this.boardSeasonGoal].last, own: index + 1 === own }));
   }
 
   boardPlacesNote(this: AppComponent): string {

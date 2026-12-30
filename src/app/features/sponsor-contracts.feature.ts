@@ -6,6 +6,7 @@ import type {
   SponsorDeal,
   TeamStaff } from '../app.models';
 import { startingSponsorTarget } from '../domain/team-picker';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -172,7 +173,7 @@ export class SponsorContractsFeature {
     const reputationMultiplier = (0.62 + this.sponsorReputation / 450 + this.teamReputation / 300 + this.commercialAppeal / 500 + this.commercialBiddingHeat / 700) * (this.sponsorEconomyIndex / 100);
     const fitMultiplier=0.88+marketFit/500;
     const competitionMultiplier=1+Math.max(0,competition.level-45)/500;
-    const basePayment = Math.round((title ? 850_000 + ((seed >>> 10) % 5) * 100_000 : 220_000 + ((seed >>> 10) % 5) * 55_000) * reputationMultiplier * fitMultiplier * competitionMultiplier / 10_000) * 10_000;
+    const basePayment = Math.round((title ? 850_000 + ((seed >>> 10) % 5) * 100_000 : 220_000 + ((seed >>> 10) % 5) * 55_000) * reputationMultiplier * fitMultiplier * competitionMultiplier * managerRules.sponsorPay(this.managerStat('sponsors')) / 10_000) * 10_000;
     const performanceBonus = Math.round((title ? 1_000_000 + ((seed >>> 14) % 5) * 250_000 : 300_000 + ((seed >>> 14) % 5) * 125_000) * reputationMultiplier * fitMultiplier / 10_000) * 10_000;
     return {id:`sponsor-${this.careerSaveId}-${sequence}`,name,tier,termRaces,remainingRaces:termRaces,basePayment,target,performanceBonus,negotiated:false,satisfaction:75,consecutiveMisses:0,brandPreference,marketFit,marketCompetition:competition.level,competingTeams:competition.teams};
   }

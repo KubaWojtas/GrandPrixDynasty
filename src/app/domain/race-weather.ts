@@ -144,19 +144,19 @@ export function dryTrackWear(tyre: string, wetness: readonly number[], lap: numb
   return wetness.slice(Math.max(0, lap - tyreAge), lap).reduce((sum, wet) => sum + Math.max(0, 1 - wet / 0.25) * 2, 0);
 }
 
-/** What the engineer calls before each change. He misses some, is often a lap or two off, and sometimes the rain never comes. */
-export function weatherCalls(random: Random, sky: string, rainChance: number): WeatherCall[] {
+/** What the engineer calls before each change. He misses some, is often a lap or two off, and sometimes the rain never comes. `skill` runs from -1 to 1; 0 is average. */
+export function weatherCalls(random: Random, sky: string, rainChance: number, skill = 0): WeatherCall[] {
   const calls: WeatherCall[] = [];
   const call = (change: number, kind: SkyKind) => {
     const lap = Math.max(1, change - 3 - Math.floor(random() * 4));
-    const miss = random() < 0.45 ? 0 : (random() < 0.5 ? -1 : 1) * (random() < 0.7 ? 1 : 2);
+    const miss = random() < 0.45 + skill * 0.35 ? 0 : (random() < 0.5 ? -1 : 1) * (random() < 0.7 ? 1 : 2);
     calls.push({ lap, at: Math.max(lap + 1, change + miss), sky: kind, sure: Math.round((0.55 + random() * 0.35) * 100) / 100 });
   };
   for (let lap = 2; lap <= sky.length; lap++) {
     const kind = skyOn(sky, lap);
-    if (kind !== skyOn(sky, lap - 1) && random() < 0.9) call(lap, kind);
+    if (kind !== skyOn(sky, lap - 1) && random() < 0.9 + skill * 0.1) call(lap, kind);
   }
-  if (random() < rainChance / 100 * 0.35) {
+  if (random() < rainChance / 100 * 0.35 * (1 - skill * 0.6)) {
     const change = Math.round(sky.length * (0.2 + random() * 0.6));
     if (change > 1 && /^0*$/.test(sky.slice(Math.max(0, change - 8), change + 6))) call(change, random() < 0.6 ? 1 : 2);
   }

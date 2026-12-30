@@ -1,0 +1,8 @@
+<div class="manager-pass">
+  <i class="manager-pass-slot" aria-hidden="true"></i>
+  <svg class="manager-pass-photo" viewBox="0 0 148 148" aria-hidden="true"><rect width="148" height="148" rx="8" fill="#dfe3ea" /><path d="M20 148c0-30 20-48 41-48h26c21 0 41 18 41 48z" fill="#0b0e14" /><path d="M61 84h26v20H61z" fill="#0b0e14" /><ellipse cx="74" cy="61" rx="27" ry="32" fill="#0b0e14" /><path d="M43 62a31 38 0 0 1 62 0" fill="none" stroke="#f53b45" stroke-width="6" /><rect x="37" y="52" width="12" height="25" rx="5" fill="#f53b45" /><rect x="99" y="52" width="12" height="25" rx="5" fill="#f53b45" /><path d="M43 76c0 10 8 15 20 15" fill="none" stroke="#f53b45" stroke-width="4" stroke-linecap="round" /></svg>
+  <p class="manager-pass-role"><span>Team principal</span><b>{{ team || 'No team yet' }}</b><span *ngIf="nationality">{{ nationality }}</span></p>
+  <strong class="manager-pass-name"><span *ngFor="let line of nameLines">{{ line }}</span></strong>
+  <p class="manager-pass-style">{{ styleName }}<span *ngIf="hasStats">, strongest in<ng-container *ngIf="!bars"> {{ bestText }}</ng-container></span></p>
+  <dl class="manager-pass-bars" *ngIf="bars && hasStats"><div *ngFor="let stat of best"><dt>{{ stat.name }}</dt><dd><i [style.--value.%]="stats[stat.key] * 10"></i><b>{{ stats[stat.key] }}</b></dd></div></dl>
+</div>

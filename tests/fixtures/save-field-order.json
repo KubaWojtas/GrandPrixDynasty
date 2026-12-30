@@ -285,6 +285,7 @@
   "pendingManagerTakeover",
   "managerEmployerHistory",
   "managerEmployerStartYear",
+  "manager",
   "managerJobMarketCycle",
   "selectedManagerJobOfferId",
   "managerOfferNegotiatedSalary",

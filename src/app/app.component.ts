@@ -182,6 +182,8 @@ import { FinancesPageFeature, type LedgerFilter } from './features/finances-page
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
 import { SeasonPageFeature, type HistoryTab } from './features/season-page.feature';
 import { YourJobFeature } from './features/your-job.feature';
+import { ManagerFeature, newManagerDraft } from './features/manager.feature';
+import type { Manager } from './domain/manager';
 import { DriverProfileFeature } from './features/driver-profile.feature';
 import { StaffProfileFeature } from './features/staff-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
@@ -531,6 +533,16 @@ export class AppComponent {
   managerJobOffers: ManagerJobOffer[] = [];
   pendingManagerTakeover: PendingManagerTakeover | null = null;
   managerEmployerHistory: ManagerEmployerHistory[] = [];
+  /** You; null in a career from before managers, until you make one. */
+  manager: Manager | null = null;
+  /** The form "Who are you?". Not saved. */
+  managerDraft = newManagerDraft();
+  managerProblem = '';
+  /** The form is done and the team picker is open. */
+  managerReady = false;
+  /** The form is open over a career that has no manager yet. */
+  managerMakerOpen = false;
+  jobTab: 'you' | 'board' = 'you';
   managerEmployerStartYear = 2026;
   managerJobMarketCycle = 0;
   selectedManagerJobOfferId = '';
@@ -1092,6 +1104,7 @@ export interface AppComponent extends
   MarketPageFeature,
   CarPageFeature,
   FinancesPageFeature,
+  ManagerFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
   YourJobFeature,
@@ -1158,6 +1171,7 @@ applyFeatures(AppComponent, [
   MarketPageFeature,
   CarPageFeature,
   FinancesPageFeature,
+  ManagerFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
   YourJobFeature,

@@ -3,6 +3,7 @@ import * as mindset from '../domain/driver-mindset';
 import * as character from '../domain/driver-character';
 import * as livePitPlan from '../domain/live-pit-plan';
 import type { Race, RaceLapSnapshot } from '../app.models';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 
 type LiveCar = RaceLapSnapshot['entries'][number];
@@ -132,8 +133,8 @@ export class DriverMindsetFeature {
     for (const [team, results] of garages) {
       for (const result of results) {
         const mate = results.find(other => other !== result);
-        this.driverMorale[result.name] = mindset.moraleAfterRace({ morale: this.driverMoraleValue(result.name), finish: result.position, dnf: result.status === 'DNF',
-          expected: this.expectedFinish(race, result.name) ?? result.position, beatTeammate: mate && mate.status !== 'DNF' ? result.position < mate.position : undefined });
+        this.driverMorale[result.name] = managerRules.softenedMorale(this.driverMoraleValue(result.name), mindset.moraleAfterRace({ morale: this.driverMoraleValue(result.name), finish: result.position, dnf: result.status === 'DNF',
+          expected: this.expectedFinish(race, result.name) ?? result.position, beatTeammate: mate && mate.status !== 'DNF' ? result.position < mate.position : undefined }), this.managerStatOf(team, 'people'));
       }
       if (results.length !== 2) continue;
       const [a, b] = results, key = this.teammateRelationshipKey(a.name, b.name);

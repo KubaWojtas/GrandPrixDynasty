@@ -4,6 +4,7 @@ import { SettingsDialogComponent } from './settings-dialog.component';
 import { AccountDialogComponent } from './account-dialog.component';
 import { HomeScreenComponent } from './home-screen.component';
 import { DraftSeasonComponent } from './draft-season.component';
+import { ManagerMakerComponent } from './manager-maker.component';
 import { CareerStartComponent } from './career-start.component';
 import { DockComponent } from './dock.component';
 import { DockFlyoutComponent } from './dock-flyout.component';
@@ -20,6 +21,7 @@ import { DriversPageComponent } from './drivers-page.component';
 import { StaffPageComponent } from './staff-page.component';
 import { FacilitiesComponent } from './facilities.component';
 import { BoardPageComponent } from './board-page.component';
+import { ManagerPageComponent } from './manager-page.component';
 import { HqPanelsComponent } from './hq-panels.component';
 import { MarketPageComponent } from './market-page.component';
 import { RaceHeroComponent } from './race-hero.component';
@@ -46,6 +48,7 @@ export const APP_PAGES = [
   AccountDialogComponent,
   HomeScreenComponent,
   DraftSeasonComponent,
+  ManagerMakerComponent,
   CareerStartComponent,
   DockComponent,
   DockFlyoutComponent,
@@ -62,6 +65,7 @@ export const APP_PAGES = [
   StaffPageComponent,
   FacilitiesComponent,
   BoardPageComponent,
+  ManagerPageComponent,
   HqPanelsComponent,
   MarketPageComponent,
   RaceHeroComponent,

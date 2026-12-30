@@ -92,11 +92,12 @@ export const WET_TRACK_LEARNING = 0.35;
 /**
  * How well the team knows this driver's window, from 0 (no idea) to 0.95, after the sessions run so far.
  * About half after a session of setup work, three quarters after two, and clear after three.
+ * `learning` is what the manager gets out of practice: 1 is average.
  */
-export function setupKnowledge(runs: readonly { laps: number; programme: PracticeProgramme; wet?: boolean }[], feedback: number): number {
+export function setupKnowledge(runs: readonly { laps: number; programme: PracticeProgramme; wet?: boolean }[], feedback: number, learning = 1): number {
   const skill = Math.max(0.6, 1 + (feedback - 84) * 0.02);
   // Laps on a wet track say little about the dry setup.
-  const work = runs.reduce((sum, run) => sum + run.laps * LEARNING_RATE[run.programme] * (run.wet ? WET_TRACK_LEARNING : 1), 0) * skill;
+  const work = runs.reduce((sum, run) => sum + run.laps * LEARNING_RATE[run.programme] * (run.wet ? WET_TRACK_LEARNING : 1), 0) * skill * learning;
   return Math.min(0.95, 1 - Math.exp(-work / 32));
 }
 

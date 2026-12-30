@@ -1,0 +1,24 @@
+
+          <section class="ui-card manager-none" *ngIf="!g.manager" aria-label="Make your manager">
+            <svg viewBox="0 0 148 148" aria-hidden="true"><rect width="148" height="148" rx="8" fill="#dfe3ea" /><path d="M20 148c0-30 20-48 41-48h26c21 0 41 18 41 48z" fill="#0b0e14" /><path d="M61 84h26v20H61z" fill="#0b0e14" /><ellipse cx="74" cy="61" rx="27" ry="32" fill="#0b0e14" /><path d="M43 62a31 38 0 0 1 62 0" fill="none" stroke="#f53b45" stroke-width="6" /><rect x="37" y="52" width="12" height="25" rx="5" fill="#f53b45" /><rect x="99" y="52" width="12" height="25" rx="5" fill="#f53b45" /></svg>
+            <div><h2>Make your manager</h2><p>Pick a name, a style and ten stats. You can do this once in this career. Until then every stat counts as average, so the game plays as it did before.</p>
+              <button type="button" class="ui-btn" (click)="g.openManagerMaker()">Make your manager</button></div>
+          </section>
+          <ng-container *ngIf="g.manager as manager">
+            <div class="manager-top">
+              <gpd-manager-pass [name]="manager.name" [team]="g.selectedCareerConstructorName" [nationality]="manager.nationality" [style]="manager.style" [stats]="manager.stats"></gpd-manager-pass>
+              <section class="ui-card" aria-label="Your stats"><div class="ui-head"><h2>Your stats</h2><small [class.manager-left]="spending" role="status">{{ spending ? spending.left + ' of ' + spending.all + ' points left' : 'The white mark is an average team principal' }}</small></div>
+                <ul class="manager-stats">
+                  <li *ngFor="let stat of stats" [class.manager-grown]="added(stat.key)"><div><b>{{ stat.name }}</b><small>{{ effect(stat.key) }}</small></div><strong>{{ manager.stats[stat.key] }}</strong>
+                    <button type="button" class="ui-btn" *ngIf="spending" (click)="g.spendManagerPoint(stat.key)" [disabled]="!manager.points || manager.stats[stat.key] >= 10" [attr.aria-label]="'Add a point to ' + stat.name">+</button>
+                    <i aria-hidden="true" [style.--old.%]="(manager.stats[stat.key] - added(stat.key)) * 10" [style.--value.%]="manager.stats[stat.key] * 10"></i></li>
+                </ul>
+              </section>
+            </div>
+            <section class="ui-card" aria-label="Points this season"><div class="ui-head"><h2>Points this season</h2><small>{{ g.seasonComplete ? 'You earned ' + onCourse : 'On course for ' + onCourse + '. You spend them after the last race.' }}</small></div>
+              <ul class="manager-rules"><li *ngFor="let rule of g.managerRules()" [class.met]="rule.met"><div><b>{{ rule.name }}</b><small>{{ rule.state }}</small></div><strong>+{{ rule.points }}</strong></li></ul>
+            </section>
+            <section class="ui-card" aria-label="Your career" *ngIf="g.managerCareer() as career"><div class="ui-head"><h2>Your career</h2></div>
+              <dl class="manager-career"><div *ngFor="let fact of career.facts"><dt>{{ fact.name }}</dt><dd>{{ fact.value }}</dd></div><div class="manager-teams"><dt>Teams</dt><dd *ngFor="let team of career.teams">{{ team }}</dd></div></dl>
+            </section>
+          </ng-container>

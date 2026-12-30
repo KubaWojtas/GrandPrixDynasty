@@ -1,0 +1,31 @@
+    <form class="manager-form" (ngSubmit)="finish()" novalidate>
+      <button type="button" class="ui-btn" (click)="g.leaveManagerMaker()">{{ g.replacingCareer ? 'Back, keep my career' : 'Back' }}</button>
+      <h1>Who are you?</h1>
+      <div class="manager-who">
+        <label for="manager-name">Your name<input id="manager-name" name="name" type="text" maxlength="40" autocomplete="off" [(ngModel)]="g.managerDraft.name" (ngModelChange)="g.managerProblem = ''" [attr.aria-invalid]="!!g.managerProblem" aria-describedby="manager-problem"></label>
+        <label for="manager-nationality">Nationality<select id="manager-nationality" name="nationality" [(ngModel)]="g.managerDraft.nationality"><option value="">Not chosen</option><option *ngFor="let item of nationalities" [value]="item">{{ item }}</option></select></label>
+        <p id="manager-problem" class="manager-problem" role="alert">{{ g.managerProblem }}</p>
+      </div>
+      <p id="manager-style">Style<span>. It fills in your stats, and you can still change them.</span></p>
+      <div class="manager-chips manager-styles" role="group" aria-labelledby="manager-style"><button type="button" *ngFor="let item of styles" [attr.aria-pressed]="g.managerDraft.style === item.key" (click)="g.chooseManagerStyle(item.key)">{{ item.name }}</button></div>
+      <p id="manager-start">Where do you start?</p>
+      <div class="manager-chips" role="group" aria-labelledby="manager-start"><button type="button" *ngFor="let item of starts" [attr.aria-pressed]="g.managerDraft.start === item.points" (click)="g.chooseManagerStart(item.points)">{{ item.name }}</button></div>
+      <div class="manager-stats-head"><h2>Your stats</h2><b role="status">{{ used }} points used, {{ most }} at most</b></div>
+      <ul class="manager-picks">
+        <li *ngFor="let stat of stats"><div><b>{{ stat.name }}</b><small>{{ stat.text }}</small></div>
+          <button type="button" class="ui-btn" (click)="g.changeManagerStat(stat.key, -1)" [disabled]="!g.canChangeManagerStat(stat.key, -1)" [attr.aria-label]="'Less ' + stat.name">−</button>
+          <strong>{{ g.managerDraft.stats[stat.key] }}</strong>
+          <button type="button" class="ui-btn" (click)="g.changeManagerStat(stat.key, 1)" [disabled]="!g.canChangeManagerStat(stat.key, 1)" [attr.aria-label]="'More ' + stat.name">+</button></li>
+      </ul>
+      <gpd-manager-pass class="manager-pass-small" [name]="g.managerDraft.name" [team]="g.careerStarted ? g.selectedCareerConstructorName : ''" [style]="g.managerDraft.style" [stats]="g.managerDraft.stats"></gpd-manager-pass>
+      <button type="submit" class="ui-btn ui-btn-main manager-continue">{{ g.careerStarted ? 'Make this your manager' : 'Continue to your start' }}</button>
+    </form>
+    <div class="manager-side">
+      <div class="team-picker-road" aria-hidden="true"><svg viewBox="0 0 820 900"><g transform="translate(610 455) rotate(24) scale(4.5)">
+        <path d="M59 -400h400v900h-400z" fill="#0b0e14" /><path d="M50 -400V500" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="1.6" />
+        <rect *ngFor="let block of kerb" x="52" width="7" height="22" [attr.y]="block * 22 - 400" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
+        <path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".8" stroke-width="2.4" />
+        <g gpdTopCar [color]="g.selectedCareerConstructor?.color || '#6b7688'"></g>
+      </g></svg></div>
+      <gpd-manager-pass [name]="g.managerDraft.name" [team]="g.careerStarted ? g.selectedCareerConstructorName : ''" [nationality]="g.managerDraft.nationality" [style]="g.managerDraft.style" [stats]="g.managerDraft.stats" [bars]="true"></gpd-manager-pass>
+    </div>

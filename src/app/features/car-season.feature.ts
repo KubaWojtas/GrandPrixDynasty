@@ -5,6 +5,7 @@ import { carSeconds } from '../domain/car-seconds';
 import type { RivalTeamProfile, UpgradeKey } from '../app.models';
 import * as carParts from '../domain/car-parts';
 import type { CarWork, DevelopmentStep, PartRisk } from '../domain/car-parts';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 import type { CarArea, CarDesign } from '../domain/car-design';
@@ -210,7 +211,7 @@ export class CarSeasonFeature {
     for (const step of profile.plan) {
       const index = done + steps.length;
       // A part can fail its test, and then it comes later.
-      const failed = this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-test|${index}`)() < RIVAL_FAILURE_CHANCE * carParts.PART_RISKS[step.risk].fail - feedbackHelp(this.teamFeedback(teamName));
+      const failed = this.hashRandom(`${this.careerSaveId}|${teamName}|${this.seasonYear}|part-test|${index}`)() < RIVAL_FAILURE_CHANCE * carParts.PART_RISKS[step.risk].fail * managerRules.partFailure(this.managerStatOf(teamName, 'engineering')) - feedbackHelp(this.teamFeedback(teamName));
       if (planned(failed ? completedRaces - RIVAL_DELAY_RACES : completedRaces) <= index) break;
       steps.push(step);
     }

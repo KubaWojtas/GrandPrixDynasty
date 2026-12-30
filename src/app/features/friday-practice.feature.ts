@@ -3,6 +3,7 @@ import * as practice from '../domain/friday-practice';
 import * as setup from '../domain/car-setup';
 import * as lapPace from '../domain/lap-pace';
 import type { FridayPracticeState, PracticeProgramme } from '../domain/friday-practice';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -249,7 +250,7 @@ export class FridayPracticeFeature {
     const runs = (this.fridayPracticeView()?.log ?? []).flatMap(entry => entry.cars.filter(car => car.driver === driverName).map(car => ({ ...car, wet: entry.wet })));
     if (!runs.length) return 0;
     const asset = this.fantasyDriverAssets.find(item => (item.displayName || item.name) === driverName);
-    return setup.setupKnowledge(runs, this.driverAttributeValue(driverName, 'feedback', asset?.rating ?? 80));
+    return setup.setupKnowledge(runs, this.driverAttributeValue(driverName, 'feedback', asset?.rating ?? 80), managerRules.practiceLearning(this.managerStat('setup')));
   }
   /** The green zones the data show, or none before practice. */
   setupZonesFor(this: AppComponent, driverName: string): setup.SetupZone[] | null {

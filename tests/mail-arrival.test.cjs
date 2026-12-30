@@ -20,6 +20,8 @@ test('a whole season: race mail is spread, arrives before race week and never co
   const game = newCareer('Williams', 11, 2027);
   // A story about the car can change a race, and this test compares the races.
   game.startCarStory = () => false;
+  // The principals of the other teams change races too. With average ones the races are the old ones.
+  game.principalOf = () => ({ name: 'Average', style: 'allrounder', stats: new Proxy({}, { get: () => 5 }) });
   let spread = 0;
   for (let guard = 0; !game.seasonComplete && guard < 40; guard++) {
     const round = game.nextRound;

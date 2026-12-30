@@ -3,9 +3,10 @@
   <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section>
   <section class="home-screen" *ngIf="homeScreenOpen && !draftOpen" aria-label="Home screen" gpdHomeScreen [g]="this"></section>
   <section class="draft" *ngIf="draftOpen" aria-label="Draft season" gpdDraftSeason [g]="this"></section>
-  <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted" gpdCareerStart [g]="this"></section>
+  <section class="team-picker manager-maker" *ngIf="makingManager()" aria-label="Your manager" gpdManagerMaker [g]="this"></section>
+  <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted && managerReady" gpdCareerStart [g]="this"></section>
   <div class="save-failing" role="alert" *ngIf="careerStarted && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
-  <div class="app-shell" *ngIf="!homeScreenOpen && careerStarted" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
+  <div class="app-shell" *ngIf="!homeScreenOpen && careerStarted && !managerMakerOpen" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
       <div class="brand"><div class="brand-mark">GP</div><div><strong>GRAND PRIX DYNASTY</strong><span>{{ teamName || 'CAREER CONTROL' }}</span></div></div>
       <div class="nav-label">CAREER</div>
       <nav class="icon-dock" *ngIf="!weekendMode()" aria-label="Main navigation" gpdDockGlider (mouseover)="onDockHover($event)" (mouseleave)="scheduleDockFlyoutClose()" gpdDock [g]="this"></nav>
@@ -19,7 +20,7 @@
       <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
       <nav class="destination-tabs finance-destination-tabs" data-section="Finances" *ngIf="activeDockSection === 'business' && activeTab === 'history'" aria-label="Finances sections" gpdBusinessTabs [g]="this"></nav>
       <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings')" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
-      <nav class="ui-views" *ngIf="jobView() as view" aria-label="Your job views"><button type="button" [attr.aria-current]="view === 'board' ? 'page' : null" (click)="openJobView('board')">The board</button><button type="button" [attr.aria-current]="view === 'reputation' ? 'page' : null" (click)="openJobView('reputation')">Reputation</button><button type="button" [attr.aria-current]="view === 'story' ? 'page' : null" (click)="openJobView('story')">The story <small *ngIf="activeCareerMediaPrompt && !activeCareerMediaPrompt.resolved">1</small></button><button type="button" [attr.aria-current]="view === 'records' ? 'page' : null" (click)="openJobView('records')">Records</button></nav>
+      <nav class="ui-views" *ngIf="jobView() as view" aria-label="Your job views"><button type="button" [attr.aria-current]="view === 'you' ? 'page' : null" (click)="openJobView('you')">You<small *ngIf="manager?.points">{{ manager?.points }}</small></button><button type="button" [attr.aria-current]="view === 'board' ? 'page' : null" (click)="openJobView('board')">The board</button><button type="button" [attr.aria-current]="view === 'reputation' ? 'page' : null" (click)="openJobView('reputation')">Reputation</button><button type="button" [attr.aria-current]="view === 'story' ? 'page' : null" (click)="openJobView('story')">The story <small *ngIf="activeCareerMediaPrompt && !activeCareerMediaPrompt.resolved">1</small></button><button type="button" [attr.aria-current]="view === 'records' ? 'page' : null" (click)="openJobView('records')">Records</button></nav>
       <gpd-pit-wall view="flow" [g]="this"></gpd-pit-wall>
 
       <nav class="ui-card race-flow" *ngIf="!weekendMode() && activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps" gpdRaceFlow [g]="this"></nav>
@@ -32,7 +33,8 @@
         <section class="drivers" *ngIf="careerHqTab === 'drivers' && driversPageDriver() as driver" aria-label="Drivers" gpdDriversPage [g]="this" [driver]="driver"></section>
         <section class="staff-page staff-management-panel" *ngIf="careerHqTab === 'staff'" aria-label="Staff" gpdStaffPage [g]="this"></section>
         <section class="facilities" [hidden]="careerHqTab !== 'team'" aria-label="Facilities" gpdFacilities [g]="this"></section>
-        <section class="season board-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy'" aria-label="Board and your job" gpdBoardPage [g]="this"></section>
+        <section class="season board-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'board'" aria-label="Board and your job" gpdBoardPage [g]="this"></section>
+        <section class="season manager-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'you'" aria-label="You" gpdManagerPage [g]="this"></section>
         <div class="career-dashboard-grid" gpdHqPanels [g]="this"></div>
       </ng-container>
       <ng-container *ngIf="activeTab === 'market'">

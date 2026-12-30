@@ -19,7 +19,7 @@ test('morale is bounded, responds to race results and changes simulated qualifyi
   assert.match(app, /this\.updateDriverMoraleAfterRace\(completed\)/);
   assert.match(app, /this\.driverLapTimeAdjustment\(driverName\)/);
   assert.match(app, /this\.driverLapTimeAdjustment\(driver\.name\)/);
-  assert.match(app, /this\.driverMorale\[name\]=moraleAfterRace\(/);
+  assert.match(app, /this\.driverMorale\[name\]=managerRules\.softenedMorale\(this\.driverMoraleValue\(name\),moraleAfterRace\(/);
 });
 
 test('team-order policy can be changed only between weekends and affects both seats', () => {

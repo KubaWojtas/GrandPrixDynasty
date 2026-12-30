@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import * as contractNegotiation from '../domain/contract-negotiation';
 import * as pricing from '../domain/pricing';
 import type { ContractTerms } from '../domain/contract-negotiation';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 import type { NegotiationFlow, SponsorDeal, StaffRole, TeamStaff, TeamStaffOffer } from '../app.models';
 
@@ -259,8 +260,8 @@ export class ContractTalksFeature {
       morale: this.driverMoraleValue(name),
       salaryAdjustment: personality.salaryAdjustment - bonusOffset + this.teammateSalaryShift(name, this.ownSeatOf(name)) + this.injurySalaryShift(name),
       packageAdjustment: personality.packageAdjustment,
-    });
-    return Math.max(demand, contractNegotiation.roundSalary(this.driverNoCutSalary(name), true));
+    }) * managerRules.driverAsk(this.managerStat('negotiating'));
+    return Math.max(contractNegotiation.roundSalary(demand), contractNegotiation.roundSalary(this.driverNoCutSalary(name), true));
   }
 
   /** The salary below which a driver will not sign: their current pay, unless their market value has fallen below it. */

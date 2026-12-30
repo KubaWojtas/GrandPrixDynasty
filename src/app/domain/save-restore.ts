@@ -1,3 +1,4 @@
+import { restoredManager } from './manager';
 import { LEDGER_LIMIT } from './ledger';
 import { savedConditions, savedLevels } from './buildings';
 import { isStaffRole } from './staff-roles';
@@ -204,6 +205,7 @@ export const restoreSaved = {
   boardPoorSeasons(parsed: any) { return Math.max(0,Math.min(20,Math.floor(Number(parsed.boardPoorSeasons)||0))); },
   careerDismissed(parsed: any) { return !!parsed.careerDismissed; },
   boardLastReviewYear(parsed: any) { return Math.max(0,Math.floor(Number(parsed.boardLastReviewYear)||0)); },
+  manager(parsed: any) { return restoredManager(parsed.manager); },
   managerAnnualSalary(parsed: any) { return Math.max(500000,Math.min(5000000,Math.round(Number(parsed.managerAnnualSalary)||1500000))); },
   managerContractYears(parsed: any) { return Math.max(1,Math.min(5,Math.floor(Number(parsed.managerContractYears)||3))); },
   managerMidseasonReviewYear(parsed: any) { return Math.max(0,Math.floor(Number(parsed.managerMidseasonReviewYear)||0)); },

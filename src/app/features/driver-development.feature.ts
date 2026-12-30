@@ -18,6 +18,7 @@ import type {
   RivalAcademyProspect,
   RivalAcademyOffer,
   StaffRole } from '../app.models';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -194,7 +195,7 @@ export class DriverDevelopmentFeature {
   progressDriverDevelopmentAfterRace(this: AppComponent, race:Race): void {
     this.ensureDriverCareerProfiles(); this.migrateDriverAttributeProfiles(); const results=race.fantasyResults??[];
     for(const asset of this.fantasyDriverAssets){const name=asset.displayName||asset.name;const profile=this.driverCareerProfile(name);if(profile.retired)continue;profile.experience+=1;this.processDriverPersonalityExperience(name);const result=results.find(item=>item.name===name);profile.careerPeakRating=Math.max(profile.careerPeakRating??asset.rating,asset.rating);const formDelta=!result||result.status==='DNF'||result.position<=0?-5:result.position<=3?4:result.position<=10?2:result.position>=16?-3:-1;profile.careerForm=Math.max(-100,Math.min(100,Math.round((profile.careerForm??0)*0.82+formDelta*2)));const ageFactor=ageing.seasonLearning(profile.age,this.driverCareerPath(name));const potentialGap=Math.max(0,profile.potential-asset.rating);
-      const hidden=this.ensureHiddenDriverProfile(name);const mentorBonus=this.driverMentorBonus(name);const baseGrowthChance=Math.max(2,Math.min(35,8+Math.round(ageFactor*12)+(hidden.hiddenTrait==='workaholic'?4:0)+(hidden.hiddenTrait==='professional'?3:0)+(hidden.hiddenTrait==='pressure-sensitive'?-5:0)+(hidden.hiddenTrait==='fickle'?-4:0)+Math.round(mentorBonus/5)+Math.round((profile.careerForm??0)/20)-Math.round((profile.developmentPlateau??0)/25)));const effectiveRisk=Math.max(0,(hidden.potentialRealisationRisk??20)-mentorBonus);const growthRoll=this.hash(`${this.careerSaveId}|${name}|${race.round}|${this.seasonYear}|growth`)%100;const realisationRoll=this.hash(`${this.careerSaveId}|${name}|${race.round}|${this.seasonYear}|realisation`)%100;if(potentialGap>0&&ageFactor>0&&growthRoll<baseGrowthChance&&realisationRoll>=effectiveRisk){
+      const hidden=this.ensureHiddenDriverProfile(name);const mentorBonus=this.driverMentorBonus(name);const baseGrowthChance=Math.max(2,Math.min(35,8+Math.round(ageFactor*12)+(hidden.hiddenTrait==='workaholic'?4:0)+(hidden.hiddenTrait==='professional'?3:0)+(hidden.hiddenTrait==='pressure-sensitive'?-5:0)+(hidden.hiddenTrait==='fickle'?-4:0)+Math.round(mentorBonus/5)+Math.round((profile.careerForm??0)/20)-Math.round((profile.developmentPlateau??0)/25)));const effectiveRisk=Math.max(0,(hidden.potentialRealisationRisk??20)-mentorBonus);const growthRoll=this.hash(`${this.careerSaveId}|${name}|${race.round}|${this.seasonYear}|growth`)%100;const realisationRoll=this.hash(`${this.careerSaveId}|${name}|${race.round}|${this.seasonYear}|realisation`)%100;if(potentialGap>0&&ageFactor>0&&growthRoll<baseGrowthChance*managerRules.driverGrowth(this.managerStat('coaching'))&&realisationRoll>=effectiveRisk){
         const learned:DriverAttributeKey = (race.weather ?? 'Dry') !== 'Dry' ? 'wetWeather' : result&&result.position>0&&result.position<=5 ? (race.fantasyQualifying?.some(q=>q.name===name&&q.position<=5)?'qualifying':'racePace') : 'consistency';
         const attribute=this.nextSkillFor(name,asset.rating,race.round,learned);
         if(this.changeDriverAttribute(name,attribute,1,`Race development · ${race.name}`,race.round)){profile.developmentPlateau=Math.max(0,(profile.developmentPlateau??0)-8);this.driverDevelopmentNews=[`${name} improved ${this.driverAttributeDefinitions.find(stat=>stat.key===attribute)?.label.toLowerCase()} to ${this.driverAttributeValue(name,attribute,asset.rating)}; overall ${asset.rating}.`,...this.driverDevelopmentNews].slice(0,12);}
@@ -219,7 +220,7 @@ export class DriverDevelopmentFeature {
       const hasSeat=seats.has(name),luck=(key:string)=>(this.hash(`${this.careerSaveId}|${name}|${this.seasonYear}|${key}`)%1000)/1000;
       const talent=1-(this.ensureHiddenDriverProfile(name).potentialRealisationRisk??20)/100;
       const path=this.driverCareerPath(name);
-      const growth=ageing.winterGrowth({path,age:profile.age,rating:currentRating,potential:profile.potential,raced:hasSeat,luck:luck('winter-growth')})*talent;
+      const growth=ageing.winterGrowth({path,age:profile.age,rating:currentRating,potential:profile.potential,raced:hasSeat,luck:luck('winter-growth')})*talent*managerRules.driverGrowth(asset?this.managerStat('coaching'):this.managerStatOf(market?.currentTeam??'','coaching'));
       const decline=ageing.winterDecline(profile.age,luck('winter-decline'),path);
       const change=growth>0||decline>0?this.shiftDriverRating(name,growth-decline,growth>decline?'Winter development':'Age-related decline'):0;
       const newRating=asset?.rating??market?.rating??currentRating;

@@ -22,7 +22,7 @@ export class PageHeroFeature {
     const hero = (section: string, page: string, title: string, sub: string, race = false): PageHero => ({ section, page, title, sub, race });
     const team = this.selectedCareerConstructor?.name || this.teamName;
     if (tab === 'career') {
-      if (hq === 'legacy') { const { title, sub } = this.boardHeadline(); return hero('Team', 'Your job', title, sub); }
+      if (hq === 'legacy') { const { title, sub } = this.jobTab === 'you' ? this.managerHeadline() : this.boardHeadline(); return hero('Team', 'Your job', title, sub); }
       if (hq === 'seasonFinance') return hero('Team', 'Your job', 'Career', 'Your name in the paddock and every season you have run this team');
       const home = this.homeHeroTitle();
       return hero(this.seasonComplete ? 'Home' : `Round ${this.nextRound} of ${this.seasonRaceCount}`, this.seasonComplete ? team : `${this.nextRace.name} Grand Prix`, home.title, home.sub, true);

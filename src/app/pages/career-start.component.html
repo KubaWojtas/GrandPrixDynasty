@@ -1,6 +1,6 @@
     <div class="team-picker-list">
       <div class="team-picker-top">
-        <button type="button" class="ui-btn" (click)="g.backToHomeScreen()">{{ g.replacingCareer ? 'Back, keep my career' : 'Back' }}</button>
+        <button type="button" class="ui-btn" (click)="g.managerReady = false">Back</button>
         <div class="team-picker-seasons" role="group" aria-label="Starting season"><button type="button" *ngFor="let year of g.startSeasonYears" [attr.aria-pressed]="g.startSeason === year" (click)="pickSeason(year)">{{ year }} season</button></div>
       </div>
       <h1>Choose your team</h1>

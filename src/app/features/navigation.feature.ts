@@ -89,7 +89,7 @@ export class NavigationFeature {
       else if (tab === 'history') this.careerHqTab = 'finances';
     }
     if (section === 'season' && tab === 'world') { this.activeTab = 'career'; this.careerHqTab = 'world'; }
-    if (section === 'team' && tab === 'careerLegacy') { this.activeTab = 'career'; this.careerHqTab = 'legacy'; }
+    if (section === 'team' && tab === 'careerLegacy') { this.activeTab = 'career'; this.careerHqTab = 'legacy'; this.jobTab = this.boardWaits() ? 'board' : 'you'; }
     if (section === 'team' && tab === 'careerHistory') { this.activeTab = 'career'; this.careerHqTab = 'seasonFinance'; }
     this.expandedDockGroup = '';
   }

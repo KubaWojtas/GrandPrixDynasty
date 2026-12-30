@@ -18,6 +18,7 @@ import type {
   RaceLapSnapshot,
   Race,
 } from '../app.models';
+import * as managerRules from '../domain/manager';
 import type { AppComponent } from '../app.component';
 
 /**
@@ -131,7 +132,7 @@ export class RaceSimulationFeature {
     const sky = raceWeather.raceSky(this.hashRandom(`sky-${weatherSeed}`), laps, firstRain);
     const wetness = raceWeather.trackWetness(sky);
     const rainRace = sky.includes('1') || sky.includes('2') || sky.includes('3');
-    const weatherCalls = raceWeather.weatherCalls(this.hashRandom(`sky-calls-${weatherSeed}`), sky, sundayForecast.rainChance);
+    const weatherCalls = raceWeather.weatherCalls(this.hashRandom(`sky-calls-${weatherSeed}`), sky, sundayForecast.rainChance, managerRules.edge(this.managerStat('raceCalls')));
     const weatherLines = new Map(raceWeather.weatherEvents(sky).map(event => [event.lap, event.text]));
     raceEvents.push(raceEnvironment.weatherOpeningEvent(startsWet,raceWeather.skyOn(sky, 1) === 3,sundayForecast.rainChance));
     const wind = sundayForecast.wind ?? 0;
@@ -457,9 +458,10 @@ export class RaceSimulationFeature {
   }
 
   /** Does this team stop now for other tyres because of the weather? Behind a Safety Car it decides at once, because the stop is cheap. */
-  weatherStopFor(this: AppComponent, car: { tyre: string; fantasy: boolean; driver: { name: string } }, i: { sky: string; lap: number; laps: number; isNeutralised: boolean; pitLoss: number; seed: string }): raceWeather.TyreCall | null {
+  weatherStopFor(this: AppComponent, car: { tyre: string; fantasy: boolean; driver: { name: string; team?: string } }, i: { sky: string; lap: number; laps: number; isNeutralised: boolean; pitLoss: number; seed: string }): raceWeather.TyreCall | null {
     const roll = this.hashRandom(`weather-stop-${i.seed}-${car.driver.name}-${raceWeather.skyOn(i.sky, i.lap)}`);
-    const reaction = 1 + Math.floor(roll() * 3), nerve = car.fantasy ? 1 : 0.75 + roll() * 0.5;
+    const calls = car.fantasy ? this.managerStat('raceCalls') : this.managerStatOf(car.driver.team ?? '', 'raceCalls');
+    const reaction = Math.max(0, 1 + Math.floor(roll() * 3) - managerRules.weatherReaction(calls)), nerve = car.fantasy ? 1 : 0.75 + roll() * 0.5;
     return raceWeather.tyreChangeAfter(i.isNeutralised ? 0 : reaction, { sky: i.sky, lap: i.lap, laps: i.laps, tyre: car.tyre, pitLoss: i.pitLoss, nerve });
   }
 
