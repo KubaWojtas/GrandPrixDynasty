@@ -1,19 +1,21 @@
 import * as raceEngineer from '../domain/race-engineer';
 import * as raceTrouble from '../domain/race-trouble';
+import { isRainTyre } from '../domain/tyre-life';
 import { styleOf } from '../domain/driver-mindset';
 import type { Race, RaceDecision, RaceLapSnapshot } from '../app.models';
 import type { AppComponent } from '../app.component';
 import type { RainChoice } from './race-weather.feature';
+import * as raceControl from '../domain/race-control';
 import { stable } from './dock.feature';
 
 type Car = RaceLapSnapshot['entries'][number];
 type Tone = 'good' | 'warn' | 'bad' | '';
 type CallOption = { choice: string; title: string; text: string; rows: { label: string; value: string; tone: Tone }[]; button: string; pick: boolean };
 /** A question during the race: who says what, the facts, and what each answer costs and risks. */
-export type RaceCall = { kicker: string; title: string; from: string; headline: string; detail: string; facts: { value: string; label: string; tone: Tone }[]; options: CallOption[] };
-export type SlowStopNotice = { kicker: string; title: string; text: string; lost: string };
+export type RaceCall = { kicker: string; title: string; sub: string; from: string; headline: string; detail: string; facts: { value: string; label: string; tone: Tone }[]; options: CallOption[] };
 
 const surname = (name: string) => name.split(' ').slice(-1)[0];
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const laps = (count: number) => `${count} lap${count === 1 ? '' : 's'}`;
 const costs = (value: string) => ({ label: 'Costs', value, tone: '' as Tone });
 const risk = (value: string, tone: Tone = '') => ({ label: 'Risk', value, tone });
@@ -35,11 +37,13 @@ export class RaceCallFeature {
     const car = own.find(entry => entry.name === decision.driverName);
     const call = decision.kind === 'trouble' && car?.trouble ? this.troubleCall(race, car, decision.lap)
       : decision.kind === 'radio' && car ? this.radioCall(race, car, decision.lap)
+      : decision.kind === 'red-flag' ? this.redFlagCall(race, own, decision)
+      : decision.kind === 'place' && car ? this.placeCall(race, car, decision)
       : { from: 'Your engineer', headline: decision.description, detail: '', options: this.plainCallOptions(decision, race, own) };
     if (decision.kind === 'safety-car') { call.headline = this.neutralisedPitCall('safety-car'); call.detail = 'A stop is cheaper now, but the field closes up behind the Safety Car.'; }
     if (decision.kind === 'vsc') { call.headline = this.neutralisedPitCall('vsc'); call.detail = 'A stop is cheaper now. The gaps on track stay as they are.'; }
     return stable(this, 'race-call', {
-      kicker: `Your call · Lap ${decision.lap} of ${race.totalLaps}`, title: decision.title, ...call,
+      kicker: `Your call · Lap ${decision.lap} of ${race.totalLaps}`, title: decision.title, sub: decision.kind === 'red-flag' ? 'The race is stopped. Every car may change tyres without losing time.' : 'The race is paused while you decide.', ...call,
       facts: [...(car ? [car] : own).map(entry => ({ value: `P${entry.position}`, label: surname(entry.name), tone: '' as Tone })), ...(car ? this.callFacts(race, car, decision) : []), { value: laps((race.totalLaps ?? 0) - decision.lap), label: 'To the flag', tone: '' as Tone }],
     });
   }
@@ -115,6 +119,36 @@ export class RaceCallFeature {
       : best === 'halfway' ? `He has ${tyre}% left, and it is getting hard. Your engineer would bring the stop forward a little.` : `He has ${tyre}% left. Your engineer would keep to the plan.`;
     return { from: 'Team radio', headline: `“${PLEAS[wish][styleOf(this.driverMind(car.name)).attack > 1.1 ? 1 : 0]}”`, detail: advice, options };
   }
+  redFlagCall(this: AppComponent, race: Race, own: Car[], decision: RaceDecision) {
+    const lap = decision.lap, of = (choice: string) => this.redFlagTyres(race, own, lap, choice), engineer = of('engineer').map(item => item.tyre), same = engineer.every(tyre => tyre === engineer[0]), pair = own.length > 1;
+    const alternatives = this.redFlagAlternatives(engineer), wet = engineer.some(isRainTyre), first = surname(own[0]?.name ?? ''), last = surname(own[own.length - 1]?.name ?? '');
+    const kinds: Record<string, string> = { Soft: 'Soft tyres', Medium: 'Medium tyres', Hard: 'Hard tyres', Intermediate: 'Intermediates', Wet: 'Full wets' };
+    const option = (choice: string, title: string, text: string, button: string): CallOption => {
+      const cars = of(choice), again = cars.filter(item => this.stopsAgainOn(race, item.car, lap, item.tyre)), soft = cars.filter(item => item.tyre === 'Soft'), hard = cars.filter(item => item.tyre === 'Hard');
+      const some = (list: typeof cars, word: string) => list.length === cars.length ? word : `${word} for ${surname(list[0].car.name)}`;
+      const life = wet ? { label: 'Made for', value: cars.every(item => item.tyre === 'Wet') ? 'Heavy rain' : cars.every(item => item.tyre === 'Intermediate') ? 'A wet track' : 'Both', tone: '' as Tone }
+        : { label: 'Tyre life', value: again.length ? some(again, 'One more stop') : 'Lasts to the flag', tone: (again.length === cars.length ? 'bad' : again.length ? 'warn' : 'good') as Tone };
+      return { choice, title, text, button, pick: choice === 'engineer', rows: [life, { label: 'Off the line', value: soft.length ? some(soft, 'Quicker') : hard.length ? some(hard, 'Slower') : 'Normal', tone: soft.length ? 'good' : hard.length ? 'warn' : '' }] };
+    };
+    const both = pair ? 'both cars' : first, each = own.map((car, at) => `${surname(car.name)} on ${engineer[at].toLowerCase()}`).join(', ');
+    const options = [option('engineer', same ? kinds[engineer[0]] : 'One of each', same ? `A fresh set for ${both}.` : `${each}.`, same ? `Fit ${kinds[engineer[0]].toLowerCase()}` : 'Follow the engineer'),
+      ...alternatives.slice(0, pair && same ? 1 : 2).map(tyre => option(tyre, kinds[tyre], `A fresh set for ${both}.`, `Fit ${kinds[tyre].toLowerCase()}`)),
+      ...(pair && same && alternatives.length ? [option('split', 'Split the cars', `${first} on ${alternatives[0].toLowerCase()}, ${last} on ${engineer[1].toLowerCase()}.`, 'Split the cars')] : [])];
+    const stops = of('engineer').some(item => this.stopsAgainOn(race, item.car, lap, item.tyre));
+    return { from: 'Your engineer', headline: `${same ? `${kinds[engineer[0]]} for ${both}` : sentence(each)}. ${wet ? 'They suit the track best.' : stops ? 'The best plan, with one more stop.' : 'They last to the flag.'}`, detail: decision.description, options };
+  }
+  placeCall(this: AppComponent, race: Race, car: Car, decision: RaceDecision) {
+    const entries = race.liveSnapshots?.[decision.lap - 1]?.entries ?? [], passed = entries.find(entry => entry.name === decision.event), other = surname(decision.event), seconds = raceControl.PENALTY_SECONDS;
+    // With nobody else within reach, a penalty costs no more than the place he would give back.
+    const next = entries.filter(entry => entry.status !== 'DNF' && entry.position > (passed?.position ?? car.position)).sort((a, b) => a.position - b.position)[0];
+    const alone = !next || (next.elapsedSeconds ?? Infinity) - (car.elapsedSeconds ?? 0) > seconds + 1.5;
+    const chance = risk(`2 in 3 on a ${seconds} s penalty`, 'bad');
+    return { from: 'Your engineer', headline: alone ? 'Keep it. Behind him there is a big gap, so a penalty costs one place at most.' : `Give it back. ${seconds} seconds would cost more than one place.`,
+      detail: `He passed ${other} with four wheels off the track. The stewards have seen it.`, options: [
+        { choice: 'give', title: 'Give it back', text: `He lets ${other} through and can try again.`, rows: [costs(`1 place, about ${(passed ? this.placeBackSeconds(car, passed) : 1).toFixed(1)} s`), risk('None', 'good')], button: 'Give the place back', pick: !alone },
+        { choice: 'keep', title: 'Keep the place', text: 'He drives on. The stewards decide in a few laps.', rows: [costs('Nothing now'), chance], button: 'Keep the place', pick: alone },
+        { choice: 'gap', title: 'Build a gap', text: `He pushes to be ${seconds} seconds clear in case.`, rows: [costs('Extra tyre wear'), chance], button: 'Push for a gap', pick: false }] };
+  }
   /** The answers to the questions about the Safety Car, the weather, damage, the undercut and team orders. */
   plainCallOptions(this: AppComponent, decision: RaceDecision, race: Race, own: Car[]): CallOption[] {
     const { situation, subject } = this.engineerSituation(decision, race), option = (choice: string, title: string, text: string, button: string, pick: boolean, rows: CallOption['rows'] = []): CallOption => ({ choice, title, text, button, pick, rows });
@@ -151,25 +185,16 @@ export class RaceCallFeature {
     const decision = this.pendingRaceDecision, race = this.pendingRace, snapshot = race?.liveSnapshots?.[(decision?.lap ?? 0) - 1];
     if (!decision || !race) return;
     if (decision.kind === 'strategy') return this.resolveEngineerStrategy(choice as 'undercut' | 'stay' | 'overcut');
-    if (decision.kind !== 'trouble' && decision.kind !== 'radio') return this.applyRaceDecision(choice as Parameters<AppComponent['applyRaceDecision']>[0] | RainChoice);
+    if (!['trouble', 'radio', 'red-flag', 'place'].includes(decision.kind)) return this.applyRaceDecision(choice as Parameters<AppComponent['applyRaceDecision']>[0] | RainChoice);
     const car = snapshot?.entries.find(entry => entry.fantasy && entry.name === decision.driverName);
-    if (snapshot && car && decision.kind === 'trouble') this.applyTroubleAnswer(snapshot, race, car, choice as raceTrouble.TroubleAnswer);
+    if (snapshot && decision.kind === 'red-flag') this.applyRedFlagAnswer(snapshot, race, choice);
+    else if (snapshot && car && decision.kind === 'place') this.applyPlaceAnswer(snapshot, race, car, choice);
+    else if (snapshot && car && decision.kind === 'trouble') this.applyTroubleAnswer(snapshot, race, car, choice as raceTrouble.TroubleAnswer);
     else if (snapshot && car) this.applyRadioAnswer(snapshot, race, car, choice as raceTrouble.RadioAnswer);
     if (snapshot) this.reorderLiveLap(snapshot);
     this.handledRaceDecisionKeys = [...this.handledRaceDecisionKeys, `${decision.kind}:${decision.lap}`];
     this.pendingRaceDecision = null;
     this.save();
     this.resumeRacePlayback();
-  }
-
-  /** A stop of one of your cars that went wrong, shown on that lap and the next. */
-  slowStopNotice(this: AppComponent): SlowStopNotice | null {
-    for (const event of [...(this.liveRaceLapSnapshot?.events ?? [])].reverse()) {
-      const match = /^SLOW STOP: (.+) loses ([\d.]+) s in the pits on lap (\d+) because of (.+)\.$/.exec(event), lap = Number(match?.[3]);
-      if (!match || this.liveRaceLap - lap > 1) continue;
-      const car = this.liveRaceLapSnapshot?.entries.find(entry => entry.fantasy && entry.name === match[1]);
-      if (car) return stable(this, 'slow-stop', { kicker: `Lap ${lap} · Pit stop`, title: `Slow stop for ${surname(car.name)}`, text: `It was ${match[4]}. He is now P${car.position}. A better pit crew has fewer bad stops.`, lost: `+${match[2]} s` });
-    }
-    return null;
   }
 }

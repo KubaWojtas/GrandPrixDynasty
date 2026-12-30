@@ -186,13 +186,18 @@
           </section>
         </section>
         <ng-container *ngIf="g.raceStage() === 'live'">
-          <section class="ui-card pw-gapline" *ngIf="g.liveGapLine() as line" [attr.aria-label]="g.liveBox === 'weather' ? 'Weather' : 'The field by gap to the leader'"><div class="ui-head pw-box-head"><h2>{{ g.liveBox === 'weather' ? 'Weather' : 'The field · gap to the leader' }}</h2>
-              <div class="pw-seg pw-box-switch" role="group" aria-label="What this box shows"><button type="button" [attr.aria-pressed]="g.liveBox === 'field'" (click)="g.liveBox = 'field'">The field</button><button type="button" [attr.aria-pressed]="g.liveBox === 'weather'" (click)="g.liveBox = 'weather'">Weather<i *ngIf="g.liveWeather()?.change" title="A change is expected"></i></button></div>
+          <section class="ui-card pw-gapline" *ngIf="g.liveGapLine() as line" [attr.aria-label]="g.liveBox === 'weather' ? 'Weather' : g.liveBox === 'control' ? 'Race control' : 'The field by gap to the leader'"><div class="ui-head pw-box-head"><h2>{{ g.liveBox === 'weather' ? 'Weather' : g.liveBox === 'control' ? 'Race control' : 'The field · gap to the leader' }}</h2>
+              <div class="pw-seg pw-box-switch" role="group" aria-label="What this box shows"><button type="button" [attr.aria-pressed]="g.liveBox === 'field'" (click)="g.liveBox = 'field'">The field</button><button type="button" [attr.aria-pressed]="g.liveBox === 'weather'" (click)="g.liveBox = 'weather'">Weather<i *ngIf="g.liveWeather()?.change" title="A change is expected"></i></button><button type="button" [attr.aria-pressed]="g.liveBox === 'control'" (click)="g.liveBox = 'control'">Race control</button></div>
               <small>Lap {{ g.liveRaceLap }} of {{ g.pendingRace?.totalLaps }} · {{ g.liveWeatherLabel }}</small></div>
             <div class="pw-weather" *ngIf="g.liveBox === 'weather' && g.liveWeather() as weather">
               <div class="pw-weather-now"><div><small>Now</small><b>{{ weather.now }}</b><p>{{ weather.detail }}</p></div><div><small>Next</small><b>{{ weather.next }}</b><p>{{ weather.sure }}</p></div><div><small>Wind</small><b>{{ weather.wind }}</b><p>{{ weather.windDetail }}</p></div></div>
               <div class="pw-sky" aria-hidden="true"><span *ngFor="let part of weather.strip" [class]="'sky-' + part.sky" [class.past]="part.past" [style.flex-grow]="part.laps"></span><i [style.left.%]="weather.place"></i></div>
               <div class="pw-sky-key"><span><i class="sky-0"></i>Dry</span><span><i class="sky-1"></i>Drizzle</span><span><i class="sky-2"></i>Rain</span><span><i class="sky-3"></i>Heavy rain</span><em>Faded laps are what the engineer expects</em></div>
+            </div>
+            <div class="pw-control" *ngIf="g.liveBox === 'control' && g.raceControlBoard() as board">
+              <section aria-label="Flags"><h3>Flags</h3><p *ngIf="!board.flags.length">Green so far.</p><div *ngFor="let flag of board.flags"><b>{{ flag.title }}</b><strong [ngClass]="flag.tone">{{ flag.when }}</strong><p>{{ flag.text }}</p></div></section>
+              <section aria-label="Under investigation"><h3>Under investigation</h3><p *ngIf="!board.investigations.length">Nothing open.</p><div *ngFor="let item of board.investigations"><b [class.own]="item.own">{{ item.name }}</b><strong class="warn">{{ item.when }}</strong><p>{{ item.text }}</p></div></section>
+              <section aria-label="Penalties"><h3>Penalties</h3><p *ngIf="!board.penalties.length">None so far.</p><div *ngFor="let item of board.penalties"><b [class.own]="item.own">{{ item.name }}</b><strong [ngClass]="item.tone">{{ item.seconds }}</strong><p>{{ item.text }}</p></div></section>
             </div>
             <div class="pw-gl" *ngIf="g.liveBox === 'field'">
               <span class="pw-gl-axis"></span>

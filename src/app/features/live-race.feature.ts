@@ -12,6 +12,7 @@ import * as raceWeather from '../domain/race-weather';
 import * as raceWind from '../domain/race-wind';
 import * as raceRisk from '../domain/race-risk';
 import * as raceTrouble from '../domain/race-trouble';
+import * as raceControl from '../domain/race-control';
 import type {
   RaceLapSnapshot,
   TeamRadioMessage,
@@ -76,6 +77,7 @@ export class LiveRaceFeature {
     if (/^(problem|burst tyre): /.test(text)) return 'event-incident';
     if (/^slow stop: /.test(text)) return 'event-pit-stop';
     if (/^radio: /.test(text)) return 'event-general';
+    if (/^(investigation|penalty|penalty served|no action|place given back|restart): /.test(text)) return 'event-race-control';
     if (/rain|drizzle|wet conditions|intermediate|weather|slick tyres/.test(text)) return 'event-weather';
     if (/retires|retirement|mechanical failure|driver incident|dnf/.test(text)) return 'event-incident';
     if (/completes an aggressive overtake|completes an overtake|overtake/.test(text)) return 'event-overtake';
@@ -96,7 +98,7 @@ export class LiveRaceFeature {
     const labels: Record<string,string> = {
       'event-red-flag':'RED FLAG','event-safety-car':'SAFETY CAR / VSC','event-yellow-flag':'YELLOW FLAG',
       'event-weather':'WEATHER UPDATE','event-incident':'INCIDENT / RETIREMENT','event-pit-stop':'PIT STOP',
-      'event-fantasy':'YOUR TEAM','event-overtake':'OVERTAKE','event-session':'SESSION UPDATE','event-general':'RACE COMMENTARY'
+      'event-fantasy':'YOUR TEAM','event-overtake':'OVERTAKE','event-session':'SESSION UPDATE','event-race-control':'RACE CONTROL','event-general':'RACE COMMENTARY'
     };
     return labels[kind] ?? 'RACE COMMENTARY';
   }
@@ -122,6 +124,7 @@ export class LiveRaceFeature {
     if (plannedSnapshot && previousSnapshot) this.recalculateLiveLap(previousSnapshot, plannedSnapshot);
     const snapshot = this.liveRaceLapSnapshot;
     if (snapshot) {
+      const control = this.raceControlAfterLap(race, previousSnapshot, snapshot);
       this.applyLivePaceMode(snapshot);
       this.generateTeamRadio(snapshot);
       this.announceWeatherCall(snapshot);
@@ -132,7 +135,8 @@ export class LiveRaceFeature {
       const damagedCar = snapshot.entries.find(entry => entry.fantasy && entry.status !== 'DNF' && entry.damage?.some(item => item.part === 'front-wing' && !item.reported));
       const teamEvent = newEvents.find(event => /TEAMMATES RUNNING CLOSE:/i.test(event));
       const strategyOpportunity = !this.strategyPromptMade ? this.findUndercutOpportunity(snapshot) : null;
-      if (scEvent && /VIRTUAL SAFETY CAR|\bVSC\b/i.test(scEvent)) this.openRaceDecision('vsc', scEvent);
+      if (control.crash) this.startRedFlag(snapshot, control.crash);
+      else if (scEvent && /VIRTUAL SAFETY CAR|\bVSC\b/i.test(scEvent)) this.openRaceDecision('vsc', scEvent);
       else if (scEvent) this.openRaceDecision('safety-car', scEvent);
       else if (weatherCars.length) this.openRaceDecision('rain', `WEATHER: ${weatherCars.map(car => car.name).join(' and ')}: the tyres no longer suit the track.`);
       else if (damagedCar) {
@@ -140,7 +144,8 @@ export class LiveRaceFeature {
         this.openRaceDecision('damage', `DAMAGE: ${damagedCar.name} has ${carDamage.describeDamage(damagedCar.damage.find(item => item.part === 'front-wing')!)}.`);
       }
       else if (this.askAboutTrouble(snapshot)) { /* The question is open. */ }
-      else if (teamEvent) this.openRaceDecision('team-orders', teamEvent);
+      else if (control.pass) this.openPlaceCall(...control.pass);
+      else if (teamEvent && raceControl.redFlagLap(snapshot.events) < Math.max(1, this.liveRaceLap - 3)) this.openRaceDecision('team-orders', teamEvent);
       else if (strategyOpportunity) { this.strategyPromptMade = true; if (!snapshot.events.includes(strategyOpportunity)) snapshot.events.push(strategyOpportunity); this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), strategyOpportunity]; this.openRaceDecision('strategy', strategyOpportunity); }
     }
     race.processedLaps = [...new Set([...(race.processedLaps ?? []), this.liveRaceLap])].sort((a,b) => a-b);
@@ -399,6 +404,7 @@ export class LiveRaceFeature {
     const traffic = neutralisation ? 0 : Math.max(0, 4.5 - Math.min(4.5, ...others.map(other => Math.abs((other.elapsedSeconds ?? 0) - rejoin)))) * 0.22;
     car.elapsedSeconds = rejoin + traffic;
     car.tyre = tyre; car.tyreAge = 0; car.tyreConditionPercent = 100; car.damage = carDamage.afterStop(car.damage); car.trouble = raceTrouble.afterStop(car.trouble);
+    this.watchPitStop(race.liveSnapshots![lap - 1], race, car, []);
     return tyre;
   }
   /** Puts the cars of a lap back in order after a decision changed their times. */
@@ -482,6 +488,8 @@ export class LiveRaceFeature {
       this.logLiveRaceEvent(planned, race, `${car.name} pits on lap ${lap} for fresh tyres (${tyre}).`);
     }
     let stoppedCar: '' | 'breakdown' | 'crash' = '';
+    // Cars that ran wide on this lap, with their race time: nobody may pass near them.
+    const ranWide = new Map<string, number>();
     const elapsedByKey = new Map<string, number>();
     const updated = planned.entries.map(entry => {
       const key = `${entry.fantasy ? 'F' : 'R'}:${entry.name}`;
@@ -651,6 +659,7 @@ export class LiveRaceFeature {
         if (spin) {
           const yellow = `YELLOW FLAG: local caution on lap ${lap} after ${entry.name} ran wide; drivers must slow through the affected section.`;
           this.logLiveRaceEvent(planned, race, yellow);
+          ranWide.set(entry.name, elapsed);
         }
       }
       if (!isDnf && !neutralised && random() < (entry.fantasy ? 0.0035 : 0.0024)) {
@@ -682,7 +691,8 @@ export class LiveRaceFeature {
     }
     // Dirty air: a faster car directly behind only gets past when it is clearly quicker or finds an opening.
     // How often an opening appears depends on how easy the circuit is to overtake on, so Monaco stays processional.
-    if (!neutralised && this.holdPositionsInDirtyAir(updated, previous.entries, liveCircuit.overtaking, `${seed}-${lap}`, { planned, race, wet: rainActive })) stoppedCar = 'crash';
+    if (!neutralised && this.holdPositionsInDirtyAir(updated, previous.entries, liveCircuit.overtaking, `${seed}-${lap}`, { planned, race, wet: rainActive, ranWide })) stoppedCar = 'crash';
+    if (raceControl.redFlagLap(previous.events) === lap - 1) for (const car of updated) if (car.status !== 'DNF') car.elapsedSeconds = (car.elapsedSeconds ?? 0) + raceControl.restartSeconds(car.tyre, this.driverAttributeValue(car.name, 'starts', car.driverRating ?? 80), this.hashRandom(`restart-${seed}-${lap}-${car.name}`));
     if (!neutralised) this.rollRaceTroubles(planned, race, updated, { seed, hotDay, dry: !rainRace });
     updated.sort((a,b) => {
       if ((a.status === 'DNF') !== (b.status === 'DNF')) return a.status === 'DNF' ? 1 : -1;
@@ -761,7 +771,7 @@ export class LiveRaceFeature {
    * With `live` the fights are real: cars can touch, and teammates help or hinder each other. Returns true when a
    * collision puts a car out of the race.
    */
-  holdPositionsInDirtyAir(this: AppComponent, updated: RaceLapSnapshot['entries'], previousEntries: { name: string; team: string; position: number; status: string; pitStops: number }[], overtaking: number, seedKey: string, live?: { planned: RaceLapSnapshot; race: Race; wet: boolean }): boolean {
+  holdPositionsInDirtyAir(this: AppComponent, updated: RaceLapSnapshot['entries'], previousEntries: { name: string; team: string; position: number; status: string; pitStops: number }[], overtaking: number, seedKey: string, live?: { planned: RaceLapSnapshot; race: Race; wet: boolean; ranWide: Map<string, number> }): boolean {
     type Car = RaceLapSnapshot['entries'][number];
     const byName = new Map(updated.map(entry => [`${entry.team}|${entry.name}`, entry]));
     const order = [...previousEntries].filter(entry => entry.status !== 'DNF').sort((a, b) => a.position - b.position);
@@ -779,6 +789,7 @@ export class LiveRaceFeature {
       if (live && !(live.race.raceEvents ?? []).some(old => old.startsWith(`${kind}: ${ahead.name} `))) this.logLiveRaceEvent(live.planned, live.race, `${kind}: ${ahead.name} ${event} on lap ${live.planned.lap}.`);
     };
     raceRisk.settleRunningOrder(running, 0.15 + (1 - ease) * 0.25, ({ car: behind }, { car: ahead }, margin) => {
+      if (live && !live.ranWide.has(ahead.name) && raceControl.underYellow([...live.ranWide.values()], ahead.elapsedSeconds ?? 0, behind.elapsedSeconds ?? 0)) return false;
       const teammates = behind.team === ahead.team && behind.fantasy === ahead.fantasy;
       if (this.pendingRace?.holdTeammates && teammates && behind.fantasy && margin < 3) return false;
       const answer = live && teammates ? mindset.answerTeammate({ ahead: this.driverMind(ahead.name).personality, behind: this.driverMind(behind.name).personality, friction: this.garageFriction(ahead.name, behind.name), margin, order: this.teammateOrder(ahead, behind) }) : 'races';

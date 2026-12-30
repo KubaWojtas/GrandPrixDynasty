@@ -670,9 +670,7 @@ export class PitWallFeature {
 
   /** Live race, under the lap counter: track state and weather, since the chips already show positions. */
   liveFlagLine(this: AppComponent): string {
-    const before = new Set(this.pendingRace?.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
-    const events = (this.liveRaceLapSnapshot?.events ?? []).filter(event => !/^(pit wall|team decision|track):/i.test(event)).map(event => ({ event, kind: this.raceEventClass(event) })).filter(({ event, kind }) => kind !== 'event-yellow-flag' || !before.has(event)).map(({ kind }) => kind);
-    const flag = events.includes('event-red-flag') ? 'Red flag' : events.includes('event-safety-car') ? 'Safety Car' : events.includes('event-yellow-flag') ? 'Yellow flag' : 'Green flag';
+    const flag = { red: 'Red flag', sc: 'Safety Car', yellow: 'Yellow flag', green: 'Green flag' }[this.liveTrackFlag()?.kind ?? 'green'];
     const left = Math.max(0, (this.pendingRace?.totalLaps ?? 0) - this.liveRaceLap);
     return `${flag} · ${this.liveWeatherLabel} · ${left} lap${left === 1 ? '' : 's'} to go`;
   }
@@ -825,16 +823,15 @@ export class PitWallFeature {
   /** Live race: a flag to paint on the map: a yellow zone round the car it is for, or the whole lap under a Safety Car or red flag. */
   liveTrackFlag(this: AppComponent): { kind: 'yellow' | 'sc' | 'red'; car: string } | null {
     const events = this.liveRaceLapSnapshot?.events ?? [];
-    const red = events.find(e => this.raceEventClass(e) === 'event-red-flag');
-    if (red) return { kind: 'red', car: '' };
+    // Snapshots repeat recent events; a red or yellow flag only waves on the lap it is new.
+    const before = new Set(this.pendingRace?.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
+    if (events.some(e => e.startsWith('RED FLAG: ') && !before.has(e))) return stable(this, 'pw-flag', { kind: 'red' as const, car: '' });
     // Snapshots repeat recent events, so the Safety Car shows only from its deployment lap until the track is clear.
     const log = [...events, ...(this.pendingRace?.raceEvents ?? [])];
     const deployedLap = Math.min(...log.map(e => Number(e.match(/(?:SAFETY CAR|VIRTUAL SAFETY CAR) deployed on lap (\d+)/i)?.[1] ?? 0)).filter(n => n > 0), Number.POSITIVE_INFINITY);
     const clearLaps = log.map(e => Number(e.match(/Track clear on lap (\d+)/i)?.[1] ?? 0)).filter(n => n >= deployedLap);
     const clearLap = clearLaps.length ? Math.min(...clearLaps) : Number.POSITIVE_INFINITY;
     if (this.liveRaceLap >= deployedLap && this.liveRaceLap < clearLap) return stable(this, 'pw-flag', { kind: 'sc' as const, car: '' });
-    // Snapshots repeat recent events; a yellow flag only waves on the lap it is new.
-    const before = new Set(this.pendingRace?.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
     const yellow = events.find(e => this.raceEventClass(e) === 'event-yellow-flag' && !before.has(e));
     if (!yellow) return null;
     const car = (this.liveRaceLapSnapshot?.entries ?? []).find(entry => yellow.includes(entry.name))?.name ?? '';

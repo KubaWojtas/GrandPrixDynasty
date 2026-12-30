@@ -102,13 +102,16 @@ export function refreshGaps(ordered: Result[], elapsedOf: (result: Result) => nu
   });
 }
 
-/** Seconds each driver must still be given, read from the penalties the stewards announced during the race. */
+/** Seconds each driver must still be given: the penalties the stewards announced during the race, without those he served at a stop. */
 export function announcedTimePenalties(events: readonly string[]): Map<string, number> {
   const penalties = new Map<string, number>();
   for (const event of new Set(events)) {
     const match = event.match(/^PENALTY: (.+?) receives a (\d+)-second time penalty/);
+    const served = event.match(/^PENALTY SERVED: (.+?) serves (\d+) seconds/);
     if (match) penalties.set(match[1], (penalties.get(match[1]) ?? 0) + Number(match[2]));
+    if (served) penalties.set(served[1], (penalties.get(served[1]) ?? 0) - Number(served[2]));
   }
+  for (const [name, seconds] of penalties) if (seconds <= 0) penalties.delete(name);
   return penalties;
 }
 

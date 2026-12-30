@@ -25,6 +25,11 @@ test('a whole season: race mail is spread, arrives before race week and never co
   // Problems with the cars change races as well.
   game.rollRaceTroubles = () => {};
   game.badStopSeconds = () => 0;
+  game.raceControlAfterLap = () => ({});
+  game.watchPitStop = () => {};
+  // So does the yellow flag, which stops passes near a car that ran wide.
+  const holdPositions = game.holdPositionsInDirtyAir;
+  game.holdPositionsInDirtyAir = (updated, previous, overtaking, seedKey, live) => holdPositions.call(game, updated, previous, overtaking, seedKey, live && { ...live, ranWide: new Map() });
   let spread = 0;
   for (let guard = 0; !game.seasonComplete && guard < 40; guard++) {
     const round = game.nextRound;

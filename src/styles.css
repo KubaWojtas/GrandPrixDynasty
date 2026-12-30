@@ -1645,9 +1645,10 @@ button.ui-row.inbox-row{padding:10px;border-radius:8px;border-top:0}.inbox-row:h
 .race-call-options dl{display:grid;gap:6px;margin-top:12px;font-size:14px}.race-call-options dl>div{display:flex;justify-content:space-between;gap:12px}
 .race-call-options dt{color:var(--ui-soft)}.race-call-options dd{font-weight:600;text-align:right}
 .race-call-options .ui-btn{min-height:44px;font-size:15px}
-.race-notice{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 16px;padding:18px 24px;border:1px solid #394254;border-radius:16px;background:#0e1219;color:var(--ui-text);font:400 15px/1.45 Inter,Arial,sans-serif}
-.race-notice small{display:block;color:#e8b34b;font-size:13px;font-weight:700}.race-notice b{display:block;font:800 32px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}.race-notice p{margin:4px 0 0;color:var(--ui-soft)}
-.race-notice strong{color:#e8b34b;font:800 40px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.race-live .race-notice strong small{margin-top:4px;color:var(--ui-soft);font:400 13px/1.3 Inter,Arial,sans-serif}
+.race-notice{--tone:#f4f5f7;display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 16px;padding:18px 24px;border:1px solid #394254;border-radius:16px;background:#0e1219;color:var(--ui-text);font:400 15px/1.45 Inter,Arial,sans-serif}
+.race-notice.warn{--tone:#e8b34b}.race-notice.bad{--tone:#ff6b73}.race-notice.good{--tone:#4cc38a}
+.race-notice small{display:block;color:var(--tone);font-size:13px;font-weight:700}.race-notice b{display:block;font:800 32px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase}.race-notice p{margin:4px 0 0;color:var(--ui-soft)}
+.race-notice strong{color:var(--tone);font:800 40px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.race-live .race-notice strong small{margin-top:4px;color:var(--ui-soft);font:400 13px/1.3 Inter,Arial,sans-serif}
 @media(max-width:900px){.race-call{padding:20px 14px}.race-call-facts{flex-direction:column;align-items:stretch;margin:14px 0;padding:14px}.race-call-options{gap:10px}.race-call-options>section{padding:14px}.race-call-options dl{margin-top:2px}.race-notice{flex-direction:column;align-items:flex-start;padding:14px;gap:8px}.race-notice b{font-size:24px}.race-notice strong{font-size:30px}}
 .race-own{display:grid;gap:6px;margin-bottom:14px}
 .race-tyre{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid #9aa3b2;font:700 13px/1 Inter,Arial,sans-serif}
@@ -2529,13 +2530,19 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 /* Live race: the field on a gap line, the battle card and tyre-life rings (GPD-36). */
 .pw-gapline{margin-bottom:20px}
 .pw-box-head{flex-wrap:wrap;gap:10px 16px}
-.pw-seg.pw-box-switch{grid-template-columns:auto auto;margin:0 auto 0 0}
+.pw-seg.pw-box-switch{grid-template-columns:repeat(3,auto);margin:0 auto 0 0}
 .pw-seg.pw-box-switch button{padding:8px 14px}
 .pw-box-switch i{display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:#4b93e6;vertical-align:1px}
 .pw-box-switch button[aria-pressed="true"] i{background:#fff}
 
 /* The weather in the live race and on the race plan (GPD-101). */
 .sky-0{background:#2a303c}.sky-1{background:#8fc0ee}.sky-2{background:#4b93e6}.sky-3{background:#2a5fd0}
+.pw-control{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;min-height:170px}
+.pw-control section{padding:16px 20px;border:1px solid #2a303c;border-radius:14px;background:#141922}
+.pw-control h3{margin:0 0 10px;font:800 13px/1.3 Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.pw-control div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0}.pw-control div+div{border-top:1px solid #2a303c}
+.pw-control b{font-size:16px}.pw-control b.own{color:var(--ui-accent)}.pw-control p{grid-column:1/-1;margin:0;color:var(--ui-soft);font-size:14px}
+.pw-control strong{color:var(--ui-soft);font:700 22px/1.1 'Barlow Condensed',sans-serif}.pw-control strong.warn{color:#e8b34b}.pw-control strong.bad{color:#ff6b73}
 .pw-weather{min-height:170px}
 .pw-weather-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 32px}
 .pw-weather-now small,.pw-raindays small{color:var(--ui-soft);font-size:13px}
@@ -2564,7 +2571,7 @@ gpd-pit-wall:has(.pw-planstage)~.race-week .market-side,gpd-pit-wall:has(.pw-pla
 .app-shell>.main .pw-raintyres th{font-size:13px}
 @media(max-width:760px){
   .pw-box-head h2{flex:1 0 100%}
-  .pw-weather-now,.pw-pwx{grid-template-columns:minmax(0,1fr)}
+  .pw-weather-now,.pw-control,.pw-pwx{grid-template-columns:minmax(0,1fr)}
   .pw-raindays{grid-template-columns:minmax(0,1fr)}
   .pw-rainbars{gap:6px}
   .app-shell>.main .pw-raintyres{min-width:0}

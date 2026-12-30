@@ -69,7 +69,7 @@
           <section class="race-call" *ngIf="g.raceCall() as call" role="dialog" aria-modal="true" aria-labelledby="raceDecisionTitle">
             <small class="page-hero-kicker">{{ call.kicker }}</small>
             <h3 id="raceDecisionTitle">{{ call.title }}</h3>
-            <p>The race is paused while you decide.</p>
+            <p>{{ call.sub }}</p>
             <div class="race-call-facts"><div><small>{{ call.from }}</small><b>{{ call.headline }}</b><span *ngIf="call.detail">{{ call.detail }}</span></div>
               <dl><div *ngFor="let fact of call.facts"><dd [ngClass]="fact.tone">{{ fact.value }}</dd><dt>{{ fact.label }}</dt></div></dl></div>
             <div class="race-call-options">
@@ -81,7 +81,7 @@
               </section>
             </div>
           </section>
-          <section class="race-notice" *ngIf="g.slowStopNotice() as notice" role="status"><div><small>{{ notice.kicker }}</small><b>{{ notice.title }}</b><p>{{ notice.text }}</p></div><strong>{{ notice.lost }}<small>Longer than normal</small></strong></section>
+          <section class="race-notice" *ngIf="g.raceNotice() as notice" [ngClass]="notice.tone" role="status"><div><small>{{ notice.kicker }}</small><b>{{ notice.title }}</b><p>{{ notice.text }}</p></div><strong>{{ notice.value }}<small>{{ notice.label }}</small></strong></section>
           <ng-container *ngIf="g.liveRaceView === 'race'">
             <p class="ui-soft" *ngIf="g.liveRaceLap === 0">The cars are on the grid. The race runs by itself and stops whenever you have a call to make.</p>
             <ng-container *ngIf="g.liveRaceLap > 0">
