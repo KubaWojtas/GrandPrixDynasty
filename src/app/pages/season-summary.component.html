@@ -9,7 +9,7 @@
         <div class="season-end-columns">
           <section aria-labelledby="seasonEndDrivers"><h3 id="seasonEndDrivers">Drivers' championship</h3>
             <ol><li *ngFor="let row of end.drivers" [class.you]="row.fantasy"><span>{{ row.position }}</span><b>{{ row.name }}<small *ngIf="row.note">{{ row.note }}</small></b><strong>{{ row.points }}</strong></li></ol></section>
-          <section aria-labelledby="seasonEndTeams"><h3 id="seasonEndTeams">Constructors' championship</h3>
+          <section aria-labelledby="seasonEndTeams"><h3 id="seasonEndTeams">{{ g.lowerLeague ? 'Teams' : 'Constructors' }}' championship</h3>
             <ol><li *ngFor="let row of end.teams" [class.you]="row.fantasy"><span>{{ row.position }}</span><b>{{ row.name }}{{ row.fantasy ? ', your team' : '' }}</b><strong>{{ row.points }}</strong></li></ol></section>
 
           <section aria-labelledby="seasonEndMoney"><h3 id="seasonEndMoney">Season money</h3>

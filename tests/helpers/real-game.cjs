@@ -72,6 +72,19 @@ function newCareer(teamName, seed, startSeason = 2026, sprints = false) {
   return game;
 }
 
+/** A new career in F2 with the given team. */
+function newLeagueCareer(teamName, seed) {
+  const game = freshGame();
+  const realRandom = Math.random;
+  let state = seed;
+  Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  game.save = () => {};
+  game.chooseStartLeague('F2');
+  try { game.startCareer(game.constructors.find(team => team.name === teamName)); }
+  finally { Math.random = realRandom; }
+  return game;
+}
+
 /** The game as a first-time player opens it: no save yet, on the start screen. */
 function freshGame() {
   store.clear();
@@ -132,4 +145,6 @@ const reopen = game => new game.constructor();
 /** The real component module of a page, and the text the browser keeps, by key. */
 const loadPage = file => load(path.join(root, 'src', 'app', 'pages', file));
 
-module.exports = { loadPage, browserStore: store, saveForReal, reopen, newCareer, freshGame, onRaceDay, startNextRace, playLiveRace, tick, timerDelays };
+const loadDomain = name => load(path.join(root, 'src', 'app', 'domain', `${name}.ts`));
+
+module.exports = { loadPage, loadDomain, newLeagueCareer, browserStore: store, saveForReal, reopen, newCareer, freshGame, onRaceDay, startNextRace, playLiveRace, tick, timerDelays };

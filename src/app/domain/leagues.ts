@@ -1,0 +1,71 @@
+/**
+ * The leagues below F1: teams, drivers, calendar and race rules. A new league is one more entry in LEAGUES.
+ * The teams, line-ups and rounds are the real ones of 2027; ratings are the game's own. Pure data and functions.
+ */
+import { startSeason } from './start-seasons';
+import type { StartRace } from './start-seasons';
+
+export type LeagueId = 'F2';
+export type LeagueStartDriver = { name: string; rating: number; potential: number; age: number };
+export type LeagueTeam = { name: string; color: string; rating: number; drivers: [LeagueStartDriver, LeagueStartDriver] };
+export type League = {
+  id: LeagueId;
+  /** The real season its teams and rounds come from. */
+  year: 2027;
+  teams: LeagueTeam[];
+  /** Its rounds, by the names of the F1 races it travels with. */
+  rounds: string[];
+  /** Race distances in km. The feature race needs a pit stop, the sprint race does not. */
+  sprintKm: number; featureKm: number;
+  sprintPoints: number[]; polePoints: number; fastestLapPoints: number;
+  /** How much longer a lap takes than in F1. */
+  lapFactor: number;
+};
+
+const driver = (name: string, rating: number, potential: number, age: number): LeagueStartDriver => ({ name, rating, potential, age });
+const team = (name: string, color: string, rating: number, ...drivers: [LeagueStartDriver, LeagueStartDriver]): LeagueTeam => ({ name, color, rating, drivers });
+
+export const LEAGUES: Record<LeagueId, League> = {
+  F2: {
+    id: 'F2',
+    year: 2027,
+    teams: [
+      team('Campos Racing', '#2f6bff', 84, driver('Ugo Ugochukwu', 73, 83, 20), driver('Théophile Naël', 71, 80, 20)),
+      team('Rodin Motorsport', '#5fb3a8', 82, driver('Brando Badoer', 68, 77, 21), driver('Noel León', 75, 82, 22)),
+      team('Invicta Racing', '#f5c22e', 81, driver('Freddie Slater', 75, 87, 18), driver('Noah Strømsted', 72, 80, 20)),
+      team('MP Motorsport', '#ff6b1a', 80, driver('Laurens van Hoepen', 75, 81, 21), driver('Martinius Stenshorne', 74, 81, 21)),
+      team('DAMS', '#1fa0e0', 78, driver('Sebastián Montoya', 72, 77, 22), driver('Hiyu Yamakoshi', 67, 75, 20)),
+      team('ART Grand Prix', '#b9bcc7', 77, driver('Tuukka Taponen', 72, 80, 20), driver('Tasanapol Inthraphuvasak', 72, 78, 21)),
+      team('Trident', '#3f6fe8', 75, driver('James Wharton', 68, 75, 21), driver('John Bennett', 67, 72, 23)),
+      team('Hitech', '#dfe3ea', 74, driver('Joshua Dürksen', 75, 80, 23), driver('Roman Bilinski', 68, 73, 23)),
+      team('Van Amersfoort Racing', '#ff8a3d', 71, driver('Mari Boya', 72, 77, 23), driver('Rafael Villagómez', 66, 69, 25)),
+      team('Prema Racing', '#e0202f', 70, driver('Sho Tsuboi', 73, 74, 31), driver('Nicola Lacorte', 64, 73, 19)),
+      team('LN4 Fusion', '#c7f03c', 67, driver('Emerson Fittipaldi Jr.', 68, 77, 20), driver('Oliver Goethe', 72, 77, 22)),
+    ],
+    rounds: ['Bahrain', 'Saudi Arabian', 'Australian', 'Canadian', 'Monaco', 'British', 'Austrian', 'Italian', 'Madrid', 'Azerbaijan', 'Turkish', 'Mexico City', 'Qatar', 'Abu Dhabi'],
+    sprintKm: 120, featureKm: 170,
+    sprintPoints: [10, 8, 6, 5, 4, 3, 2, 1], polePoints: 2, fastestLapPoints: 1,
+    lapFactor: 1.13,
+  },
+};
+export const isLeagueId = (id: unknown): id is LeagueId => typeof id === 'string' && Object.hasOwn(LEAGUES, id);
+
+export function leagueRaces(league: League): StartRace[] {
+  const races = startSeason(league.year).races;
+  return league.rounds.map(name => races.find(race => race.name === name)!);
+}
+
+/** The sprint race starts with the first ten of qualifying in reverse order. */
+export function reversedTopTen<T>(order: readonly T[]): T[] { return [...order.slice(0, 10).reverse(), ...order.slice(10)]; }
+
+/** Everybody has the same car, so a better team is worth much less on the track than in F1. */
+export const teamPace = (rating: number): number => Math.round((76 + (rating - 75) * 0.4) * 10) / 10;
+/** Every car comes from the same factory. */
+export const LEAGUE_RELIABILITY = 86;
+
+const PLACES: Record<string, string> = {
+  Australian: 'Australia', Austrian: 'Austria', Belgian: 'Belgium', Brazilian: 'Brazil', British: 'Silverstone', Canadian: 'Canada', Chinese: 'China', Dutch: 'Zandvoort', Hungarian: 'Hungary',
+  Italian: 'Monza', Japanese: 'Japan', Malaysian: 'Malaysia', Portuguese: 'Portugal', 'Saudi Arabian': 'Saudi Arabia', Spanish: 'Spain', Turkish: 'Turkey',
+};
+/** Where a race is, for a sentence without "Grand Prix". */
+export const racePlace = (name: string): string => PLACES[name] ?? name;

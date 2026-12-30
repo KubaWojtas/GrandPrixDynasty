@@ -45,7 +45,7 @@ export class RaceSimulationFeature {
     const laps = sprint ? this.sprintLaps() : this.circuitRaceLaps(race.name);
     const circuit = this.circuitProfileForRace(race);
     const tyreLimit = circuit.maxStint ?? Number.POSITIVE_INFINITY;
-    const hotRace = raceRules.heatHazard(this.trueWeekendForecast[sprint ? 1 : 2]?.temperature ?? 25);
+    const hotRace = !this.lowerLeague && raceRules.heatHazard(this.trueWeekendForecast[sprint ? 1 : 2]?.temperature ?? 25);
     const baseLap = this.circuitLapSeconds(race.name) + (hotRace ? raceRules.HEAT_HAZARD_LAP_COST : 0);
     type Compound = 'Soft'|'Medium'|'Hard'|'Intermediate'|'Wet';
     type RaceEntry = {
@@ -62,7 +62,7 @@ export class RaceSimulationFeature {
       ...setup, elapsed:0, bestLap:Number.POSITIVE_INFINITY, completedLaps:0, status:'Finished', lapTimes:[], tyre:'Medium', tyreAge:0,
       pitStops:0, plannedStops:0, pitLaps:[], strategy:'', compoundPlan:[], passCount:0, wing:'medium', straightLineEdge:0, tyreWearSetup:1, wetSetup:1, penaltySeconds:0, lockups:0});
     // Keep qualifying classification untouched. Component penalties apply only now, after qualifying.
-    const grid = this.qualifyingDisplayResults.map(result => ({...result}));
+    const grid = this.startingOrder().map(result => ({...result}));
     this.appliedGridPenaltyEvents = [];
     for (const asset of this.fantasyDriverAssets) {
       const name = asset.displayName || asset.name; const state = this.powerUnitState(asset); const penalty = sprint ? 0 : state.gridPenaltyNextRace;

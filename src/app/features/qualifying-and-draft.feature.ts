@@ -92,7 +92,7 @@ export class QualifyingAndDraftFeature {
   /** Run the next qualifying session only (Q1, Q2 or Q3), so the player sees who goes through. */
   runQualifyingSession(this: AppComponent): void {
     if (!this.qualifyingReady()) return;
-    const stage = this.qualifyingStage || 1, seed = this.sprintSeed(), q = seed ? 'SQ' : 'Q', session = seed ? 'sprint qualifying' : 'qualifying';
+    const stage = this.qualifyingStage || 1, seed = this.lowerLeague ? '' : this.sprintSeed(), q = seed ? 'SQ' : 'Q', session = seed ? 'sprint qualifying' : 'qualifying';
     this.runQualifying();
     // A car still in qualifying can lose its engine on its last run: the next session waits for a new one.
     let failed = '';
@@ -136,7 +136,8 @@ export class QualifyingAndDraftFeature {
     if (!this.draftComplete || this.seasonComplete || this.qualifyingRound === this.nextRound) return;
     if (this.blockedByDriverContracts()) return;
     const race = this.nextRace;
-    const sprint = this.sprintPending(), seed = this.sprintSeed(), q = sprint ? 'SQ' : 'Q';
+    // A lower league has one session on Friday for everybody, which sets both grids.
+    const oneSession = this.lowerLeague, sprint = !oneSession && this.sprintPending(), friday = sprint || oneSession, seed = oneSession ? '' : this.sprintSeed(), q = sprint ? 'SQ' : 'Q';
     if (this.qualifyingStage === 0) {
       // Friday comes first: a Friday nobody ran is run now, with the plan or the engineer's choice.
       this.ensureFridayPractice();
@@ -144,10 +145,10 @@ export class QualifyingAndDraftFeature {
       const lapBase = this.circuitLapSeconds(race.name);
       // Qualifying is wet or dry, rolled from Saturday's real chance of rain. A wet session is slower for
       // everyone, more for a car without a wet setup, and mixes the order up.
-      const qualifyingWet = this.sessionWet(sprint ? 'sq' : 'q');
+      const qualifyingWet = this.sessionWet(friday ? 'sq' : 'q');
       const qualifyingWeatherPenalty = qualifyingWet ? 3.2 : 0;
       const qualifyingWeatherNoise = qualifyingWet ? 0.45 : 0.08;
-      const wind = this.trueWeekendForecast[sprint ? 0 : 1]?.wind ?? 0;
+      const wind = this.trueWeekendForecast[friday ? 0 : 1]?.wind ?? 0;
       const windPenalty = (name: string, rating: number, team: string, fantasy: boolean) => windLoss(wind, this.driverAttributeValue(name, 'consistency', rating), this.wingLevelFor(team, fantasy));
       const candidates: QualifyingCandidate[] = [];
       for (const team of this.constructors) for (const driver of team.drivers) {
@@ -180,7 +181,7 @@ export class QualifyingAndDraftFeature {
       }
       this.qualifyingPool = candidates;
       this.q1Results = []; this.q2Results = []; this.q3Results = [];
-      this.qualifyingStage = 1;
+      this.qualifyingStage = oneSession ? 3 : 1;
     }
     const stage = this.qualifyingStage;
     const eligible = this.qualifyingPool.filter(c => !c.eliminated);
@@ -221,7 +222,7 @@ export class QualifyingAndDraftFeature {
     this.qualifyingRound = this.nextRound; this.qualifyingStage = 3; this.save();
     this.toast = `${race.name} ${sprint ? 'sprint qualifying' : 'qualifying'} complete · pole: ${finalOrder[0]?.name ?? '—'}`; setTimeout(()=>this.toast='',3500);
   }
-  circuitLapSeconds(this: AppComponent, name: string): number { return circuits.circuitLapSeconds(name); }
+  circuitLapSeconds(this: AppComponent, name: string): number { return circuits.circuitLapSeconds(name) * (this.lowerLeague ? this.leagueRules.lapFactor : 1); }
   formatLapTime(this: AppComponent, seconds: number): string { return circuits.formatLapTime(seconds); }
   lapTimeSeconds(this: AppComponent, value: string): number { return circuits.lapTimeSeconds(value); }
   hashRandom(this: AppComponent, text: string): () => number {

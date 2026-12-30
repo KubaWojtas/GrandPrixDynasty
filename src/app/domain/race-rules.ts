@@ -33,6 +33,12 @@ export function sprintLapsFor(circuit: CircuitProfile): number {
   return km ? Math.ceil(100 / km) : Math.round(circuit.laps / 3);
 }
 
+/** Laps of a race of this many km. Monaco is short in every league, about 60% of the distance elsewhere. */
+export function lapsForDistance(circuit: CircuitProfile, distance: number): number {
+  const km = LAP_KM[circuit.key];
+  return km ? Math.ceil(distance / km) : Math.ceil(distance * 0.82 / 3.337);
+}
+
 /** The fewest stops that keep every set of tyres within the limit. */
 export function minimumStops(laps: number, limit = Number.POSITIVE_INFINITY): number {
   return Math.max(0, Math.ceil(laps / limit) - 1);

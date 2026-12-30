@@ -119,7 +119,8 @@ export class FridayPracticeFeature {
       const unit = this.powerUnitState(asset);
       unit.engineWearPercent = Math.min(99, unit.engineWearPercent + outcome.engineWearPercent);
       // A failure in a session the player runs can kill the engine: the next session waits for a new one.
-      if (!quiet && outcome.incident === 'failure' && this.hashRandom(`practice-engine-${key}-${driver}`)() < 0.5) unit.engineBroken = true;
+      // In a lower league the engine is rented and always gets repaired.
+      if (!quiet && !this.lowerLeague && outcome.incident === 'failure' && this.hashRandom(`practice-engine-${key}-${driver}`)() < 0.5) unit.engineBroken = true;
       const used = [...this.setupValuesFor(driver)];
       const ideal = this.idealSetupFor(driver);
       const feedback = setup.SETUP_SETTINGS.map((setting, i) => setup.settingFeedback(setting.key, used[i], ideal[i], feedbackSkill));
@@ -147,8 +148,8 @@ export class FridayPracticeFeature {
     this.save();
     if (quiet) return;
     const broken = this.failedEngineCars()[0];
-    this.toast = broken ? `${info.short} done, but ${broken.displayName || broken.name}'s engine failed. Fit a new one before the next session.`
-      : `${info.short} done at ${this.nextRace.name}. ${state.ran ? `Practice is over: ${this.sprintWeekendNow() ? 'sprint qualifying' : 'qualifying'} is next.` : 'The drivers have told the engineers how the car feels.'}`;
+    this.toast = broken ? `${info.short[0].toUpperCase()}${info.short.slice(1)} done, but ${broken.displayName || broken.name}'s engine failed. Fit a new one before the next session.`
+      : `${info.short[0].toUpperCase()}${info.short.slice(1)} done at ${this.nextRace.name}. ${state.ran ? `Practice is over: ${this.sprintWeekendNow() && !this.lowerLeague ? 'sprint qualifying' : 'qualifying'} is next.` : 'The drivers have told the engineers how the car feels.'}`;
     setTimeout(() => this.toast = '', 3500);
   }
   /** Cars whose engine has failed: the weekend waits until they have a new one. */

@@ -263,7 +263,7 @@ export class RaceFinishFeature {
     this.showSeasonSummary = false;
     if (this.latestRace) this.openRace(this.latestRace);
     this.save();
-    this.toast = `${race.name} classified`;
+    this.toast = `${this.lowerLeague ? race.name.replace('Grand Prix', 'feature race') : race.name} classified`;
     setTimeout(() => this.toast = '', 3600);
   }
   applyFinalSnapshotClassification(this: AppComponent, race: Race): void {
@@ -424,6 +424,8 @@ export class RaceFinishFeature {
 
   /** Wear stays on the engines and gearboxes from one race to the next, for your cars and the rivals. */
   keepWearFromRace(this: AppComponent, completed: Race): void {
+    // A lower league prepares every car afresh between two races.
+    if (this.lowerLeague) { this.powerUnitStates = {}; this.aiPowerUnits = {}; return; }
     const finalSnapshot = completed.liveSnapshots?.[completed.liveSnapshots.length - 1];
     for (const entry of finalSnapshot?.entries ?? []) {
       if (!entry.fantasy) continue;
@@ -452,6 +454,7 @@ export class RaceFinishFeature {
     if (this.careerSettledRaceKeys.includes(settlementKey)) return;
     this.careerSettledRaceKeys = [...this.careerSettledRaceKeys, settlementKey].slice(-240);
     const earlierMail = new Set(this.careerMail.map(mail => mail.id));
+    if (this.lowerLeague) { this.commitLeagueRace(completed, earlierMail); return; }
     this.addSprintToRace(completed);
     this.keepWearFromRace(completed);
     this.updateDriverMoraleAfterRace(completed);

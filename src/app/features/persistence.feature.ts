@@ -23,6 +23,7 @@ import { oldCarWork, oldPartsRefund, oldRivalWork } from '../domain/old-car-deve
 import type { DevelopmentProject } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
+import { restoreLeague } from '../domain/league-seasons';
 
 /** Set for one reload: the game then opens on team selection without loading the stored career. */
 const REPLACE_CAREER_KEY = 'gpd-replace-career';
@@ -131,7 +132,7 @@ export class PersistenceFeature {
     const normalized = combined.map((result,index) => {
       const position = index + 1;
       const fastestLap = result.fastestLap ?? false;
-      const points = (result.status === 'DNF' ? 0 : (pointsForPosition(position))) + (result.sprintPoints ?? 0);
+      const points = (result.status === 'DNF' ? 0 : (pointsForPosition(position))) + (result.sprintPoints ?? 0) + (result.bonusPoints ?? 0);
       const gap = result.status === 'DNF' ? 'DNF' : position === 1 ? 'Winner' : result.gap === 'Winner' ? `+${(0.38*(position-1)).toFixed(3)}s` : result.gap;
       return {...result,position,points,gap,fastestLap};
     });
@@ -149,8 +150,9 @@ export class PersistenceFeature {
       if (recovered.status === 'Save needs recovery') throw new Error('The current save is invalid and no valid backup was found.');
       if (value) {
         const parsed = JSON.parse(value);
-        this.startSeason = restoreSaved.startSeason(parsed); this.applyStartSeason(this.startSeason);
+        this.startSeason = restoreSaved.startSeason(parsed); this.showF1Grid(); this.applyStartSeason(this.startSeason);
         this.ownTeam = restoreSaved.ownTeam(parsed); this.setOwnTeam(this.ownTeam);
+        this.leagueState = restoreLeague(parsed?.leagueState); this.applyLeague();
         this.restoreConstructorLineups(parsed?.constructorLineups);
         this.restoreDriverMarketAndScouting(parsed);
         this.restoreAcademyAndReserves(parsed);

@@ -54,6 +54,7 @@ export class DockFeature {
   dockSubPages(this: AppComponent, section: DockSection): DockSubPage[] { return stable(this, `pages:${section}`, this.buildDockSubPages(section)); }
 
   buildDockSubPages(this: AppComponent, section: DockSection): DockSubPage[] {
+    if (this.lowerLeague) return this.leagueDockPages(section);
     const alerts = this.dockAlertCounts();
     const count = (key: string) => alerts[key] ?? 0;
     const page = (tab: string, label: string, icon: string, badge: number, note: string, active: boolean, carView?: string): DockSubPage => ({ section, tab, carView, label, icon, badge, note, active });
@@ -157,7 +158,7 @@ export class DockFeature {
     if (this.careerDismissed) return { key: 'job-offers', label: 'Find a new team', hint: `${this.managerJobOffers.length} job offer${this.managerJobOffers.length === 1 ? '' : 's'}`, icon: '♜', urgent: true };
     if (this.liveRaceOver) return { key: 'race-results', label: 'See the results', hint: 'Chequered flag · save the points', icon: '🏁', urgent: true };
     if (this.liveRaceActive && this.activeTab === 'race') return null;
-    if (this.liveRaceActive) return { key: 'live-race', label: 'Back to the race', hint: `${this.nextRace.name} GP is live`, icon: '🏁', urgent: true };
+    if (this.liveRaceActive) return { key: 'live-race', label: 'Back to the race', hint: `${this.raceLabel()} is live`, icon: '🏁', urgent: true };
     if (this.seasonComplete) {
       if (this.offseasonActive) return { key: 'offseason', label: 'Continue', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
       return { key: 'awards', label: 'Season awards', hint: 'Review the season and start the next year', icon: '🏆', urgent: true };
@@ -182,14 +183,16 @@ export class DockFeature {
     }
     const injured = this.driverNeedingCover();
     if (injured && this.calendarDaysUntilRaceWeekend === 0 && this.qualifyingRound !== this.nextRound) return { key: 'cover', label: 'Choose a reserve', hint: `${injured} cannot race`, icon: '⚠', urgent: true };
+    const league = this.lowerLeague ? this.leagueNextStep() : null;
+    if (league) return league;
     if (this.sprintPending() && this.qualifyingRound === this.nextRound) {
       if (this.qualifyingResultPending()) return { key: 'to-grid', label: 'Go to the sprint', hint: `First on the grid: ${this.qualifyingDisplayResults[0]?.name ?? '—'}`, icon: '🏁', urgent: false };
       return { key: 'start-race', label: 'Start the sprint', hint: `${this.sprintLaps()} laps, live`, icon: '🏁', urgent: true };
     }
     if (this.qualifyingRound === this.nextRound) {
       if (this.qualifyingResultPending()) return { key: 'to-grid', label: 'Go to the grid', hint: `Pole: ${this.qualifyingDisplayResults[0]?.name ?? '—'}`, icon: '🏁', urgent: false };
-      if (!this.strategyScreenOpen || this.activeTab !== 'race') return { key: 'strategy', label: 'Set strategy', hint: `Tyres and pit stops for ${this.nextRace.name} GP`, icon: '◐', urgent: false };
-      return { key: 'start-race', label: 'Start race', hint: `${this.nextRace.name} GP · lights out`, icon: '🏁', urgent: true };
+      if (!this.strategyScreenOpen || this.activeTab !== 'race') return { key: 'strategy', label: 'Set strategy', hint: `Tyres and pit stops for ${this.raceLabel()}`, icon: '◐', urgent: false };
+      return { key: 'start-race', label: 'Start race', hint: `${this.raceLabel()} · lights out`, icon: '🏁', urgent: true };
     }
     const brokenEngine = this.fantasyDriverAssets.find(asset => this.powerUnitState(asset).engineBroken && (weekend || !this.carPartMailRead(asset, 'engine')));
     if (brokenEngine) return { key: 'engine', label: 'Replace engine', hint: `${brokenEngine.displayName || brokenEngine.name}'s engine failed · ${this.enginePenaltyLabel(brokenEngine).toLowerCase()}`, icon: '⚙', urgent: true };
@@ -202,12 +205,12 @@ export class DockFeature {
       // Name the part that can be swapped for free, not just the most worn one.
       if (worn) { const state = this.powerUnitState(worn); const part = freeEngine(worn) ? `engine health ${100 - Math.round(state.engineWearPercent)}%` : `gearbox health ${100 - Math.round(state.gearboxWearPercent)}%`; return { key: 'service', label: 'Check car wear', hint: `${worn.displayName || worn.name}: ${part} · a fresh one is free`, icon: '⚙', urgent: false }; }
     }
-    if (this.qualifyingStage) return { key: 'q-session', label: `Start ${this.sprintPending() ? 'SQ' : 'Q'}${this.qualifyingStage}`, hint: this.sprintPending() ? `${this.nextRace.name} GP · sprint qualifying` : `${this.nextRace.name} GP · one session at a time`, icon: '⏱', urgent: false };
-    if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Continue', hint: `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
-    if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return { key: 'practice', label: `Run ${this.nextPracticeSession().short}`, hint: `${this.nextRace.name} GP · ${this.nextPracticeSession().day}`, icon: '⏱', urgent: false };
-    if (this.gameMode === 'casual') return { key: 'casual-race', label: 'Race weekend', hint: `Simulate the ${this.nextRace.name} GP`, icon: '🏁', urgent: false };
-    if (this.gameMode === 'realistic') return { key: 'q-session', label: this.sprintPending() ? 'Start SQ1' : 'Start Q1', hint: this.sprintPending() ? `${this.nextRace.name} GP · sprint qualifying` : this.sprintRaced() ? 'Sets the grid for Sunday' : `${this.nextRace.name} GP · Q1, Q2 and Q3`, icon: '⏱', urgent: false };
-    return { key: 'qualifying', label: 'Run qualifying', hint: `${this.nextRace.name} GP · Q1 to Q3`, icon: '⏱', urgent: false };
+    if (this.qualifyingStage) return { key: 'q-session', label: `Start ${this.sprintPending() ? 'SQ' : 'Q'}${this.qualifyingStage}`, hint: this.sprintPending() ? `${this.raceLabel()} · sprint qualifying` : `${this.raceLabel()} · one session at a time`, icon: '⏱', urgent: false };
+    if (this.calendarDaysUntilRaceWeekend > 0 && this.calendarCanAdvance) return { key: 'travel', label: 'Continue', hint: `${this.raceLabel()} in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, icon: '▶', urgent: false };
+    if (this.gameMode !== 'casual' && this.canRunFridayPractice()) return { key: 'practice', label: `Run ${this.nextPracticeSession().short}`, hint: `${this.raceLabel()} · ${this.nextPracticeSession().day}`, icon: '⏱', urgent: false };
+    if (this.gameMode === 'casual') return { key: 'casual-race', label: 'Race weekend', hint: `Simulate the ${this.raceLabel()}`, icon: '🏁', urgent: false };
+    if (this.gameMode === 'realistic') return { key: 'q-session', label: this.sprintPending() ? 'Start SQ1' : 'Start Q1', hint: this.sprintPending() ? `${this.raceLabel()} · sprint qualifying` : this.sprintRaced() ? 'Sets the grid for Sunday' : `${this.raceLabel()} · Q1, Q2 and Q3`, icon: '⏱', urgent: false };
+    return { key: 'qualifying', label: 'Run qualifying', hint: `${this.raceLabel()} · Q1 to Q3`, icon: '⏱', urgent: false };
   }
 
   openDepartmentDispute(this: AppComponent): void {

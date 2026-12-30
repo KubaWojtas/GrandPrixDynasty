@@ -8,7 +8,8 @@ const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
 
 test('Preserves qualifying classification and applies component penalties when race grid is built', () => {
   assert.match(app, /Store the actual qualifying classification\. Penalties apply when the race grid is built/);
-  assert.match(app, /const grid = this\.qualifyingDisplayResults\.map\(result => \(\{\.\.\.result\}\)\)/);
+  assert.match(app, /const grid = this\.startingOrder\(\)\.map\(result => \(\{\.\.\.result\}\)\)/);
+  assert.match(app, /startingOrder\(\): Result\[\] \{ return this\.lowerLeague && this\.sprintPending\(\) \? [^:]+ : this\.qualifyingDisplayResults; \}/);
   assert.match(app, /state\.gridPenaltyNextRace = 0/);
   assert.match(app, /startingGridPosition:entry\.gridPosition/);
   assert.match(app, /Starts the race from P\{\{ raceGridPositionForResult\(q\) \}\}/);

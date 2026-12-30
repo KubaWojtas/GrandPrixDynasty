@@ -26,7 +26,8 @@ test('Requires a failed engine to be replaced and replacement adds a five-place 
   assert.match(app, /if \(broken\) \{ const penalty = enginePenaltyFor\(this\.powerUnitState\(broken\)\.engineReplacements\); this\.toast = `Replace the failed engine of/);
   assert.match(app, /const penalty = allocation\.enginePenaltyFor\(state\.engineReplacements\);\n    state\.engineWearPercent = 0; state\.engineBroken = false; state\.engineReplacements \+= 1; state\.gridPenaltyNextRace \+= penalty/);
   assert.match(app, /const penalty = sprint \? 0 : state\.gridPenaltyNextRace/);
-  assert.match(app, /const grid = this\.qualifyingDisplayResults\.map\(result => \({\.\.\.result}\)\)/);
+  assert.match(app, /const grid = this\.startingOrder\(\)\.map\(result => \({\.\.\.result}\)\)/);
+  assert.match(app, /startingOrder\(\): Result\[\] \{ return this\.lowerLeague && this\.sprintPending\(\) \? [^:]+ : this\.qualifyingDisplayResults; \}/);
   assert.match(app, /grid\.splice\(newIndex, 0, driver\)/);
   assert.match(app, /Store the actual qualifying classification/);
 });

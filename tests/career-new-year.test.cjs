@@ -21,10 +21,12 @@ test('next season archives the finished year and continues the same career', () 
   assert.match(body, /careerSeasonHistory = \[\.\.\.this\.careerSeasonHistory/);
   assert.match(body, /racesCompleted:this\.completedRaces\.length/);
   assert.match(body, /seasonYear \+= 1/);
-  assert.match(body, /this\.completedRaces = \[\]/);
-  assert.match(body, /this\.powerUnitStates = \{\}/);
+  assert.match(body, /this\.resetForNewSeason\(\)/);
+  const reset = app.match(/resetForNewSeason\(\): void \{([\s\S]*?)\n  \}/)[1];
+  assert.match(reset, /this\.completedRaces = \[\]/);
+  assert.match(reset, /this\.powerUnitStates = \{\}/);
   assert.match(body, /this\.ensureDriverContracts\(\)/);
-  assert.doesNotMatch(body, /careerBudget\s*=|carParts\s*=|careerTransactions\s*=|driverContracts\s*=\s*\{\}/);
+  assert.doesNotMatch(body + reset, /careerBudget\s*=|carParts\s*=|careerTransactions\s*=|driverContracts\s*=\s*\{\}/);
 });
 
 test('season year and archived seasons persist across reloads', () => {

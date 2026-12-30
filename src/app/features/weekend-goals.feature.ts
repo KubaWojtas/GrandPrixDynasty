@@ -21,6 +21,7 @@ function stable<T>(owner: object, key: string, value: T): T {
 export class WeekendGoalsFeature {
   /** Names the season's rival once per season; announces it in the inbox when a new one is chosen. */
   ensureSeasonRival(this: AppComponent, announce = true): void {
+    if (this.lowerLeague) return;
     if (!this.careerStarted || !this.selectedCareerConstructorName) return;
     if (this.seasonRivalTeam && this.seasonRivalYear === this.seasonYear && this.constructors.some(team => team.name === this.seasonRivalTeam)) return;
     const rival = chooseSeasonRival(this.constructors.map(team => ({ name: team.name, rating: this.rivalRating(team.name, team.rating) })), this.selectedCareerConstructorName);
@@ -44,7 +45,7 @@ export class WeekendGoalsFeature {
   }
 
   /** This weekend's goal, while the season is running. */
-  currentWeekendGoal(this: AppComponent): WeekendGoal | null { return this.seasonComplete ? null : this.weekendGoalForRound(this.nextRound); }
+  currentWeekendGoal(this: AppComponent): WeekendGoal | null { return this.seasonComplete || this.lowerLeague ? null : this.weekendGoalForRound(this.nextRound); }
 
   /** Goal status against the lap being shown in the live race. */
   liveWeekendGoalStatus(this: AppComponent): { met: boolean; summary: string } | null {

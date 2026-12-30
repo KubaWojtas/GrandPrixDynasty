@@ -7,7 +7,7 @@ const path = require('node:path');
 const { newCareer } = require('./helpers/real-game.cjs');
 const html = appTemplate();
 const css = fs.readFileSync(path.join(__dirname, '../src/styles.css'), 'utf8');
-const page = html.slice(html.indexOf(`<ng-container *ngIf="activeTab === 'market'">`), html.indexOf(`<ng-container *ngIf="activeTab === 'race'">`));
+const page = html.slice(html.indexOf(`<ng-container *ngIf="!lowerLeague && activeTab === 'market'">`), html.indexOf(`<ng-container *ngIf="activeTab === 'race'">`));
 
 test('seats are named after the driver in them, or by number when empty', () => {
   const game = newCareer('Williams', 5), surname = game.driverName(game.fantasyDriverAssets[1]).split(' ').slice(-1)[0];

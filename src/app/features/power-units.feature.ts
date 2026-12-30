@@ -50,7 +50,7 @@ export class PowerUnitsFeature {
   }
   raceGridPositionForResult(this: AppComponent, result?: Result): number {
     if (!result) return 0;
-    const order = this.qualifyingDisplayResults.map(item => ({...item}));
+    const order = this.startingOrder().map(item => ({...item}));
     for (const asset of this.fantasyDriverAssets) {
       const name = asset.displayName || asset.name; const penalty = this.sprintPending() ? 0 : this.powerUnitState(asset).gridPenaltyNextRace;
       if (penalty <= 0) continue;

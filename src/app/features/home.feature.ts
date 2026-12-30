@@ -150,6 +150,7 @@ export class HomeFeature {
   homeNews(this: AppComponent): HomeNews[] { return stable(this, 'home-news', this.buildHomeNews()); }
 
   buildHomeNews(this: AppComponent): HomeNews[] {
+    if (this.lowerLeague) return [];
     const dated: (HomeNews & { iso: string })[] = [];
     for (const race of this.completedRaces.slice(-3)) {
       const own = race.fantasyResults ?? race.results.filter(result => result.fantasy);

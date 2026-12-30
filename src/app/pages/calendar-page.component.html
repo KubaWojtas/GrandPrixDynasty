@@ -3,7 +3,7 @@
             <div class="season-decision-answers" *ngIf="!event.resolved"><button type="button" class="ui-btn" (click)="g.resolveCalendarDecision(event.choiceA)" [disabled]="!g.canManageTeamOrders || (event.choiceA==='invest-partner' && g.careerBudget < 250000) || (event.choiceA==='deep-review' && g.careerBudget < 300000)">{{ event.labelA }}</button><button type="button" class="ui-btn" (click)="g.resolveCalendarDecision(event.choiceB)" [disabled]="!g.canManageTeamOrders">{{ event.labelB }}</button></div>
           </section>
 
-          <section class="ui-card" *ngIf="!g.seasonComplete" aria-label="Race week"><div class="ui-head"><h2>Race week</h2><small>{{ g.travelDaysRequired }} day{{ g.travelDaysRequired === 1 ? '' : 's' }} for travel</small></div>
+          <section class="ui-card" *ngIf="!g.seasonComplete && !g.lowerLeague" aria-label="Race week"><div class="ui-head"><h2>Race week</h2><small>{{ g.travelDaysRequired }} day{{ g.travelDaysRequired === 1 ? '' : 's' }} for travel</small></div>
             <div class="race-days">
               <ng-container *ngFor="let day of g.raceWeek(); let i = index">
                 <button type="button" class="race-day" *ngIf="day.choices; else plainDay" [attr.data-kind]="day.kind" (click)="g.selectedAgendaAction?.dateIso === day.dateIso ? g.selectedAgendaAction = null : g.selectAgendaEvent(g.fiveDayAgenda[i])" [attr.aria-expanded]="g.selectedAgendaAction?.dateIso === day.dateIso"><small>{{ day.date }}</small><b>{{ day.title }}</b><span>{{ day.text }}</span></button>
@@ -25,14 +25,16 @@
 
           <div class="season-columns sprint-season" *ngIf="g.sprintRoundCount() && !g.seasonComplete">
             <section class="ui-card" aria-label="Races"><div class="ui-head"><h2>Races</h2><button type="button" class="ui-link" (click)="g.openSections['allRounds'] = !g.openSections['allRounds']" [attr.aria-expanded]="!!g.openSections['allRounds']">{{ g.openSections['allRounds'] ? 'Next eight' : 'All ' + g.seasonRaceCount }}</button></div>
-              <div class="round-row" *ngFor="let row of g.roundList()"><span class="season-round">{{ row.round }}</span><b>{{ row.name }}</b><em class="pw-pill tone-accent" *ngIf="row.sprint">Sprint</em><small>{{ row.dates }}</small></div>
+              <div class="round-row" *ngFor="let row of g.roundList()"><span class="season-round">{{ row.round }}</span><b>{{ row.name }}</b><em class="pw-pill tone-accent" *ngIf="row.sprint && !g.lowerLeague">Sprint</em><small>{{ row.dates }}</small></div>
             </section>
-            <section class="ui-card" aria-label="Points from a sprint weekend"><div class="ui-head"><h2>Points from a sprint weekend</h2><small *ngIf="g.sprintWeekendPoints() as last">{{ last.race }}</small></div>
+            <section class="ui-card" aria-label="Points from a sprint weekend"><div class="ui-head"><h2>{{ g.lowerLeague ? 'Points from the last weekend' : 'Points from a sprint weekend' }}</h2><small *ngIf="g.sprintWeekendPoints() as last">{{ last.race }}</small></div>
               <table class="ui-table" *ngIf="g.sprintWeekendPoints() as last"><thead><tr><th>Driver</th><th class="num">Sprint</th><th class="num">Race</th><th class="num">Total</th></tr></thead><tbody><tr *ngFor="let row of last.rows"><td><b>{{ row.name }}</b></td><td class="num">{{ row.sprint }}</td><td class="num">{{ row.race }}</td><td class="num">{{ row.total }}</td></tr></tbody></table>
-              <p class="ui-soft market-gap">{{ g.sprintRoundCount() }} rounds have a sprint this season. The first eight score 8 to 1 points, for the drivers and for the teams. A sprint win is not a Grand Prix win.</p>
+              <p class="ui-soft market-gap" *ngIf="g.lowerLeague">Every weekend has two races. The sprint race gives 10 points to the winner and points to the first eight. The feature race gives 25 to the winner and points to the first ten. Pole is worth {{ g.leagueRules.polePoints }} points and the fastest lap of the feature race {{ g.leagueRules.fastestLapPoints }}.</p>
+              <p class="ui-soft market-gap" *ngIf="!g.lowerLeague">{{ g.sprintRoundCount() }} rounds have a sprint this season. The first eight score 8 to 1 points, for the drivers and for the teams. A sprint win is not a Grand Prix win.</p>
             </section>
           </div>
 
+          <ng-container *ngIf="!g.lowerLeague">
           <div class="season-columns">
             <section class="ui-card calendar-operations-panel" aria-label="One extra job before the race"><div class="ui-head"><h2>One extra job before the race</h2><small>{{ g.calendarWindowActivity() ? 'Chosen' : 'Pick one' }}</small></div>
               <div class="season-job-done" *ngIf="g.calendarWindowActivity() as activity"><b>{{ activity.label }} done</b><p>{{ activity.result }} {{ activity.cost > 0 ? 'Cost ' + g.shortMoney(activity.cost) + '.' : 'Free.' }}</p></div>
@@ -75,4 +77,5 @@
               </ng-container>
             </section>
           </div>
+          </ng-container>
         

@@ -62,7 +62,7 @@ export class RivalsAndLegacyFeature {
     }
   }
   rivalRating(this: AppComponent, teamName: string, baseRating: number): number {
-    if (!this.careerStarted || teamName === this.selectedCareerConstructorName) return baseRating;
+    if (!this.careerStarted || this.lowerLeague || teamName === this.selectedCareerConstructorName) return baseRating;
     const profile=this.rivalTeamProfiles[teamName];
     // A small rule change costs a rival the same efficiency as the player until it has adapted.
     const rule=this.currentRegulation;
@@ -75,7 +75,7 @@ export class RivalsAndLegacyFeature {
     this.carDesigns[teamName] = carDesign.withWork(this.carDesignOf(teamName), {...noWork(), engine: points / 3, aero: points / 3, chassis: points / 3});
   }
   rivalReliability(this: AppComponent, teamName: string, baseReliability: number): number {
-    if (!this.careerStarted || teamName === this.selectedCareerConstructorName) return baseReliability;
+    if (!this.careerStarted || this.lowerLeague || teamName === this.selectedCareerConstructorName) return baseReliability;
     return Math.min(99, baseReliability + (this.carDesignOf(teamName).reliability ?? 0) + this.carWorkOf(teamName).reliability);
   }
   chooseRivalDevelopmentFocus(this: AppComponent, teamName:string, philosophy:string, profile:RivalTeamProfile, year:number, priorPosition:number, seed:number): UpgradeKey {

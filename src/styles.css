@@ -3051,3 +3051,26 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 :is(.pw-sprint,.pw-sprintq,.pw-setup) p.pw-sub{margin-bottom:12px}:is(.pw-sprint,.pw-sprintq) p.pw-sub-gap{margin-top:18px}
 @media(max-width:900px){.pw-flow.pw-flow-long ol{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){.page-hero-side.side-sprint{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.side-sprint .pw-side-title{margin:0}}
+
+/* A league below F1: home, drivers, car, money and the other leagues. */
+.lg-page{margin-bottom:22px}
+.lg-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}.lg-columns.lg-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lg-stack{display:grid;gap:20px;min-width:0}
+.lg-row{display:flex;align-items:center;gap:14px;min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:10px}.lg-row.own{border-color:var(--team);background:color-mix(in srgb,var(--team) 16%,var(--pw-panel))}
+.lg-row>span{flex:none;width:18px;color:var(--ui-soft)}.lg-row>span,.ui-card .lg-row>b,.lg-row>strong{font:700 19px/1.2 'Barlow Condensed',sans-serif}.lg-row>b{flex:1;min-width:0}.lg-row>strong{flex:none;white-space:nowrap}
+.lg-total,.lg-cost{display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:var(--ui-soft);font-size:15px}.lg-cost{margin-top:10px}.ui-card .lg-total b,.ui-card .lg-cost b{flex:none;color:var(--ui-text);font:700 19px/1.2 'Barlow Condensed',sans-serif}
+.lg-driver{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}.lg-driver>div{min-width:0}.lg-driver>strong{font:700 34px/1 'Barlow Condensed',sans-serif}.lg-driver>.ui-btn{flex:none}
+.ui-card .lg-driver h3,.ui-card .lg-goal h3,.ui-card .lg-person h3{font-size:22px}.ui-card .lg-next{margin:18px 0 2px;font-size:20px}
+.ui-card :is(.lg-driver,.lg-goal,.lg-person) p,.ui-card .lg-note{color:var(--ui-soft);font-size:15px}.ui-card .lg-note{margin-top:8px}.ui-card .lg-warn{margin-top:8px;color:var(--ui-warn)}
+.lg-goal{display:flex;gap:14px;margin-top:20px}.lg-goal .pw-dot{margin-top:9px;background:var(--ui-warn)}.lg-goal .pw-dot.good{background:var(--ui-good)}
+.lg-person+.lg-person{margin-top:14px}
+.lg-pick{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:58px;margin-top:8px;padding:8px 14px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-raised);color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
+.lg-pick:hover{border-color:var(--ui-soft)}.lg-pick[aria-pressed=true]{border-color:var(--ui-accent);background:color-mix(in srgb,var(--ui-accent) 14%,var(--pw-panel))}.lg-pick:disabled{cursor:default;opacity:.6}.lg-pick:focus-visible{outline:2px solid var(--ui-text);outline-offset:2px}
+.lg-pick span{min-width:0}.ui-card .lg-pick b,.lg-pick strong{font:700 20px/1.2 'Barlow Condensed',sans-serif}.lg-pick b,.lg-pick small{display:block}
+.lg-road{display:grid;gap:10px;width:100%}.lg-road>div{display:flex;align-items:center;gap:20px;min-height:78px;padding:0 20px;border:1px solid var(--ui-line);border-radius:12px;background:#0b0e14}.lg-road>.own{border-color:var(--team);background:color-mix(in srgb,var(--team) 22%,#0b0e14)}
+.lg-road b{flex:none;width:44px;font:800 42px/1 'Barlow Condensed',sans-serif}.lg-road span{flex:1;min-width:0;font-size:16px}.lg-road .own span{font-weight:600}.lg-road svg{flex:none;width:108px;height:50px}
+@media(max-width:1100px){.lg-columns,.lg-columns.lg-two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.lg-road>div{gap:12px;min-height:64px;padding:0 14px}.lg-road b{width:36px;font-size:34px}.lg-road svg{width:84px}}
+.team-picker-years{margin-top:12px}.team-picker-facts .team-picker-drivers{margin-top:28px}
+.page-hero-side.side-league{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}.side-league .pw-side-title{margin:0}
+@media(max-width:760px){.pw-quali,.pw-gridstage,.page-hero-side.side-grid{grid-template-columns:minmax(0,1fr)}.page-hero-side.side-grid{display:grid;gap:10px}.side-grid .pw-side-title{margin:0}.pw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pw-grid-car{min-width:0;padding:10px}.pw-grid-car span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

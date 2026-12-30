@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import * as circuitProfiles from '../domain/circuit-profiles';
-import { heatHazard, minimumStops, seasonCircuit } from '../domain/race-rules';
+import { heatHazard, lapsForDistance, minimumStops, seasonCircuit } from '../domain/race-rules';
 import type { CarCharacter, CircuitProfile, WingLevel } from '../domain/circuit-profiles';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
@@ -18,7 +18,9 @@ export type WingLevelChoice = 'auto' | WingLevel;
 export class CircuitSetupFeature {
   /** The profile of a race as it is run this season, from its name and circuit. */
   circuitProfileForRace(this: AppComponent, race: { name: string; circuit?: string }): CircuitProfile {
-    return seasonCircuit(circuitProfiles.circuitProfile(race.name, race.circuit ?? ''), this.seasonYear);
+    const profile = circuitProfiles.circuitProfile(race.name, race.circuit ?? '');
+    if (this.lowerLeague) return { ...profile, laps: lapsForDistance(profile, this.leagueRules.featureKm), lapSeconds: profile.lapSeconds * this.leagueRules.lapFactor, maxStint: undefined };
+    return seasonCircuit(profile, this.seasonYear);
   }
 
   /** The special rules of the next race, in plain words. */
@@ -39,6 +41,7 @@ export class CircuitSetupFeature {
    */
   teamCarCharacter(this: AppComponent, teamName: string): CarCharacter {
     const car = circuitProfiles.carCharacter(teamName);
+    if (this.lowerLeague) return { ...car, powerEdge: 0, downforceEdge: 0 };
     if (!this.careerStarted || !this.constructors.some(team => team.name === teamName)) return car;
     car.engineSupplier = this.engineSupplierOf(teamName);
     const lean = carDesign.powerLean(this.carDesignOf(teamName));

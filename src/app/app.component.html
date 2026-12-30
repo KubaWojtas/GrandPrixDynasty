@@ -17,15 +17,16 @@
       <div class="sidebar-bottom"><div class="season-tag">SEASON <b>{{ seasonYear }}</b></div><div class="save-state"><i></i> {{ saveStatus }}</div></div>
     <main class="main">
       <header class="topbar" [class.page-hero-race]="pageHero().race" [class.page-hero-green]="pageHero().green" [class.page-hero-live]="liveRaceActive && activeTab === 'race'" gpdPageHeader [g]="this"></header>
-      <nav class="destination-tabs" data-section="Team" *ngIf="activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market' || jobView())" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
-      <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
-      <nav class="destination-tabs finance-destination-tabs" data-section="Finances" *ngIf="activeDockSection === 'business' && activeTab === 'history'" aria-label="Finances sections" gpdBusinessTabs [g]="this"></nav>
-      <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings')" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
+      <nav class="destination-tabs" data-section="Team" *ngIf="!lowerLeague && activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market' || jobView())" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
+      <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="!lowerLeague && activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
+      <nav class="destination-tabs finance-destination-tabs" data-section="Finances" *ngIf="!lowerLeague && activeDockSection === 'business' && activeTab === 'history'" aria-label="Finances sections" gpdBusinessTabs [g]="this"></nav>
+      <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings' || leagueView() === 'world')" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
       <nav class="ui-views" *ngIf="jobView() as view" aria-label="Your job views"><button type="button" [attr.aria-current]="view === 'you' ? 'page' : null" (click)="openJobView('you')">You<small *ngIf="manager?.points">{{ manager?.points }}</small></button><button type="button" [attr.aria-current]="view === 'board' ? 'page' : null" (click)="openJobView('board')">The board</button><button type="button" [attr.aria-current]="view === 'reputation' ? 'page' : null" (click)="openJobView('reputation')">Reputation</button><button type="button" [attr.aria-current]="view === 'story' ? 'page' : null" (click)="openJobView('story')">The story <small *ngIf="activeCareerMediaPrompt && !activeCareerMediaPrompt.resolved">1</small></button><button type="button" [attr.aria-current]="view === 'records' ? 'page' : null" (click)="openJobView('records')">Records</button></nav>
       <gpd-pit-wall view="flow" [g]="this"></gpd-pit-wall>
 
       <nav class="ui-card race-flow" *ngIf="!weekendMode() && activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps" gpdRaceFlow [g]="this"></nav>
-      <ng-container *ngIf="activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history'">
+      <section class="lg-page" *ngIf="leagueView()" gpdLeaguePage [g]="this"></section>
+      <ng-container *ngIf="!lowerLeague && (activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history')">
         <section class="team-hub team-destination-overview" *ngIf="activeTab === 'team' && careerHqTab === 'teamOverview'" aria-label="Team overview" gpdTeamOverview [g]="this"></section>
         <gpd-pit-wall view="contracts-top" [g]="this"></gpd-pit-wall>
         <section class="contracts team-contracts-panel" *ngIf="activeTab === 'team' && isContractsDestination()" aria-label="Contracts" gpdContracts [g]="this"></section>
@@ -38,7 +39,7 @@
         <section class="season manager-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'you'" aria-label="You" gpdManagerPage [g]="this"></section>
         <div class="career-dashboard-grid" gpdHqPanels [g]="this"></div>
       </ng-container>
-      <ng-container *ngIf="activeTab === 'market'">
+      <ng-container *ngIf="!lowerLeague && activeTab === 'market'">
         <gpd-pit-wall view="market-top" [g]="this"></gpd-pit-wall>
         <div class="market" aria-label="Academy and market" gpdMarketPage [g]="this"></div>
       </ng-container>

@@ -10,6 +10,7 @@ import type {
   StaffAmbition } from '../app.models';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
+import { CREWS } from '../domain/league-seasons';
 
 /**
  * Team rating, staff ambitions, commercial specialists and commercial director objectives.
@@ -17,8 +18,8 @@ import * as carDesign from '../domain/car-design';
  */
 export class CommercialDepartmentFeature {
   /** Convert installed upgrades into the same regulation-adjusted values used by the simulator. */
-  managedTeamRating(this: AppComponent, baseRating: number): number { return carDesign.carRating(this.carDesignOf(this.selectedCareerConstructorName, baseRating), this.carWorkOf(this.selectedCareerConstructorName), area => this.regulationEfficiency(area)); }
-  managedTeamReliability(this: AppComponent, baseReliability: number): number { return Math.min(99, baseReliability + (this.carDesignOf(this.selectedCareerConstructorName).reliability ?? 0) + this.carWorkOf(this.selectedCareerConstructorName).reliability * this.regulationEfficiency('reliability') + this.storyReliability() + powerUnitReliability(this.staffEffectiveRating('headOfPowerUnit'))); }
+  managedTeamRating(this: AppComponent, baseRating: number): number { return this.leagueState ? baseRating + CREWS[this.leagueState.crew].pace : carDesign.carRating(this.carDesignOf(this.selectedCareerConstructorName, baseRating), this.carWorkOf(this.selectedCareerConstructorName), area => this.regulationEfficiency(area)); }
+  managedTeamReliability(this: AppComponent, baseReliability: number): number { return this.lowerLeague ? baseReliability : Math.min(99, baseReliability + (this.carDesignOf(this.selectedCareerConstructorName).reliability ?? 0) + this.carWorkOf(this.selectedCareerConstructorName).reliability * this.regulationEfficiency('reliability') + this.storyReliability() + powerUnitReliability(this.staffEffectiveRating('headOfPowerUnit'))); }
   staffAmbition(this: AppComponent, role: StaffRole): StaffAmbition { if (!this.staffAmbitions[role]) this.staffAmbitions[role] = {role,satisfaction:60,supportedYear:0,lastReviewYear:0,reviews:0}; return this.staffAmbitions[role]!; }
   staffAmbitionTitle(this: AppComponent, role: StaffRole): string { return staffJob(role).wish; }
   staffAmbitionDescription(this: AppComponent, role: StaffRole): string { return staffJob(role).wishReason; }

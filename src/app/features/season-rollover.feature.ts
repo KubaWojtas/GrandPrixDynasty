@@ -49,6 +49,7 @@ export class SeasonRolloverFeature {
     };
     // Archive by year so a repeated click or restored stale state cannot duplicate a season.
     this.careerSeasonHistory = [...this.careerSeasonHistory.filter(season => season.year !== this.seasonYear), seasonRecord].sort((a,b) => a.year-b.year);
+    if (this.lowerLeague) { this.startLeagueYear(earlierMail); return; }
     this.reviewBoardContract();
     if (this.careerDismissed && !this.pendingManagerTakeover) { this.save(); return; }
     if (this.pendingManagerTakeover) this.careerDismissed = false;
@@ -88,6 +89,12 @@ export class SeasonRolloverFeature {
     this.processAiDriverMarket();
     this.transferRulesNewSeason();
     this.createOffseasonChronicle(seasonRecord,this.seasonYear,seasonRookies);
+    this.resetForNewSeason();
+    this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${this.seasonYear} season is underway`,detail:'The new championship season is ready. Follow the calendar day by day between race weekends.',kind:'event'}); this.ensureDriverContracts(); if(!this.selectedDriverRelationName)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||''; this.refreshStaffOffers(); this.save(); this.toast = `Career continued into ${this.seasonYear}. Your new car keeps part of last season's upgrades. Budget, active R&D projects, driver contracts and the previous-season archive are preserved.`; setTimeout(() => this.toast = '', 4500); this.refreshSponsorOffers(); this.generateManagementInboxEvents(); this.spreadNewMail(earlierMail, 0); this.save();
+    this.ensureSeasonRival();
+  }
+  /** Clears everything that belongs to the finished season. */
+  resetForNewSeason(this: AppComponent): void {
     this.completedRaces = []; this.pendingRace = null; this.pendingRaceDecision = null; this.liveRaceActive = false; this.liveRaceLap = 0;
     this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.qualifyingRound = 0; this.qualifyingStage = 0; this.qualifyingPool = []; this.qualifyingSessionResults = []; this.q1Results = []; this.q2Results = []; this.q3Results = [];
     this.showRaceSummary = false; this.showSeasonSummary = false; this.lastRaceSummary = null; this.raceSummaryView = 'results'; this.selectedHistoryRace = null;
@@ -95,8 +102,7 @@ export class SeasonRolloverFeature {
     this.powerUnitStates = {}; this.aiPowerUnits = {}; this.appliedGridPenaltyEvents = []; this.teamRadioMessages = []; this.selectedStrategyDriver = ''; this.customStrategyPitLapOne = 0; this.strategyPlanRound = 0; this.customStrategyPitLapTwoA = 0; this.customStrategyPitLapTwoB = 0;
     this.fantasyRoster = this.fantasyRoster.map(asset => asset.type.startsWith('DRIVER') ? {...asset, season:this.seasonYear, detail:`${this.selectedCareerConstructorName} · ${this.seasonYear} race driver`} : asset);
     this.qualifyingResults = []; this.fantasyQualifyingResults = []; this.activeTab = 'career'; this.gameMode = 'realistic'; this.gameModeChosen = true;
-    this.offseasonActive=false; this.offseasonDaysRemaining=0; this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${this.seasonYear} season is underway`,detail:'The new championship season is ready. Follow the calendar day by day between race weekends.',kind:'event'}); this.ensureDriverContracts(); if(!this.selectedDriverRelationName)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||''; this.refreshStaffOffers(); this.save(); this.toast = `Career continued into ${this.seasonYear}. Your new car keeps part of last season's upgrades. Budget, active R&D projects, driver contracts and the previous-season archive are preserved.`; setTimeout(() => this.toast = '', 4500); this.refreshSponsorOffers(); this.generateManagementInboxEvents(); this.spreadNewMail(earlierMail, 0); this.save();
-    this.ensureSeasonRival();
+    this.offseasonActive=false; this.offseasonDaysRemaining=0;
   }
   sanitizeAcademyProspect(this: AppComponent, item:any): AcademyProspect { const potential = Math.max(45,Math.min(99,Math.round(Number(item.potential)||60))); const rating = Math.max(35,Math.min(potential,Math.round(Number(item.rating)||45))); return {id:String(item.id),name:String(item.name).slice(0,40),age:Math.max(15,Math.min(22,Math.floor(Number(item.age)||18))),rating,potential,pace:Math.max(30,Math.min(potential,Math.round(Number(item.pace)||rating))),consistency:Math.max(30,Math.min(potential,Math.round(Number(item.consistency)||rating))),racecraft:Math.max(30,Math.min(potential,Math.round(Number(item.racecraft)||rating))),wetWeather:Math.max(30,Math.min(potential,Math.round(Number(item.wetWeather)||rating))),scoutingCost:250000}; }
   hash(this: AppComponent, text: string): number { let h = 2166136261; for (let i=0;i<text.length;i++) h = Math.imul(h ^ text.charCodeAt(i),16777619); return h >>> 0; }

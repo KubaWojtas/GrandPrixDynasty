@@ -424,5 +424,6 @@
   "historicalCatalogLoaded",
   "plannedPaceMode",
   "plannedBattleMode",
-  "startSeason"
+  "startSeason",
+  "leagueState"
 ]

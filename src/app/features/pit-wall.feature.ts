@@ -117,6 +117,7 @@ export class PitWallFeature {
   }
   /** Which panel the header shows on its right. */
   heroSideKind(this: AppComponent): string {
+    if (this.leagueView()) return this.leagueView() === 'home' ? 'league' : 'default';
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
     if (this.activeTab === 'staff') return 'default';
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
@@ -154,6 +155,7 @@ export class PitWallFeature {
 
   /** The six steps of the weekend, with a short note under each. */
   weekendFlow(this: AppComponent): FlowStep[] {
+    if (this.lowerLeague) return this.leagueWeekendFlow();
     const stage = this.raceStage();
     if (stage === 'results' ? this.lastRaceSummary?.sprint : this.sprintWeekendNow()) return this.sprintWeekendFlow();
     const order: RaceStage[] = ['practice', 'qualifying', 'grid', 'plan', 'live', 'results'];
@@ -191,6 +193,8 @@ export class PitWallFeature {
     const kicker = (day: string) => `Round ${this.nextRound} · ${race} Grand Prix · ${day}`;
     const own = this.qualifyingDisplayResults.filter(row => row.fantasy);
     const value = (() => {
+      const league = this.lowerLeague ? this.leagueRaceTitle() : null;
+      if (league) return league;
       if (stage === 'practice') { const next = this.nextPracticeSession(); return { kicker: kicker(next.day), title: next.label, sub: this.practiceSessionWeather(), green: false }; }
       if (stage === 'sprint') return { kicker: kicker('Saturday'), title: 'The sprint', sub: `${this.sprintLaps()} laps, no pit stop needed. ${own.map(row => `${surname(row.name)} starts P${row.position}`).join(', ')}.`, green: false };
       if (stage === 'qualifying' && this.sprintPending()) return { kicker: kicker('Friday'), title: 'Sprint qualifying', sub: this.qualifyingRound === this.nextRound ? `${this.qualifyingDisplayResults[0]?.name ?? '—'} starts the sprint first.` : `${this.sessionWet('sq') ? 'Wet track. ' : ''}Sets the grid for the sprint only. SQ${this.qualifyingStage || 1} is next, ${this.qualifyingStage > 1 ? this.qualifyingPool.filter(car => !car.eliminated).length : this.fieldSize()} cars are left.`, green: false };
@@ -211,6 +215,7 @@ export class PitWallFeature {
   }
 
   buildHeroChips(this: AppComponent): PwChip[] {
+    if (this.leagueView()) return [];
     const tab = this.activeTab, hq = this.careerHqTab;
     const drivers = this.fantasyDriverAssets;
     const profile = this.nextCircuitProfile;
@@ -288,6 +293,7 @@ export class PitWallFeature {
   /** Outlined buttons next to the red one. */
   heroActions(this: AppComponent): PwAction[] {
     const tab = this.activeTab, hq = this.careerHqTab;
+    if (this.leagueView()) return stable(this, 'pw-actions', this.leagueActions());
     const list: PwAction[] = [];
     if (tab === 'race') {
       const stage = this.raceStage();
@@ -322,6 +328,7 @@ export class PitWallFeature {
     else if (key === 'skip') { if (!this.pendingRaceDecision) this.skipToNextDecision(); }
     else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (key === 'compare') this.navigateDock('car', 'development');
     else if (key === 'market') this.navigateDock('team', 'market');
     else if (key === 'drivers') this.navigateDock('team', 'drivers');
     else if (key === 'hire') { this.navigateDock('team', 'staff'); this.staffTab = 'hire'; }
@@ -340,6 +347,7 @@ export class PitWallFeature {
 
   buildHeroFacts(this: AppComponent): PwFact[] | null {
     const tab = this.activeTab;
+    if (this.lowerLeague && tab !== 'race') return this.leagueFacts();
     const drivers = this.fantasyDriverAssets;
     const profile = this.nextCircuitProfile;
     if (tab === 'race') {
@@ -580,7 +588,7 @@ export class PitWallFeature {
         name, kicker: `Car ${i + 1} · rating ${asset.rating}`,
         target: Math.max(1, field.findIndex(row => row.own && row.name === name) + 1),
         pace, paceTone: toneOf(pace, 82, 72),
-        tags: [
+        tags: this.lowerLeague ? [{ label: `Morale ${Math.round(morale)}`, tone: toneOf(morale, 65, 45) === 'good' ? 'soft' : toneOf(morale, 65, 45) }] : [
           { label: `Engine ${allocation.unitsUsed(state.engineReplacements)} of ${allocation.ENGINE_ALLOCATION} · ${engine}%`, tone: toneOf(engine, 60, 30) === 'good' ? 'soft' : toneOf(engine, 60, 30) },
           { label: gearbox >= 95 ? 'Gearbox fresh' : `Gearbox ${gearbox}%`, tone: toneOf(gearbox, 60, 30) },
           { label: `Morale ${Math.round(morale)}`, tone: toneOf(morale, 65, 45) === 'good' ? 'soft' : toneOf(morale, 65, 45) },
@@ -995,9 +1003,9 @@ export class PitWallFeature {
     const step = (result: typeof top[number] | undefined, position: number): PwPodiumStep | null => result ? ({ position, name: result.name, team: result.team, color: this.teamColor(result.team), own: result.fantasy, note: result.fantasy ? 'Your driver' : result.team }) : null;
     const podium = [step(top[1], 2), step(top[0], 1), step(top[2], 3)].filter((item): item is PwPodiumStep => !!item);
     return stable(this, 'pw-results-hero', {
-      kicker: `Chequered flag · Round ${race.round} · ${race.name}`,
+      kicker: `Chequered flag · Round ${race.round} · ${this.lowerLeague ? race.name.replace('Grand Prix', 'feature race') : race.name}`,
       title: `${pts} point${pts === 1 ? '' : 's'}`,
-      sub: [...own.map(r => `${surname(r.name)} ${r.position > 0 && !/retired|dnf|disqualified/i.test(r.status ?? '') ? 'P' + r.position : 'out'}`), met ? 'goal met' : 'goal missed'].join(' · '),
+      sub: [...own.map(r => `${surname(r.name)} ${r.position > 0 && !/retired|dnf|disqualified/i.test(r.status ?? '') ? 'P' + r.position : 'out'}`), ...(this.lowerLeague ? [] : [met ? 'goal met' : 'goal missed'])].join(' · '),
       green: pts > 0,
       chips: [
         { label: 'Season', value: `${this.fantasyTotal} pts` },

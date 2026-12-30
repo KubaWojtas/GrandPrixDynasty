@@ -18,7 +18,7 @@
             <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.strategy || 'No strategy saved' }} · {{ driver.pitStops ?? 0 }} stop(s)</small></div><strong class="money-amount">{{ driver.points - (driver.sprintPoints ?? 0) }}</strong></div>
           </div>
           <ng-template #noRaceH2h><p class="ui-soft">No result was saved for your drivers.</p></ng-template>
-          <div class="money-note" [class.warn]="!g.seasonObjectiveMet(raceSummary)"><b>{{ g.seasonObjectiveMet(raceSummary) ? 'Goal met' : 'Goal missed' }}: {{ g.seasonObjectiveTitleForRace(raceSummary) }}</b><small>{{ g.seasonObjectiveResultAdvice(raceSummary) }}</small></div>
+          <div class="money-note" *ngIf="!g.lowerLeague" [class.warn]="!g.seasonObjectiveMet(raceSummary)"><b>{{ g.seasonObjectiveMet(raceSummary) ? 'Goal met' : 'Goal missed' }}: {{ g.seasonObjectiveTitleForRace(raceSummary) }}</b><small>{{ g.seasonObjectiveResultAdvice(raceSummary) }}</small></div>
           <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
         </ng-container>
         <ng-template #raceDebriefPage>
@@ -35,8 +35,8 @@
             <h3 class="drivers-sub">Your drivers this race</h3>
             <div class="ui-row" *ngFor="let driver of raceSummary.fantasyResults"><span class="season-round">{{ driver.position > 0 ? 'P' + driver.position : 'Out' }}</span><div><b><button type="button" class="name-link" (click)="g.openDriverProfile(driver.name)">{{ driver.name }}</button></b><small>{{ driver.status }} · {{ driver.strategy || 'No strategy saved' }}</small></div><strong class="money-amount">{{ driver.points - (driver.sprintPoints ?? 0) }}</strong></div>
           </ng-container>
-          <h3 class="drivers-sub">What does the team take from this?</h3>
-          <ng-container *ngIf="!g.hasCareerDebriefChoice(raceSummary)"><p class="ui-soft">Pick one if you like. It shapes relationships, development focus and pressure inside the team.</p>
+          <ng-container *ngIf="!g.lowerLeague"><h3 class="drivers-sub">What does the team take from this?</h3></ng-container>
+          <ng-container *ngIf="!g.lowerLeague && !g.hasCareerDebriefChoice(raceSummary)"><p class="ui-soft">Pick one if you like. It shapes relationships, development focus and pressure inside the team.</p>
           <div class="pw-choice career-debrief-actions" role="group" aria-label="What the team takes from this race"><button type="button" (click)="g.applyCareerDebriefChoice(raceSummary,'development')">The car</button><button type="button" (click)="g.applyCareerDebriefChoice(raceSummary,'driver')">The drivers</button><button type="button" (click)="g.applyCareerDebriefChoice(raceSummary,'reliability')">Reliability</button></div></ng-container>
           <small *ngIf="g.careerDebriefChoiceFor(raceSummary) as choice">Chosen: {{ choice.label }}. It has been added to your career record.</small>
           <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>

@@ -3,8 +3,10 @@ import * as setup from '../domain/car-setup';
 import * as lapPace from '../domain/lap-pace';
 import { sprintLapsFor } from '../domain/race-rules';
 import { pointsForPosition } from '../domain/classification';
+import { reversedTopTen } from '../domain/leagues';
+import { REPAIR_SHARE } from '../domain/league-seasons';
 import { retirementOf } from '../domain/retirement';
-import type { Race } from '../app.models';
+import type { Race, Result } from '../app.models';
 import type { AppComponent } from '../app.component';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -24,10 +26,10 @@ function weekendDates(sunday: string | null): string {
 export class SprintWeekendFeature {
   /** Whether this round of the current season has a sprint. */
   sprintRound(this: AppComponent, name: string): boolean {
-    return this.careerStarted && this.seasonYear >= this.sprintsFrom && sprint.isSprintRace(name, this.seasonYear);
+    return this.lowerLeague || this.careerStarted && this.seasonYear >= this.sprintsFrom && sprint.isSprintRace(name, this.seasonYear);
   }
   sprintWeekendNow(this: AppComponent): boolean { return !this.seasonComplete && this.sprintRound(this.nextRace.name); }
-  sprintLaps(this: AppComponent): number { return sprintLapsFor(this.nextCircuitProfile); }
+  sprintLaps(this: AppComponent): number { return this.lowerLeague ? this.leagueSprintLaps() : sprintLapsFor(this.nextCircuitProfile); }
   /** Read-only: this weekend's plan and result, or an empty one. */
   sprintView(this: AppComponent): sprint.SprintState {
     const state = this.sprintWeekend;
@@ -37,6 +39,8 @@ export class SprintWeekendFeature {
   sprintRaced(this: AppComponent): boolean { return this.sprintWeekendNow() && this.sprintView().results.length > 0; }
   /** This weekend's sprint still has to be qualified for or raced. */
   sprintPending(this: AppComponent): boolean { return this.sprintWeekendNow() && !this.sprintView().results.length; }
+  /** The order in which the cars line up: that of qualifying, but a lower league starts its sprint race with the first ten reversed. */
+  startingOrder(this: AppComponent): Result[] { return this.lowerLeague && this.sprintPending() ? reversedTopTen(this.qualifyingDisplayResults) : this.qualifyingDisplayResults; }
   /** Keeps every random roll of the sprint apart from those of the Grand Prix. */
   sprintSeed(this: AppComponent): string { return this.sprintPending() ? 'sprint-' : ''; }
   practiceSessionTotal(this: AppComponent): number { return this.sprintWeekendNow() ? 1 : 3; }
@@ -79,14 +83,20 @@ export class SprintWeekendFeature {
     const repairs = this.fantasyDriverAssets.flatMap(asset => {
       const name = asset.displayName || asset.name, car = last.find(entry => entry.fantasy && entry.name === name);
       const cause = car?.status === 'DNF' ? retirementOf(name, race.raceEvents ?? [])?.cause ?? '' : '';
-      return sprint.sprintRepair(name, car?.damage, !!cause && !cause.endsWith(' failure')) ?? [];
+      const repair = sprint.sprintRepair(name, car?.damage, !!cause && !cause.endsWith(' failure'));
+      return repair ? this.lowerLeague ? { ...repair, cost: Math.round(repair.cost * REPAIR_SHARE) } : repair : [];
     });
     this.sprintWeekend = {
       ...this.sprintView(), laps: race.totalLaps ?? 0, weather: race.weather ?? '', repairs,
       results: results.map(({ name, team, position, points, status, gap, fantasy }) => ({ name, team, position, points, status, gap, fantasy })),
     };
-    for (const repair of repairs) this.recordFinance(`${repair.name}: repairs after the sprint`, repair.cost, 'expense');
+    for (const repair of repairs) {
+      if (this.lowerLeague) this.spendLeagueMoney('repairs', `${repair.name}: repairs after the sprint race`, repair.cost);
+      else this.recordFinance(`${repair.name}: repairs after the sprint`, repair.cost, 'expense');
+    }
     this.learnFromSprint(race);
+    // One qualifying sets both grids in a lower league, so Sunday's grid is ready.
+    if (this.lowerLeague) { this.save(); return; }
     this.clearQualifying();
     // The order for Sunday gets its own screen, so the one of the sprint must not count as seen.
     this.qualifyingResultSeenRound = 0;
@@ -125,6 +135,7 @@ export class SprintWeekendFeature {
   }
   /** Points for a place in the race that is being classified. */
   pointsForPlace(this: AppComponent, race: Race, position: number): number {
+    if (race.sprintRace && this.lowerLeague) return this.leagueRules.sprintPoints[position - 1] ?? 0;
     return race.sprintRace ? sprint.sprintPointsFor(position) : pointsForPosition(position);
   }
 
@@ -165,19 +176,19 @@ export class SprintWeekendFeature {
     return this.sprintView().results.filter(row => row.position <= 8 || row.fantasy).map(row => ({ position: row.position, name: row.name, own: row.fantasy,
       out: row.status === 'DNF', color: this.teamColor(row.team), points: row.points ? `${row.points} point${row.points === 1 ? '' : 's'}` : row.status === 'DNF' ? 'Out' : 'No points' }));
   }
-  sprintPointsTable(this: AppComponent): { place: number; points: number }[] { return sprint.SPRINT_POINTS.map((points, i) => ({ place: i + 1, points })); }
+  sprintPointsTable(this: AppComponent): { place: number; points: number }[] { return (this.lowerLeague ? this.leagueRules.sprintPoints : sprint.SPRINT_POINTS).map((points, i) => ({ place: i + 1, points })); }
   /** What the engineer says about the choice for one car, from its place on the grid. */
   sprintAdvice(this: AppComponent, driver: string): string {
     const place = this.sprintGridPlace(driver), tyre = this.sprintTyreFor(driver);
     const start = !place ? '' : place <= 8 ? 'He starts in the points. ' : place <= 11 ? `${place === 9 ? 'One place' : `${place - 8} places`} from the points. ` : 'Far from the points. ';
     return start + (tyre === 'Soft' ? 'Soft gives a better start, but may fade in the last laps.' : tyre === 'Medium' ? 'Medium is quick and lasts the sprint.' : 'Hard starts slowly and stays the same to the end.');
   }
-  sprintGridPlace(this: AppComponent, driver: string): number { return this.qualifyingDisplayResults.find(row => row.fantasy && row.name === driver)?.position ?? 0; }
+  sprintGridPlace(this: AppComponent, driver: string): number { return this.startingOrder().findIndex(row => row.fantasy && row.name === driver) + 1; }
   sprintCarNotes(this: AppComponent): { name: string; damage: string; good: boolean; engine: string }[] {
     return this.fantasyDriverAssets.map(asset => {
       const name = asset.displayName || asset.name, repair = this.sprintView().repairs.find(row => row.name === name), unit = this.powerUnitState(asset);
-      return { name, good: !repair, damage: repair ? `${repair.text}. Repaired before qualifying, €${Math.round(repair.cost / 1000)}k` : 'No damage',
-        engine: unit.engineBroken ? 'The engine failed' : `${this.engineAllocationLabel(asset)}, ${Math.max(0, 100 - Math.round(unit.engineWearPercent))}% left` };
+      return { name, good: !repair, damage: repair ? `${repair.text}. Repaired before ${this.lowerLeague ? 'Sunday' : 'qualifying'}, €${Math.round(repair.cost / 1000)}k` : 'No damage',
+        engine: this.lowerLeague ? '' : unit.engineBroken ? 'The engine failed' : `${this.engineAllocationLabel(asset)}, ${Math.max(0, 100 - Math.round(unit.engineWearPercent))}% left` };
     });
   }
 }

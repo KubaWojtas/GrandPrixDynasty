@@ -8,7 +8,7 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('youth academy is integrated into the existing Team HQ tab', () => {
-  assert.match(app, /<ng-container \*ngIf="activeTab === 'market'">[^]*?marketTab === 'academy'[^]*?<section class="ui-card youth-academy-panel"/);
+  assert.match(app, /<ng-container \*ngIf="!lowerLeague && activeTab === 'market'">[^]*?marketTab === 'academy'[^]*?<section class="ui-card youth-academy-panel"/);
   assert.match(app, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance'/);
   assert.match(app, /Driver market/);
 });

@@ -5,6 +5,7 @@ import type { Constructor } from '../app.models';
 import type { StartSeasonYear } from '../domain/start-seasons';
 import { OWN_TEAM_COLORS, OWN_TEAM_MONEY } from '../domain/own-team';
 import { pickerTeams, type PickerTeam } from '../domain/team-picker';
+import type { StartLeague } from '../features/league.feature';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
 /**
@@ -29,6 +30,10 @@ export class CareerStartComponent implements OnInit {
   opened = false;
   /** "Build your own team" is chosen instead of a team. */
   own = false;
+  readonly leagues: StartLeague[] = ['F1', 'F2'];
+  /** The teams of a league below F1, or null while the F1 teams are on screen. */
+  league: ReturnType<AppComponent['leagueStartTeams']> | null = null;
+  chosenLeague: ReturnType<AppComponent['leagueStartTeams']>[number] | null = null;
   readonly ownMoney = OWN_TEAM_MONEY;
   readonly ownColor = OWN_TEAM_COLORS[0].color;
   readonly kerb = Array.from({ length: 40 }, (_, index) => index);
@@ -37,11 +42,17 @@ export class CareerStartComponent implements OnInit {
 
   /** Ratings and drivers differ per season. The chosen team stays chosen. */
   pickSeason(year: StartSeasonYear): void { this.g.chooseStartSeason(year); this.loadTeams(); }
+  pickLeague(id: StartLeague): void { this.g.chooseStartLeague(id); this.own = false; this.loadTeams(); }
+  teamColor(): string { return this.chosenLeague ? this.chosenLeague.team.color : this.own ? this.ownColor : this.chosen.team.color; }
+  openLeague(item: ReturnType<AppComponent['leagueStartTeams']>[number]): void { this.chosenLeague = item; this.opened = true; this.moveFocus('.team-picker-all'); }
   open(item: PickerTeam<Constructor>): void { this.chosen = item; this.own = false; this.opened = true; this.moveFocus('.team-picker-all'); }
   openOwn(): void { this.own = true; this.opened = true; this.moveFocus('.team-picker-all'); }
   close(): void { this.opened = false; this.moveFocus('[aria-pressed=true].team-picker-row'); }
 
   private loadTeams(): void {
+    this.league = this.g.startLeague === 'F1' ? null : this.g.leagueStartTeams(this.g.startLeague);
+    this.chosenLeague = this.league ? this.league.find(item => item.name === this.chosenLeague?.name) ?? this.league[0] : null;
+    if (this.league) return;
     this.teams = pickerTeams(this.g.constructors);
     this.chosen = this.teams.find(item => item.team.name === this.chosen?.team.name) ?? this.teams[0];
   }

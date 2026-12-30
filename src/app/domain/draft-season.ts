@@ -29,7 +29,7 @@ export type DraftRound = { round: number; race: string; circuit: string; best: n
 export type DraftSeasonResult = { place: number; points: number; gap: number; constructors: DraftStanding[]; drivers: DraftDriverResult[]; rounds: DraftRound[] };
 
 /** Rating points a car can turn out better or worse than expected, for the whole season. Luck in a race evens out over 24 of them. */
-const CAR_LUCK = 3;
+export const CAR_LUCK = 3;
 /** Rating points a car can gain or lose on a day: two in three days are within this much of normal. */
 const RACE_LUCK = 8;
 const QUALIFYING_LUCK = 3;
@@ -42,7 +42,17 @@ const INJURY_CHANCE = 0.015;
 const LONGEST_INJURY = 3;
 
 /** A draft season has its own balance: the car counts less than in the career. */
-const draftPace = (driver: number, car: number, reliability: number): number => driver * 0.36 + car * 0.58 + reliability * 0.06;
+export const draftPace = (driver: number, car: number, reliability: number): number => driver * 0.36 + car * 0.58 + reliability * 0.06;
+
+/** Works out one race without laps: qualifying, then the race from that grid. `luck` rolls around zero within a spread. */
+export function quickRace<T extends { pace: number; reliability: number }>(seats: readonly T[], luck: (spread: number) => number, random: () => number) {
+  const grid = seats.map(entry => ({ entry, score: entry.pace + luck(QUALIFYING_LUCK) })).sort((a, b) => b.score - a.score);
+  const results = grid.map(({ entry }, place) => ({
+    entry, grid: place + 1, out: random() < RETIREMENT_CHANCE + (100 - entry.reliability) * RETIREMENT_PER_POINT,
+    score: entry.pace + luck(RACE_LUCK) - place * GRID_PLACE_COST,
+  }));
+  return { grid, results, finish: results.filter(result => !result.out).sort((a, b) => b.score - a.score) };
+}
 
 type Seat = { driver: DraftDriverResult; standing: DraftStanding; pace: number; reliability: number };
 
@@ -83,12 +93,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
     injured?.driver.missed.push(round);
     const ownSeats = [first, second].map(driver => driver === injured ? reserve : driver);
 
-    const grid = [...rivalSeats, ...ownSeats].map(entry => ({ entry, score: entry.pace + luck(QUALIFYING_LUCK) })).sort((a, b) => b.score - a.score);
-    const results = grid.map(({ entry }, place) => ({
-      entry, grid: place + 1, out: random() < RETIREMENT_CHANCE + (100 - entry.reliability) * RETIREMENT_PER_POINT,
-      score: entry.pace + luck(RACE_LUCK) - place * GRID_PLACE_COST,
-    }));
-    const finish = results.filter(result => !result.out).sort((a, b) => b.score - a.score);
+    const { grid, results, finish } = quickRace([...rivalSeats, ...ownSeats], luck, random);
 
     const before = new Map([...teams, ...seats.map(entry => entry.driver)].map(row => [row, row.points])), previous = order;
     for (const { entry } of grid) entry.driver.races++;

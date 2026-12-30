@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
+import { TopCarComponent } from './top-car.component';
 import { TrackMapComponent } from './track-map.component';
 
 /**
@@ -12,7 +13,7 @@ import { TrackMapComponent } from './track-map.component';
 @Component({
   selector: 'gpd-pit-wall',
   standalone: true,
-  imports: [CommonModule, TrackMapComponent],
+  imports: [CommonModule, TrackMapComponent, TopCarComponent],
   styles: [':host { display: contents; }'],
   templateUrl: './pit-wall-panels.component.html'
 })

@@ -20,6 +20,7 @@ export class PageHeroFeature {
   buildPageHero(this: AppComponent): PageHero {
     const tab = this.activeTab, hq = this.careerHqTab, dock = this.activeDockSection;
     const hero = (section: string, page: string, title: string, sub: string, race = false): PageHero => ({ section, page, title, sub, race });
+    if (this.leagueView()) return this.leagueHero();
     const team = this.selectedCareerConstructor?.name || this.teamName;
     if (tab === 'career') {
       if (hq === 'legacy') { const { title, sub } = this.jobTab === 'you' ? this.managerHeadline() : this.boardHeadline(); return hero('Team', 'Your job', title, sub); }
@@ -80,7 +81,7 @@ export class PageHeroFeature {
     const leader = this.championshipStandings[0]?.points ?? 0;
     const car: PageHeroItem = { kicker: 'Car', ...this.carGapNote() };
     const reliability: PageHeroItem = { kicker: 'Reliability', value: `${n(this.effectiveReliability)}%`, note: this.homeEngineNote() || 'Engines healthy', tone: toneOf(this.effectiveReliability, 85, 70) };
-    if (tab === 'race') return null;
+    if (tab === 'race' || this.leagueView()) return null;
     if (tab === 'career' && hq === 'legacy') return { kind: 'numbers', items: [
       { kicker: 'Confidence in you', note: '', value: n(this.boardConfidence), tone: toneOf(this.boardConfidence, 60, 40) },
       { kicker: 'Job security', note: '', value: n(this.managerJobSecurityScore), tone: toneOf(this.managerJobSecurityScore, 60, 40) },

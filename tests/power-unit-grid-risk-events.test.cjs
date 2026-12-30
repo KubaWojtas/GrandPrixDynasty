@@ -12,7 +12,8 @@ test('Stores power-unit state with a unique drafted-asset key', () => {
 });
 
 test('Applies penalties to grid order and shows the starting grid on race timing', () => {
-  assert.match(app, /const grid = this\.qualifyingDisplayResults\.map\(result => \({\.\.\.result}\)\)/);
+  assert.match(app, /const grid = this\.startingOrder\(\)\.map\(result => \({\.\.\.result}\)\)/);
+  assert.match(app, /startingOrder\(\): Result\[\] \{ return this\.lowerLeague && this\.sprintPending\(\) \? [^:]+ : this\.qualifyingDisplayResults; \}/);
   assert.match(app, /GRID PENALTY: \${name} drops/);
   assert.match(app, /raceGridPositionForResult/);
   assert.match(app, /starts P\{\{ raceGridPositionForResult\(q\) \}\} · grid penalty/);

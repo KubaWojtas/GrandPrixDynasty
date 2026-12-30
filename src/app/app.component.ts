@@ -198,6 +198,8 @@ import { RaceControlFeature } from './features/race-control.feature';
 import { AroundYouFeature } from './features/around-you.feature';
 import { SecondCareersFeature } from './features/second-careers.feature';
 import { SprintWeekendFeature } from './features/sprint-weekend.feature';
+import { LeagueFeature, type StartLeague } from './features/league.feature';
+import type { LeagueState } from './domain/league-seasons';
 import { emptySprint, type SprintState } from './domain/sprint-weekends';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
@@ -643,6 +645,11 @@ export class AppComponent {
   sprintWeekend: SprintState = emptySprint();
   /** The first season with sprint weekends in this career. */
   sprintsFrom = 0;
+  /** The league you work in below F1, or null for a career in F1. */
+  leagueState: LeagueState | null = null;
+  /** The league on the start screen, and the F1 teams while another league is shown. */
+  startLeague: StartLeague = 'F1';
+  f1Grid: Constructor[] = [];
   /** The driver the setup finder shows; not saved. */
   setupFinderDriverName = '';
   /** Before Q1 the setup shows small; the player can open the full setup finder. */
@@ -1127,6 +1134,7 @@ export interface AppComponent extends
   AroundYouFeature,
   SecondCareersFeature,
   SprintWeekendFeature,
+  LeagueFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1201,6 +1209,7 @@ applyFeatures(AppComponent, [
   AroundYouFeature,
   SecondCareersFeature,
   SprintWeekendFeature,
+  LeagueFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,

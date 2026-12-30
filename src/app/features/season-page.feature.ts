@@ -1,3 +1,5 @@
+import { racePlace } from '../domain/leagues';
+import { KEPT_AFTER_SEASON } from '../domain/league-seasons';
 import type { Race } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { raceCode } from '../domain/start-seasons';
@@ -40,8 +42,8 @@ export class SeasonPageFeature {
     }
     const days = this.calendarDaysUntilRaceWeekend, training = this.calendarTrainingDays;
     const raceDay = this.calendarDateIsoForRound(this.nextRound);
-    return { title: `${this.nextRace.name} GP ${days === 0 ? 'this weekend' : `in ${days} day${days === 1 ? '' : 's'}`}`,
-      sub: `${this.nextRace.circuit}${raceDay ? `, ${longDate(raceDay)}` : ''}. ${capital(countWord(training))} training day${training === 1 ? '' : 's'} before this race` };
+    return { title: `${this.raceLabel()} ${days === 0 ? 'this weekend' : `in ${days} day${days === 1 ? '' : 's'}`}`,
+      sub: `${this.nextRace.circuit}${raceDay ? `, ${longDate(raceDay)}` : ''}. ${this.lowerLeague ? 'Sprint race on Saturday, feature race on Sunday' : `${capital(countWord(training))} training day${training === 1 ? '' : 's'} before this race`}` };
   }
 
   /** Every race of the season as a tile: your points when it is done, the date when it is not. */
@@ -95,7 +97,7 @@ export class SeasonPageFeature {
 
   standingsHeadline(this: AppComponent): { title: string; sub: string } {
     const done = this.completedRaces.length, table = this.championshipStandings, at = table.findIndex(row => row.fantasy);
-    if (!done || at < 0) return { title: 'Everyone on zero', sub: `The first race is the ${this.calendar[0].name} Grand Prix` };
+    if (!done || at < 0) return { title: 'Everyone on zero', sub: `The first race is ${this.lowerLeague ? `in ${racePlace(this.calendar[0].name)}` : `the ${this.calendar[0].name} Grand Prix`}` };
     const own = table[at], other = table[at ? at - 1 : 1], behind = at ? table[at + 1] : undefined;
     const gap = Math.abs(other.points - own.points);
     const back = behind ? own.points - behind.points : 0;
@@ -177,9 +179,9 @@ export class SeasonPageFeature {
         { label: 'Income', value: this.shortMoney(this.seasonIncome) },
         { label: 'Expenses', value: this.shortMoney(this.seasonExpenses) },
         { label: 'Net', value: this.signedMoney(this.seasonNetChange), good: this.seasonNetChange >= 0 },
-        { label: 'Championship bonus', value: this.shortMoney(bonus) },
+        ...(this.lowerLeague ? [] : [{ label: 'Championship bonus', value: this.shortMoney(bonus) }]),
       ],
-      moneyNote: [bonus > 0 ? 'The bonus is paid.' : '', this.careerDismissed ? '' : `${this.shortMoney(this.careerBudget)} carries into next season.`].filter(Boolean).join(' '),
+      moneyNote: [bonus > 0 ? 'The bonus is paid.' : '', this.careerDismissed ? '' : this.lowerLeague ? `The owner lets you keep ${this.shortMoney(Math.min(KEPT_AFTER_SEASON, this.careerBudget))} of what is left.` : `${this.shortMoney(this.careerBudget)} carries into next season.`].filter(Boolean).join(' '),
     });
   }
 }

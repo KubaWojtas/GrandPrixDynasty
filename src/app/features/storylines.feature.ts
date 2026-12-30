@@ -169,6 +169,7 @@ export class StorylinesFeature {
   }
 
   answerStory(this: AppComponent, mailId: string, key: string): void {
+    if (this.lowerLeague) { this.answerLeagueStory(mailId, key); return; }
     // Something may have changed since this morning.
     this.closeStaleStories();
     const mail = this.careerMail.find(item => item.id === mailId), action = mail?.action;
@@ -206,6 +207,7 @@ export class StorylinesFeature {
 
   /** No answer before the deadline is an answer too. */
   storyIgnored(this: AppComponent, mail: CareerMail): void {
+    if (this.lowerLeague) { this.answerLeagueStory(mail.id); return; }
     const story = this.storylines.running.find(item => item.mailId === mail.id && item.waitingFor === 'you');
     if (story) this.takeStoryAnswer(story, 'silence', 'You did not answer.');
   }
