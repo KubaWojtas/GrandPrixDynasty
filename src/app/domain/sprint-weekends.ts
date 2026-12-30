@@ -6,7 +6,6 @@ import type { Result } from '../app.models';
 const SPRINTS_2026 = ['Chinese', 'Miami', 'Canadian', 'British', 'Dutch', 'Singapore'];
 /** Ten rounds from 2027. Later seasons keep this list. */
 const SPRINTS_FROM_2027 = ['Bahrain', 'Australian', 'Japanese', 'Canadian', 'Monaco', 'British', 'Italian', 'São Paulo', 'Qatar', 'Abu Dhabi'];
-export const SPRINT_KM = 100;
 export const SPRINT_POINTS: readonly number[] = [8, 7, 6, 5, 4, 3, 2, 1];
 /** Seconds a lap the medium tyre is slower than the soft one in SQ1 and SQ2. */
 export const SPRINT_MEDIUM_SECONDS = 0.5;
