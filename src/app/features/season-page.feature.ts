@@ -1,5 +1,5 @@
 import { racePlace } from '../domain/leagues';
-import { KEPT_AFTER_SEASON } from '../domain/league-seasons';
+import { costsOf } from '../domain/league-seasons';
 import type { Race } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { raceCode } from '../domain/start-seasons';
@@ -181,7 +181,7 @@ export class SeasonPageFeature {
         { label: 'Net', value: this.signedMoney(this.seasonNetChange), good: this.seasonNetChange >= 0 },
         ...(this.lowerLeague ? [] : [{ label: 'Championship bonus', value: this.shortMoney(bonus) }]),
       ],
-      moneyNote: [bonus > 0 ? 'The bonus is paid.' : '', this.careerDismissed ? '' : this.lowerLeague ? `The owner lets you keep ${this.shortMoney(Math.min(KEPT_AFTER_SEASON, this.careerBudget))} of what is left.` : `${this.shortMoney(this.careerBudget)} carries into next season.`].filter(Boolean).join(' '),
+      moneyNote: [bonus > 0 ? 'The bonus is paid.' : '', this.careerDismissed ? '' : this.lowerLeague ? `The owner lets you keep ${this.shortMoney(Math.min(costsOf(this.leagueState!.id).kept, this.careerBudget))} of what is left.` : `${this.shortMoney(this.careerBudget)} carries into next season.`].filter(Boolean).join(' '),
     });
   }
 }

@@ -21,7 +21,7 @@
       </section>
       <ng-container *ngTemplateOutlet="money"></ng-container>
     </div>
-    <section class="ui-card" aria-label="What F1 teams look at"><div class="ui-head"><h2>What F1 teams look at</h2></div>
+    <section class="ui-card" [attr.aria-label]="'What ' + g.leagueAbove() + ' teams look at'"><div class="ui-head"><h2>What {{ g.leagueAbove() }} teams look at</h2></div>
       <div class="lg-total"><span>Your reputation</span><b>{{ g.leagueState?.reputation }}</b></div>
       <span class="ui-bar" aria-hidden="true"><span [style.width.%]="g.leagueState?.reputation"></span></span>
       <div class="lg-goal" *ngFor="let goal of g.leagueGoals()"><i class="pw-dot" [class.good]="goal.good"></i><div><h3>{{ goal.title }}</h3><p>{{ goal.note }}</p></div></div>
@@ -67,13 +67,13 @@
   </div>
 
   <ng-container *ngSwitchCase="'world'">
-    <nav class="ui-views" aria-label="Leagues"><button type="button" aria-current="page">F1</button><button type="button" (click)="g.navigateDock('season', 'standings')">{{ g.leagueRules.id }}, your league</button></nav>
+    <nav class="ui-views" aria-label="Leagues"><button type="button" *ngFor="let tab of g.leagueWorldTabs()" [attr.aria-current]="tab.open ? 'page' : null" (click)="g.openLeagueWorld(tab.league)">{{ tab.league }}{{ tab.own ? ', your league' : '' }}</button></nav>
     <div class="lg-columns" *ngIf="g.leagueWorld() as world">
       <section class="ui-card" aria-label="Qualifying"><div class="ui-head"><h2>Qualifying</h2><small>{{ world.race }}</small></div>
-        <ng-container *ngTemplateOutlet="teamTable; context: { rows: world.quali }"></ng-container><p class="lg-note" *ngIf="!world.race">The first F1 race is still to come.</p>
+        <ng-container *ngTemplateOutlet="teamTable; context: { rows: world.quali }"></ng-container><p class="lg-note" *ngIf="!world.race">The first {{ world.league }} race is still to come.</p>
       </section>
       <section class="ui-card" aria-label="Race"><div class="ui-head"><h2>Race</h2><small>{{ world.race }}</small></div>
-        <ng-container *ngTemplateOutlet="teamTable; context: { rows: world.results }"></ng-container><p class="lg-note" *ngIf="!world.race">You see the result here on race day.</p>
+        <ng-container *ngTemplateOutlet="teamTable; context: { rows: world.results }"></ng-container><p class="lg-note" *ngIf="world.sprint">{{ world.sprint }}</p><p class="lg-note" *ngIf="!world.race">You see the result here on race day.</p>
       </section>
       <div class="lg-stack">
         <section class="ui-card" aria-label="Team standings"><div class="ui-head"><h2>Team standings</h2><small>{{ world.rounds ? 'After ' + world.rounds + (world.rounds === 1 ? ' round' : ' rounds') : '' }}</small></div>
@@ -81,12 +81,38 @@
         </section>
         <section class="ui-card" aria-label="People you know"><div class="ui-head"><h2>People you know</h2></div>
           <div class="lg-person" *ngFor="let person of world.people"><h3>{{ person.name }}</h3><p>{{ person.text }}</p></div>
-          <p class="lg-note" *ngIf="!world.people.length">Drivers who raced for you and reached F1 appear here.</p>
+          <p class="lg-note" *ngIf="!world.people.length">Drivers who raced for you and moved up appear here.</p>
         </section>
-        <section class="ui-card" *ngIf="world.last as last" [attr.aria-label]="'F1 in ' + last.year"><div class="ui-head"><h2>F1 in {{ last.year }}</h2></div>
-          <div class="lg-person"><h3>{{ last.drivers[0].name }}</h3><p>World champion with {{ last.drivers[0].points }} points</p></div><div class="lg-person"><h3>{{ last.teams[0].name }}</h3><p>Best team with {{ last.teams[0].points }} points</p></div>
+        <section class="ui-card" *ngIf="world.last as last" [attr.aria-label]="world.league + ' in ' + last.year"><div class="ui-head"><h2>{{ world.league }} in {{ last.year }}</h2></div>
+          <div class="lg-person"><h3>{{ last.drivers[0].name }}</h3><p>{{ world.league === 'F1' ? 'World champion' : 'Champion' }} with {{ last.drivers[0].points }} points</p></div><div class="lg-person"><h3>{{ last.teams[0].name }}</h3><p>Best team with {{ last.teams[0].points }} points</p></div>
         </section>
       </div>
     </div>
+  </ng-container>
+
+  <div class="lg-offer" *ngSwitchCase="'offer'">
+    <nav class="ui-views" aria-label="Job offers" *ngIf="g.leagueState!.offers.length > 1"><button type="button" *ngFor="let row of g.leagueState!.offers" [attr.aria-current]="row === g.leagueOffer() ? 'page' : null" (click)="g.leagueOfferTeam = row.team">{{ row.team }}, {{ row.league }}</button></nav>
+    <ng-container *ngIf="g.leagueOfferView() as offer">
+      <section class="ui-card" aria-label="Your team and the offer">
+        <table class="lg-compare"><thead><tr><td></td><th scope="col" [style.color]="g.teamColor(g.leagueState!.team)">{{ offer.now }}</th><th scope="col">{{ offer.then }}</th></tr></thead>
+          <tbody><tr *ngFor="let row of offer.rows"><th scope="row">{{ row.label }}</th><td>{{ row.now }}</td><td>{{ row.then }}</td></tr></tbody></table>
+        <p class="lg-note" *ngIf="offer.note" role="status">{{ offer.note }}</p>
+      </section>
+      <div class="ui-actions lg-answers"><button type="button" class="ui-btn ui-btn-main" (click)="g.signLeagueOffer(offer.team)">Sign with {{ offer.team }}</button><button type="button" class="ui-btn" *ngIf="!offer.asked" (click)="g.negotiateLeagueOffer(offer.team)">Ask for more money</button><button type="button" class="ui-btn" *ngIf="!offer.fired" (click)="g.declineLeagueOffer(offer.team)">{{ offer.count > 1 ? 'Say no to ' + offer.team : offer.stay }}</button></div>
+    </ng-container>
+  </div>
+
+  <ng-container *ngSwitchCase="'winter'">
+    <ng-container *ngIf="g.leagueWinter() as winter">
+      <div class="lg-columns" [class.lg-two]="winter.columns.length === 2">
+        <section class="ui-card" *ngFor="let column of winter.columns" [attr.aria-label]="column.title"><div class="ui-head"><h2>{{ column.title }}</h2></div>
+          <div class="lg-move" *ngFor="let row of column.rows" [class.yours]="row.kind === 'yours'"><div><h3>{{ row.name }}</h3><p>{{ row.text }}</p></div><em class="pw-pill" *ngIf="row.tag" [class.tone-accent]="row.kind === 'yours'" [class.tone-warn]="row.kind === 'champion'" [class.tone-good]="row.kind === 'sister'">{{ row.tag }}</em></div>
+          <p class="lg-note" *ngIf="!column.rows.length">{{ column.empty }}</p>
+        </section>
+      </div>
+      <section class="ui-card lg-seat" *ngIf="winter.seat.length" aria-label="Your open seat"><div class="ui-head"><h2>{{ winter.left ? 'The seat of ' + winter.left : 'Your open seat' }}</h2><small>You can choose until the first practice</small></div>
+        <div class="lg-columns"><div class="lg-choice" *ngFor="let row of winter.seat" [class.chosen]="row.chosen"><div class="lg-driver"><div><h3>{{ row.name }}</h3><p>{{ row.money }}</p></div><strong [attr.aria-label]="'Rating ' + row.rating">{{ row.rating }}</strong></div><p class="lg-note">{{ row.note }}</p><button type="button" class="ui-btn" [class.ui-btn-main]="row.chosen" (click)="g.chooseLeagueSeat(row.name)">{{ row.action }}</button></div></div>
+      </section>
+    </ng-container>
   </ng-container>
 </ng-container>

@@ -117,7 +117,7 @@ export class DriverMarketFeature {
       this.careerDriverMarket.push({id:`market-${driver.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name:driver.name,rating:driver.rating,potential:Math.min(99,driver.rating + 2 + seed % 9),currentTeam:team.name,annualSalary:salary,signingBonus:Math.round(salary * 0.15),racesRemaining:this.seasonRaceCount*Math.max(1,this.rivalContractYears(team,driver.name,'start')-(seed%2))});
     }
     this.driverMarketSequence = 0;
-    const known = [...currentNames, ...this.careerDriverMarket.map(driver => driver.name)];
+    const known = [...currentNames, ...this.careerDriverMarket.map(driver => driver.name), ...this.parkedDriverNames(), ...(this.parkedLeagues?.f1.reserves ?? []).map(driver => driver.name)];
     this.careerDriverMarket.push(...this.startingFreeAgents(this.careerSaveId, known));
     this.driverMarketNews = [`${this.seasonYear} driver market opened. Rival contracts, free agents and academy prospects are available for review.`];
   }
@@ -349,7 +349,7 @@ export class DriverMarketFeature {
       ...Object.keys(this.driverCareerProfiles), ...this.raceSeats().keys(),
       ...Object.values(this.originalConstructorLineups).flatMap(lineup => lineup.map(driver => driver.name)),
       ...[...this.careerDriverMarket, ...this.academyRoster, ...this.academyProspects, ...this.rivalAcademyProspects].map(driver => driver.name),
-      ...this.rivalEmergencyCoverLog.map(cover => cover.originalDriver.name),
+      ...this.rivalEmergencyCoverLog.map(cover => cover.originalDriver.name), ...this.parkedDriverNames(),
     ]);
   }
   matchDriverMarketToSeats(this: AppComponent): void {
@@ -530,7 +530,9 @@ export class DriverMarketFeature {
     const surnames=['Moreau','Novak','Costa','Lindberg','Varga','Sato','Petrov','Silva','De Wilde','Keller','Marin','Haddad','Kovac','Laurent','Berg','Rossi'];
     const existing=this.takenDriverNames();
     const rookies:CareerMarketDriver[]=[];
-    for(let slot=0;slot<3;slot++){
+    // Drivers who came up from F2 take the places of invented newcomers.
+    const fromF2=this.careerDriverMarket.filter(driver=>driver.id.startsWith(`market-league-${year}-`)).length;
+    for(let slot=0;slot<3-fromF2;slot++){
       const seed=this.hash(`${this.careerSaveId}|${year}|rookie|${slot}`);
       let name=`${firstNames[seed%firstNames.length]} ${surnames[(seed>>>7)%surnames.length]}`;
       name=unusedDriverName(seed,existing,name);

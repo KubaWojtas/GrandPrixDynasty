@@ -137,7 +137,7 @@ export class DriverProfileFeature {
       if (sponsor) contract.push({ label: 'Personal sponsor', value: `Brings ${this.shortMoney(sponsor)} a season` });
     }
     const season = driverSeasonStats(name, this.completedRaces);
-    const history = driverHistory(name, this.careerSeasonHistory, this.seasonYear);
+    const history = driverHistory(name, this.allMySeasons, this.seasonYear);
     if (season.starts && !history.some(row => row.year === this.seasonYear)) {
       const place = this.driverStandings.findIndex(row => row.name === name);
       history.push({ year: this.seasonYear, team, position: place < 0 ? null : place + 1, points: season.points, wins: season.wins, running: !this.seasonComplete });

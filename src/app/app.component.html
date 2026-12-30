@@ -26,7 +26,7 @@
 
       <nav class="ui-card race-flow" *ngIf="!weekendMode() && activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps" gpdRaceFlow [g]="this"></nav>
       <section class="lg-page" *ngIf="leagueView()" gpdLeaguePage [g]="this"></section>
-      <ng-container *ngIf="!lowerLeague && (activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history')">
+      <ng-container *ngIf="!leagueView() && (activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history')">
         <section class="team-hub team-destination-overview" *ngIf="activeTab === 'team' && careerHqTab === 'teamOverview'" aria-label="Team overview" gpdTeamOverview [g]="this"></section>
         <gpd-pit-wall view="contracts-top" [g]="this"></gpd-pit-wall>
         <section class="contracts team-contracts-panel" *ngIf="activeTab === 'team' && isContractsDestination()" aria-label="Contracts" gpdContracts [g]="this"></section>

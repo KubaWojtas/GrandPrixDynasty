@@ -74,8 +74,8 @@
                   </div>
                   <p class="ui-soft market-gap">From your saved seasons and this year's races. What older saves didn't record is left empty.</p>
                 </section>
-                <section class="ui-card" *ngIf="g.careerSeasonHistory.length" aria-label="Previous seasons"><div class="ui-head"><h2>Previous seasons</h2></div>
-                  <div class="market-junior" *ngFor="let season of g.careerSeasonHistory">
+                <section class="ui-card" *ngIf="g.allMySeasons.length" aria-label="Previous seasons"><div class="ui-head"><h2>Previous seasons</h2></div>
+                  <div class="market-junior" *ngFor="let season of g.allMySeasons">
                     <div class="ui-row"><strong class="market-rating">{{ season.finalPosition ? 'P' + season.finalPosition : '—' }}</strong><div><b>{{ season.year }}</b><small>{{ season.racesCompleted }} races · {{ season.teamPoints }} points · ended with {{ g.shortMoney(season.budgetAtFinish) }}</small><small *ngIf="season.driverLineup?.length">{{ season.driverLineup?.join(', ') }}</small></div>
                       <div class="ui-actions market-row-actions" *ngIf="season.raceResults?.length"><button type="button" class="ui-link" (click)="g.openSections['season-' + season.year] = !g.openSections['season-' + season.year]" [attr.aria-expanded]="!!g.openSections['season-' + season.year]">{{ g.openSections['season-' + season.year] ? 'Less' : 'Details' }}</button></div></div>
                     <div class="market-more" *ngIf="g.openSections['season-' + season.year]">

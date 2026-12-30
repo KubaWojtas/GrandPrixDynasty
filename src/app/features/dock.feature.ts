@@ -90,6 +90,7 @@ export class DockFeature {
     return [
       page('calendar', 'Calendar', '▦', decision && !decision.resolved ? 1 : 0, decision && !decision.resolved ? 'A calendar decision is waiting' : this.seasonComplete ? 'Season finished' : this.calendarDaysUntilRaceWeekend === 0 ? `${this.nextRace.name} GP · race week now` : `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, this.activeTab === 'calendar'),
       page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Tables and statistics', this.activeTab === 'standings'),
+      ...(this.parkedLeagues ? [page('world', 'Other leagues', '◎', 0, 'Results of the leagues below F1', this.leagueView() === 'world')] : []),
     ];
   }
 
@@ -160,6 +161,8 @@ export class DockFeature {
     if (this.liveRaceActive && this.activeTab === 'race') return null;
     if (this.liveRaceActive) return { key: 'live-race', label: 'Back to the race', hint: `${this.raceLabel()} is live`, icon: '🏁', urgent: true };
     if (this.seasonComplete) {
+      const offer = this.leagueOfferStep();
+      if (offer && this.offseasonActive) return offer;
       if (this.offseasonActive) return { key: 'offseason', label: 'Continue', hint: `${this.offseasonDaysRemaining} days to the new season`, icon: '▶', urgent: false };
       return { key: 'awards', label: 'Season awards', hint: 'Review the season and start the next year', icon: '🏆', urgent: true };
     }
@@ -283,6 +286,8 @@ export class DockFeature {
       case 'transfer-choice': { const choice = this.transferChoiceWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (choice?.mailId) this.openCareerMail(choice.mailId); break; }
       case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }
       case 'dispute': this.openDepartmentDispute(); return;
+      case 'league-offer': this.openLeaguePage('offer'); break;
+      case 'league-seat': this.openLeaguePage('winter'); break;
       case 'job-offers': this.openJobView('board'); setTimeout(() => document.querySelector('.board-offers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;
       case 'calendar-decision': this.navigateDock('season', 'calendar'); break;
       case 'to-grid': this.navigateDock('season', 'race'); this.showGridAfterQualifying(); break;

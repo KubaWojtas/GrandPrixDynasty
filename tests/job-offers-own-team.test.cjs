@@ -12,5 +12,5 @@ test('a new career starts without job offers from the previous save', () => {
 
 test('your own team is never among the teams that want to hire you', () => {
   assert.match(board, /const available=this\.constructors\.filter\(team=>team\.name!==this\.selectedCareerConstructorName\)/);
-  assert.match(persistence, /offer\.team!==this\.selectedCareerConstructorName&&this\.constructors\.some/);
+  assert.match(persistence, /offer\.team!==this\.selectedCareerConstructorName&&/);
 });

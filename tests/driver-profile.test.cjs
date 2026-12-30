@@ -43,7 +43,7 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
   const { DriverProfileFeature } = loadTs('src/app/features/driver-profile.feature.ts');
   const view = market => {
     const game = {
-      driverProfileName: 'Ana', careerSeasonHistory: [], fantasyDriverAssets: [], careerDriverMarket: [market], driverStandings: [], driverScoutReports: {}, completedRaces: [],
+      driverProfileName: 'Ana', careerSeasonHistory: [], allMySeasons: [], fantasyDriverAssets: [], careerDriverMarket: [market], driverStandings: [], driverScoutReports: {}, completedRaces: [],
       driverAttributeDefinitions: [], seasonYear: 2026, seasonRaceCount: 23,
       driverComparisonInfo: () => null, driverCareerProfile: () => ({ age: 22, seasons: 0, experience: 0 }), driverAttributeProfile: () => ({ attributes: {}, potential: 85 }),
       shortMoney: value => `${value / 1_000_000}M`, driverMarketSigningBonus: driver => driver.signingBonus, driverHealthStatus: () => null, rivalAbsence: () => undefined, isRecovering: () => false, driverInjuries: [], recurringInjury: () => null,

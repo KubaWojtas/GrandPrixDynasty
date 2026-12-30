@@ -111,7 +111,7 @@ export class ManagerFeature {
   }
   /** Your numbers over the whole career, and the teams you led. */
   managerCareer(this: AppComponent): { facts: { name: string; value: string }[]; teams: string[] } {
-    const seasons = this.careerSeasonHistory.filter(season => season.year !== this.seasonYear);
+    const seasons = this.allMySeasons.filter(season => season.year !== this.seasonYear);
     const now = this.completedRaces.flatMap(race => race.fantasyResults ?? []);
     const before = seasons.flatMap(season => (season.raceResults ?? []).flatMap(race => race.driverResults.filter(row => season.driverLineup?.includes(row.name))));
     const places = [...now, ...before].filter(row => row.status !== 'DNF' && row.position > 0).map(row => row.position);

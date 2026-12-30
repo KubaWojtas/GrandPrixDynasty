@@ -1,4 +1,5 @@
 import * as leagues from '../domain/leagues';
+import * as moves from '../domain/league-moves';
 import * as seasons from '../domain/league-seasons';
 import { LEAGUE_STORIES } from '../domain/league-stories';
 import type { LeagueStoryEffect, LeagueStoryFacts } from '../domain/league-stories';
@@ -11,11 +12,12 @@ import type { DockNextStep, DockSection, DockSubPage } from './dock.feature';
 import type { FlowStep, PwAction, PwFact } from './pit-wall.feature';
 
 export type StartLeague = 'F1' | leagues.LeagueId;
-export type LeagueView = 'home' | 'drivers' | 'car' | 'money' | 'world';
+export type LeagueView = 'home' | 'drivers' | 'car' | 'money' | 'world' | 'offer' | 'winter';
 type SeatView = { name: string; rating: number; points: number; place: string; money: string; contract: string; future: string; open: boolean; wanted: string; stays: boolean };
 type CandidateView = { name: string; team: string; rating: number; note: string };
 
-const surname = (name: string) => name.split(' ').slice(-1)[0];
+/** "Laurens van Hoepen" is "Van Hoepen". */
+export const surname = (name: string): string => { const last = /\s((?:van|von|de|der|den|di|da|dos|al|el)\s.+|\S+(?:\s(?:Jr|Sr)\.?)?)$/i.exec(name)?.[1] ?? name; return last[0].toUpperCase() + last.slice(1); };
 export const placeWord = (place: number): string => `${place}${place % 100 > 10 && place % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][place % 10] ?? 'th'}`;
 const limit = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const SPEND_LABELS: Record<seasons.SpendKind, string> = { engineers: 'Engineers', travel: 'Travel and tyres', repairs: 'Repairs', drivers: 'Driver salaries', you: 'Your salary' };
@@ -83,9 +85,9 @@ export class LeagueFeature {
     for (const driver of seasons.seatsOf(state)) Object.assign(this.driverContracts[driver.name], { annualSalary: Math.max(0, driver.pay), racesRemaining: (driver.until - this.seasonYear + 1) * this.seasonRaceCount - this.completedRaces.length });
   }
   /** Turns the career that was just made into one in the chosen league: no factory, staff market, board or F1 sponsors. */
-  openLeagueCareer(this: AppComponent, id: leagues.LeagueId): void {
+  openLeagueCareer(this: AppComponent, id: leagues.LeagueId, world?: seasons.LeagueState): void {
     const team = this.selectedCareerConstructorName;
-    this.leagueState = seasons.newLeagueState(id, team, this.seasonYear, this.careerSaveId);
+    this.leagueState = world ?? seasons.newLeagueState(id, team, this.seasonYear, this.careerSaveId);
     this.sponsorContracts = []; this.sponsorOffers = []; this.careerDriverMarket = []; this.staffRoster = {}; this.staffOffers = []; this.commercialSpecialists = {}; this.commercialSpecialistOffers = [];
     this.carDesigns = {}; this.carParts = {}; this.rivalTeamProfiles = {}; this.rivalPaddockNews = []; this.academyProspects = []; this.managerJobOffers = []; this.seasonRivalTeam = ''; this.careerWorldEvents = [];
     this.careerMail = []; this.careerCalendarNews = []; this.careerTransactions = []; this.careerBudget = 0; this.seasonIncome = 0; this.seasonExpenses = 0; this.careerTotalIncome = 0; this.careerTotalExpenses = 0;
@@ -106,7 +108,7 @@ export class LeagueFeature {
     for (const deal of state.deals) money(deal.money, `Sponsor: ${deal.name}`);
     for (const driver of seats) money(-driver.pay, driver.junior ? `${driver.junior} pays for the seat of ${driver.name}` : `${driver.name} pays for his seat`);
   }
-  leagueGoalText(this: AppComponent): string { return `The owner wants: ${this.leagueState!.goals.map(goal => this.leagueGoalLabel(goal).toLowerCase().replace(/f1/, 'F1')).join(', ')}.`; }
+  leagueGoalText(this: AppComponent): string { return `The owner wants: ${this.leagueState!.goals.map(goal => this.leagueGoalLabel(goal).toLowerCase().replace(/f(\d)/, 'F$1')).join(', ')}.`; }
 
   // ---- The race weekend ----
 
@@ -147,7 +149,10 @@ export class LeagueFeature {
     this.completedRaces = [...this.completedRaces, archived];
     for (const contract of Object.values(this.driverContracts)) contract.racesRemaining = Math.max(0, contract.racesRemaining - 1);
     this.expireOverdueCareerDecisions(race.round);
-    seasons.playF1Until(state, this.seasonYear, this.calendarDateIsoForRound(race.round) ?? this.careerCalendarDateIso, this.careerSaveId);
+    state.openSeat = null;
+    const today = this.calendarDateIsoForRound(race.round) ?? this.careerCalendarDateIso;
+    seasons.playF1Until(state, this.seasonYear, today, this.careerSaveId);
+    seasons.playOthersUntil(state, this.seasonYear, today, this.careerSaveId);
     if (state.broke && state.crew !== 'small') {
       state.crew = 'small';
       this.addCareerMail('management', 'Team owner', 'The money is gone', 'There is nothing left for this season. Part of the engineers go home, and we finish the year with a small group. Look at Finances before you decide about next season.', race.round);
@@ -159,12 +164,12 @@ export class LeagueFeature {
     this.save();
   }
   payLeagueRound(this: AppComponent, race: Race): void {
-    const state = this.leagueState!, rounds = this.seasonRaceCount;
-    this.spendLeagueMoney('engineers', 'Engineers', seasons.CREWS[state.crew].cost / rounds);
-    this.spendLeagueMoney('travel', 'Travel and tyres', seasons.TRAVEL_COST / rounds);
-    this.spendLeagueMoney('you', 'Your salary', seasons.managerSalary(this.leagueTeamRating()) / rounds);
+    const state = this.leagueState!, rounds = this.seasonRaceCount, costs = seasons.costsOf(state.id);
+    this.spendLeagueMoney('engineers', 'Engineers', costs.crew(state.crew) / rounds);
+    this.spendLeagueMoney('travel', 'Travel and tyres', costs.travel / rounds);
+    this.spendLeagueMoney('you', 'Your salary', state.salary / rounds);
     this.spendLeagueMoney('drivers', 'Driver salaries', seasons.seatsOf(state).reduce((sum, driver) => sum + Math.max(0, driver.pay), 0) / rounds);
-    this.spendLeagueMoney('repairs', 'Repairs and checks', race.fantasyResults.reduce((sum, row) => sum + seasons.SERVICE_COST + (row.status === 'DNF' ? seasons.CRASH_COST : 0), 0));
+    this.spendLeagueMoney('repairs', 'Repairs and checks', race.fantasyResults.reduce((sum, row) => sum + costs.service + (row.status === 'DNF' ? costs.crash : 0), 0));
   }
   leagueTeamRating(this: AppComponent, team = this.leagueState!.team): number { return this.leagueState!.teams.find(row => row.name === team)?.rating ?? 75; }
   /** A bigger or smaller group of engineers, from the next round on. */
@@ -251,7 +256,7 @@ export class LeagueFeature {
     const options = LEAGUE_STORIES[story.kind].options(story.facts), option = key ? options.find(item => item.key === key) : options[options.length - 1];
     if (!option) return;
     // The grid and the sprint result hold his name, so a driver cannot leave before the weekend is over.
-    if (option.effect.special === 'driver-leaves' && (this.qualifyingRound === this.nextRound || this.liveRaceActive || this.pendingRace || this.fridayPracticeView()?.session)) {
+    if (option.effect.special === 'driver-leaves' && this.leagueWeekendStarted()) {
       this.toast = 'He can leave after this race weekend. Answer when it is over.';
       setTimeout(() => this.toast = '', 4200);
       return;
@@ -279,7 +284,8 @@ export class LeagueFeature {
       if (!next) return '';
       // He takes over the seat, so the order of the two cars stays.
       state.drivers = state.drivers.filter(item => item !== next).map(item => item === driver ? { ...next, team: state.team, until: this.seasonYear, pay: 0 } : item);
-      state.promoted = [...state.promoted, { name: driver.name, team: facts.f1Team, year: this.seasonYear }];
+      state.promoted = [...state.promoted, { name: driver.name, team: facts.f1Team, year: this.seasonYear, league: 'F1' }];
+      state.f1.reserves = [...state.f1.reserves, { name: driver.name, rating: driver.rating, potential: driver.potential, age: driver.age, team: facts.f1Team, since: this.seasonYear }];
       this.applyLeague();
       this.seatLeagueDrivers();
       return ` ${next.name} takes his seat until the end of the season.`;
@@ -312,30 +318,47 @@ export class LeagueFeature {
   }
   /** The winter between two seasons of a lower league. The finished season is already in the archive. */
   startLeagueYear(this: AppComponent, earlierMail: Set<string>): void {
-    const state = this.leagueState!, year = this.seasonYear, order = this.championshipStandings.map(row => row.fantasy ? state.team : row.name), table = this.driverStandings;
-    const place = order.indexOf(state.team) + 1, champion = table[0]?.name ?? '', goals = state.goals;
+    this.reviewLeagueSeason();
+    const state = this.leagueState!, year = this.seasonYear, place = this.leaguePlace(), goals = state.goals, from = state.id;
+    const teams = this.leagueTeams().map(({ name, points }) => ({ name, points })), drivers = this.driverStandings.map(({ name, points }) => ({ name, points }));
+    // Somebody who was fired and did not choose takes the first job that was offered.
+    if (state.fired && !state.signed) state.signed = state.offers[0];
+    const { signed } = state;
     seasons.playF1Until(state, year, `${year}-12-31`, this.careerSaveId);
-    const left = Math.min(seasons.KEPT_AFTER_SEASON, this.careerBudget);
-    const news = seasons.winter(state, { year, seed: this.careerSaveId, teamOrder: order, champion, topThree: table.slice(0, 3).map(row => row.name) });
+    seasons.playOthersUntil(state, year, `${year}-12-31`, this.careerSaveId);
+    const left = Math.min(seasons.costsOf(from).kept, this.careerBudget);
+    const news = moves.winter(state, { year, seed: this.careerSaveId, teams, drivers });
     const met = goals.filter(goal => seasons.goalMet(state, goal, place, year));
-    state.reputation = limit(state.reputation + met.length * 3 - (goals.length - met.length) * 2, 0, 100);
+    state.reputation = limit(state.reputation + met.length * 3 - (goals.length - met.length) * 2 + state.promoted.filter(row => row.year === year).length * 4, 0, 100);
     state.years = [...state.years, { year, place, met: met.length, goals: goals.length }];
     state.story = null;
     this.seasonYear += 1;
     this.seasonIncome = 0; this.seasonExpenses = 0; this.seasonEndBonus = 0;
     this.resetForNewSeason();
-    state.goals = seasons.newGoals(state, this.seasonYear);
+    if (signed?.league === 'F1') { this.startF1Job(signed); return; }
+    if (signed) this.startLeagueJob(signed);
+    else {
+      state.goals = seasons.newGoals(state, this.seasonYear);
+      state.salary = Math.max(state.salary, seasons.managerSalary(this.leagueTeamRating(), state.id));
+    }
     this.applyLeague();
     this.seatLeagueDrivers();
-    this.payLeagueBudget(left);
+    this.payLeagueBudget(signed ? 0 : left);
+    this.careerHqTab = 'winter';
     const names = (list: string[]) => list.join(' and ');
-    this.addCareerMail('management', 'Team owner', `Our goals for ${this.seasonYear}`, `You reached ${met.length} of ${goals.length} goals last season${met.length ? `: ${met.map(goal => this.leagueGoalLabel(goal).toLowerCase().replace(/f1/, 'F1')).join(', ')}` : ''}. ${this.leagueGoalText()} There is ${this.shortMoney(state.budget)} to spend.${state.deals.length < seasons.DEAL_PLACES ? ' One of the places for a sponsor is free. Choose one under Finances before the first race.' : ''}`);
-    this.addCareerMail('management', 'Team manager', `The drivers of ${this.seasonYear}`, [
-      `${champion} won the title and may not race in ${state.id} again.`,
-      news.toF1 ? `${news.toF1.name} goes to F1 and drives for ${news.toF1.team} in place of ${news.toF1.instead}.` : `No ${state.id} driver found a seat in F1 this winter.`,
-      news.lost.length ? `${names(news.lost)} left our team.` : '', news.joined.length ? `${names(news.joined)} ${news.joined.length > 1 ? 'join' : 'joins'} us.` : 'We keep both drivers.',
-    ].filter(Boolean).join(' '));
-    this.careerCalendarNews = [{ date: this.careerCalendarDateIso, title: `The ${this.seasonYear} season begins`, detail: news.toF1 ? `${news.toF1.name} moves from ${state.id} to ${news.toF1.team}.` : 'The teams get ready for the first race.', kind: 'event' as const }, ...this.careerCalendarNews].slice(0, 30);
+    if (signed) this.addCareerMail('management', 'Team owner', `Welcome to ${state.team}`, `${this.leagueGoalText()} Your drivers are ${names(seasons.seatsOf(state).map(driver => driver.name))}, and there is ${this.shortMoney(state.budget)} to spend.`);
+    else {
+      this.addLeagueMoney(`For ${names(state.moves.rows.filter(row => row.tag === 'yours' && row.kind === 'up').map(row => row.name))}, who moved up`, news.fee);
+      this.addCareerMail('management', 'Team owner', `Our goals for ${this.seasonYear}`, `You reached ${met.length} of ${goals.length} goals last season${met.length ? `: ${met.map(goal => this.leagueGoalLabel(goal).toLowerCase().replace(/f(\d)/, 'F$1')).join(', ')}` : ''}. ${this.leagueGoalText()} There is ${this.shortMoney(state.budget)} to spend.${state.deals.length < seasons.DEAL_PLACES ? ' One of the places for a sponsor is free. Choose one under Finances before the first race.' : ''}`);
+      const up = state.moves.rows.filter(row => row.fromLeague === from && row.kind === 'up' && row.to);
+      this.addCareerMail('management', 'Team manager', `The drivers of ${this.seasonYear}`, [
+        `${drivers[0]?.name} won the title and may not race in ${from} again.`,
+        ...up.map(row => `${row.name} goes to ${row.toLeague}: ${row.to}.`), up.length ? '' : `No ${from} driver found a seat in ${this.leagueAbove()} this winter.`,
+        news.lost.length ? `${names(news.lost)} left our team.` : '', news.joined.length ? `${names(news.joined)} ${news.joined.length > 1 ? 'join' : 'joins'} us.` : 'We keep both drivers.',
+      ].filter(Boolean).join(' '));
+    }
+    const { title, sub } = this.leagueWinterHero();
+    this.careerCalendarNews = [{ date: this.careerCalendarDateIso, title: `The ${this.seasonYear} season begins`, detail: `${title}. ${sub}`, kind: 'event' as const }, ...this.careerCalendarNews].slice(0, 30);
     this.spreadNewMail(earlierMail, 0);
     this.save();
     this.toast = `Welcome to the ${this.seasonYear} season.`; setTimeout(() => this.toast = '', 4500);
@@ -345,9 +368,9 @@ export class LeagueFeature {
 
   /** Which page of a lower league is open. The F1 pages for staff, buildings, the market and the board do not exist here. */
   leagueView(this: AppComponent): LeagueView | '' {
-    if (!this.leagueState) return '';
+    if (!this.leagueState) return this.parkedLeagues && this.activeTab === 'career' && this.careerHqTab === 'world' ? 'world' : '';
     switch (this.activeTab as string) {
-      case 'career': return this.careerHqTab === 'world' ? 'world' : 'home';
+      case 'career': return this.careerHqTab === 'world' || this.careerHqTab === 'offer' && this.leagueOffer() || this.careerHqTab === 'winter' && this.leagueState.moves.year === this.seasonYear ? this.careerHqTab as LeagueView : 'home';
       case 'team': case 'drivers': case 'staff': case 'market': return 'drivers';
       case 'development': return 'car';
       case 'history': return 'money';
@@ -356,25 +379,35 @@ export class LeagueFeature {
   }
   leaguePlace(this: AppComponent): number { return this.championshipStandings.findIndex(row => row.fantasy) + 1; }
   leagueHero(this: AppComponent): { section: string; page: string; title: string; sub: string; race: boolean } {
-    const state = this.leagueState!, view = this.leagueView(), hero = (section: string, page: string, title: string, sub: string) => ({ section, page, title, sub, race: view === 'home' });
+    const state = this.leagueWorldState!, view = this.leagueView(), hero = (section: string, page: string, title: string, sub: string) => ({ section, page, title, sub, race: view === 'home' });
     if (view === 'drivers') return hero('Team', 'Drivers', 'Your drivers', 'Fast drivers cost money, others pay for their seat. Contracts run one or two seasons.');
     if (view === 'car') return hero('Car', '', 'The same car', `Every ${state.id} team buys this car from one factory. Engineers and setup make the difference.`);
     if (view === 'money') return hero('Finances', '', `${this.shortMoney(this.careerBudget)} left`, `For ${this.seasonRaceCount - this.completedRaces.length} more race weekends`);
-    if (view === 'world') { const race = state.f1.races[state.f1.races.length - 1]; return hero('Season', 'Other leagues', race ? `${surname(race.results[0].name)} wins ${leagues.racePlace(race.race)}` : 'F1 starts soon', `What happened in F1 while you raced in ${state.id}.`); }
+    if (view === 'world') {
+      const league = this.leagueWorldTab(), races = this.leagueQuickRaces(league), race = races[races.length - 1];
+      return hero('Season', 'Other leagues', race ? `${surname(race.results[0].name)} wins ${leagues.racePlace(race.race)}` : `${league} starts soon`, `What happened in ${league} while you raced in ${this.leagueState?.id ?? 'F1'}.`);
+    }
+    if (view === 'winter') { const { title, sub } = this.leagueWinterHero(); return hero(state.id, 'Winter, driver moves', title, sub); }
+    if (view === 'offer') { const { page, title, sub } = this.leagueOfferHero(); return hero('Job offer', page, title, sub); }
     const days = this.calendarDaysUntilRaceWeekend, page = `${state.team}, season ${this.seasonYear - state.since + 1}`;
-    if (this.seasonComplete) return hero(state.id, page, 'Season done', `${state.team} finished ${placeWord(this.leaguePlace())} in ${this.seasonYear}.`);
+    if (this.seasonComplete) return hero(state.id, page, 'Season done', `${state.team} finished ${placeWord(this.leaguePlace())} in ${this.seasonYear}.${state.signed ? ` You start at ${state.signed.team} in ${state.signed.league} after the winter.` : ''}`);
     return hero(state.id, page, days > 0 ? `${leagues.racePlace(this.nextRace.name)} in ${days} day${days === 1 ? '' : 's'}` : `${leagues.racePlace(this.nextRace.name)} this week`, `Round ${this.nextRound} of ${this.seasonRaceCount}. Sprint race on Saturday, feature race on Sunday.`);
   }
   leagueFacts(this: AppComponent): PwFact[] {
+    if (!this.leagueState) return [{ label: 'Budget', value: this.shortMoney(this.careerBudget) }];
     return [{ label: 'Budget', value: this.shortMoney(this.careerBudget), tone: this.leagueShortfall() ? 'warn' : '' }, { label: 'Standing', value: this.completedRaces.length ? placeWord(this.leaguePlace()) : '–' }, { label: 'Reputation', value: String(this.leagueState!.reputation) }];
   }
-  leagueActions(this: AppComponent): PwAction[] { return this.leagueView() === 'home' ? [{ key: 'compare', label: 'Compare teams' }] : []; }
+  leagueActions(this: AppComponent): PwAction[] { return this.leagueView() === 'home' ? [{ key: 'compare', label: 'Compare teams' }, ...(this.leagueState!.moves.year === this.seasonYear && !this.completedRaces.length ? [{ key: 'league-winter', label: 'Winter moves' }] : [])] : []; }
   leagueRoad(this: AppComponent): { league: string; text: string; color: string; own: boolean }[] {
     const state = this.leagueState!, leader = state.f1.races.length ? seasons.f1Table(state).teams[0].name : '';
     const place = this.completedRaces.length ? `${placeWord(this.leaguePlace())} with ${state.team}` : `with ${state.team}`;
     return stable(this, 'league-road', [
       { league: 'F1', text: leader ? `${leader} leads the teams` : `${state.f1.teams.length} teams`, color: state.f1.teams.find(team => team.name === leader)?.color ?? '#b9bcc7', own: false },
-      { league: state.id, text: `You are here, ${place}`, color: this.teamColor(state.team), own: true },
+      ...leagues.LADDER.map(id => {
+        if (id === state.id) return { league: id as string, text: `You are here, ${place}`, color: this.teamColor(state.team), own: true };
+        const other = state.others.find(row => row.id === id)!, first = other.races.length ? seasons.quickTable(other).teams[0].name : '';
+        return { league: id as string, text: first ? `${first} leads the teams` : `${other.teams.length} teams`, color: first ? this.leagueColor(id, first) : '#b9bcc7', own: false };
+      }),
     ]);
   }
   leagueTeams(this: AppComponent): { name: string; points: number; color: string; own: boolean }[] {
@@ -390,22 +423,22 @@ export class LeagueFeature {
     }));
   }
   leagueGoalLabel(this: AppComponent, goal: seasons.LeagueGoal): string {
-    return goal.key === 'promote' ? 'Bring a driver to F1' : goal.key === 'budget' ? 'Stay within budget' : goal.key === 'title' ? 'Win the title' : goal.key === 'best' ? `Beat your best: finish ${placeWord(goal.place)}` : `Finish in the top ${goal.place}`;
+    return goal.key === 'promote' ? `Bring a driver to ${this.leagueAbove()}` : goal.key === 'budget' ? 'Stay within budget' : goal.key === 'title' ? 'Win the title' : goal.key === 'best' ? `Beat your best: finish ${placeWord(goal.place)}` : `Finish in the top ${goal.place}`;
   }
   /** What the rest of the season costs more than there is, or 0. */
   leagueShortfall(this: AppComponent): number {
-    const state = this.leagueState!, left = (this.seasonRaceCount - this.completedRaces.length) / this.seasonRaceCount;
-    const drivers = seasons.seatsOf(state).reduce((sum, driver) => sum + Math.max(0, driver.pay), 0), service = seasons.SERVICE_COST * 2 * this.seasonRaceCount;
-    return Math.max(0, Math.round((seasons.CREWS[state.crew].cost + seasons.TRAVEL_COST + seasons.managerSalary(this.leagueTeamRating()) + drivers + service) * left - this.careerBudget));
+    const state = this.leagueState!, left = (this.seasonRaceCount - this.completedRaces.length) / this.seasonRaceCount, costs = seasons.costsOf(state.id);
+    const drivers = seasons.seatsOf(state).reduce((sum, driver) => sum + Math.max(0, driver.pay), 0), service = costs.service * 2 * this.seasonRaceCount;
+    return Math.max(0, Math.round((costs.crew(state.crew) + costs.travel + state.salary + drivers + service) * left - this.careerBudget));
   }
   leagueGoals(this: AppComponent): { title: string; note: string; good: boolean }[] {
     const state = this.leagueState!, place = this.leaguePlace(), raced = this.completedRaces.length > 0;
     const own = this.driverStandings.map((row, i) => ({ ...row, place: i + 1 })).find(row => row.fantasy), short = this.leagueShortfall();
-    const gone = state.promoted.find(row => row.year === this.seasonYear);
+    const gone = state.promoted.find(row => row.year === this.seasonYear), above = this.leagueAbove();
     return stable(this, 'league-goals', state.goals.map(goal => {
       const title = this.leagueGoalLabel(goal);
       if (goal.key === 'budget') return { title, note: state.broke ? 'The money ran out' : short ? `${this.shortMoney(short)} short at this pace` : 'On track', good: !state.broke && !short };
-      if (goal.key === 'promote') return { title, good: !!gone || raced && !!own && own.place <= 3, note: gone ? `${surname(gone.name)} went to ${gone.team}` : raced && own ? `F1 looks at the first three. ${surname(own.name)} is ${placeWord(own.place)}` : 'F1 looks at the first three of the season' };
+      if (goal.key === 'promote') return { title, good: !!gone || raced && !!own && own.place <= (above === 'F1' ? 3 : 6), note: gone ? `${surname(gone.name)} went to ${gone.team}` : raced && own ? `${above} looks at the first ${above === 'F1' ? 'three' : 'six'}. ${surname(own.name)} is ${placeWord(own.place)}` : `${above} looks at the first ${above === 'F1' ? 'three' : 'six'} of the season` };
       return { title, note: raced ? `Now ${placeWord(place)}` : 'The season has not started', good: raced && place <= goal.place };
     }));
   }
@@ -416,25 +449,51 @@ export class LeagueFeature {
   }
   leagueCrews(this: AppComponent): { key: seasons.Crew; label: string; cost: number; note: string; chosen: boolean }[] {
     const notes = { small: 'A little slower than now with a normal group', normal: 'What most teams have', strong: 'Finds a bit more time in every session' };
-    return stable(this, 'league-crews', (Object.keys(seasons.CREWS) as seasons.Crew[]).map(key => ({ key, label: seasons.CREWS[key].label, cost: seasons.CREWS[key].cost, note: notes[key], chosen: this.leagueState!.crew === key })));
+    return stable(this, 'league-crews', (Object.keys(seasons.CREWS) as seasons.Crew[]).map(key => ({ key, label: seasons.CREWS[key].label, cost: seasons.costsOf(this.leagueState!.id).crew(key), note: notes[key], chosen: this.leagueState!.crew === key })));
   }
   leagueRatings(this: AppComponent): { name: string; rating: number; color: string; own: boolean }[] {
     const state = this.leagueState!;
     return stable(this, 'league-ratings', [...state.teams].sort((a, b) => b.rating - a.rating).map(row => ({ ...row, color: this.teamColor(row.name), own: row.name === state.team })));
   }
-  /** The last F1 round, the F1 table, and the people from your league who are there now. */
+  /** The leagues you do not race in, and which of them is open. */
+  leagueWorldTabs(this: AppComponent): { league: seasons.AnyLeague; own: boolean; open: boolean }[] {
+    const own = this.leagueState?.id ?? 'F1', open = this.leagueWorldTab();
+    return stable(this, 'league-tabs', (['F1', ...leagues.LADDER] as seasons.AnyLeague[]).map(league => ({ league, own: league === own, open: league === open })));
+  }
+  leagueWorldTab(this: AppComponent): seasons.AnyLeague {
+    const own = this.leagueState?.id ?? 'F1';
+    return this.leagueWorldChoice !== own ? this.leagueWorldChoice : own === 'F1' ? leagues.LADDER[0] : 'F1';
+  }
+  openLeagueWorld(this: AppComponent, league: seasons.AnyLeague): void { if (league === (this.leagueState?.id ?? 'F1')) this.navigateDock('season', 'standings'); else this.leagueWorldChoice = league; }
+  leagueQuickRaces(this: AppComponent, league: seasons.AnyLeague): seasons.QuickRound[] { const state = this.leagueWorldState!; return league === 'F1' ? state.f1.races : state.others.find(row => row.id === league)!.races; }
+  /** Where a driver you know is now. */
+  whereIsDriver(this: AppComponent, name: string): string {
+    const state = this.leagueWorldState!, seat = this.leagueState ? state.f1.teams.find(team => team.drivers.some(driver => driver.name === name))?.name : this.raceSeats().get(name), reserve = state.f1.reserves.find(driver => driver.name === name);
+    if (seat) {
+      const table = this.leagueState ? seasons.f1Table(state).drivers : this.driverStandings, raced = this.leagueState ? state.f1.races.length : this.completedRaces.length;
+      return raced ? `Now ${placeWord(table.findIndex(row => row.name === name) + 1)} in F1 with ${seat}.` : `Now in F1 with ${seat}.`;
+    }
+    if (reserve) return `Now a reserve driver of ${reserve.team} in F1.`;
+    for (const id of leagues.LADDER) {
+      const grid = moves.gridOf(state, id), driver = grid.drivers.find(row => row.name === name);
+      if (!driver) continue;
+      const table = grid === state ? this.driverStandings : seasons.quickTable(state.others.find(row => row.id === id)!).drivers, raced = grid === state ? this.completedRaces.length : this.leagueQuickRaces(id).length;
+      return !driver.team ? `Now without a seat in ${id}.` : raced ? `Now ${placeWord(table.findIndex(row => row.name === name) + 1)} in ${id} with ${driver.team}.` : `Now in ${id} with ${driver.team}.`;
+    }
+    return '';
+  }
+  /** The last round and the table of another league, and the people you know there. */
   leagueWorld(this: AppComponent) {
-    const state = this.leagueState!, f1 = state.f1, race = f1.races[f1.races.length - 1], table = seasons.f1Table(state), color = (team: string) => f1.teams.find(row => row.name === team)?.color ?? '#5b6472';
-    const people = [...state.promoted].reverse().slice(0, 3).map(row => {
-      const team = f1.teams.find(item => item.drivers.some(driver => driver.name === row.name)), at = table.drivers.findIndex(item => item.name === row.name) + 1;
-      return { name: row.name, text: `Drove for you until ${row.year}. ${team ? f1.races.length ? `Now ${placeWord(at)} in F1 with ${team.name}.` : `Now in F1 with ${team.name}.` : `Went to ${row.team}.`}` };
-    });
+    const state = this.leagueWorldState!, league = this.leagueWorldTab(), races = this.leagueQuickRaces(league), race = races[races.length - 1], color = (team: string) => this.leagueColor(league, team);
+    const table = league === 'F1' ? seasons.f1Table(state) : seasons.quickTable(state.others.find(row => row.id === league)!), known = [...state.promoted].reverse();
+    const people = known.filter((row, i) => known.findIndex(item => item.name === row.name) === i).slice(0, 4).map(row => ({ name: row.name, text: `Drove for you until ${row.year}. ${this.whereIsDriver(row.name) || `Went to ${row.team}.`}` }));
+    const last = league === 'F1' ? state.f1.history[state.f1.history.length - 1] : [...state.tables].reverse().find(row => row.id === league);
     return stable(this, 'league-world', {
-      race: race ? leagues.racePlace(race.race) : '', rounds: f1.races.length,
+      league, race: race ? leagues.racePlace(race.race) : '', rounds: races.length, sprint: race?.sprint?.length ? `${race.sprint[0].name} won the sprint race.` : '',
       quali: (race?.quali ?? []).slice(0, 8).map((row, i) => ({ name: surname(row.name), color: color(row.team), value: i ? `+${row.gap.toFixed(3)}` : this.formatLapTime(race.pole) })),
       results: (race?.results ?? []).slice(0, 8).map(row => ({ name: surname(row.name), color: color(row.team), value: `${row.points} point${row.points === 1 ? '' : 's'}` })),
       teams: table.teams.slice(0, 8).map(row => ({ name: row.name, color: color(row.name), value: String(row.points) })),
-      last: f1.history[f1.history.length - 1] ?? null, people,
+      last: last?.drivers.length && last.teams.length ? last : null, people,
     });
   }
   leagueDockPages(this: AppComponent, section: DockSection): DockSubPage[] {
@@ -446,7 +505,7 @@ export class LeagueFeature {
     return [
       page('calendar', 'Calendar', '▦', 0, this.seasonComplete ? 'Season finished' : days ? `${leagues.racePlace(this.nextRace.name)} in ${days} day${days === 1 ? '' : 's'}` : `${leagues.racePlace(this.nextRace.name)}, race week now`, this.activeTab === 'calendar'),
       page('standings', 'Standings', '🏆', 0, this.completedRaces.length ? `${placeWord(this.leaguePlace())} of ${this.constructors.length}` : 'Tables and statistics', this.activeTab === 'standings'),
-      page('world', 'Other leagues', '◎', 0, 'What happens in F1', view === 'world'),
+      page('world', 'Other leagues', '◎', 0, `What happens in ${['F1', ...leagues.LADDER].filter(id => id !== this.leagueState!.id).join(', ')}`, view === 'world'),
     ];
   }
 
@@ -474,7 +533,8 @@ export class LeagueFeature {
   }
   /** What the dock button does at the steps that differ from an F1 weekend, or null. */
   leagueNextStep(this: AppComponent): DockNextStep | null {
-    const place = this.raceLabel();
+    const place = this.raceLabel(), seat = this.leagueSeatOpen() && this.leagueView() !== 'winter' ? this.leagueState!.openSeat : null;
+    if (seat) return { key: 'league-seat', label: 'Fill your seat', hint: `${seat.left ? `${surname(seat.left)} left. ` : ''}First practice in ${this.calendarDaysUntilRaceWeekend} days`, icon: '♙', urgent: false };
     if (this.sprintPending() && this.qualifyingRound === this.nextRound) return this.qualifyingResultPending()
       ? { key: 'to-grid', label: 'Go to the sprint race', hint: `First on the grid: ${this.startingOrder()[0]?.name ?? '—'}`, icon: '🏁', urgent: false }
       : { key: 'start-race', label: 'Start the sprint race', hint: `${this.sprintLaps()} laps, live`, icon: '🏁', urgent: true };
@@ -483,6 +543,6 @@ export class LeagueFeature {
   }
   /** The teams on the start screen, best first. */
   leagueStartTeams(this: AppComponent, id: leagues.LeagueId) {
-    return [...leagues.LEAGUES[id].teams].sort((a, b) => b.rating - a.rating).map((team, i) => ({ ...team, place: placeWord(i + 1), team: this.constructors.find(item => item.name === team.name)!, owner: seasons.ownerMoney(team.rating), salary: seasons.managerSalary(team.rating), goal: seasons.goalPlace(i + 1) }));
+    return [...leagues.LEAGUES[id].teams].sort((a, b) => b.rating - a.rating).map((team, i) => ({ ...team, place: placeWord(i + 1), team: this.constructors.find(item => item.name === team.name)!, owner: seasons.ownerMoney(team.rating, id), salary: seasons.managerSalary(team.rating, id), goal: seasons.goalPlace(i + 1) }));
   }
 }

@@ -47,11 +47,15 @@ export const draftPace = (driver: number, car: number, reliability: number): num
 /** Works out one race without laps: qualifying, then the race from that grid. `luck` rolls around zero within a spread. */
 export function quickRace<T extends { pace: number; reliability: number }>(seats: readonly T[], luck: (spread: number) => number, random: () => number) {
   const grid = seats.map(entry => ({ entry, score: entry.pace + luck(QUALIFYING_LUCK) })).sort((a, b) => b.score - a.score);
-  const results = grid.map(({ entry }, place) => ({
+  return { grid, ...raceFromGrid(grid.map(({ entry }) => entry), luck, random) };
+}
+/** Only the race, from a grid that is already known. */
+export function raceFromGrid<T extends { pace: number; reliability: number }>(grid: readonly T[], luck: (spread: number) => number, random: () => number) {
+  const results = grid.map((entry, place) => ({
     entry, grid: place + 1, out: random() < RETIREMENT_CHANCE + (100 - entry.reliability) * RETIREMENT_PER_POINT,
     score: entry.pace + luck(RACE_LUCK) - place * GRID_PLACE_COST,
   }));
-  return { grid, results, finish: results.filter(result => !result.out).sort((a, b) => b.score - a.score) };
+  return { results, finish: results.filter(result => !result.out).sort((a, b) => b.score - a.score) };
 }
 
 type Seat = { driver: DraftDriverResult; standing: DraftStanding; pace: number; reliability: number };

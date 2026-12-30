@@ -20,6 +20,12 @@ export type League = {
   sprintPoints: number[]; polePoints: number; fastestLapPoints: number;
   /** How much longer a lap takes than in F1. */
   lapFactor: number;
+  /** What everything costs and pays, against F2, and what a manager earns. */
+  money: number; wage: number;
+  /** Drivers: the rating that costs nothing, the rating of the weakest newcomers and how young they are, and the age at which a driver without a contract has to go. */
+  par: number; newcomer: number; newcomerAge: number; lastAge: number;
+  /** Super licence points for the final places, from the FIA table. */
+  licence: number[];
 };
 
 const driver = (name: string, rating: number, potential: number, age: number): LeagueStartDriver => ({ name, rating, potential, age });
@@ -46,8 +52,12 @@ export const LEAGUES: Record<LeagueId, League> = {
     sprintKm: 120, featureKm: 170,
     sprintPoints: [10, 8, 6, 5, 4, 3, 2, 1], polePoints: 2, fastestLapPoints: 1,
     lapFactor: 1.13,
+    money: 1, wage: 1, par: 71, newcomer: 63, newcomerAge: 17, lastAge: 25,
+    licence: [40, 40, 40, 30, 20, 10, 8, 6, 4, 3],
   },
 };
+/** The leagues below F1, highest first. */
+export const LADDER = Object.keys(LEAGUES) as LeagueId[];
 export const isLeagueId = (id: unknown): id is LeagueId => typeof id === 'string' && Object.hasOwn(LEAGUES, id);
 
 export function leagueRaces(league: League): StartRace[] {

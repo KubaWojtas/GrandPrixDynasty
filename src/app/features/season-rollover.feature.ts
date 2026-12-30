@@ -53,6 +53,7 @@ export class SeasonRolloverFeature {
     this.reviewBoardContract();
     if (this.careerDismissed && !this.pendingManagerTakeover) { this.save(); return; }
     if (this.pendingManagerTakeover) this.careerDismissed = false;
+    if (this.pendingManagerTakeover?.league) { this.startJobBelowF1(this.pendingManagerTakeover, earlierMail); return; }
     for(const junior of this.academyRoster){if((junior.ageLastUpdatedYear||junior.recruitedYear)<this.seasonYear){junior.age=Math.min(25,junior.age+1);junior.ageLastUpdatedYear=this.seasonYear;this.refreshAcademyPathway(junior);}}
     this.transferRulesSeasonEnd();
     this.processRivalAcademyEcosystem();
@@ -84,6 +85,7 @@ export class SeasonRolloverFeature {
     this.buildCarsForNewSeason(this.seasonYear);
     this.developRivalsForNewSeason(this.seasonYear);
     if (!newEmployer) this.setNewSeasonGoal(finalPosition);
+    this.parkedLeaguesWinter(this.seasonYear-1);
     const seasonRookies=this.generateSeasonRookies(this.seasonYear);
     for(const rookie of seasonRookies){if(!this.careerDriverMarket.some(driver=>driver.name===rookie.name))this.careerDriverMarket.push(rookie);}
     this.processAiDriverMarket();
@@ -108,7 +110,7 @@ export class SeasonRolloverFeature {
   hash(this: AppComponent, text: string): number { let h = 2166136261; for (let i=0;i<text.length;i++) h = Math.imul(h ^ text.charCodeAt(i),16777619); return h >>> 0; }
   validQuality(this: AppComponent, value: any): number { return Number.isFinite(value) ? Math.max(0.9, Math.min(1.1, Number(value))) : 1; }
   /** The first season of a career: the car already fits the rules of that year. */
-  baselineRegulation(this: AppComponent): TechnicalRegulation { return {...this.generateRegulation(this.startSeason),id:`baseline-${this.startSeason}`,adapted:true}; }
+  baselineRegulation(this: AppComponent, year: number = this.startSeason): TechnicalRegulation { return {...this.generateRegulation(year),id:`baseline-${year}`,adapted:true}; }
   generateRegulation(this: AppComponent, year:number, previousTitle?:string): TechnicalRegulation {
     const random=(at:number)=>this.hashRandom(`${this.careerSaveId}|technical-regulations|${at}`)();
     const rule=rulesOf(year,random,previousTitle ?? this.currentRegulation?.title);

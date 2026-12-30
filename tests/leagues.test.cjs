@@ -4,6 +4,7 @@ const { newLeagueCareer, loadDomain } = require('./helpers/real-game.cjs');
 
 const leagues = loadDomain('leagues');
 const seasons = loadDomain('league-seasons');
+const moves = loadDomain('league-moves');
 const { startSeason } = loadDomain('start-seasons');
 
 const names = list => list.map(item => item.name);
@@ -35,16 +36,16 @@ test('the goal follows the place the team should reach on paper', () => {
 });
 
 test('a fast driver costs money and a slower one pays for his seat', () => {
-  assert.ok(seasons.seatPrice(76, 0) > 0);
-  assert.ok(seasons.seatPrice(64, 0) < 0);
+  assert.ok(seasons.seatPrice(76, 0, 'F2') > 0);
+  assert.ok(seasons.seatPrice(64, 0, 'F2') < 0);
 });
 
 test('a winter keeps every seat filled, sends the champion away and gives nobody two seats', () => {
   const state = seasons.newLeagueState('F2', 'DAMS', 2027, 'seed');
   for (let year = 2027; year < 2037; year++) {
-    const order = names([...state.teams].sort((a, b) => b.rating - a.rating));
-    const champion = everybody(state).sort((a, b) => b.rating - a.rating)[0].name;
-    seasons.winter(state, { year, seed: 'seed', teamOrder: order, champion, topThree: [champion] });
+    const table = rows => [...rows].sort((a, b) => b.rating - a.rating).map((row, i) => ({ name: row.name, points: 100 - i }));
+    const drivers = table(everybody(state)), champion = drivers[0].name;
+    moves.winter(state, { year, seed: 'seed', teams: table(state.teams), drivers });
     const seated = everybody(state);
     assert.equal(seated.length, 22, `${year + 1}: ${seated.length} drivers`);
     for (const team of state.teams) assert.equal(seated.filter(driver => driver.team === team.name).length, 2, `${year + 1}: ${team.name}`);
@@ -221,8 +222,8 @@ test('choosing one new driver does not cost you the other one', () => {
     for (const driver of [first, second]) Object.assign(driver, { until: year, pay: -100_000, age: 19, rating: 70 });
     const other = state.drivers.find(driver => !driver.team);
     state.wanted = [wanted === 'somebody else' ? other.name : 'Nobody Here', ''];
-    const order = state.teams.map(team => team.name);
-    seasons.winter(state, { year, seed: 'seed', teamOrder: order, champion: '', topThree: [] });
+    const table = rows => rows.map(row => ({ name: row.name, points: 0 }));
+    moves.winter(state, { year, seed: 'seed', teams: table(state.teams), drivers: table(everybody(state).filter(driver => driver !== first && driver !== second)) });
     const now = names(seasons.seatsOf(state));
     assert.ok(now.includes(second.name), `${wanted}: ${now.join()}`);
     assert.equal(now.includes(first.name), wanted !== 'somebody else', `${wanted}: ${now.join()}`);

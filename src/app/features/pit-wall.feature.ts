@@ -117,7 +117,7 @@ export class PitWallFeature {
   }
   /** Which panel the header shows on its right. */
   heroSideKind(this: AppComponent): string {
-    if (this.leagueView()) return this.leagueView() === 'home' ? 'league' : 'default';
+    if (this.leagueView()) return this.leagueView() === 'home' ? 'league' : this.leagueView() === 'offer' ? 'offer' : 'default';
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
     if (this.activeTab === 'staff') return 'default';
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
@@ -328,6 +328,7 @@ export class PitWallFeature {
     else if (key === 'skip') { if (!this.pendingRaceDecision) this.skipToNextDecision(); }
     else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (key === 'league-winter') this.openLeaguePage('winter');
     else if (key === 'compare') this.navigateDock('car', 'development');
     else if (key === 'market') this.navigateDock('team', 'market');
     else if (key === 'drivers') this.navigateDock('team', 'drivers');

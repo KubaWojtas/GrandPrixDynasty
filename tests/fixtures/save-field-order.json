@@ -425,5 +425,7 @@
   "plannedPaceMode",
   "plannedBattleMode",
   "startSeason",
-  "leagueState"
+  "leagueState",
+  "parkedLeagues",
+  "pastLeagueSeasons"
 ]

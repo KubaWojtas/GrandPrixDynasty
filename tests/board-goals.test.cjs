@@ -97,7 +97,7 @@ test('a job offer asks what fits the car of that team', () => {
   const game = newCareer('Cadillac', 5, 2027);
   game.careerDismissed = true; game.generateManagerJobOffers(true);
   assert.ok(game.managerJobOffers.length);
-  for (const offer of game.managerJobOffers) assert.equal(offer.objective, goals.goalForPlace(game.carPlace(offer.team)));
+  for (const offer of game.managerJobOffers.filter(row => !row.league)) assert.equal(offer.objective, goals.goalForPlace(game.carPlace(offer.team)));
 });
 
 test('a board without trust also warns before it sacks you', () => {

@@ -33,7 +33,7 @@ const browser = {
   setTimeout: () => 0, clearTimeout() {},
   setInterval: (run, ms) => { timers.set(++lastTimer, { run, ms }); return lastTimer; }, clearInterval: id => void timers.delete(id), confirm: () => true, fetch: offline,
 };
-browser.window = { ...browser, location: { reload() {}, href: '' }, addEventListener() {} };
+browser.window = { ...browser, location: { reload() {}, href: '' }, addEventListener() {}, scrollTo() {} };
 
 const modules = {};
 function load(file) {

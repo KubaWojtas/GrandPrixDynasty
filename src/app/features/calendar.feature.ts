@@ -7,7 +7,7 @@ import type {
   CareerMarketDriver,
   FiveDayAgendaItem,
   CalendarWindowActivity } from '../app.models';
-import { playF1Until } from '../domain/league-seasons';
+import { playF1Until, playOthersUntil } from '../domain/league-seasons';
 import { weeksUntilFitted } from '../domain/part-development';
 import type { AppComponent } from '../app.component';
 
@@ -84,7 +84,9 @@ export class CalendarFeature {
   }
   processCareerCalendarDay(this: AppComponent, date:Date):void {
     this.deliverDueMail();
-    if(this.leagueState){playF1Until(this.leagueState,this.seasonYear,this.careerCalendarDateIso,this.careerSaveId);return;}
+    const leagues=this.leagueWorldState;
+    if(leagues)playOthersUntil(leagues,this.seasonYear,this.careerCalendarDateIso,this.careerSaveId);
+    if(this.leagueState){playF1Until(this.leagueState,this.seasonYear,this.careerCalendarDateIso,this.careerSaveId);this.expireLeagueOffers();return;}
     this.processCommercialDirectorTransitionDay();this.processAgentReplies();this.processStoryReplies();this.processTransferRules();this.processFacilityOwnerDecisions();this.updateCommercialDirectorLegacyDay();if(this.commercialDirectorRivalApproach?.status==='pending'){this.commercialDirectorRivalApproach.daysRemaining=Math.max(0,this.commercialDirectorRivalApproach.daysRemaining-1);if(this.commercialDirectorRivalApproach.daysRemaining===0){this.commercialDirectorRivalApproach.status='declined';this.commercialDirectorRivalApproach.outcome='The rival approach expired without an agreement; the Commercial Director remains in post.';this.addCareerMail('management','Rival approach expired','Commercial Director remains in post',this.commercialDirectorRivalApproach.outcome);}}if(this.commercialDirectorLegacyFor(this.commercialDirectorRivalApproach?.staffId||'')?.status==='departed'&&this.commercialDirectorRivalApproach?.status==='pending')this.commercialDirectorRivalApproach.status='declined';if(this.commercialDirectorLegacyReputation()>=78)this.evaluateCommercialDirectorRivalApproach();for(const key of BUILDING_KEYS){const project=this.facilityConstruction[key];if(!project)continue;project.daysRemaining=Math.max(0,project.daysRemaining-1);if(project.daysRemaining===0){this.facilities[key]=Math.max(this.facilities[key],project.targetLevel);delete this.facilityConstruction[key];const facility=this.facilityCards.find(item=>item.key===key)!;this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${facility.name} · construction completed`,detail:`The level ${this.facilities[key]} facility is operational. ${this.facilityEffect(key)}.`,kind:'event'});}}
     this.workOnNextCars(date);
     // R&D now advances with calendar workdays rather than receiving a free progress tick after every Grand Prix.
@@ -166,7 +168,7 @@ export class CalendarFeature {
     this.careerCalendarNews=this.careerCalendarNews.slice(0,30);
   }
   advanceToNextCalendarEvent(this: AppComponent): void { if(this.seasonComplete&&this.offseasonActive){this.advanceCareerDays(this.offseasonDaysRemaining);return;}const days=Math.max(1,this.calendarDaysUntilRaceWeekend);this.advanceCareerDays(days); }
-  beginCareerOffseason(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted||this.careerDismissed)return;this.showSeasonSummary=false;this.offseasonActive=true;this.offseasonDaysRemaining=28;const lastRace=this.calendarDateIsoForRound(this.seasonRaceCount)||`${this.seasonYear}-12-06`;const date=new Date(`${lastRace}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+1);this.careerCalendarDateIso=date.toISOString().slice(0,10);this.deliverDueMail();if(!this.lowerLeague)this.resolveRivalOffseasonTransferWindow();this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:'The off-season begins',detail:'The championship is over, but the paddock keeps moving. Contracts, technical work, staff changes and next-season preparations continue.',kind:'event'});this.addCareerMail('management','Team operations','Off-season programme opened','The awards ceremony is complete. The team will now move through a 28-day off-season before the next championship begins. Advance time to follow developments and receive important decisions.');this.calendarAdvanceNotice='The off-season has begun. Advance through the days to prepare for next season.';this.save(); }
+  beginCareerOffseason(this: AppComponent): void { if(!this.seasonComplete||!this.careerStarted||this.careerDismissed)return;this.showSeasonSummary=false;this.offseasonActive=true;this.offseasonDaysRemaining=28;const lastRace=this.calendarDateIsoForRound(this.seasonRaceCount)||`${this.seasonYear}-12-06`;const date=new Date(`${lastRace}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+1);this.careerCalendarDateIso=date.toISOString().slice(0,10);this.deliverDueMail();if(this.lowerLeague)this.reviewLeagueSeason();else this.resolveRivalOffseasonTransferWindow();this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:'The off-season begins',detail:'The championship is over, but the paddock keeps moving. Contracts, technical work, staff changes and next-season preparations continue.',kind:'event'});this.addCareerMail('management','Team operations','Off-season programme opened','The awards ceremony is complete. The team will now move through a 28-day off-season before the next championship begins. Advance time to follow developments and receive important decisions.');this.calendarAdvanceNotice='The off-season has begun. Advance through the days to prepare for next season.';this.save(); }
   calendarDecisionKey(this: AppComponent):string { return `${this.seasonYear}:${this.nextRound}`; }
   resolveCalendarDecision(this: AppComponent, choice:string):void {
     const event=this.activeCalendarDecisionEvent;

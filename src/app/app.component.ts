@@ -199,7 +199,8 @@ import { AroundYouFeature } from './features/around-you.feature';
 import { SecondCareersFeature } from './features/second-careers.feature';
 import { SprintWeekendFeature } from './features/sprint-weekend.feature';
 import { LeagueFeature, type StartLeague } from './features/league.feature';
-import type { LeagueState } from './domain/league-seasons';
+import { LeagueMovesFeature } from './features/league-moves.feature';
+import type { AnyLeague, LeagueState } from './domain/league-seasons';
 import { emptySprint, type SprintState } from './domain/sprint-weekends';
 import type { WeekendGoalRecord } from './domain/weekend-goals';
 import type { AiPowerUnit } from './domain/power-unit-allocation';
@@ -250,7 +251,7 @@ export class AppComponent {
   notificationSnoozedHistory: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'snoozed'}[] = [];
   commandPaletteQuery = '';
   commandPaletteIndex = 0;
-  careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  careerHqTab: 'overview' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'offer' | 'winter' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
   facilities: Record<BuildingKey, number> = noBuildings();
   facilityCondition: Record<BuildingKey, number> = newConditions();
   facilityMaintenanceLastYear = 0;
@@ -647,6 +648,12 @@ export class AppComponent {
   sprintsFrom = 0;
   /** The league you work in below F1, or null for a career in F1. */
   leagueState: LeagueState | null = null;
+  /** The leagues below F1 while you work in F1. Null in a career that never left F1. */
+  parkedLeagues: LeagueState | null = null;
+  /** Seasons from before you changed between F1 and the leagues below. Their tables do not count for the league you are in now. */
+  pastLeagueSeasons: CareerSeasonRecord[] = [];
+  leagueOfferTeam = '';
+  leagueWorldChoice: AnyLeague = 'F1';
   /** The league on the start screen, and the F1 teams while another league is shown. */
   startLeague: StartLeague = 'F1';
   f1Grid: Constructor[] = [];
@@ -1135,6 +1142,7 @@ export interface AppComponent extends
   SecondCareersFeature,
   SprintWeekendFeature,
   LeagueFeature,
+  LeagueMovesFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
@@ -1210,6 +1218,7 @@ applyFeatures(AppComponent, [
   SecondCareersFeature,
   SprintWeekendFeature,
   LeagueFeature,
+  LeagueMovesFeature,
   DriversPageFeature,
   MarketPageFeature,
   CarPageFeature,
