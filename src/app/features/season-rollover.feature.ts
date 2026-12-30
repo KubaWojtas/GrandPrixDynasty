@@ -31,6 +31,7 @@ export class SeasonRolloverFeature {
     const finalPosition = this.finalFantasyStanding?.position ?? null;
     const seasonRecord: CareerSeasonRecord = {
       year: this.seasonYear,
+      ...(this.leagueState ? { league: this.leagueState.id } : {}),
       racesCompleted:this.completedRaces.length,
       teamPoints: this.fantasyTotal,
       budgetAtFinish: this.careerBudget,

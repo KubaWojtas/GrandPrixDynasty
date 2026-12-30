@@ -175,7 +175,7 @@ export function realWorldCalendar(season: StartSeason): RealWorldRace[] {
 const RACE_CODES: Record<string, string> = {
   Australian: 'AUS', Chinese: 'CHN', Japanese: 'JPN', Miami: 'MIA', Canadian: 'CAN', Monaco: 'MON', 'Barcelona-Catalunya': 'BAR', Austrian: 'AUT', British: 'GBR',
   Belgian: 'BEL', Hungarian: 'HUN', Dutch: 'NED', Italian: 'ITA', Madrid: 'MAD', Azerbaijan: 'AZE', Malaysia: 'MAS', Singapore: 'SGP', 'United States': 'USA',
-  'Mexico City': 'MEX', 'São Paulo': 'BRA', 'Las Vegas': 'LVG', Qatar: 'QAT', 'Abu Dhabi': 'UAE', Bahrain: 'BHR', 'Saudi Arabian': 'KSA', Portuguese: 'POR', Turkish: 'TUR',
+  'Mexico City': 'MEX', 'São Paulo': 'BRA', 'Las Vegas': 'LVG', Qatar: 'QAT', 'Abu Dhabi': 'UAE', Bahrain: 'BHR', 'Saudi Arabian': 'KSA', Portuguese: 'POR', Turkish: 'TUR', Monza: 'MZA',
 };
 
 /** The short code of a race, for strips and charts. */

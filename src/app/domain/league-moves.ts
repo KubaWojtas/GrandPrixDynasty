@@ -55,6 +55,7 @@ export function winter(state: LeagueState, { year, seed, teams, drivers }: Winte
     const top = gridOf(state, LADDER[0]);
     news.graduates = top.drivers.filter(driver => driver.rating >= F1_RATING && licencePoints(state, driver.name, year) >= LICENCE_NEEDED).sort((a, b) => b.rating - a.rating).slice(0, 2);
     top.drivers = top.drivers.filter(driver => !news.graduates.includes(driver));
+    for (const driver of news.graduates) driver.age++;
   } else f1Winter(state, year, key);
 
   for (const id of LADDER) {
@@ -83,7 +84,7 @@ export function winter(state: LeagueState, { year, seed, teams, drivers }: Winte
     const risers = lower ? final(lowerId!).drivers.slice(0, RISERS).map(row => lower.drivers.find(driver => driver.name === row.name))
       .filter((driver, place): driver is LeagueDriver => !!driver && (!place || driver.rating >= LEAGUES[id].newcomer + 1)).map((driver): LeagueDriver => ({ ...driver, team: '', until: 0 })) : [];
     grid.drivers.push(...risers);
-    addNewcomers(state, grid, next, seed, grid.teams.length * 2 + SPARE_DRIVERS);
+    addNewcomers(state, grid, next, seed, grid.teams.length * 2 + SPARE_DRIVERS, before.keys());
     for (const driver of grid.drivers) if (!driver.team || driver.team.endsWith('?')) driver.pay = priceFor(driver, next, id);
     const kept = fillSeats(state, grid, own, before, champion && lower ? final(lowerId!).drivers[0]?.name : '', key, next);
     if (lower) {
@@ -98,7 +99,7 @@ export function winter(state: LeagueState, { year, seed, teams, drivers }: Winte
     // Nobody waits for a seat for ever.
     const waiting = grid.drivers.filter(driver => !driver.team).sort((a, b) => Number(kept.includes(b.name)) - Number(kept.includes(a.name)) || b.potential - a.potential || a.name.localeCompare(b.name)).slice(0, SPARE_DRIVERS);
     grid.drivers = grid.drivers.filter(driver => driver.team || waiting.includes(driver));
-    addNewcomers(state, grid, next, `${seed}|late`, grid.teams.length * 2 + SPARE_DRIVERS);
+    addNewcomers(state, grid, next, `${seed}|late`, grid.teams.length * 2 + SPARE_DRIVERS, before.keys());
   }
 
   state.moves = { year: next, rows: driverMoves(state, year, before) };
@@ -234,7 +235,7 @@ export function chooseForSeat(state: LeagueState, name: string): void {
 // ---- Job offers ----
 
 /** The reputation you need before a league calls. A sister team asks less. */
-const KNOWN_ENOUGH: Record<AnyLeague, number> = { F1: 55, F2: 45, F3: 38 };
+const KNOWN_ENOUGH: Record<AnyLeague, number> = { F1: 47, F2: 40, F3: 32, F4: 0 };
 const SISTER_DISCOUNT = 6;
 export type OfferInput = { year: number; /** Where your team finished. */ place: number; seed: string; fired: boolean };
 
@@ -254,16 +255,16 @@ export function jobOffers(state: LeagueState, { year, place, seed, fired }: Offe
     const same = weakestFirst(state.teams.filter(team => team !== mine)), lower = below(state.id);
     return [...some(same.slice(0, 5), 2).map(team => offerFrom(state, state.id, team, 'own')), ...lower ? some(weakestFirst(gridOf(state, lower).teams).slice(-5), 1).map(team => offerFrom(state, lower, team, 'down')) : []];
   }
-  if (place > 3 && rank - place < 3) return [];
+  if (place > 3 && rank - place < 2) return [];
   const offers: JobOffer[] = [], upper = above(state.id);
   const upperTeams: { name: string; rating: number }[] = upper === 'F1' ? state.f1.teams : gridOf(state, upper).teams;
   const half = weakestFirst(upperTeams).slice(0, Math.floor(upperTeams.length / 2)), sister = upperTeams.find(team => team.name === state.team);
   if (index >= 2 && rank - place >= 4) {
     const skipped = LADDER[index - 2], family = gridOf(state, skipped).teams.find(team => team.name === state.team);
-    if (family && strugglesNow(state, skipped, family.name) && roll(`${key}|skip`) < 0.35) offers.push(offerFrom(state, skipped, family, 'skip'));
+    if (family && strugglesNow(state, skipped, family.name) && roll(`${key}|skip`) < 0.8) offers.push(offerFrom(state, skipped, family, 'skip'));
   }
-  if (sister && state.reputation >= KNOWN_ENOUGH[upper] - SISTER_DISCOUNT && roll(`${key}|sister`) < 0.6) offers.push(offerFrom(state, upper, sister, 'sister'));
-  else if (state.reputation >= KNOWN_ENOUGH[upper] && roll(`${key}|up`) < 0.7) offers.push(...some(half, 1).map(team => offerFrom(state, upper, team, team.name === state.team ? 'sister' : 'up')));
+  if (sister && state.reputation >= KNOWN_ENOUGH[upper] - SISTER_DISCOUNT && roll(`${key}|sister`) < 0.8) offers.push(offerFrom(state, upper, sister, 'sister'));
+  else if (state.reputation >= KNOWN_ENOUGH[upper] && roll(`${key}|up`) < 0.85) offers.push(...some(half, 1).map(team => offerFrom(state, upper, team, team.name === state.team ? 'sister' : 'up')));
   // A better team of your own league. The top three wait for a manager with good seasons in this league.
   const proven = state.years.filter(row => row.year >= state.since && row.met * 2 >= row.goals).length >= 2;
   const better = state.teams.filter(team => team.rating > mine.rating && (proven || rankOf(state, team.name) > 3));
@@ -287,6 +288,14 @@ export function askForMore(state: LeagueState, offer: JobOffer, year: number, se
   offer.asked = roll(`${seed}|ask|${year}|${offer.team}`) < 0.3 + state.reputation / 200 ? 'yes' : 'no';
   if (offer.asked === 'yes') offer.salary = near(offer.salary * 1.15, 10_000);
 }
+
+/** What a season does for your name: the goals, drivers of yours who went up, and a team that finished higher than it should. `rank` is its place on paper. */
+export function reputationAfter(reputation: number, { met, goals, risen, rank, place }: { met: number; goals: number; risen: number; rank: number; place: number }): number {
+  return clamp(reputation + met * 3 - (goals - met) * 2 + risen * 4 + clamp(rank - place, 0, 4), 0, 100);
+}
+/** How well a league knows you when you arrive there. */
+export const startingReputation = (state: Pick<LeagueState, 'id' | 'reputation'>, offer: Pick<JobOffer, 'league' | 'kind'>): number =>
+  offer.kind === 'skip' ? 24 : offer.league === state.id ? state.reputation : offer.kind === 'down' ? Math.max(38, state.reputation) : 36;
 
 const PATIENCE = 3;
 /** What the owner says at the end of a season, from whether the team reached the place that was asked. */

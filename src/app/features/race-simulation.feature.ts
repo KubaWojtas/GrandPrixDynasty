@@ -463,7 +463,7 @@ export class RaceSimulationFeature {
       return;
     }
     this.activeTab = 'race'; this.liveRaceView = 'race'; this.save();
-    this.toast = `${completed.name} · on the grid · ${laps} laps`;
+    this.toast = `${this.lowerLeague ? completed.name.replace('Grand Prix', sprint ? 'sprint race' : 'feature race') : completed.name} · on the grid · ${laps} laps`;
     setTimeout(() => this.toast = '', 3600);
     this.racePlaybackSpeed = this.savedPlaybackSpeed();
     this.autoRace();

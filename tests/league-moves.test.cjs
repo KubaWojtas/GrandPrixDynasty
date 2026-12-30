@@ -114,3 +114,43 @@ test('changing league makes the old one quick and the new one live, and loses no
   assert.ok(!state.others.some(league => league.id === 'F2'));
 });
 
+test('fifty careers from the lowest league: one step at a time, and a good manager reaches F1 in about four to eleven seasons', () => {
+  const order = ['F1', ...LADDER], lowest = LADDER[LADDER.length - 1], seasonsToF1 = [];
+  for (let career = 0; career < 50; career++) {
+    const seed = `career-${career}`, state = seasons.newLeagueState(lowest, LEAGUES[lowest].teams[career % LEAGUES[lowest].teams.length].name, 2027, seed);
+    for (let year = 2027; year < 2047; year++) {
+      const table = playSeason(state, year, seed, 12), rank = seasons.rankOf(state), place = names(table.teams).indexOf(state.team) + 1, { goals } = state;
+      const fired = moves.reviewSeason(state, place <= goals.find(goal => goal.key === 'place').place, year) === 'fired';
+      const offers = moves.jobOffers(state, { year, place, seed, fired }), from = order.indexOf(state.id);
+      for (const offer of offers) {
+        const step = from - order.indexOf(offer.league);
+        assert.ok(step <= 1 || step === 2 && offer.kind === 'skip' && offer.team === state.team && offer.league !== 'F1', `${year}: ${offer.team} in ${offer.league} asks a manager of ${state.team} in ${state.id}`);
+      }
+      moves.winter(state, { year, seed, ...table });
+      for (const row of state.moves.rows) if (row.toLeague) assert.ok(Math.abs(order.indexOf(row.fromLeague) - order.indexOf(row.toLeague)) <= 1, `${year}: ${row.name} from ${row.fromLeague} to ${row.toLeague}`);
+      const met = goals.filter(goal => seasons.goalMet(state, goal, place, year)).length;
+      state.reputation = moves.reputationAfter(state.reputation, { met, goals: goals.length, risen: state.promoted.filter(row => row.year === year).length, rank, place });
+      const next = offers.find(offer => ['skip', 'up', 'sister'].includes(offer.kind)) ?? (fired ? offers[0] : null);
+      if (next?.league === 'F1') { seasonsToF1.push(year - 2026); break; }
+      if (next) moves.enterLeague(state, next.league, next.team, year + 1, moves.startingReputation(state, next), seed);
+      else state.goals = seasons.newGoals(state, year + 1);
+    }
+  }
+  seasonsToF1.sort((a, b) => a - b);
+  assert.ok(seasonsToF1.length >= 48, `${seasonsToF1.length} of 50 reached F1`);
+  const middle = seasonsToF1[Math.floor(seasonsToF1.length / 2)];
+  assert.ok(middle >= 6 && middle <= 9, seasonsToF1.join());
+  assert.ok(seasonsToF1[0] >= 3, 'nobody gets there at once');
+});
+
+test('a driver who leaves for F1 while you work there is a year older too', () => {
+  const state = seasons.newLeagueState('F2', 'DAMS', 2027, 'older');
+  moves.leaveLeague(state);
+  let seen = 0;
+  for (let year = 2027; year < 2033; year++) {
+    const ages = Object.fromEntries(moves.gridOf(state, 'F2').drivers.map(driver => [driver.name, driver.age]));
+    seasons.playOthersUntil(state, year, `${year}-12-31`, 'older');
+    for (const driver of moves.winter(state, { year, seed: 'older' }).graduates) { seen++; assert.equal(driver.age, ages[driver.name] + 1, driver.name); }
+  }
+  assert.ok(seen > 0);
+});

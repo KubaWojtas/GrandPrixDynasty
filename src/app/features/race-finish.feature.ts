@@ -253,7 +253,7 @@ export class RaceFinishFeature {
     // Laps that were not shown yet are still raced, from the positions on screen.
     this.playRestOfRace();
     const race = this.pendingRace; this.applyFinalSnapshotClassification(race); this.pendingRace = null; this.pendingRaceDecision = null; this.liveRaceActive = false;
-    if (race.sprintRace) { this.finishSprint(race); this.toast = `${race.name} classified`; setTimeout(() => this.toast = '', 3600); return; }
+    if (race.sprintRace) { this.finishSprint(race); this.toast = `${this.lowerLeague ? race.name.replace('Grand Prix', 'sprint race') : race.name} classified`; setTimeout(() => this.toast = '', 3600); return; }
     this.commitRace(race);
     this.restoreRaceDaySubstitution();
     this.lastRaceSummary = this.latestRace ?? null;

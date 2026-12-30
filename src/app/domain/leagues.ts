@@ -1,11 +1,11 @@
 /**
  * The leagues below F1: teams, drivers, calendar and race rules. A new league is one more entry in LEAGUES.
- * The teams, line-ups and rounds are the real ones of 2027; ratings are the game's own. Pure data and functions.
+ * The teams, line-ups and rounds are the real ones of 2027; ratings are the game's own. The F4 drivers are invented. Pure data and functions.
  */
 import { startSeason } from './start-seasons';
 import type { StartRace } from './start-seasons';
 
-export type LeagueId = 'F2' | 'F3';
+export type LeagueId = 'F2' | 'F3' | 'F4';
 export type LeagueStartDriver = { name: string; rating: number; potential: number; age: number };
 export type LeagueTeam = { name: string; color: string; rating: number; drivers: [LeagueStartDriver, LeagueStartDriver] };
 export type League = {
@@ -15,6 +15,8 @@ export type League = {
   teams: LeagueTeam[];
   /** Its rounds, by the names of the F1 races it travels with. */
   rounds: string[];
+  /** Rounds of a league that does not travel with F1. */
+  races?: StartRace[];
   /** Race distances in km. The feature race needs a pit stop, the sprint race does not. */
   sprintKm: number; featureKm: number;
   sprintPoints: number[]; polePoints: number; fastestLapPoints: number;
@@ -30,6 +32,8 @@ export type League = {
 
 const driver = (name: string, rating: number, potential: number, age: number): LeagueStartDriver => ({ name, rating, potential, age });
 const team = (name: string, color: string, rating: number, ...drivers: [LeagueStartDriver, LeagueStartDriver]): LeagueTeam => ({ name, color, rating, drivers });
+
+const round = (name: string, venue: string, date: string, dateIso: string, temperature: number, country = 'Italy'): StartRace => ({ name, title: name, country, circuit: venue, venue, date, dateIso, temperature });
 
 export const LEAGUES: Record<LeagueId, League> = {
   F2: {
@@ -78,12 +82,46 @@ export const LEAGUES: Record<LeagueId, League> = {
     money: 0.45, wage: 0.55, par: 66, newcomer: 57, newcomerAge: 16, lastAge: 23,
     licence: [30, 25, 20, 15, 12, 9, 7, 5, 3, 2],
   },
+  F4: {
+    id: 'F4',
+    year: 2027,
+    // The Italian championship. Its drivers are 15 to 17 years old, so the game invents them.
+    teams: [
+      team('US Racing', '#2456c8', 84, driver('Ivo Ricci', 58, 84, 17), driver('Jonas Sato', 56, 73, 16)),
+      team('Prema Racing', '#e0202f', 83, driver('Mateo Berg', 59, 82, 16), driver('Enzo Petrov', 57, 68, 16)),
+      team('R-ace GP', '#f0b429', 80, driver('Gabriel Kovac', 56, 71, 16), driver('Rafael Herrera', 57, 80, 16)),
+      team('Van Amersfoort Racing', '#ff8a3d', 78, driver('Jamie Tanaka', 55, 79, 16), driver('Luca Ruiz', 58, 81, 16)),
+      team('Trident', '#3f6fe8', 76, driver('Oliver Walker', 57, 74, 17), driver('Emil Sørensen', 59, 70, 15)),
+      team('Jenzer Motorsport', '#3fbf6b', 74, driver('Elias Meyer', 57, 72, 17), driver('Santiago Keller', 59, 73, 15)),
+      team('PHM Racing', '#c3c8d4', 73, driver('Kai Campbell', 55, 74, 16), driver('Callum Rossi', 54, 67, 16)),
+      team('Maffi Racing', '#c04bd8', 71, driver('Finn Novak', 53, 75, 15), driver('Tomás O’Connor', 53, 68, 16)),
+      team('LN4 Fusion', '#c7f03c', 70, driver('Oscar Romano', 54, 69, 17), driver('Haruto Marin', 54, 65, 16)),
+      team('Mathilda Racing', '#36c5d0', 68, driver('Leo Moretti', 56, 72, 16), driver('Samir Laurent', 54, 68, 15)),
+      team('Alpha 54 Racing', '#8a6bff', 67, driver('Diego Janssen', 55, 71, 15), driver('Noah Almeida', 53, 70, 16)),
+    ],
+    rounds: [],
+    races: [
+      round('Misano', 'Misano World Circuit', '7–9 May', '2027-05-09', 22),
+      round('Vallelunga', 'Autodromo Vallelunga', '25–27 Jun', '2027-06-27', 29),
+      round('Mugello', 'Autodromo del Mugello', '23–25 Jul', '2027-07-25', 30),
+      round('Misano II', 'Misano World Circuit', '6–8 Aug', '2027-08-08', 30),
+      round('Imola', 'Autodromo Enzo e Dino Ferrari, Imola', '10–12 Sep', '2027-09-12', 25),
+      round('Monza', 'Autodromo Nazionale Monza', '24–26 Sep', '2027-09-26', 22),
+      round('Barcelona', 'Circuit de Barcelona-Catalunya', '8–10 Oct', '2027-10-10', 22, 'Spain'),
+    ],
+    sprintKm: 85, featureKm: 130,
+    sprintPoints: [10, 8, 6, 5, 4, 3, 2, 1], polePoints: 2, fastestLapPoints: 1,
+    lapFactor: 1.4,
+    money: 0.22, wage: 0.32, par: 60, newcomer: 52, newcomerAge: 15, lastAge: 19,
+    licence: [12, 10, 7, 5, 3, 2, 1],
+  },
 };
 /** The leagues below F1, highest first. */
 export const LADDER = Object.keys(LEAGUES) as LeagueId[];
 export const isLeagueId = (id: unknown): id is LeagueId => typeof id === 'string' && Object.hasOwn(LEAGUES, id);
 
 export function leagueRaces(league: League): StartRace[] {
+  if (league.races) return league.races;
   const races = startSeason(league.year).races;
   return league.rounds.map(name => races.find(race => race.name === name)!);
 }

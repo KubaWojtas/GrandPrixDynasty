@@ -174,3 +174,35 @@ test('new drivers keep coming to F1 when earlier F2 graduates are still on the m
   assert.equal(game.generateSeasonRookies(2027).length, 0, 'they take the places of this winter');
   assert.equal(game.generateSeasonRookies(2028).length, 3);
 });
+
+test('the winter page promises money only when your driver left the team you still work for', () => {
+  const game = winterWith(newLeagueCareer('DAMS', 3), []);
+  game.advanceCareerDays(60);
+  game.leagueState.moves.rows = [{ name: 'Ana Test', from: 'DAMS', fromLeague: 'F2', to: 'Haas', toLeague: 'F1', kind: 'up', tag: 'yours', place: 1 }];
+  assert.match(game.leagueWinterHero().sub, /You get/);
+  game.leagueState.since = game.seasonYear;
+  assert.doesNotMatch(game.leagueWinterHero().sub, /You get/);
+});
+
+test('seasons in F2 are in a driver\'s history, but do not count as F1 titles, wins or points', () => {
+  const game = winterWith(newLeagueCareer('DAMS', 3), [offer('F1', 'Haas')]);
+  const champion = game.driverStandings[0].name;
+  game.signLeagueOffer('Haas');
+  game.advanceCareerDays(60);
+  assert.equal(game.lowerLeague, false);
+  const profile = game.driverProfileFor(champion), text = [...profile.moments.map(moment => moment.text), ...profile.biography].join(' ');
+  assert.equal(profile.history.find(row => row.year === 2027).league, 'F2');
+  assert.equal(profile.f1Seasons, 0);
+  assert.deepEqual(profile.totals, { titles: 0, wins: 0, points: 0 });
+  assert.doesNotMatch(text, /World champion|Formula 1 debut|race wins? since/);
+});
+
+test('every F1 driver has a birthday in the winter you leave F1', () => {
+  const game = newCareer('Williams', 4, 2027, true);
+  playF1Season(game);
+  game.careerDismissed = true;
+  game.generateManagerJobOffers(true);
+  const ages = Object.fromEntries([...inTheGrid(game)].map(name => [name, game.driverCareerProfile(name).age]));
+  game.acceptManagerJobOffer(game.managerJobOffers.find(row => row.league).id);
+  for (const driver of game.leagueState.f1.teams.flatMap(team => team.drivers)) assert.equal(driver.age, ages[driver.name] + 1, driver.name);
+});

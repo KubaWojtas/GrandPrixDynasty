@@ -98,6 +98,11 @@ Trident and Van Amersfoort Racing. LN4 Fusion races in F2 and F4. Check the F4 t
 
 The numbers are first proposals. They are measured and adjusted when each part is built.
 
+Measured with all leagues built, in 100 simulated careers from F4: nobody skips from F3 to F1, a good manager needs about
+eight seasons (most between five and eleven), and a jump from F4 to F2 happens in 2 to 6 of them. Only four F4 teams have
+a sister team in F2: Prema Racing, Van Amersfoort Racing, Trident and LN4 Fusion. In 20 careers played with the real race
+simulation, 19 reached F1 within 14 seasons, after 5 to 13 seasons, and one of them jumped from F4 to F2.
+
 ## Left to the builder
 
 How a league is stored, the names and ratings of drivers without a real counterpart, budgets and salaries (real sources

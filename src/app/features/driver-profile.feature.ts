@@ -16,7 +16,7 @@ export type DriverProfileView = {
   /** Place in the drivers' championship, or null before he has raced. */
   seasonPlace: number | null;
   season: DriverSeasonStats;
-  history: DriverHistorySeason[]; totals: { titles: number; wins: number; points: number }; biography: string[]; moments: DriverMoment[];
+  history: DriverHistorySeason[]; f1Seasons: number; totals: { titles: number; wins: number; points: number }; biography: string[]; moments: DriverMoment[];
   contract: { label: string; value: string }[]; health: string;
   injuries: { date: string; title: string; outcome: string; recovering: boolean }[]; racesMissed: number; weakSpot: { detail: string; count: number } | null;
   market: CareerMarketDriver | null;
@@ -68,7 +68,7 @@ export class DriverProfileFeature {
       name: view.name, team: view.team, own: view.own, exact: view.exact, rating: view.rating, age: view.age, potential: view.potential, type: view.type,
       skills: view.attributes.map(skill => skill.value),
       points: view.season.points, wins: view.season.wins, podiums: view.season.podiums, averageFinish: view.season.averageFinish,
-      titles: view.totals.titles, careerWins: view.totals.wins, seasons: view.history.length,
+      titles: view.totals.titles, careerWins: view.totals.wins, seasons: view.f1Seasons,
       salary: view.salary, salaryLabel: view.salaryAsked ? 'Asking' : 'Salary', contractUntil: view.contractUntil,
     });
     const columns = [column(subject), ...own.map(other => column(this.driverProfileFor(other)))];
@@ -140,12 +140,14 @@ export class DriverProfileFeature {
     const history = driverHistory(name, this.allMySeasons, this.seasonYear);
     if (season.starts && !history.some(row => row.year === this.seasonYear)) {
       const place = this.driverStandings.findIndex(row => row.name === name);
-      history.push({ year: this.seasonYear, team, position: place < 0 ? null : place + 1, points: season.points, wins: season.wins, running: !this.seasonComplete });
+      history.push({ year: this.seasonYear, team, position: place < 0 ? null : place + 1, points: season.points, wins: season.wins, running: !this.seasonComplete, ...(this.leagueState ? { league: this.leagueState.id } : {}) });
     }
     const age = info?.age ?? career.age;
-    const careerStart = careerStartYear(this.careerSeasonHistory, this.seasonYear);
+    // Titles, wins and his story are about F1. Seasons in a lower league only show in the table.
+    const f1History = history.filter(row => !row.league), f1Archive = this.allMySeasons.filter(row => !row.league);
+    const careerStart = careerStartYear(this.allMySeasons, this.seasonYear);
     const events = this.driverCareerMilestones(name).filter(item => item.event === 'retirement' || item.achievement === 'Comeback' || item.achievement === 'Paddock rivalry').map(item => ({ year: item.year, text: item.summary }));
-    const moments = [...events, ...careerMoments(name, history, careerStart, this.careerSeasonHistory, this.completedRaces, this.seasonYear)].sort((a, b) => b.year - a.year);
+    const moments = [...events, ...careerMoments(name, f1History, careerStart, f1Archive, this.leagueState ? [] : this.completedRaces, this.seasonYear)].sort((a, b) => b.year - a.year);
     const injuries = this.driverInjuries.filter(record => record.driver === name), recovering = this.isRecovering(name);
     const status = this.driverHealthStatus(name), health = status ?? (absence ? { condition: injuries[0]?.condition ?? 'injury', roundsRemaining: absence.roundsRemaining } : null);
     return {
@@ -154,8 +156,8 @@ export class DriverProfileFeature {
       type: this.driverTypeLabel(name), typeSummary: this.driverTypeSummary(name),
       own: !!own, exact: measured, attributes, skills: [...attributes].sort((a, b) => b.value - a.value),
       seasonPlace: season.starts && standing ? this.driverStandings.findIndex(row => row.name === name) + 1 : null,
-      season, history: history.slice().reverse(), totals: historyTotals(history), moments,
-      biography: this.driverBiography(name, age, team, history, careerStart),
+      season, history: history.slice().reverse(), f1Seasons: f1History.length, totals: historyTotals(f1History), moments,
+      biography: this.driverBiography(name, age, team, f1History, careerStart),
       contract, health: health ? `${health.condition === 'illness' ? 'Ill' : 'Injured'}, out ${health.roundsRemaining} race${health.roundsRemaining === 1 ? '' : 's'}` : '',
       injuries: injuries.map((record, index) => ({
         date: record.date ? this.shortDate(record.date, true) : String(record.year),

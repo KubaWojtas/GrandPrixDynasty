@@ -248,12 +248,12 @@ export const SPARE_DRIVERS = 5;
 const takenNames = (state: Pick<LeagueState, 'drivers' | 'others' | 'f1' | 'promoted' | 'tables'>): Set<string> =>
   new Set([...state.drivers, ...state.others.flatMap(league => league.drivers), ...state.f1.teams.flatMap(team => team.drivers), ...state.f1.reserves, ...state.promoted, ...state.tables.flatMap(row => row.drivers)].map(driver => driver.name));
 
-/** Young drivers from the smaller series fill up the list of drivers without a seat. */
-export function addNewcomers(state: LeagueState, grid: Grid, year: number, seed: string, total: number): void {
-  const rules = LEAGUES[grid.id];
+/** Young drivers from the smaller series fill up the list of drivers without a seat. Nobody gets a name from `gone`: those drivers just left. */
+export function addNewcomers(state: LeagueState, grid: Grid, year: number, seed: string, total: number, gone: Iterable<string> = []): void {
+  const rules = LEAGUES[grid.id], old = [...gone];
   for (let i = 0; grid.drivers.length < total; i++) {
     const key = `${seed}|newcomer|${grid.id === 'F2' ? '' : `${grid.id}|`}${year}|${i}`, rating = rules.newcomer + Math.floor(roll(`${key}|rating`) * 10), potential = rating + 4 + Math.floor(roll(`${key}|potential`) * (84 - rules.newcomer - 8));
-    const name = unusedDriverName(Math.floor(roll(`${key}|name`) * 1e6), takenNames(state));
+    const name = unusedDriverName(Math.floor(roll(`${key}|name`) * 1e6), new Set([...takenNames(state), ...old]));
     const junior = potential >= 82 && roll(`${key}|junior`) < 0.6 ? pick(state.f1.teams, `${key}|team`).name : '';
     const added: LeagueDriver = { name, rating, potential, age: rules.newcomerAge + Math.floor(roll(`${key}|age`) * 4), team: '', until: 0, pay: 0, junior };
     added.pay = priceFor(added, year, grid.id);

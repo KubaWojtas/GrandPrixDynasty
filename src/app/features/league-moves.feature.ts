@@ -92,8 +92,7 @@ export class LeagueMovesFeature {
     const state = this.leagueState!, id = offer.league as leagues.LeagueId;
     this.archiveLeagueEmployer(state.fired);
     // A new league does not know you yet. Whoever skips a league starts lowest.
-    const reputation = offer.kind === 'skip' ? 22 : id === state.id ? state.reputation : offer.kind === 'down' ? Math.max(35, state.reputation) : 32;
-    moves.enterLeague(state, id, offer.team, this.seasonYear, reputation, this.careerSaveId);
+    moves.enterLeague(state, id, offer.team, this.seasonYear, moves.startingReputation(state, offer), this.careerSaveId);
     state.salary = offer.salary;
     state.contract = { until: this.seasonYear + offer.years - 1, short: offer.kind === 'skip' };
     this.selectedCareerConstructorName = this.teamName = offer.team;
@@ -137,7 +136,7 @@ export class LeagueMovesFeature {
       teams: this.constructors.map(team => ({
         name: team.name, color: team.color, reliability: Math.round(this.rivalReliability(team.name, team.reliability)),
         rating: seasons.clamp(Math.round(team.name === own ? this.effectiveConstructorRating : this.rivalRating(team.name, team.rating)), 74, 96),
-        drivers: (team.name === own ? this.fantasyDriverAssets.map(asset => ({ name: asset.name, rating: asset.rating })) : team.drivers).map(({ name, rating }) => ({ name, rating, age: this.driverCareerProfile(name).age })),
+        drivers: (team.name === own ? this.fantasyDriverAssets.map(asset => ({ name: asset.name, rating: asset.rating })) : team.drivers).map(({ name, rating }) => ({ name, rating, age: this.driverCareerProfile(name).age + year - this.seasonYear })),
       })),
     };
   }
@@ -235,7 +234,7 @@ export class LeagueMovesFeature {
   /** The biggest news of the winter for you. */
   leagueWinterHero(this: AppComponent): { title: string; sub: string } {
     const state = this.leagueState!, mine = state.moves.rows.find(row => row.tag === 'yours' && row.kind === 'up'), up = state.moves.rows.find(row => row.fromLeague === state.id && row.kind === 'up');
-    if (mine) return { title: `${surname(mine.name)} goes to ${mine.toLeague}`, sub: `${mine.to || 'A team there'} takes your driver. You get ${this.shortMoney(moves.moveFee(state.id))}, and other teams saw who trained him.` };
+    if (mine) return { title: `${surname(mine.name)} goes to ${mine.toLeague}`, sub: `${mine.to || 'A team there'} takes your driver. ${state.since === this.seasonYear ? 'Other' : `You get ${this.shortMoney(moves.moveFee(state.id))}, and other`} teams saw who trained him.` };
     if (up) return { title: `${surname(up.name)} goes to ${up.toLeague}`, sub: `He moves from ${up.from} to ${up.to || up.toLeague}.` };
     return { title: 'A quiet winter', sub: `Nobody from ${state.id} found a seat in ${this.leagueAbove()}.` };
   }

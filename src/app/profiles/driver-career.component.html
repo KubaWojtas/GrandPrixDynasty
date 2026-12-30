@@ -1,14 +1,14 @@
 <div class="driver-profile-grid" role="tabpanel" aria-label="Career">
   <div class="driver-profile-story">
-    <section class="ui-card" aria-label="Season by season"><div class="ui-head"><h3>Season by season</h3><small>{{ profile.history.length }} season{{ profile.history.length === 1 ? '' : 's' }} in Formula 1</small></div>
+    <section class="ui-card" aria-label="Season by season"><div class="ui-head"><h3>Season by season</h3><small>{{ profile.f1Seasons }} season{{ profile.f1Seasons === 1 ? '' : 's' }} in Formula 1</small></div>
     <ng-container *ngIf="profile.history.length; else noHistory">
-      <div class="driver-profile-stats">
+      <div class="driver-profile-stats" *ngIf="profile.f1Seasons">
         <div><b>{{ profile.totals.titles }}</b><small>World title{{ profile.totals.titles === 1 ? '' : 's' }}</small></div>
         <div><b>{{ profile.totals.wins }}</b><small>Wins</small></div>
         <div><b>{{ profile.totals.points }}</b><small>Points</small></div>
       </div>
       <div class="ui-table-wrap driver-profile-scroll driver-profile-history" tabindex="0" role="region" aria-label="All seasons"><table class="ui-table driver-profile-races"><thead><tr><th>Year</th><th>Team</th><th>Place</th><th>Wins</th><th>Pts</th></tr></thead><tbody>
-        <tr *ngFor="let year of profile.history"><td>{{ year.year }}</td><td><span class="season-dot" [style.background]="g.teamColor(year.team)"></span>{{ year.team }}</td><td>{{ !year.position ? '–' : year.position === 1 && !year.running ? 'Champion' : 'P' + year.position + (year.running ? ' so far' : '') }}</td><td>{{ year.wins }}</td><td>{{ year.points }}</td></tr>
+        <tr *ngFor="let year of profile.history"><td>{{ year.year }}</td><td><span class="season-dot" [style.background]="g.teamColor(year.team)"></span>{{ year.team }}{{ year.league ? ' (' + year.league + ')' : '' }}</td><td>{{ !year.position ? '–' : year.position === 1 && !year.running ? 'Champion' : 'P' + year.position + (year.running ? ' so far' : '') }}</td><td>{{ year.wins }}</td><td>{{ year.points }}</td></tr>
       </tbody></table></div>
     </ng-container>
     <ng-template #noHistory><p class="ui-soft">Has not raced in Formula 1 yet.</p></ng-template>

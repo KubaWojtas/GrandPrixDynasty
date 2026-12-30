@@ -12,7 +12,7 @@ const LAP_KM: Record<string, number> = {
   singapore: 4.927, hungary: 4.381, dutch: 4.259, barcelona: 4.657, japan: 5.807, silverstone: 5.891, qatar: 5.419, imola: 4.909,
   austin: 5.513, madrid: 5.416, mexico: 4.304, australia: 5.278, china: 5.451, miami: 5.412, brazil: 4.309, 'abu-dhabi': 5.281,
   sepang: 5.543, bahrain: 5.412, austria: 4.326, canada: 4.361, saudi: 6.174, spa: 7.004, baku: 6.003, 'las-vegas': 6.201,
-  portimao: 4.653, istanbul: 5.338, monza: 5.793,
+  portimao: 4.653, istanbul: 5.338, monza: 5.793, misano: 4.226, vallelunga: 4.085, mugello: 5.245,
 };
 
 /**

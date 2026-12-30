@@ -99,6 +99,12 @@ const PROFILES: ProfileRow[] = [
     'Blind crests and big elevation changes: a flowing rollercoaster that rewards a balanced car.'),
   row('istanbul', /turk|istanbul/, 'Istanbul Park', 58, 88.0, 60, 70, 1.3, 1.1, 1.0, 22.5,
     'The long four-apex Turn 8 loads the tyres, and a long back straight gives chances to pass.'),
+  row('misano', /misano/, 'Misano', 70, 68.0, 40, 70, 1.05, 0.7, 0.9, 22.0,
+    'A flat circuit by the sea: one fast right after another, then heavy braking.'),
+  row('vallelunga', /vallelunga/, 'Vallelunga', 72, 66.0, 45, 65, 1.1, 0.65, 0.8, 22.0,
+    'Old and narrow: a fast first part, then slow corners where the tyres suffer.'),
+  row('mugello', /mugello/, 'Mugello', 59, 77.0, 55, 85, 1.4, 0.75, 0.9, 22.0,
+    'Fast, flowing corners over the hills, and a long straight to pass on.'),
   row('monza', /italian|italy|monza/, 'Monza', 53, 81.0, 100, 5, 0.85, 1.35, 1.0, 24.0,
     'The Temple of Speed: the lowest downforce of the year and the slipstream decides.'),
 ];

@@ -2814,7 +2814,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .team-picker .ui-btn{min-height:44px;padding:8px 24px;border-radius:10px;background-color:#0b0e14;font-size:15px}
 .team-picker-list{padding:28px 24px 28px 44px}
 .team-picker-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.team-picker-seasons{display:grid;grid-template-columns:1fr 1fr;padding:3px;border:1px solid #394254;border-radius:10px}
+.team-picker-seasons{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border:1px solid #394254;border-radius:10px}
 .team-picker-seasons button{min-height:36px;padding:0 11px;border:0;border-radius:7px;background:none;color:#c3cad6;font:500 15px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}
 .team-picker-seasons button[aria-pressed=true]{background:#262e3b;color:#f4f5f7;font-weight:600}
 .team-picker-list h1{margin:24px 0 8px;font:800 60px/1 'Barlow Condensed',sans-serif;letter-spacing:0;text-transform:none}

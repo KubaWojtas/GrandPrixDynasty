@@ -1,8 +1,9 @@
 /** One season of a driver: championship position (null when unknown), points and race wins. */
-export type DriverHistorySeason = { year: number; team: string; position: number | null; points: number; wins: number; running?: boolean };
+export type DriverHistorySeason = { year: number; team: string; position: number | null; points: number; wins: number; running?: boolean; /** Only for a season below F1. */ league?: string };
 
 export type ArchivedSeason = {
   year: number;
+  league?: string;
   driverStandings?: { name: string; team: string; points: number }[];
   raceResults?: { name: string; winner: string; driverResults: { name: string }[] }[];
 };
@@ -291,7 +292,7 @@ export function driverHistory(name: string, archive: readonly ArchivedSeason[], 
     const races = season.raceResults ?? [];
     // The standings list everyone with a seat, also a driver who never started a race.
     if (races.length && !races.some(race => race.driverResults.some(result => result.name === name))) return [];
-    return [{ year: season.year, team: row.team, position: index + 1, points: row.points, wins: races.filter(race => raceWinnerName(race.winner) === name).length }];
+    return [{ year: season.year, team: row.team, position: index + 1, points: row.points, wins: races.filter(race => raceWinnerName(race.winner) === name).length, ...(season.league ? { league: season.league } : {}) }];
   });
   return [...realDriverSeasons(name, careerStartYear(archive, currentYear)), ...played].sort((a, b) => a.year - b.year);
 }

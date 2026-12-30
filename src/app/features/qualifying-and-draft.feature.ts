@@ -220,7 +220,7 @@ export class QualifyingAndDraftFeature {
     this.qualifyingResults = finalOrder.filter(r=>!r.fantasy).map(r=>({...r,position:finalOrder.indexOf(r)+1,status:'Qualified'}));
     this.fantasyQualifyingResults = finalOrder.filter(r=>r.fantasy).map(r=>({...r,position:finalOrder.indexOf(r)+1,status:'Qualified'}));
     this.qualifyingRound = this.nextRound; this.qualifyingStage = 3; this.save();
-    this.toast = `${race.name} ${sprint ? 'sprint qualifying' : 'qualifying'} complete · pole: ${finalOrder[0]?.name ?? '—'}`; setTimeout(()=>this.toast='',3500);
+    this.toast = `${this.lowerLeague ? race.name.replace(' Grand Prix', '') : race.name} ${sprint ? 'sprint qualifying' : 'qualifying'} complete · pole: ${finalOrder[0]?.name ?? '—'}`; setTimeout(()=>this.toast='',3500);
   }
   circuitLapSeconds(this: AppComponent, name: string): number { return circuits.circuitLapSeconds(name) * (this.lowerLeague ? this.leagueRules.lapFactor : 1); }
   formatLapTime(this: AppComponent, seconds: number): string { return circuits.formatLapTime(seconds); }

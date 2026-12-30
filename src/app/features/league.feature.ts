@@ -321,7 +321,7 @@ export class LeagueFeature {
   /** The winter between two seasons of a lower league. The finished season is already in the archive. */
   startLeagueYear(this: AppComponent, earlierMail: Set<string>): void {
     this.reviewLeagueSeason();
-    const state = this.leagueState!, year = this.seasonYear, place = this.leaguePlace(), goals = state.goals, from = state.id;
+    const state = this.leagueState!, year = this.seasonYear, place = this.leaguePlace(), rank = seasons.rankOf(state), goals = state.goals, from = state.id;
     const teams = this.leagueTeams().map(({ name, points }) => ({ name, points })), drivers = this.driverStandings.map(({ name, points }) => ({ name, points }));
     // Somebody who was fired and did not choose takes the first job that was offered.
     if (state.fired && !state.signed) state.signed = state.offers[0];
@@ -331,7 +331,7 @@ export class LeagueFeature {
     const left = Math.min(seasons.costsOf(from).kept, this.careerBudget);
     const news = moves.winter(state, { year, seed: this.careerSaveId, teams, drivers });
     const met = goals.filter(goal => seasons.goalMet(state, goal, place, year));
-    state.reputation = limit(state.reputation + met.length * 3 - (goals.length - met.length) * 2 + state.promoted.filter(row => row.year === year).length * 4, 0, 100);
+    state.reputation = moves.reputationAfter(state.reputation, { met: met.length, goals: goals.length, risen: state.promoted.filter(row => row.year === year).length, rank, place });
     state.years = [...state.years, { year, place, met: met.length, goals: goals.length }];
     state.story = null;
     this.seasonYear += 1;
