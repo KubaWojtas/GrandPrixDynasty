@@ -147,6 +147,7 @@ export class PersistenceFeature {
       if (value) {
         const parsed = JSON.parse(value);
         this.startSeason = restoreSaved.startSeason(parsed); this.applyStartSeason(this.startSeason);
+        this.ownTeam = restoreSaved.ownTeam(parsed); this.setOwnTeam(this.ownTeam);
         this.restoreConstructorLineups(parsed?.constructorLineups);
         this.restoreDriverMarketAndScouting(parsed);
         this.restoreAcademyAndReserves(parsed);

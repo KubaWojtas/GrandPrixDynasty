@@ -3,6 +3,7 @@ import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import type { Constructor } from '../app.models';
 import type { StartSeasonYear } from '../domain/start-seasons';
+import { OWN_TEAM_COLORS, OWN_TEAM_MONEY } from '../domain/own-team';
 import { pickerTeams, type PickerTeam } from '../domain/team-picker';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
@@ -26,13 +27,18 @@ export class CareerStartComponent implements OnInit {
   chosen!: PickerTeam<Constructor>;
   /** Small screens only: the chosen team is on screen instead of the list. */
   opened = false;
+  /** "Build your own team" is chosen instead of a team. */
+  own = false;
+  readonly ownMoney = OWN_TEAM_MONEY;
+  readonly ownColor = OWN_TEAM_COLORS[0].color;
   readonly kerb = Array.from({ length: 40 }, (_, index) => index);
 
   ngOnInit(): void { this.loadTeams(); }
 
   /** Ratings and drivers differ per season. The chosen team stays chosen. */
   pickSeason(year: StartSeasonYear): void { this.g.chooseStartSeason(year); this.loadTeams(); }
-  open(item: PickerTeam<Constructor>): void { this.chosen = item; this.opened = true; this.moveFocus('.team-picker-all'); }
+  open(item: PickerTeam<Constructor>): void { this.chosen = item; this.own = false; this.opened = true; this.moveFocus('.team-picker-all'); }
+  openOwn(): void { this.own = true; this.opened = true; this.moveFocus('.team-picker-all'); }
   close(): void { this.opened = false; this.moveFocus('[aria-pressed=true].team-picker-row'); }
 
   private loadTeams(): void {

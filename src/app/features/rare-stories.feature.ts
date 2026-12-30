@@ -208,8 +208,10 @@ export class RareStoriesFeature {
   /** Who builds the engine of this team in this season. */
   engineSupplierOf(this: AppComponent, team: string, year = this.seasonYear): string {
     const deal = this.storylines.engines[team];
-    return deal ? year >= deal.from ? deal.supplier : deal.before : TEAM_ENGINE_SUPPLIER[team] ?? '';
+    return deal ? year >= deal.from ? deal.supplier : deal.before : this.firstEngineSupplierOf(team);
   }
+  /** The engine a team started the career with. */
+  firstEngineSupplierOf(this: AppComponent, team: string): string { return this.ownTeam?.name === team ? this.ownTeam.engine : TEAM_ENGINE_SUPPLIER[team] ?? ''; }
 
   /** For the race week page: the engine of next season, when it is another one. */
   nextEngineNote(this: AppComponent): string {

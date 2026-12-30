@@ -1,4 +1,5 @@
 import { restoredManager } from './manager';
+import { restoredOwnTeam } from './own-team';
 import { LEDGER_LIMIT } from './ledger';
 import { savedConditions, savedLevels } from './buildings';
 import { isStaffRole } from './staff-roles';
@@ -206,6 +207,7 @@ export const restoreSaved = {
   careerDismissed(parsed: any) { return !!parsed.careerDismissed; },
   boardLastReviewYear(parsed: any) { return Math.max(0,Math.floor(Number(parsed.boardLastReviewYear)||0)); },
   manager(parsed: any) { return restoredManager(parsed.manager); },
+  ownTeam(parsed: any) { return restoredOwnTeam(parsed.ownTeam); },
   managerAnnualSalary(parsed: any) { return Math.max(500000,Math.min(5000000,Math.round(Number(parsed.managerAnnualSalary)||1500000))); },
   managerContractYears(parsed: any) { return Math.max(1,Math.min(5,Math.floor(Number(parsed.managerContractYears)||3))); },
   managerMidseasonReviewYear(parsed: any) { return Math.max(0,Math.floor(Number(parsed.managerMidseasonReviewYear)||0)); },
@@ -244,7 +246,7 @@ export const restoreSaved = {
   investorMandateSummary(parsed: any) { return typeof parsed.investorMandateSummary==='string'?parsed.investorMandateSummary.slice(0,800):'No investor mandate has been agreed. Choose the ownership agenda that best fits your team.'; },
   investorSportingFactionSupport(parsed: any) { return Math.max(0,Math.min(100,Math.round(Number(parsed.investorSportingFactionSupport)||55))); },
   investorCommercialFactionSupport(parsed: any) { return Math.max(0,Math.min(100,Math.round(Number(parsed.investorCommercialFactionSupport)||55))); },
-  managerEmployerHistory(parsed: any) { return Array.isArray(parsed.managerEmployerHistory)?parsed.managerEmployerHistory.filter((item:any)=>item&&typeof item.team==='string'&&Number.isFinite(item.startYear)&&Number.isFinite(item.endYear)).slice(-12).map((item:any)=>({team:item.team.slice(0,100),startYear:Math.max(2026,Math.floor(item.startYear)),endYear:Math.max(2026,Math.floor(item.endYear)),exitReason:typeof item.exitReason==='string'?item.exitReason.slice(0,100):'Appointment ended',finalPosition:Number.isFinite(item.finalPosition)?Math.max(1,Math.min(11,Math.floor(item.finalPosition))):null,teamPoints:Math.max(0,Math.floor(Number(item.teamPoints)||0)),budgetAtDeparture:Math.max(0,Number(item.budgetAtDeparture)||0),upgrades:{aero:Math.max(0,Math.min(5,Math.floor(Number(item.upgrades?.aero)||0))),chassis:Math.max(0,Math.min(5,Math.floor(Number(item.upgrades?.chassis)||0))),reliability:Math.max(0,Math.min(5,Math.floor(Number(item.upgrades?.reliability)||0)))},facilities:savedLevels(item.facilities),drivers:Array.isArray(item.drivers)?item.drivers.filter((name:any)=>typeof name==='string').slice(0,2):[]})):[]; },
+  managerEmployerHistory(parsed: any) { return Array.isArray(parsed.managerEmployerHistory)?parsed.managerEmployerHistory.filter((item:any)=>item&&typeof item.team==='string'&&Number.isFinite(item.startYear)&&Number.isFinite(item.endYear)).slice(-12).map((item:any)=>({team:item.team.slice(0,100),startYear:Math.max(2026,Math.floor(item.startYear)),endYear:Math.max(2026,Math.floor(item.endYear)),exitReason:typeof item.exitReason==='string'?item.exitReason.slice(0,100):'Appointment ended',finalPosition:Number.isFinite(item.finalPosition)?Math.max(1,Math.min(12,Math.floor(item.finalPosition))):null,teamPoints:Math.max(0,Math.floor(Number(item.teamPoints)||0)),budgetAtDeparture:Math.max(0,Number(item.budgetAtDeparture)||0),upgrades:{aero:Math.max(0,Math.min(5,Math.floor(Number(item.upgrades?.aero)||0))),chassis:Math.max(0,Math.min(5,Math.floor(Number(item.upgrades?.chassis)||0))),reliability:Math.max(0,Math.min(5,Math.floor(Number(item.upgrades?.reliability)||0)))},facilities:savedLevels(item.facilities),drivers:Array.isArray(item.drivers)?item.drivers.filter((name:any)=>typeof name==='string').slice(0,2):[]})):[]; },
   managerJobMarketCycle(parsed: any) { return Math.max(0,Math.min(50,Math.floor(Number(parsed.managerJobMarketCycle)||0))); },
   managerOfferNegotiatedSalary(parsed: any) { return Math.max(500000,Math.min(8000000,Math.round(Number(parsed.managerOfferNegotiatedSalary)||0))); },
   managerOfferNegotiatedYears(parsed: any) { return Math.max(1,Math.min(5,Math.floor(Number(parsed.managerOfferNegotiatedYears)||2))); },

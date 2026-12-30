@@ -92,6 +92,21 @@ export class DriverMarketFeature {
     return roll < 12 ? 0 : roll < 30 ? 1 : roll < 62 ? 2 : roll < 88 ? 3 : 5;
   }
 
+  /** The drivers without a team when a career starts. The same career id always gives the same drivers. */
+  startingFreeAgents(this: AppComponent, saveId: string, known: readonly string[]): CareerMarketDriver[] {
+    const agents: CareerMarketDriver[] = [];
+    const firstNames = ['Alex','Mateo','Theo','Nico','Luca','Rafael','Jamie','Elias','Noah','Milan','Arthur','Enzo'];
+    const lastNames = ['Moreau','Keller','Novak','Silva','Bennett','Laurent','Kovac','Costa','Meyer','Sato','Lind','Rossi'];
+    for (let i=0;i<8;i++) {
+      const seed = this.hash(`${saveId}|academy-market|${i}`);
+      const name = `${firstNames[seed % firstNames.length]} ${lastNames[(seed >>> 5) % lastNames.length]}`;
+      if (known.includes(name) || agents.some(driver => driver.name === name)) continue;
+      const rating = 70 + ((seed >>> 10) % 13);
+      const salary = this.marketSalary(rating);
+      agents.push({id:`market-free-${i}-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name,rating,potential:Math.min(98,rating + 8 + ((seed >>> 16) % 12)),currentTeam:'Free Agent',annualSalary:salary,signingBonus:Math.round(salary * 0.12),racesRemaining:0});
+    }
+    return agents;
+  }
   seedCareerDriverMarket(this: AppComponent): void {
     const currentNames = new Set(this.fantasyDriverAssets.map(driver => driver.displayName || driver.name));
     this.careerDriverMarket = [];
@@ -102,16 +117,8 @@ export class DriverMarketFeature {
       this.careerDriverMarket.push({id:`market-${driver.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name:driver.name,rating:driver.rating,potential:Math.min(99,driver.rating + 2 + seed % 9),currentTeam:team.name,annualSalary:salary,signingBonus:Math.round(salary * 0.15),racesRemaining:this.seasonRaceCount*Math.max(1,this.rivalContractYears(team,driver.name,'start')-(seed%2))});
     }
     this.driverMarketSequence = 0;
-    const firstNames = ['Alex','Mateo','Theo','Nico','Luca','Rafael','Jamie','Elias','Noah','Milan','Arthur','Enzo'];
-    const lastNames = ['Moreau','Keller','Novak','Silva','Bennett','Laurent','Kovac','Costa','Meyer','Sato','Lind','Rossi'];
-    for (let i=0;i<8;i++) {
-      const seed = this.hash(`${this.careerSaveId}|academy-market|${i}`);
-      const name = `${firstNames[seed % firstNames.length]} ${lastNames[(seed >>> 5) % lastNames.length]}`;
-      if (this.careerDriverMarket.some(driver => driver.name === name)) continue;
-      const rating = 70 + ((seed >>> 10) % 13);
-      const salary = this.marketSalary(rating);
-      this.careerDriverMarket.push({id:`market-free-${i}-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name,rating,potential:Math.min(98,rating + 8 + ((seed >>> 16) % 12)),currentTeam:'Free Agent',annualSalary:salary,signingBonus:Math.round(salary * 0.12),racesRemaining:0});
-    }
+    const known = [...currentNames, ...this.careerDriverMarket.map(driver => driver.name)];
+    this.careerDriverMarket.push(...this.startingFreeAgents(this.careerSaveId, known));
     this.driverMarketNews = [`${this.seasonYear} driver market opened. Rival contracts, free agents and academy prospects are available for review.`];
   }
   /** A rival that loses a driver to another team signs the best driver who is free. */

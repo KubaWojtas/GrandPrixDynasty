@@ -286,6 +286,7 @@
   "managerEmployerHistory",
   "managerEmployerStartYear",
   "manager",
+  "ownTeam",
   "managerJobMarketCycle",
   "selectedManagerJobOfferId",
   "managerOfferNegotiatedSalary",

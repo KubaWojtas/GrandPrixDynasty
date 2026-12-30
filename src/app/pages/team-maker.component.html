@@ -1,0 +1,39 @@
+    <form class="manager-form team-maker-form" *ngIf="seat === null; else drivers1" (ngSubmit)="start()" novalidate>
+      <button type="button" class="ui-btn" (click)="back()">Back</button>
+      <h1>Build your team</h1>
+      <div class="manager-who">
+        <label for="team-maker-name">Team name<input id="team-maker-name" name="team" type="text" [attr.maxlength]="longest" autocomplete="off" [(ngModel)]="g.ownTeamDraft.name" (ngModelChange)="g.ownTeamProblem = ''" [attr.aria-invalid]="!!g.ownTeamProblem" aria-describedby="team-maker-problem"></label>
+        <p id="team-maker-problem" class="manager-problem" role="alert">{{ g.ownTeamProblem }}</p>
+      </div>
+      <p id="team-maker-color">Car colour</p>
+      <div class="team-maker-colors" role="group" aria-labelledby="team-maker-color"><button type="button" *ngFor="let item of colors" [style.--dot]="item.color" [attr.aria-label]="item.name" [attr.aria-pressed]="g.ownTeamDraft.color === item.color" (click)="g.ownTeamDraft.color = item.color"></button></div>
+      <p class="team-maker-row"><span id="team-maker-engine">Engine supplier</span><span>Paid once, now</span></p>
+      <div class="team-maker-engines" role="group" aria-labelledby="team-maker-engine"><button type="button" *ngFor="let item of engines" [attr.aria-pressed]="g.ownTeamDraft.engine === item.name" (click)="g.ownTeamDraft.engine = item.name"><b>{{ item.name }}</b><span>Power {{ item.power }}</span><strong>€{{ item.price / 1000000 | number:'1.1-1' }}m</strong></button></div>
+      <p>Your drivers</p>
+      <div class="team-maker-seats"><div *ngFor="let driver of drivers; let index = index"><b>{{ driver.name }}</b><strong>{{ driver.rating }}</strong><small>€{{ driver.annualSalary / 1000000 | number:'1.1-1' }}m a season</small><button type="button" class="ui-btn" [id]="'team-maker-seat-' + index" [attr.aria-label]="'Change driver ' + (index + 1) + ', ' + driver.name" (click)="change(index)">Change driver</button></div></div>
+      <p class="team-maker-row team-maker-gap"><span>Lap time to the best car</span><b>{{ gap }}</b></p>
+      <p class="team-maker-row team-maker-left"><span>Left for the car, staff and factory</span><b role="status">€{{ left / 1000000 | number:'1.1-1' }}m of €{{ money / 1000000 | number:'1.1-1' }}m</b></p>
+      <button type="submit" class="ui-btn ui-btn-main manager-continue">Start {{ g.ownTeamDraft.name.trim() || 'your team' }}</button>
+    </form>
+    <ng-template #drivers1><div class="manager-form team-maker-agents">
+      <button type="button" class="ui-btn" (click)="back()">Back</button>
+      <h1>Choose driver {{ (seat ?? 0) + 1 }}</h1>
+      <p class="team-maker-row"><span>Free agents, best first</span><span>Rating</span></p>
+      <button type="button" class="team-picker-row" *ngFor="let agent of agents" [disabled]="g.ownTeamDraft.drivers[1 - (seat ?? 0)] === agent.name" [attr.aria-pressed]="picked === agent.name" (click)="picked = agent.name"><span><b>{{ agent.name }}</b><small>{{ g.ownTeamDraft.drivers[1 - (seat ?? 0)] === agent.name ? 'In your other car' : '€' + (agent.annualSalary / 1000000 | number:'1.1-1') + 'm a season, €' + (agent.signingBonus / 1000000 | number:'1.1-1') + 'm to sign' }}</small></span><strong>{{ agent.rating }}</strong></button>
+      <p class="team-maker-row team-maker-left"><span>Left for the car, staff and factory</span><b role="status">€{{ left / 1000000 | number:'1.1-1' }}m of €{{ money / 1000000 | number:'1.1-1' }}m</b></p>
+      <button type="button" class="ui-btn ui-btn-main manager-continue" (click)="choose()">Choose {{ picked }}</button>
+    </div></ng-template>
+    <section class="team-picker-team team-maker-side" aria-label="Your new team">
+      <div class="team-picker-road" aria-hidden="true"><svg viewBox="0 0 820 900"><g transform="translate(610 455) rotate(24) scale(4.5)">
+        <path d="M59 -400h400v900h-400z" fill="#0b0e14" /><path d="M50 -400V500" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="1.6" />
+        <rect *ngFor="let block of kerb" x="52" width="7" height="22" [attr.y]="block * 22 - 400" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
+        <path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".8" stroke-width="2.4" />
+        <g gpdTopCar [color]="g.ownTeamDraft.color"></g>
+      </g></svg></div>
+      <div class="team-picker-name"><p>New in {{ g.startSeason }}, the twelfth team</p><h2>{{ g.ownTeamDraft.name.trim() || 'Your own team' }}</h2></div>
+      <div class="team-picker-facts">
+        <div class="team-picker-bar"><span>Lap time to the best car</span><b>{{ gap }}</b><i [style.--value.%]="rating"></i></div>
+        <div class="team-picker-bar"><span>Reliability</span><b>{{ reliability }}</b><i [style.--value.%]="reliability"></i></div>
+        <dl><div><dt>Team principal</dt><dd>{{ g.managerDraft.name }}</dd></div><div><dt>Title sponsor wants</dt><dd>Points</dd></div><div><dt>Place on car speed</dt><dd>12th of 12</dd></div></dl>
+      </div>
+    </section>

@@ -50,8 +50,8 @@ const clampDesign = (value: number) => clamp(value, LOWEST_DESIGN, HIGHEST_DESIG
 const SEASON_START_OFFSET = 3;
 
 /** Splits a team's overall rating into areas, following its engine supplier and chassis philosophy. */
-export function startingDesign(teamName: string, rating: number, offset = SEASON_START_OFFSET): CarDesign {
-  const power = ENGINE_POWER[TEAM_ENGINE_SUPPLIER[teamName] ?? ''];
+export function startingDesign(teamName: string, rating: number, offset = SEASON_START_OFFSET, supplier = TEAM_ENGINE_SUPPLIER[teamName] ?? ''): CarDesign {
+  const power = ENGINE_POWER[supplier];
   const engine = power === undefined ? 0 : clamp((power - 89) / 4, -1, 1) * 6;
   const aero = (TEAM_DOWNFORCE_BIAS[teamName] ?? 0) * 6;
   const average = engine * AREA_WEIGHT.engine + aero * AREA_WEIGHT.aero + offset;

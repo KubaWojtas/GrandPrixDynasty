@@ -6,6 +6,7 @@ import { HomeScreenComponent } from './home-screen.component';
 import { DraftSeasonComponent } from './draft-season.component';
 import { ManagerMakerComponent } from './manager-maker.component';
 import { CareerStartComponent } from './career-start.component';
+import { TeamMakerComponent } from './team-maker.component';
 import { DockComponent } from './dock.component';
 import { DockFlyoutComponent } from './dock-flyout.component';
 import { PageHeaderComponent } from './page-header.component';
@@ -50,6 +51,7 @@ export const APP_PAGES = [
   DraftSeasonComponent,
   ManagerMakerComponent,
   CareerStartComponent,
+  TeamMakerComponent,
   DockComponent,
   DockFlyoutComponent,
   PageHeaderComponent,

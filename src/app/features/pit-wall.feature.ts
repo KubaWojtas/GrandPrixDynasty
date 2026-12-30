@@ -377,7 +377,7 @@ export class PitWallFeature {
     const morale = Math.round(this.driverMoraleValue(name));
     const finishes = this.completedRaces.slice(-6).map(race => (race.fantasyResults ?? []).find(r => r.name === name)).filter(r => !!r).map(r => r!.status === 'DNF' || r!.position <= 0 ? 22 : r!.position);
     const step = finishes.length > 1 ? 160 / (finishes.length - 1) : 0;
-    const coords = finishes.map((pos, i) => ({ x: Math.round(i * step), y: Math.round(4 + (Math.min(22, pos) - 1) / 21 * 32) }));
+    const coords = finishes.map((pos, i) => ({ x: Math.round(i * step), y: Math.round(4 + (Math.min(this.constructors.length * 2, pos) - 1) / (this.constructors.length * 2 - 1) * 32) }));
     const retention = this.driverRetentionFor(name);
     const tags: { label: string; tone: PwTone }[] = [];
     if (retention && retention.yearsLeft <= 1) tags.push({ label: retention.yearsLeft === 0 ? 'Contract ended' : `Contract ends ${this.seasonYear}`, tone: 'warn' });

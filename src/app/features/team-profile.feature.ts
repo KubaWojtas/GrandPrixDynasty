@@ -89,6 +89,7 @@ export class TeamProfileFeature {
       { label: 'Wins this season', value: String(this.constructorWins(name, own)) },
       { label: 'Podiums this season', value: String(this.constructorPodiums(name, own)) },
       ...(real ? [{ label: 'Base', value: real.base }, { label: 'Engine', value: real.engine }, { label: 'In Formula 1 since', value: String(real.since) }] : []),
+      ...(this.ownTeam?.name === name ? [{ label: 'Engine', value: this.engineSupplierOf(name) }, { label: 'In Formula 1 since', value: String(this.startSeason) }] : []),
     ];
     const plan: Fact[] = intel && strategy ? [
       { label: 'Philosophy', value: strategy.philosophy },

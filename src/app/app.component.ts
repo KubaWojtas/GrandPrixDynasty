@@ -184,6 +184,8 @@ import { SeasonPageFeature, type HistoryTab } from './features/season-page.featu
 import { YourJobFeature } from './features/your-job.feature';
 import { ManagerFeature, newManagerDraft } from './features/manager.feature';
 import type { Manager } from './domain/manager';
+import { OwnTeamFeature, newOwnTeamDraft } from './features/own-team.feature';
+import type { OwnTeam } from './domain/own-team';
 import { DriverProfileFeature } from './features/driver-profile.feature';
 import { StaffProfileFeature } from './features/staff-profile.feature';
 import { DriverRelationshipsFeature } from './features/driver-relationships.feature';
@@ -543,6 +545,12 @@ export class AppComponent {
   /** The form is open over a career that has no manager yet. */
   managerMakerOpen = false;
   jobTab: 'you' | 'board' = 'you';
+  /** The team you made yourself, also after you left it; null in a career without one. */
+  ownTeam: OwnTeam | null = null;
+  /** The form "Build your team". Not saved. */
+  ownTeamDraft = newOwnTeamDraft();
+  ownTeamProblem = '';
+  teamMakerOpen = false;
   managerEmployerStartYear = 2026;
   managerJobMarketCycle = 0;
   selectedManagerJobOfferId = '';
@@ -1105,6 +1113,7 @@ export interface AppComponent extends
   CarPageFeature,
   FinancesPageFeature,
   ManagerFeature,
+  OwnTeamFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
   YourJobFeature,
@@ -1172,6 +1181,7 @@ applyFeatures(AppComponent, [
   CarPageFeature,
   FinancesPageFeature,
   ManagerFeature,
+  OwnTeamFeature,
   SponsorsPageFeature,
   SeasonPageFeature,
   YourJobFeature,

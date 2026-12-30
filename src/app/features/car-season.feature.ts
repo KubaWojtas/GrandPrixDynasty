@@ -21,7 +21,7 @@ export class CarSeasonFeature {
   /** A team's design; a team without a stored one gets the design that fits its starting rating. */
   carDesignOf(this: AppComponent, teamName: string, baseRating?: number): CarDesign {
     return this.carDesigns[teamName]
-      ?? carDesign.startingDesign(teamName, baseRating ?? this.constructors.find(team => team.name === teamName)?.rating ?? 80);
+      ?? carDesign.startingDesign(teamName, baseRating ?? this.constructors.find(team => team.name === teamName)?.rating ?? 80, undefined, this.firstEngineSupplierOf(teamName));
   }
 
   /** What this season's parts add to a team's car. */
