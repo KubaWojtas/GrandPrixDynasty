@@ -5,6 +5,8 @@ import { startingGridSnapshot } from '../domain/starting-grid';
 import type { Race, RaceLapSnapshot } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { stable } from './dock.feature';
+import { eventLabel, eventOn } from '../domain/event-camera';
+import type { EventCloseUp } from '../pit-wall/event-camera.component';
 import { closeFight, closeUpOf, type CloseUp, type CloseUpCar } from '../domain/battle-camera';
 
 type Car = RaceLapSnapshot['entries'][number];
@@ -125,6 +127,16 @@ export class AroundYouFeature {
     });
   }
 
+  /** A crash, contact or other event of this lap to show close up, or null. It goes before a fight. */
+  eventCloseUp(this: AppComponent): EventCloseUp | null {
+    const race = this.pendingRace, laps = (race?.liveSnapshots ?? []).slice(0, Math.max(0, this.liveRaceLap)), now = laps.at(-1);
+    if (!race || !this.liveRaceActive || !now) return null;
+    const own = new Set(this.liveOwnCars.map(car => car.name)), log = [...now.events, ...(race.raceEvents ?? [])];
+    // A question on that lap covered the picture, so it shows once you have answered.
+    const covered = this.handledRaceDecisionKeys.some(key => key.endsWith(`:${now.lap - 1}`));
+    const event = eventOn(laps, log, own) ?? (covered ? eventOn(laps.slice(0, -1), log, own) : null);
+    return event && stable(this, 'event-close-up', { ...event, lap: now.lap, label: eventLabel(event), cars: event.cars.map(({ name, position }) => ({ name: surname(name), position, own: own.has(name), color: own.has(name) ? '#f53b45' : this.teamColor(now.entries.find(entry => entry.name === name)!.team) })) });
+  }
   /** The fight to show close up under the live map, or null. It only follows the race and changes nothing in it. */
   closeUp(this: AppComponent): CloseUp | null {
     const race = this.pendingRace, flag = this.liveTrackFlag()?.kind;

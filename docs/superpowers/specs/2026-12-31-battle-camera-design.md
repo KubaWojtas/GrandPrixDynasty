@@ -15,6 +15,22 @@ A strip under the live map with two cars from above, their names and places, and
 - With reduced motion the cars and the road stand still, and the gap changes once a lap.
 - The race knows the gap once a lap; in between the strip counts smoothly. It changes nothing in the race.
 
+## Crashes and events
+
+| Event of your car | Picture | Text |
+| --- | --- | --- |
+| Contact | The two cars come together with a short flash | Contact |
+| Runs wide | Over the edge and back | The seconds lost |
+| Crash, or suspension broken in a contact | Spins and stops in the gravel | Out |
+| Breaks down | Rolls to the side, with smoke | What failed |
+| Puncture | Slowly along the edge | Puncture |
+| Safety Car, for the whole field | The first four cars line up behind it | Safety Car |
+
+- An event goes before a fight, and the worst event goes first. It plays once, on the lap it happens.
+- When a question covers that lap, the event shows on the lap after your answer.
+- The race log says what happened, not how it looked, so every kind has one fixed picture. A Virtual Safety Car, a lock-up and a car the team calls in have none.
+- They are in the highlights too, on the laps a moment is about.
+
 ## In the highlights
 
 - The strip is also under the replay map of the Highlights tab. It shows the pass a moment is about, when the two cars were within 3 seconds, and on the laps around it the fight as the live race showed it.

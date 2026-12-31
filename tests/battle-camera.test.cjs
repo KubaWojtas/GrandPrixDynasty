@@ -72,5 +72,5 @@ test('a real race shows fights of your cars under the map, and the legend at oth
     assert.ok(!['sc', 'red'].includes(game.liveTrackFlag()?.kind));
   }
   assert.ok(seen.length > 3 && seen.length < game.liveRaceLap, `${seen.length} laps`);
-  assert.match(fs.readFileSync('src/app/pit-wall/pit-wall-panels.component.html', 'utf8'), /gpd-battle-camera \*ngIf="g\.closeUp\(\) as fight; else mapLegend"/);
+  assert.match(fs.readFileSync('src/app/pit-wall/pit-wall-panels.component.html', 'utf8'), /gpd-event-camera \*ngIf="g\.eventCloseUp\(\) as event; else noEvent"[^]+gpd-battle-camera \*ngIf="g\.closeUp\(\) as fight; else mapLegend"/);
 });

@@ -5,7 +5,7 @@
   <section class="ui-card race-hl-map" aria-label="Replay">
     <div class="race-hl-head"><b>{{ shown?.lap ? 'Lap ' + shown?.lap + ' of ' + highlights.totalLaps : 'The grid' }}</b><span class="pw-track-flag" *ngIf="flag" [class.flag-sc]="flag.kind === 'sc'" [class.flag-red]="flag.kind === 'red'">{{ flag.kind === 'sc' ? 'Safety Car' : 'Red flag' }}</span></div>
     <gpd-track-map *ngFor="let replay of replays" [circuit]="highlights.circuit" [lying]="true" [cars]="cars" [lap]="shown?.lap ?? 0" [lapSeconds]="shown?.seconds ?? 90" [lapMs]="lapMs" [flag]="flag"></gpd-track-map>
-    <div class="pw-under-map"><gpd-battle-camera *ngIf="fight; else mapLegend" [fight]="fight" [lapMs]="lapMs"></gpd-battle-camera><ng-template #mapLegend><div class="pw-track-legend"><span><i class="own"></i>Your cars</span><span><i class="rivals"></i>Rivals in team colours</span><span><i class="line"></i>Start / finish</span></div></ng-template></div>
+    <div class="pw-under-map"><gpd-event-camera *ngIf="event; else noEvent" [event]="event" [lapMs]="lapMs"></gpd-event-camera><ng-template #noEvent><gpd-battle-camera *ngIf="fight; else mapLegend" [fight]="fight" [lapMs]="lapMs"></gpd-battle-camera></ng-template><ng-template #mapLegend><div class="pw-track-legend"><span><i class="own"></i>Your cars</span><span><i class="rivals"></i>Rivals in team colours</span><span><i class="line"></i>Start / finish</span></div></ng-template></div>
     <div class="race-hl-actions">
       <button type="button" class="ui-btn" *ngIf="!playing; else playingNow" (click)="play(0, 'all')">Play all</button>
       <ng-template #playingNow><button type="button" class="ui-btn" (click)="stop()">Stop</button></ng-template>
