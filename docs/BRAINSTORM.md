@@ -13,6 +13,17 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-112 | Mid-season free agents through talks | Today they sign at once at their listed price. They would answer within a day or two, like everyone else. Emergency race-day replacements stay instant. Follow-up to GPD-23. |
 | GPD-113 | Form counts while you wait | A podium during the waiting days raises what a driver asks, a crash lowers it. Follow-up to GPD-23. |
 | GPD-114 | Agents with several clients | One agent represents a few drivers. Treat the agent well and all of them answer faster and give way more; push, decline or let offers lapse and it costs you with all of them. Today every driver has his own agent profile. Follow-up to GPD-23. |
+| GPD-118 | Race sounds | An engine hum, the start lights, wheel guns at a stop, a radio beep, rain and the crowd at the flag, with a mute button. The game has no sound today. Changes nothing in the race itself. |
+| GPD-119 | Memory and anniversaries | The game remembers: "One year ago he crashed here", his 100th race for you, a team record you break. Built from the career history that is already saved. |
+| GPD-120 | Team radio with character | Your drivers talk during the race in their own voice and about real moments: a rival ahead, a home race, the last crash at this circuit. Builds on driver types, traits and rivalries (GPD-115, GPD-116). |
+| GPD-121 | Rival pit walls that react | "Ferrari are preparing a stop." Sometimes it is a bluff, and you decide whether to cover it. |
+| GPD-122 | Battle camera | When your car is in a close fight, the live map zooms in on that part of the track, with the gap counting along. |
+| GPD-123 | The home crowd | A driver in his home race gets a louder grandstand and a little extra pressure or lift. |
+| GPD-124 | Fans | A fan base that grows with wins, loyalty and popular drivers. It counts for sponsors, and fans react when you sell their favourite. |
+| GPD-125 | Race week places | Every Grand Prix gets its own flavour, such as the yacht party in Monaco or the tifosi in Monza, with one small choice. |
+| GPD-126 | A factory that shows your season | The headquarters visibly changes: new buildings, a trophy cabinet, a quiet or a cheering workforce. |
+| GPD-127 | Rival principals as people | They call you, tease you after a win or propose a deal, and remember how you treated them. |
+| GPD-128 | Season awards evening | A gala after the last race with prizes, speeches and a look back at the best moments of the season. |
 
 ## Epics: new ways to play
 
