@@ -42,7 +42,7 @@ export class SeasonRolloverFeature {
       seasonNetChange: this.seasonNetChange,
       constructorStandings: this.championshipStandings.map(row => ({name:row.name,points:row.points})),
       driverStandings: this.driverStandings.map(row => ({name:row.name,team:row.team,points:row.points})),
-      raceResults: this.completedRaces.map(race => ({round:race.round,name:race.name,winner:race.winner,winnerTeam:[...(race.results??[]),...(race.fantasyResults??[])].find(result=>result.name===race.winner)?.team,teamPoints:race.fantasyPoints,fastestLapDriver:[...(race.results??[]),...(race.fantasyResults??[])].find(result=>result.fastestLap)?.name,qualifyingResults:[...(race.qualifying??[]),...(race.fantasyQualifying??[])].map(result=>({name:result.name,position:result.position})),driverResults:[...(race.results??[]),...(race.fantasyResults ?? [])].map(result => ({name:result.name,position:result.position,points:result.points,status:result.status,fastestLap:!!result.fastestLap}))})),
+      raceResults: this.completedRaces.map(race => ({round:race.round,name:race.name,own:this.ownDriversOf(race),winner:race.winner,winnerTeam:[...(race.results??[]),...(race.fantasyResults??[])].find(result=>result.name===race.winner)?.team,teamPoints:race.fantasyPoints,fastestLapDriver:[...(race.results??[]),...(race.fantasyResults??[])].find(result=>result.fastestLap)?.name,qualifyingResults:[...(race.qualifying??[]),...(race.fantasyQualifying??[])].map(result=>({name:result.name,position:result.position})),driverResults:[...(race.results??[]),...(race.fantasyResults ?? [])].map(result => ({name:result.name,position:result.position,points:result.points,status:result.status,fastestLap:!!result.fastestLap}))})),
       partsAtFinish: this.carPartsOf(this.selectedCareerConstructorName),
       developmentProjectsAtFinish: this.developmentProjects.map(project => ({...project})),
       driverLineup: this.fantasyDriverAssets.map(driver => driver.displayName || driver.name),
@@ -50,6 +50,7 @@ export class SeasonRolloverFeature {
     };
     // Archive by year so a repeated click or restored stale state cannot duplicate a season.
     this.careerSeasonHistory = [...this.careerSeasonHistory.filter(season => season.year !== this.seasonYear), seasonRecord].sort((a,b) => a.year-b.year);
+    this.sendSeasonMemories();
     if (this.lowerLeague) { this.startLeagueYear(earlierMail); return; }
     this.reviewBoardContract();
     if (this.careerDismissed && !this.pendingManagerTakeover) { this.save(); return; }
