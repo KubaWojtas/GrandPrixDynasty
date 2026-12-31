@@ -142,6 +142,7 @@ import { RaceSimulationFeature } from './features/race-simulation.feature';
 import { DriverMindsetFeature } from './features/driver-mindset.feature';
 import { DriverTraitsFeature } from './features/driver-traits.feature';
 import { RaceHighlightsFeature } from './features/race-highlights.feature';
+import { RaceMemoriesFeature } from './features/race-memories.feature';
 import { RaceSoundFeature, savedSound } from './features/race-sound.feature';
 import type { RaceMoment } from './domain/race-sounds';
 import { LiveRaceFeature } from './features/live-race.feature';
@@ -1123,6 +1124,7 @@ export interface AppComponent extends
   DriverTraitsFeature,
   RaceHighlightsFeature,
   RaceSoundFeature,
+  RaceMemoriesFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,
@@ -1203,6 +1205,7 @@ applyFeatures(AppComponent, [
   DriverTraitsFeature,
   RaceHighlightsFeature,
   RaceSoundFeature,
+  RaceMemoriesFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,

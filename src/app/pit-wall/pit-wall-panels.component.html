@@ -381,6 +381,7 @@
         <div class="pw-fact"><small>Your place</small><b>{{ g.finalFantasyStanding ? 'P' + g.finalFantasyStanding.position : '–' }}</b></div>
         <div class="pw-fact"><small>Points this season</small><b>{{ g.fantasyTotal }}</b></div>
         <div class="pw-fact"><small>{{ g.lastRaceSummary?.sprint ? 'This weekend' : 'This race' }}</small><b [class.tone-good]="g.lastRaceSummary && g.lastRaceSummary.fantasyPoints > 0">+{{ g.lastRaceSummary?.fantasyPoints ?? 0 }}</b></div>
+        <div class="ui-row" *ngIf="g.lastRaceSummary && g.raceMemory(g.lastRaceSummary) as memory"><div><small>To remember</small><b>{{ memory }}</b></div></div>
       </section>
     </div>
   </ng-container>

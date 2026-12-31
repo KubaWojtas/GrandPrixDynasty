@@ -460,6 +460,7 @@ export class RaceFinishFeature {
     this.addSprintToRace(completed);
     this.keepWearFromRace(completed);
     this.updateDriverMoraleAfterRace(completed);
+    this.liftFromMemories(completed);
     this.settleRivalGarages(completed);
     this.settleCalendarConsequences(completed);
     this.recordRaceNarrative(completed);

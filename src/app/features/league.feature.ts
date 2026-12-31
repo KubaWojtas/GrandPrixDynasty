@@ -144,6 +144,7 @@ export class LeagueFeature {
     this.addSprintToRace(race);
     this.powerUnitStates = {}; this.aiPowerUnits = {};
     this.updateDriverMoraleAfterRace(race);
+    this.liftFromMemories(race);
     if (race.round === 1) this.fillLeagueDeals();
     this.payLeagueRound(race);
     const best = Math.min(...race.fantasyResults.map(row => row.status === 'DNF' ? this.constructors.length * 2 : row.position));
