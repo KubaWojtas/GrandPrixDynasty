@@ -8,7 +8,14 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
+| GPD-111 | Several careers next to each other | Choose on the home screen which career to continue. Today a browser keeps one career, and a new one replaces it. Do this before GPD-55, so the save layout in Firestore can hold several careers from the start. |
 | GPD-55 | Login and cloud saves with Firebase | Own login design in Penpot first. Firebase Authentication and Firestore replace the Spring Boot backend for players. Automatic sync between devices is a later ticket. |
+| GPD-112 | Mid-season free agents through talks | Today they sign at once at their listed price. They would answer within a day or two, like everyone else. Emergency race-day replacements stay instant. Follow-up to GPD-23. |
+| GPD-113 | Form counts while you wait | A podium during the waiting days raises what a driver asks, a crash lowers it. Follow-up to GPD-23. |
+| GPD-114 | Agents with several clients | One agent represents a few drivers. Treat the agent well and all of them answer faster and give way more; push, decline or let offers lapse and it costs you with all of them. Today every driver has his own agent profile. Follow-up to GPD-23. |
+| GPD-115 | Driver traits that grow | A driver can have several traits and learn new ones over a few months, faster when his stats suit the trait. They show on the profile and come back in team radio and race events. Every driver already has one fixed type, such as Rain master or Tyre whisperer: decide first how traits and types fit together. New ones could be first-lap hero or cracks under pressure. |
+| GPD-116 | Rivalries you notice | Drivers of different teams already build tension through contact and title fights, it makes contact between them more likely, and it fades each winter. Still to add: an effect on morale, press questions about the rivalry, and more weight for team orders when teammates are rivals. |
+| GPD-117 | Race highlights after the flag | A short timeline of the key moments (start, passes, stops, incidents) that you can replay on the live track map, so you see why you won or lost. |
 
 ## Epics: new ways to play
 
@@ -51,15 +58,7 @@ One template of about 400 KB was too large for Angular to type-check. Every page
 
 ## Ideas without a ticket yet
 
-- **Agents as people with several clients.** One agent represents a few drivers. Treat him well and all of them answer faster and give way more; push, decline or let offers lapse and it costs you with all of them. (Follow-up to GPD-23.)
-- **Form counts while you wait.** A podium during the waiting days raises what he asks, a crash lowers it. (Follow-up to GPD-23.)
-- **Free agents in mid-season through talks too.** Today they sign at once at their listed price; they would answer within a day or two, like everyone else. (Follow-up to GPD-23.)
-
-- **Driver traits.** A driver can have several traits and learn new ones over a few months. Drivers whose stats suit a trait learn it faster. (From Ideas.md.) Traits such as rain master, tyre whisperer, first-lap hero or cracks under pressure show on the profile and come back in team radio and race events, so you see them at work.
-- **Friday practice with a choice.** Before qualifying, pick a programme per car: setup work, tyre long runs or rain data. Setup work gives a small pace gain, long runs make the strategy estimates more accurate. One real decision per weekend that feeds the race plan.
-- **Rivalries that grow over a season.** Two drivers who keep meeting on track or collide build a rivalry. It changes morale, press questions and how hard they fight each other. Rivalries between teammates make team orders matter more. Builds on the relationships from GPD-33.
-- **Race highlights after the flag.** A short timeline of the key moments (start, passes, stops, incidents) that you can replay on the live track map from GPD-36, so you see why you won or lost.
-- Multiple saves: keep more than one career and choose which to continue on the home screen. Today a browser keeps one career, and the home screen warns before a new one replaces it. Settle this before the save layout in Firestore (GPD-55), so an account can hold several careers from the start.
+None at the moment. New ideas start here.
 
 ## Done
 
