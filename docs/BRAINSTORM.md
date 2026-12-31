@@ -19,6 +19,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-126 | A factory that shows your season | The headquarters visibly changes: new buildings, a trophy cabinet, a quiet or a cheering workforce. |
 | GPD-127 | Rival principals as people | They call you, tease you after a win or propose a deal, and remember how you treated them. |
 | GPD-128 | Season awards evening | A gala after the last race with prizes, speeches and a look back at the best moments of the season. |
+| GPD-131 | No hidden rain stop after your own stop | After a stop you ordered, such as under a Safety Car, the team still came in for rain that was already in the plan. That stop is dropped, the rain question asks you instead, and the Safety Car question warns for the weather your engineer expects. |
 
 ## Epics: new ways to play
 

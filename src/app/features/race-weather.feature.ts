@@ -69,6 +69,18 @@ export class RaceWeatherFeature {
   weatherExpected(this: AppComponent, race: Race, lap: number): raceWeather.WeatherCall | null {
     return raceWeather.currentCall(race.weatherCalls ?? [], this.skyOf(race), Math.max(1, lap));
   }
+  /** Before a stop you order: takes the stops out of the plan that wait for weather nobody has told you about. */
+  dropHiddenStops(this: AppComponent, race: Race, car: Car, lap: number, chosenTyre?: string): void {
+    const totalLaps = race.totalLaps ?? lap, call = raceWeather.tyreForStop(this.skyOf(race), lap, totalLaps);
+    const dropped = livePitPlan.dropWeatherStops(race.liveSnapshots ?? [], car, lap, chosenTyre ?? (call === 'slicks' ? 'Medium' : call), { totalLaps, wear: this.raceTyreWear(race, car), pitLoss: this.pitStopSeconds({ ...car, damage: undefined }, '') });
+    if (dropped.length) race.raceEvents = (race.raceEvents ?? []).filter(event => !dropped.includes(event));
+  }
+  /** For a stop you may make now: other weather that your engineer expects soon, or an empty text. */
+  weatherWarning(this: AppComponent, race: Race, lap: number): string {
+    const call = this.weatherExpected(race, lap);
+    if (!call || call.at <= lap || (!call.sky && !this.rainOnLap(race, lap))) return '';
+    return ` Your engineer expects ${call.sky ? raceWeather.SKY_NAMES[call.sky].toLowerCase() : 'the rain to stop'} in about ${laps(call.at - lap)} (${raceWeather.surenessText(call.sure)}), so you may need another stop then.`;
+  }
   /** Puts what the engineer expects in the race log, on the lap he says it. */
   announceWeatherCall(this: AppComponent, snapshot: RaceLapSnapshot): void {
     const race = this.pendingRace, call = race && this.weatherExpected(race, snapshot.lap);

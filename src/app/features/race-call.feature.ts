@@ -42,8 +42,8 @@ export class RaceCallFeature {
       : decision.kind === 'place' && car ? this.placeCall(race, car, decision)
       : decision.kind === 'rival' && car ? this.rivalStopCall(race, car, decision)
       : { from: 'Your engineer', headline: decision.description, detail: '', options: this.plainCallOptions(decision, race, own) };
-    if (decision.kind === 'safety-car') { call.headline = this.neutralisedPitCall('safety-car'); call.detail = 'A stop is cheaper now, but the field closes up behind the Safety Car.'; }
-    if (decision.kind === 'vsc') { call.headline = this.neutralisedPitCall('vsc'); call.detail = 'A stop is cheaper now. The gaps on track stay as they are.'; }
+    if (decision.kind === 'safety-car') { call.headline = this.neutralisedPitCall('safety-car'); call.detail = `A stop is cheaper now, but the field closes up behind the Safety Car.${this.weatherWarning(race, decision.lap)}`; }
+    if (decision.kind === 'vsc') { call.headline = this.neutralisedPitCall('vsc'); call.detail = `A stop is cheaper now. The gaps on track stay as they are.${this.weatherWarning(race, decision.lap)}`; }
     return stable(this, 'race-call', {
       kicker: `Your call · Lap ${decision.lap} of ${race.totalLaps}`, title: decision.title, sub: decision.kind === 'red-flag' ? 'The race is stopped. Every car may change tyres without losing time.' : 'The race is paused while you decide.', ...call,
       facts: [...(car ? [car] : own).map(entry => ({ value: `P${entry.position}`, label: surname(entry.name), tone: '' as Tone })), ...(car ? this.callFacts(race, car, decision) : []), { value: laps((race.totalLaps ?? 0) - decision.lap), label: 'To the flag', tone: '' as Tone }],

@@ -407,6 +407,7 @@ export class LiveRaceFeature {
     const race = this.pendingRace;
     if (!race) return car.tyre;
     const stop = this.pitStopSeconds(car, neutralisation) + this.badStopSeconds(race.liveSnapshots![lap - 1], race, car);
+    this.dropHiddenStops(race, car, lap, chosenTyre);
     const tyre = this.stopOutsidePlan(race, car, lap, chosenTyre);
     const rejoin = (car.elapsedSeconds ?? 0) + stop;
     const others = (race.liveSnapshots?.[lap - 1]?.entries ?? []).filter(other => other.name !== car.name && other.status !== 'DNF' && other.elapsedSeconds != null);
