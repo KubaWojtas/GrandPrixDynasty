@@ -201,6 +201,7 @@ import { RaceTroubleFeature } from './features/race-trouble.feature';
 import { RaceCallFeature } from './features/race-call.feature';
 import { RaceControlFeature } from './features/race-control.feature';
 import { AroundYouFeature } from './features/around-you.feature';
+import { RivalPitWallFeature } from './features/rival-pit-wall.feature';
 import { SecondCareersFeature } from './features/second-careers.feature';
 import { SprintWeekendFeature } from './features/sprint-weekend.feature';
 import { LeagueFeature, type StartLeague } from './features/league.feature';
@@ -1158,6 +1159,7 @@ export interface AppComponent extends
   RaceCallFeature,
   RaceControlFeature,
   AroundYouFeature,
+  RivalPitWallFeature,
   SecondCareersFeature,
   SprintWeekendFeature,
   LeagueFeature,
@@ -1239,6 +1241,7 @@ applyFeatures(AppComponent, [
   RaceCallFeature,
   RaceControlFeature,
   AroundYouFeature,
+  RivalPitWallFeature,
   SecondCareersFeature,
   SprintWeekendFeature,
   LeagueFeature,
