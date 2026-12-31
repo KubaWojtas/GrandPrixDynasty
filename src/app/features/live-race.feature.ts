@@ -157,7 +157,6 @@ export class LiveRaceFeature {
       else if (strategyOpportunity) { this.strategyPromptMade = true; if (!snapshot.events.includes(strategyOpportunity)) snapshot.events.push(strategyOpportunity); this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), strategyOpportunity]; this.openRaceDecision('strategy', strategyOpportunity); }
     }
     race.processedLaps = [...new Set([...(race.processedLaps ?? []), this.liveRaceLap])].sort((a,b) => a-b);
-    if (this.liveRaceLap >= (race.totalLaps ?? 0)) this.stopAutoRace();
     this.save();
   }
   findUndercutOpportunity(this: AppComponent, snapshot: RaceLapSnapshot): string | null {
@@ -931,13 +930,13 @@ export class LiveRaceFeature {
     }
     return { level: 'monitor', title: 'No clear strategic advantage yet', detail: 'The engineer is monitoring tyre life, gaps, weather and neutralisations. Reassess next lap as the picture changes.', action: 'REVIEW PIT OPTIONS' };
   }
-  /** The last lap is done and the result waits to be saved. */
+  /** The winner is home and the result waits to be saved. While the clock runs, he is still on his last lap. */
   get liveRaceOver(): boolean {
     const self = this as unknown as AppComponent;
     if (!self.liveRaceActive || !self.pendingRace) return false;
     // Older saved races have no lap count: fall back to the circuit, never to zero.
     const totalLaps = self.pendingRace.totalLaps || self.circuitRaceLaps(self.pendingRace.name);
-    return totalLaps > 0 && self.liveRaceLap >= totalLaps;
+    return totalLaps > 0 && self.liveRaceLap >= totalLaps && !self.autoRaceHandle;
   }
   get liveFantasyPositions(): string {
     const self = this as unknown as AppComponent;

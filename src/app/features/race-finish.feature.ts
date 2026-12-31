@@ -158,6 +158,13 @@ export class RaceFinishFeature {
     if (this.autoRaceHandle) { this.stopAutoRace(); return; }
     if (!this.pendingRace || this.pendingRaceDecision) return;
     if (this.liveRaceLap === 0) { this.runStartLights(); return; }
+    if (this.liveRaceOver) return;
+    // The cars finished their lap while the race stood still, so the next lap starts at once.
+    this.startRaceClock();
+    if (!this.racePlaybackHold) this.nextRaceLap();
+  }
+  /** Drives a lap every time the last one is over. After the last lap it stops, and the race is over. */
+  startRaceClock(this: AppComponent): void {
     this.autoRaceHandle = setInterval(() => {
       // Never keep an auto-play timer running while a race-control
       // decision is waiting for the player; resume only after an explicit action.
@@ -178,7 +185,7 @@ export class RaceFinishFeature {
       if (this.startLights < 5) { this.startLights++; return; }
       this.nextRaceLap();
       // Lap 1 can bring a decision, and that already stopped the clock.
-      if (this.autoRaceHandle) { this.stopAutoRace(); this.autoRace(); }
+      if (this.autoRaceHandle) { this.stopAutoRace(); this.startRaceClock(); }
     }, START_LIGHT_MS);
   }
   /** Carries on after a decision, if the race was playing when it stopped. */
@@ -190,7 +197,7 @@ export class RaceFinishFeature {
     this.racePlaybackSpeed = speed;
     try { localStorage.setItem(PLAYBACK_SPEED_KEY, String(speed)); } catch { /* The speed still applies to this race. */ }
     // The start lights keep their own pace; the speed counts from lap 1.
-    if (this.autoRaceHandle && this.liveRaceLap > 0) { this.stopAutoRace(); this.autoRace(); }
+    if (this.autoRaceHandle && this.liveRaceLap > 0) { this.stopAutoRace(); this.startRaceClock(); }
   }
   savedPlaybackSpeed(this: AppComponent): RacePlaybackSpeed {
     try { const speed = Number(localStorage.getItem(PLAYBACK_SPEED_KEY)); return ([0.5, 2, 4, 8] as number[]).includes(speed) ? speed as RacePlaybackSpeed : 1; } catch { return 1; }
@@ -523,7 +530,7 @@ export class RaceFinishFeature {
   get racePlaybackStatus(): string {
     const self = this as unknown as AppComponent;
     if (self.pendingRaceDecision) return 'Your decision is needed.';
-    if (self.liveRaceLap >= (self.pendingRace?.totalLaps ?? 0)) return '';
+    if (self.liveRaceLap >= (self.pendingRace?.totalLaps ?? 0)) return self.autoRaceHandleActive ? 'The last lap.' : '';
     if (!self.autoRaceHandleActive) return self.liveRaceLap === 0 ? 'Ready for lights out.' : 'Paused.';
     if (self.liveRaceLap === 0 && !self.racePlaybackHold) return 'The start lights are coming on.';
     return self.racePlaybackHold || 'Racing. The race stops when you have a decision to make.';

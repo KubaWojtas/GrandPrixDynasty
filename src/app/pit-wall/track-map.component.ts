@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, SimpleChanges, inject } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
+import { homeAfter, rollOut } from '../domain/coming-home';
 import { trackOutlineFor } from '../domain/track-outlines';
 
 /** One car for the map: its gap to the leader in seconds (lapped cars carry the full gap). */
 export type TrackMapCar = { name: string; label: string; color: string; own: boolean; gap: number; leader: boolean };
 
-type Placed = { car: TrackMapCar; from: number; to: number };
+type Placed = { car: TrackMapCar; from: number; to: number; order: number };
 
 const VIEW = 1000;
 const PAD = 40;
@@ -44,6 +45,8 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
   @Input() lapSeconds = 85;
   /** How long one lap takes on screen in milliseconds. */
   @Input() lapMs = 1000;
+  /** This is the last lap: after the leader the other cars drive on to the line too. */
+  @Input() finish = false;
   /** A flag on track: yellow paints the stretch round the named car, Safety Car and red flag colour the whole lap. */
   @Input() flag: { kind: 'yellow' | 'sc' | 'red'; car: string } | null = null;
   flagZone = '';
@@ -60,17 +63,23 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
   private lengths: number[] = [0];
   private placed: Placed[] = [];
   private lapStart = 0;
+  /** Laps of time the cars keep moving: one, and longer on the last lap. */
+  private end = 1;
   private frame = 0;
   private shownCircuit = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.circuit !== this.shownCircuit) this.buildTrack();
+    // Another speed carries on from where the cars are.
+    if (changes['lapMs'] && !changes['lap'] && this.lapStart) { const now = performance.now(); this.lapStart = now - (now - this.lapStart) / Math.max(200, changes['lapMs'].previousValue) * Math.max(200, this.lapMs); }
     if (changes['cars']) {
       const before = new Map(this.placed.map(p => [p.car.name, this.currentGap(p)]));
       const lapChanged = !!changes['lap'] && !changes['lap'].firstChange;
-      this.placed = this.cars.map(car => ({ car, from: lapChanged ? before.get(car.name) ?? car.gap : car.gap, to: car.gap }));
+      this.placed = this.cars.map(car => ({ car, from: lapChanged ? before.get(car.name) ?? car.gap : car.gap, to: car.gap, order: 0 }));
+      [...this.placed].sort((a, b) => this.behind(a.to) - this.behind(b.to)).forEach((p, order) => p.order = order);
+      this.end = this.finish ? homeAfter(this.placed.map(p => this.behind(p.to))) : 1;
       this.ordered = [...this.cars].sort((a, b) => Number(a.own) - Number(b.own));
-      if (lapChanged) this.lapStart = performance.now(); else if (!this.lapStart) this.lapStart = performance.now() - this.lapMs;
+      if (lapChanged) this.lapStart = performance.now(); else if (!this.lapStart) this.lapStart = performance.now() - Math.max(200, this.lapMs) * this.end;
       this.run();
     }
     if (changes['flag'] || changes['cars']) this.flagZone = this.yellowZone();
@@ -91,10 +100,13 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
 
   private progress(now = performance.now()): number {
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return reduce ? 1 : Math.min(1, Math.max(0, (now - this.lapStart) / Math.max(200, this.lapMs)));
+    return reduce ? this.end : Math.min(this.end, Math.max(0, (now - this.lapStart) / Math.max(200, this.lapMs)));
   }
 
-  private currentGap(p: Placed): number { const t = this.progress(); return p.from + (p.to - p.from) * t; }
+  /** The part of a lap a gap in seconds is on the road; a lapped car is only behind by what is left of it. */
+  private behind(gap: number): number { const lap = Math.max(30, this.lapSeconds); return (gap % lap) / lap; }
+
+  private currentGap(p: Placed): number { const t = Math.min(1, this.progress()); return p.from + (p.to - p.from) * t; }
 
   private run(): void {
     cancelAnimationFrame(this.frame);
@@ -102,7 +114,7 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
       const step = () => {
         const t = this.progress();
         this.draw(t);
-        if (t < 1) this.frame = requestAnimationFrame(step);
+        if (t < this.end) this.frame = requestAnimationFrame(step);
       };
       this.frame = requestAnimationFrame(step);
     });
@@ -110,13 +122,12 @@ export class TrackMapComponent implements OnChanges, OnDestroy {
 
   private draw(t: number): void {
     const root = this.host.nativeElement as HTMLElement;
-    const lap = Math.max(30, this.lapSeconds);
     const spots = new Map<string, [number, number]>();
     for (const p of this.placed) {
       const node = root.querySelector(`[data-car="${CSS.escape(p.car.name)}"]`);
       if (!node) continue;
-      const gap = p.from + (p.to - p.from) * t;
-      const [x, y] = this.at(t - (gap % lap) / lap);
+      const driven = t - this.behind(p.from + (p.to - p.from) * Math.min(1, t));
+      const [x, y] = this.at(this.finish ? rollOut(driven, p.order) : driven);
       spots.set(p.car.name, [x, y]);
       node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     }

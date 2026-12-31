@@ -58,9 +58,8 @@ function played(follow) {
   game.autoRace();
   while (!game.liveRaceOver) {
     if (game.pendingRaceDecision) { game.handledRaceDecisionKeys.push(`${game.pendingRaceDecision.kind}:${game.pendingRaceDecision.lap}`); game.pendingRaceDecision = null; }
-    if (!game.autoRaceHandle) game.autoRace();
     const before = game.soundMoment;
-    tick();
+    if (game.autoRaceHandle) tick(); else game.autoRace();
     if (follow) { game.followRaceSound(); heard.push(...raceCues(before, game.soundMoment)); }
   }
   return { game, heard, order: game.liveRaceLapSnapshot.entries.map(entry => `${entry.name} ${entry.elapsedSeconds}`) };

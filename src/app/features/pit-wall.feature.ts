@@ -889,8 +889,11 @@ export class PitWallFeature {
     return stable(this, 'pw-flag', { kind: 'yellow' as const, car });
   }
 
+  /** Live race: the leader is on his last lap, or already home. */
+  onLastLap(this: AppComponent): boolean { return this.liveRaceLap > 0 && this.liveRaceLap >= (this.pendingRace?.totalLaps ?? Infinity); }
+
   /** Live race: how long one lap takes on screen, so the map keeps pace with playback. */
-  liveMapLapMs(this: AppComponent): number { return this.autoRaceHandleActive ? Math.round(RACE_LAP_MS / this.racePlaybackSpeed) : 900; }
+  liveMapLapMs(this: AppComponent): number { return this.autoRaceHandleActive || this.onLastLap() ? Math.round(RACE_LAP_MS / this.racePlaybackSpeed) : 900; }
 
 
   /** Race header, right side: the timing screen during the race. */

@@ -1,5 +1,5 @@
 
-          <div class="ui-head"><h2>{{ liveRace.name }}</h2><small>{{ g.liveRaceLap >= (liveRace.totalLaps || 0) ? 'Finished' : g.liveRaceLap === 0 ? 'On the grid' : 'Lap ' + g.liveRaceLap + ' of ' + liveRace.totalLaps }}</small></div>
+          <div class="ui-head"><h2>{{ liveRace.name }}</h2><small>{{ g.liveRaceOver ? 'Finished' : g.liveRaceLap === 0 ? 'On the grid' : 'Lap ' + g.liveRaceLap + ' of ' + liveRace.totalLaps }}</small></div>
           <span class="ui-bar race-progress"><span [style.width.%]="g.liveRaceProgress"></span></span>
           <div class="drivers-facts race-live-facts">
             <div><small>{{ g.liveRaceLap === 0 ? 'On pole' : g.liveRaceOver ? 'Winner' : 'Leading' }}</small><b>{{ g.liveRaceLapSnapshot?.entries?.[0]?.name || 'Lights out' }}</b></div>
