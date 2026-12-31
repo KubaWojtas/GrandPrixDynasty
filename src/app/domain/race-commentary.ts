@@ -94,6 +94,7 @@ const RULES: Rule[] = [
   { pattern: /^START: (.+?) gets away slowly/i, tone: 'incident', lines: [m => `Too much wheelspin for ${m[1]}. That costs places before the first corner.`] },
   { pattern: /^TRAFFIC: (.+?) laps (.+?) on lap \d+ and loses ([\d.]+) s/i, tone: 'battle', lines: [m => `${m[1]} comes up to lap ${m[2]} and loses ${m[3]} seconds in traffic.`] },
   { pattern: /^SAND: /i, tone: 'weather', lines: [() => 'The wind blows sand across the track. Grip is gone for a few laps.'] },
+  { pattern: /^TRAIT: (.+?) on lap \d+\.$/i, tone: 'battle', lines: [m => `${m[1]}.`] },
   { pattern: /^TOW: (.+?) follows (.+?) on the/i, tone: 'battle', lines: [m => `${m[1]} sits in the tow of ${m[2]} on the long straights.`] },
   { pattern: /^PROBLEM: (.+?) has touched the wall/i, tone: 'incident', lines: [m => `${m[1]} brushes the wall! The car drives on, but it does not look straight.`] },
   { pattern: /^PENALTY SERVED: (.+?) serves (\d+) seconds/i, tone: 'penalty', lines: [m => `${m[1]} waits ${m[2]} seconds in the pit box. The penalty is served.`] },

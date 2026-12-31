@@ -48,7 +48,7 @@ test('a free agent has an asking salary, not earnings or a contract end', () => 
       driverComparisonInfo: () => null, driverCareerProfile: () => ({ age: 22, seasons: 0, experience: 0 }), driverAttributeProfile: () => ({ attributes: {}, potential: 85 }),
       shortMoney: value => `${value / 1_000_000}M`, driverMarketSigningBonus: driver => driver.signingBonus, driverHealthStatus: () => null, rivalAbsence: () => undefined, isRecovering: () => false, driverInjuries: [], recurringInjury: () => null,
       driverAgentProfile: () => ({ style: 'pragmatic' }), agentCommissionPct: () => 6, driverPersonalSponsor: () => 0,
-      driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverCareerMilestones: () => [], driverType: () => 'complete', driverBiography: DriverProfileFeature.prototype.driverBiography,
+      driverComparisonPotentialLabel: () => '', driverTypeLabel: () => '', driverTypeSummary: () => '', driverTraitsView: () => ({ traits: [], learning: '' }), driverCareerMilestones: () => [], driverType: () => 'complete', driverBiography: DriverProfileFeature.prototype.driverBiography,
     };
     game.driverProfileFor = DriverProfileFeature.prototype.driverProfileFor;
     return Object.fromEntries(DriverProfileFeature.prototype.driverProfileView.call(game).contract.map(term => [term.label, term.value]));

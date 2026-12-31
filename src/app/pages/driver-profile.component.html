@@ -39,6 +39,11 @@
               </ng-container>
               <ng-template #noStarts><p class="ui-soft">No races this season yet.</p></ng-template>
             </section>
+            <section class="ui-card" aria-label="Traits"><div class="ui-head"><h3>Traits</h3></div>
+              <div class="ui-row" *ngFor="let trait of profile.traits.traits"><div><b>{{ trait.label }}</b><small>{{ trait.text }}</small></div><span class="driver-bond" [class.good]="trait.good" [class.tense]="!trait.good">{{ trait.good ? 'Strength' : 'Weakness' }}</span></div>
+              <p class="ui-soft" *ngIf="!profile.traits.traits.length">No traits yet. A driver learns them from what he does in races.</p>
+              <p class="ui-soft" *ngIf="profile.traits.learning">{{ profile.traits.learning }}</p>
+            </section>
             <section class="ui-card" aria-label="Contract details"><div class="ui-head"><h3>Contract</h3></div>
               <div class="driver-profile-term" *ngFor="let term of profile.contract"><small>{{ term.label }}</small><b>{{ term.value }}</b></div>
               <p class="ui-soft" *ngIf="!profile.contract.length">No contract details known.</p>

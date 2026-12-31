@@ -454,6 +454,7 @@ export class RaceFinishFeature {
     if (this.careerSettledRaceKeys.includes(settlementKey)) return;
     this.careerSettledRaceKeys = [...this.careerSettledRaceKeys, settlementKey].slice(-240);
     const earlierMail = new Set(this.careerMail.map(mail => mail.id));
+    this.learnTraitsFromRace(completed);
     if (this.lowerLeague) { this.commitLeagueRace(completed, earlierMail); return; }
     this.addSprintToRace(completed);
     this.keepWearFromRace(completed);

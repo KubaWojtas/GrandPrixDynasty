@@ -3,6 +3,7 @@ import { startingGridSnapshot } from '../domain/starting-grid';
 import * as circuitProfiles from '../domain/circuit-profiles';
 import * as carDamage from '../domain/car-damage';
 import * as mindset from '../domain/driver-mindset';
+import { LONG_STINT, underPressure } from '../domain/driver-traits';
 import * as lapPace from '../domain/lap-pace';
 import * as livePitPlan from '../domain/live-pit-plan';
 import * as pitWall from '../domain/pit-wall';
@@ -79,6 +80,7 @@ export class LiveRaceFeature {
     if (/^slow stop: /.test(text)) return 'event-pit-stop';
     if (/^radio: /.test(text)) return 'event-general';
     if (/^start: /.test(text)) return 'event-start';
+    if (/^trait: /.test(text)) return 'event-trait';
     if (/^(traffic|tow): /.test(text)) return 'event-traffic';
     if (/^sand: /.test(text)) return 'event-weather';
     if (/^(investigation|penalty|penalty served|no action|place given back|restart): /.test(text)) return 'event-race-control';
@@ -102,7 +104,7 @@ export class LiveRaceFeature {
     const labels: Record<string,string> = {
       'event-red-flag':'RED FLAG','event-safety-car':'SAFETY CAR / VSC','event-yellow-flag':'YELLOW FLAG',
       'event-weather':'WEATHER UPDATE','event-incident':'INCIDENT / RETIREMENT','event-pit-stop':'PIT STOP',
-      'event-fantasy':'YOUR TEAM','event-overtake':'OVERTAKE','event-session':'SESSION UPDATE','event-race-control':'RACE CONTROL','event-start':'THE START','event-traffic':'TRAFFIC','event-general':'RACE COMMENTARY'
+      'event-fantasy':'YOUR TEAM','event-overtake':'OVERTAKE','event-session':'SESSION UPDATE','event-race-control':'RACE CONTROL','event-start':'THE START','event-traffic':'TRAFFIC','event-trait':'DRIVER TRAIT','event-general':'RACE COMMENTARY'
     };
     return labels[kind] ?? 'RACE COMMENTARY';
   }
@@ -486,7 +488,7 @@ export class LiveRaceFeature {
       // The plan already holds the rivals' weather stops; this catches a car whose plan changed in the race.
       const weatherStop = rainRace && next.lap > lap + 3 && !!this.weatherStopFor({ tyre: car.tyre, fantasy: false, driver: car }, { sky, lap, laps: totalLaps, isNeutralised: neutralised, pitLoss: pitWall.expectedPitLoss(22.8, neutralised, virtualSafetyCar ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR'), seed });
       const puncture = (car.trouble?.kind === 'puncture' || car.trouble?.kind === 'wall') && car.trouble.answer === 'pit' && !car.trouble.done;
-      const reason = newNose ? 'damage' : puncture ? 'puncture' : weatherStop ? 'conditions' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80)) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
+      const reason = newNose ? 'damage' : puncture ? 'puncture' : weatherStop ? 'conditions' : livePitPlan.liveStopReason({lap, totalLaps, tyre:car.tyre, tyreAge:car.tyreAge, wear:lapPace.tyreWearFactor(this.driverAttributeValue(car.name,'tyreManagement',car.driverRating ?? 80) + this.traitEdge(car.name,'tyreManagement')) * liveCircuit.tyreWear * heatWear * carDamage.damageEffects(car.damage).tyreWear * circuitProfiles.WING_SETUPS[this.wingLevelFor(car.team, false)].tyreWear, pitLoss:pitCost, next, neutralisation:liveNeutralisation, lapsSinceDeployed:liveNeutralisation ? lap - deploymentLap : 0, decisionRoll:this.hashRandom(`live-pitwall-${seed}-${liveNeutralisation ? deploymentLap : lap}-${car.name}`)()});
       if (!reason) continue;
       const tyre = this.stopOutsidePlan(race, car, lap);
       if (reason === 'damage') this.logLiveRaceEvent(planned, race, `${car.name} is called in early to replace the damaged front wing.`);
@@ -553,7 +555,7 @@ export class LiveRaceFeature {
       // hards last longer. Push mode accelerates wear, while conserve mode protects it.
       const battleWearFactor = entry.fantasy && this.battleModeFor(entry.name) === 'attack' ? 1.08 : entry.fantasy && this.battleModeFor(entry.name) === 'defend' ? 0.96 : 1;
       const paceWearFactor = (entry.fantasy && this.paceModeFor(entry.name) === 'push' ? 1.32 : entry.fantasy && this.paceModeFor(entry.name) === 'conserve' ? 0.68 : 1) * battleWearFactor;
-      const tyreManagementSkill=this.driverAttributeValue(entry.name,'tyreManagement',prior.driverRating ?? entry.driverRating ?? 80);
+      const tyreManagementSkill=this.driverAttributeValue(entry.name,'tyreManagement',prior.driverRating ?? entry.driverRating ?? 80)+this.traitEdge(entry.name,'tyreManagement');
       const tyreWearFactor=lapPace.tyreWearFactor(tyreManagementSkill);
       // Same compound wear as the race engine, so watching a race live and simulating it agree.
       const degradation = lapPace.compoundWear(tyreAge * paceWearFactor * tyreWearFactor * circuitWear, tyre);
@@ -574,14 +576,20 @@ export class LiveRaceFeature {
       const racePaceSkill=this.driverAttributeValue(entry.name,'racePace',driverRating);
       const consistencySkill=this.driverAttributeValue(entry.name,'consistency',driverRating);
       const racecraftSkill=this.driverAttributeValue(entry.name,'racecraft',driverRating);
-      const wetWeatherSkill=this.driverAttributeValue(entry.name,'wetWeather',driverRating);
-      const startsSkill=this.driverAttributeValue(entry.name,'starts',driverRating);
-      const defendingSkill=this.driverAttributeValue(entry.name,'defending',driverRating);
-      const composureSkill=this.driverAttributeValue(entry.name,'composure',driverRating);
+      const wetWeatherSkill=this.driverAttributeValue(entry.name,'wetWeather',driverRating)+this.traitEdge(entry.name,'wetWeather');
+      const startsSkill=this.driverAttributeValue(entry.name,'starts',driverRating)+this.traitEdge(entry.name,'starts');
+      const defendingSkill=this.driverAttributeValue(entry.name,'defending',driverRating)+this.traitEdge(entry.name,'defending');
       const trafficAhead = previous.entries.find(other => other.position === prior.position - 1 && other.status !== 'DNF');
       const trafficBehind = previous.entries.find(other => other.position === prior.position + 1 && other.status !== 'DNF');
       const gapAhead = trafficAhead ? Math.max(0, (prior.elapsedSeconds ?? 0) - (trafficAhead.elapsedSeconds ?? 0)) : Number.POSITIVE_INFINITY;
       const gapBehind = trafficBehind ? Math.max(0, (trafficBehind.elapsedSeconds ?? 0) - (prior.elapsedSeconds ?? 0)) : Number.POSITIVE_INFINITY;
+      const tense = !neutralised && !isDnf && underPressure(lap, totalLaps, gapAhead, gapBehind);
+      const composureSkill=this.driverAttributeValue(entry.name,'composure',driverRating)+(tense ? this.traitEdge(entry.name,'composure') : 0);
+      if (entry.fantasy && !isDnf) {
+        if (rainActive) this.showTrait(planned, race, entry.name, 'reads-the-rain');
+        else if (tyreAge >= LONG_STINT) this.showTrait(planned, race, entry.name, 'tyre-saver');
+        if (tense) this.showTrait(planned, race, entry.name, 'cool-head');
+      }
       const inAttackRange = !!trafficAhead && gapAhead <= 1.35 && !neutralised && !isDnf;
       const inDefenceRange = !!trafficBehind && gapBehind <= 1.0 && !neutralised && !isDnf;
       const fantasyAttack = entry.fantasy && this.battleModeFor(entry.name) === 'attack' && inAttackRange;
@@ -591,7 +599,7 @@ export class LiveRaceFeature {
       const tyreAdvantage = Math.max(-1, Math.min(1, (tyreCondition - rivalTyreCondition) / 25));
       const paceAdvantageScore = ((paceRating - (trafficAhead?.paceRating ?? paceRating)) * 0.025) + tyreAdvantage * 0.035 + ((driverRating - (trafficAhead?.driverRating ?? driverRating)) * 0.003);
       const racecraftFactor=raceRisk.racecraftFactor(racecraftSkill);
-      const defenderSkill=trafficAhead?this.driverAttributeValue(trafficAhead.name,'defending',trafficAhead.driverRating??70):70;
+      const defenderSkill=trafficAhead?this.driverAttributeValue(trafficAhead.name,'defending',trafficAhead.driverRating??70)+this.traitEdge(trafficAhead.name,'defending'):70;
       const defendingFactor=raceRisk.defendingFactor(defenderSkill);
       const attackChance = Math.max(0.08, Math.min(0.72, (0.28 + paceAdvantageScore + (this.battleModeFor(entry.name) === 'attack' && entry.fantasy ? 0.18 : 0))*racecraftFactor*defendingFactor));
       const attackRoll = random();
@@ -669,6 +677,7 @@ export class LiveRaceFeature {
           ? `${entry.name} has a moment and runs wide on lap ${lap}, losing ${lockupPenalty.toFixed(2)}s.`
           : `${entry.name} locks up on lap ${lap} and loses ${lockupPenalty.toFixed(2)}s.`;
         this.logLiveRaceEvent(planned, race, event);
+        if (tense && (entry.fantasy || trafficBehind?.fantasy)) this.showTrait(planned, race, entry.name, 'cracks-under-pressure', !entry.fantasy ? ` in front of ${trafficBehind!.name}` : '');
         if (spin) {
           const yellow = `YELLOW FLAG: local caution on lap ${lap} after ${entry.name} ran wide; drivers must slow through the affected section.`;
           this.logLiveRaceEvent(planned, race, yellow);
@@ -706,7 +715,7 @@ export class LiveRaceFeature {
     // Dirty air: a faster car directly behind only gets past when it is clearly quicker or finds an opening.
     // How often an opening appears depends on how easy the circuit is to overtake on, so Monaco stays processional.
     if (!neutralised && this.holdPositionsInDirtyAir(updated, previous.entries, liveCircuit.overtaking, `${seed}-${lap}`, { planned, race, wet: rainActive, ranWide })) stoppedCar = 'crash';
-    if (raceControl.redFlagLap(previous.events) === lap - 1) for (const car of updated) if (car.status !== 'DNF') car.elapsedSeconds = (car.elapsedSeconds ?? 0) + raceControl.restartSeconds(car.tyre, this.driverAttributeValue(car.name, 'starts', car.driverRating ?? 80), this.hashRandom(`restart-${seed}-${lap}-${car.name}`));
+    if (raceControl.redFlagLap(previous.events) === lap - 1) for (const car of updated) if (car.status !== 'DNF') car.elapsedSeconds = (car.elapsedSeconds ?? 0) + raceControl.restartSeconds(car.tyre, this.driverAttributeValue(car.name, 'starts', car.driverRating ?? 80) + this.traitEdge(car.name, 'starts'), this.hashRandom(`restart-${seed}-${lap}-${car.name}`));
     if (!neutralised) this.rollRaceTroubles(planned, race, updated, { seed, hotDay, dry: !rainRace });
     updated.sort((a,b) => {
       if ((a.status === 'DNF') !== (b.status === 'DNF')) return a.status === 'DNF' ? 1 : -1;
@@ -801,7 +810,7 @@ export class LiveRaceFeature {
       const car = byName.get(`${entry.team}|${entry.name}`);
       return car && car.status !== 'DNF' && car.elapsedSeconds != null && car.pitStops === entry.pitStops ? [{ car, time: car.elapsedSeconds }] : [];
     });
-    const skill = (driver: Car, key: 'racecraft'|'defending') => this.driverAttributeValue(driver.name, key, driver.driverRating ?? 80);
+    const skill = (driver: Car, key: 'racecraft'|'defending') => this.driverAttributeValue(driver.name, key, driver.driverRating ?? 80) + this.traitEdge(driver.name, key);
     const contacts: { ahead: Car; behind: Car; contact: carDamage.Contact }[] = [];
     const touched = new Set<Car>();
     // Teammates tell their story once per race, not on every lap.
@@ -819,7 +828,9 @@ export class LiveRaceFeature {
       if (fighting) tell('TEAMMATE TENSION', ahead, `refuses to give way to ${behind.name}`);
       const contact = live && !touched.has(ahead) && !touched.has(behind) ? this.rollFightContact(ahead, behind, { ease, lap: live.planned.lap, wet: live.wet, seedKey, teammates, fighting }) : null;
       if (contact) { contacts.push({ ahead, behind, contact }); touched.add(ahead).add(behind); return false; }
-      return raceRisk.passesCarAhead({ margin, ease, racecraft: skill(behind, 'racecraft'), defending: skill(ahead, 'defending') + (fighting ? 8 : 0), attack: live ? mindset.styleOf(this.driverMind(behind.name)).attack : 1, roll: this.hashRandom(`dirty-air-${seedKey}-${behind.name}-${ahead.name}`)() });
+      const through = raceRisk.passesCarAhead({ margin, ease, racecraft: skill(behind, 'racecraft'), defending: skill(ahead, 'defending') + (fighting ? 8 : 0), attack: live ? mindset.styleOf(this.driverMind(behind.name)).attack : 1, roll: this.hashRandom(`dirty-air-${seedKey}-${behind.name}-${ahead.name}`)() });
+      if (live && !through && !teammates && (ahead.fantasy || behind.fantasy)) this.showTrait(live.planned, live.race, ahead.name, 'hard-to-pass', ` and keeps ${behind.name} behind`);
+      return through;
     });
     for (const { car, time } of running) car.elapsedSeconds = time;
     return live ? contacts.filter(({ ahead, behind, contact }) => this.applyContact(live.planned, live.race, ahead, behind, contact)).length > 0 : false;

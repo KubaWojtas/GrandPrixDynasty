@@ -140,6 +140,7 @@ import { WeekendAndStatsFeature } from './features/weekend-and-stats.feature';
 import { PowerUnitsFeature } from './features/power-units.feature';
 import { RaceSimulationFeature } from './features/race-simulation.feature';
 import { DriverMindsetFeature } from './features/driver-mindset.feature';
+import { DriverTraitsFeature } from './features/driver-traits.feature';
 import { LiveRaceFeature } from './features/live-race.feature';
 import { RaceFinishFeature } from './features/race-finish.feature';
 import { CareerMediaFeature } from './features/career-media.feature';
@@ -1112,6 +1113,7 @@ export interface AppComponent extends
   RaceSimulationFeature,
   LiveRaceFeature,
   DriverMindsetFeature,
+  DriverTraitsFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,
@@ -1189,6 +1191,7 @@ applyFeatures(AppComponent, [
   RaceSimulationFeature,
   LiveRaceFeature,
   DriverMindsetFeature,
+  DriverTraitsFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,
