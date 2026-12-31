@@ -42,6 +42,7 @@ export class RaceSoundFeature {
     return {
       race: `${this.seasonYear}-${race.round}-${race.name}`, lap: this.liveRaceLap, lights: this.startLights, over: this.liveRaceOver, speed: this.racePlaybackSpeed,
       decision: decision ? `${decision.kind}-${decision.lap}-${decision.driverName ?? ''}` : '',
+      rain: this.liveRaceLap > 0 && raceWeather.skyOn(this.skyOf(race), this.liveRaceLap) > 0,
       flag: this.liveRaceLap > 0 ? this.liveTrackFlag()?.kind ?? '' : '',
       stops: own.reduce((sum, car) => sum + car.pitStops, 0), out: own.length - running.length,
       best: Math.min(99, ...running.map(car => car.position)), points: running.some(car => pointsForPosition(car.position) > 0),
@@ -54,9 +55,7 @@ export class RaceSoundFeature {
     const before = this.soundMoment, now = this.raceSoundMoment();
     this.soundMoment = now;
     if (!now || !this.raceSound.on) return;
-    const running = this.autoRaceHandleActive && !this.racePlaybackHold && !now.over;
     racePlayer.setVolume(this.raceSound.volume);
-    racePlayer.setRain(running && now.lap > 0 ? raceWeather.skyOn(this.skyOf(this.pendingRace!), now.lap) : 0);
     if (typeof document !== 'undefined' && document.hidden) return;
     raceCues(before, now).forEach((cue, index) => racePlayer.play(cue, index * NEXT_CUE_SECONDS));
   }

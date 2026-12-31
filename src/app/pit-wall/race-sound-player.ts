@@ -1,9 +1,5 @@
 import type { RaceCue } from '../domain/race-sounds';
 
-type Scene = { bus: GainNode; rain: GainNode; drops: AudioBufferSourceNode };
-
-const RAIN_LEVEL = [0, 0.05, 0.1, 0.2];
-
 /**
  * Makes every race sound in the browser itself, so there is nothing to download.
  * Without Web Audio, as in the tests, it stays silent.
@@ -12,8 +8,8 @@ export class RaceSoundPlayer {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
-  private scene: Scene | null = null;
-  private raining = 0;
+  /** Everything that plays now goes through here, so it can fade out together. */
+  private bus: GainNode | null = null;
   private volume = 0;
 
   /** From 0 to 100. Curved, so the lower half of the slider makes a difference you can hear. */
@@ -24,18 +20,8 @@ export class RaceSoundPlayer {
     if (this.context && this.master) this.master.gain.setTargetAtTime(next, this.context.currentTime, 0.03);
   }
 
-  /** The rain keeps going while it falls: 0 for dry up to 3 for heavy rain. */
-  setRain(rain: number): void {
-    if (rain === this.raining) return;
-    const scene = this.open();
-    if (!scene || !this.context) return;
-    this.raining = rain;
-    scene.rain.gain.setTargetAtTime(RAIN_LEVEL[rain] ?? 0, this.context.currentTime, 0.6);
-  }
-
   play(cue: RaceCue, delay = 0): void {
-    const scene = this.open();
-    if (!scene || !this.context) return;
+    if (!this.open() || !this.context) return;
     const at = this.context.currentTime + 0.02 + delay;
     switch (cue) {
       case 'light': this.tone(at, 0.16, 'sine', 620, 620, 0.35); break;
@@ -51,21 +37,20 @@ export class RaceSoundPlayer {
       case 'crowd': this.crowd(at, 3, 0.16); break;
       case 'crowd-points': this.crowd(at, 4, 0.32); break;
       case 'crowd-win': this.crowd(at, 6, 0.55); break;
-      case 'rain': this.hiss(at, 3, 'highpass', 2400, 2400, RAIN_LEVEL[3]); break;
+      case 'rain': this.hiss(at, 3, 'highpass', 2400, 2400, 0.2, 0.6); break;
     }
   }
 
   /** Fades everything out, also sounds that are still playing. */
   quiet(): void {
-    const { context, scene } = this;
-    this.scene = null;
-    this.raining = 0;
-    if (!context || !scene) return;
-    scene.bus.gain.setTargetAtTime(0, context.currentTime, 0.05);
-    setTimeout(() => { scene.drops.stop(); scene.bus.disconnect(); }, 400);
+    const { context, bus } = this;
+    this.bus = null;
+    if (!context || !bus) return;
+    bus.gain.setTargetAtTime(0, context.currentTime, 0.05);
+    setTimeout(() => bus.disconnect(), 400);
   }
 
-  private open(): Scene | null {
+  private open(): GainNode | null {
     if (typeof AudioContext === 'undefined') return null;
     if (!this.context) {
       const context = this.context = new AudioContext();
@@ -80,20 +65,8 @@ export class RaceSoundPlayer {
     }
     // A browser may hold sound back until the first click.
     if (this.context.state === 'suspended' && !document.hidden) void this.context.resume();
-    return this.scene ??= this.build(this.context, this.master!);
-  }
-
-  private build(context: AudioContext, master: GainNode): Scene {
-    const bus = context.createGain(), rain = context.createGain();
-    bus.connect(master);
-    rain.gain.value = 0;
-    rain.connect(this.filter('highpass', 2400)).connect(bus);
-    const drops = context.createBufferSource();
-    drops.buffer = this.noise;
-    drops.loop = true;
-    drops.connect(rain);
-    drops.start();
-    return { bus, rain, drops };
+    if (!this.bus) { this.bus = this.context.createGain(); this.bus.connect(this.master!); }
+    return this.bus;
   }
 
   private filter(type: BiquadFilterType, frequency: number): BiquadFilterNode {
@@ -110,7 +83,7 @@ export class RaceSoundPlayer {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(level, at + rise);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
-    if (through) { gain.connect(through); through.connect(this.scene!.bus); } else gain.connect(this.scene!.bus);
+    if (through) { gain.connect(through); through.connect(this.bus!); } else gain.connect(this.bus!);
     return gain;
   }
   private tone(at: number, seconds: number, type: OscillatorType, from: number, to: number, level: number, rise = 0.008, through?: AudioNode): void {
