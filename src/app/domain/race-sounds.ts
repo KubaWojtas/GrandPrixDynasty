@@ -4,8 +4,8 @@ export type RaceCue = 'light' | 'start' | 'pass' | 'stop' | 'slow-stop' | 'radio
 /** What the live race shows at one moment, as far as sound is concerned. */
 export type RaceMoment = {
   race: string; lap: number; lights: number; over: boolean; speed: number;
-  /** The newest radio message and the open question, or ''. */
-  radio: string; decision: string;
+  /** The open question, or ''. Radio messages come almost every lap, so they make no sound. */
+  decision: string;
   flag: '' | 'yellow' | 'sc' | 'red';
   /** Your own cars together: stops made, cars retired, best position, and whether a car scores. */
   stops: number; out: number; best: number; points: boolean;
@@ -37,7 +37,6 @@ export function raceCues(before: RaceMoment | null, now: RaceMoment): RaceCue[] 
   if (asked) cues.push('radio');
   if (!fast && now.stops > before.stops) cues.push(now.slowStop ? 'slow-stop' : 'stop');
   if (!fast && flag && now.flag === 'yellow') cues.push('yellow');
-  if (!fast && !asked && now.radio !== '' && now.radio !== before.radio) cues.push('radio');
   const heard = cues.slice(0, fast ? 1 : MOST_CUES);
   return !fast && heard.some(cue => EVENTS.includes(cue)) ? [...heard, 'pass'] : heard;
 }

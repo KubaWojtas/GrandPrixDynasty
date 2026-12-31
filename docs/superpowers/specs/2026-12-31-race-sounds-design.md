@@ -9,7 +9,7 @@ Approved on 2026-12-31. The goal: a live race that you hear, without changing an
 | Start lights | A beep per light, then the whole field pulls away |
 | After contact or a flag | A car passes, about a second. No engine sound the rest of the race |
 | Your car stops | Wheel guns and the car leaving, longer when the stop goes wrong |
-| Radio message, or a decision for you | The radio beep |
+| A decision for you | The radio beep. Ordinary radio messages are silent: they come almost every lap |
 | Yellow flag, Safety Car, red flag | A warning tone, heavier for a red flag |
 | Contact, damage or retirement of your car | A dull thud |
 | Rain | A soft hiss, louder in heavy rain |

@@ -41,7 +41,7 @@ export class RaceSoundFeature {
     const decision = this.pendingRaceDecision;
     return {
       race: `${this.seasonYear}-${race.round}-${race.name}`, lap: this.liveRaceLap, lights: this.startLights, over: this.liveRaceOver, speed: this.racePlaybackSpeed,
-      radio: this.teamRadioMessages[0]?.id ?? '', decision: decision ? `${decision.kind}-${decision.lap}-${decision.driverName ?? ''}` : '',
+      decision: decision ? `${decision.kind}-${decision.lap}-${decision.driverName ?? ''}` : '',
       flag: this.liveRaceLap > 0 ? this.liveTrackFlag()?.kind ?? '' : '',
       stops: own.reduce((sum, car) => sum + car.pitStops, 0), out: own.length - running.length,
       best: Math.min(99, ...running.map(car => car.position)), points: running.some(car => pointsForPosition(car.position) > 0),
