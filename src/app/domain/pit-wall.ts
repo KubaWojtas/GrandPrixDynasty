@@ -3,7 +3,7 @@
  * The seeded `decisionRoll` is drawn by the caller from its own generator, so the main race's random stream is unaffected.
  */
 
-import { RAIN_TYRE_STINT_LAPS } from './tyre-life';
+import { isRainTyre, RAIN_TYRE_STINT_LAPS } from './tyre-life';
 
 export type NeutralisationKind = 'SAFETY CAR' | 'VIRTUAL SAFETY CAR' | '' | string;
 
@@ -144,22 +144,26 @@ export function pitWallEvent(kind: PitWallKind, driverName: string, neutralisati
   }
 }
 
+/** Laps: rain that is expected sooner than this is worth waiting for. */
+const RAIN_SOON = 8;
 export type PitCall = { name: string; box: boolean; reason: string };
 export type NeutralisedPitChoice = 'pit' | 'pit-leader' | 'pit-trailer' | 'stay';
 
 /**
  * The engineer's call for each car under a Safety Car or VSC, in the order given. A cheap stop only pays off when
  * the tyres are worn or a stop is still needed anyway; with fresh tyres it just hands away track position.
+ * With rain expected in `rainIn` laps, slicks that can last until then stay on: one stop for rain tyres does both.
  */
-export function neutralisedPitCalls(cars: { name: string; tyre: string; tyreAge?: number; tyreConditionPercent?: number; pitStops?: number }[], lapsRemaining: number): PitCall[] {
+export function neutralisedPitCalls(cars: { name: string; tyre: string; tyreAge?: number; tyreConditionPercent?: number; pitStops?: number }[], lapsRemaining: number, rainIn = Infinity): PitCall[] {
   return cars.map(car => {
     const age = car.tyreAge ?? 0;
     const condition = car.tyreConditionPercent ?? 100;
     const stintLimit = car.tyre === 'Soft' ? 18 : car.tyre === 'Hard' ? 38 : 28;
     const stillNeedsStop = (car.pitStops ?? 0) === 0 && lapsRemaining > Math.max(4, stintLimit - age);
     const worn = condition < 62 || age >= stintLimit * 0.6;
-    const box = lapsRemaining > 5 && age >= 6 && (worn || stillNeedsStop);
-    const reason = box ? (stillNeedsStop ? 'a stop is still needed, so take it cheaply now' : `${Math.round(condition)}% tyres, a cheap stop pays off`) : age < 6 ? 'tyres are fresh' : lapsRemaining <= 5 ? 'too few laps left to gain it back' : 'the tyres can reach the flag';
+    const pays = lapsRemaining > 5 && age >= 6 && (worn || stillNeedsStop);
+    const wait = pays && rainIn <= RAIN_SOON && condition >= 30 && !isRainTyre(car.tyre), box = pays && !wait;
+    const reason = wait ? `rain is expected in about ${rainIn} lap${rainIn === 1 ? '' : 's'}, so wait with the stop` : box ? (stillNeedsStop ? 'a stop is still needed, so take it cheaply now' : `${Math.round(condition)}% tyres, a cheap stop pays off`) : age < 6 ? 'tyres are fresh' : lapsRemaining <= 5 ? 'too few laps left to gain it back' : 'the tyres can reach the flag';
     return { name: car.name.split(' ').slice(-1)[0], box, reason };
   });
 }

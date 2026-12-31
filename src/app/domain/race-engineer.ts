@@ -9,13 +9,15 @@ export type EngineerSituation = {
   lapsRemaining: number;
   /** Laps until the car's next planned stop; Infinity when none is left. */
   lapsToPlannedStop: number;
+  /** Laps until the rain he expects; missing when he expects none. */
+  rainIn?: number;
   /** Your running cars in race order. */
   cars: Parameters<typeof neutralisedPitCalls>[0];
 };
 
 /** Safety Car or VSC: box each car that gains from a cheap stop. */
 export function neutralisationCall(situation: EngineerSituation): NeutralisedPitChoice {
-  return recommendedPitChoice('safety-car', neutralisedPitCalls(situation.cars, situation.lapsRemaining)) ?? 'stay';
+  return recommendedPitChoice('safety-car', neutralisedPitCalls(situation.cars, situation.lapsRemaining, situation.rainIn)) ?? 'stay';
 }
 
 /** A change of weather: the planned change of tyres is followed when there is one, otherwise the cars come in now. */

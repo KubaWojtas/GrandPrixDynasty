@@ -19,6 +19,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-126 | A factory that shows your season | The headquarters visibly changes: new buildings, a trophy cabinet, a quiet or a cheering workforce. |
 | GPD-127 | Rival principals as people | They call you, tease you after a win or propose a deal, and remember how you treated them. |
 | GPD-128 | Season awards evening | A gala after the last race with prizes, speeches and a look back at the best moments of the season. |
+| GPD-132 | The engineer's pick counts the rain | Under a Safety Car or VSC the engineer waits with a stop when he expects rain within 8 laps and the tyres can last until then. |
 
 ## Epics: new ways to play
 

@@ -54,7 +54,7 @@ export class RaceFinishFeature {
   /** The engineer's call for each of your running cars, in race order. The rules live in domain/pit-wall.ts. */
   neutralisedPitCallsForCars(this: AppComponent): pitWall.PitCall[] {
     const cars = (this.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a,b) => a.position - b.position);
-    return pitWall.neutralisedPitCalls(cars, Math.max(0, (this.pendingRace?.totalLaps ?? 0) - this.liveRaceLap));
+    return pitWall.neutralisedPitCalls(cars, Math.max(0, (this.pendingRace?.totalLaps ?? 0) - this.liveRaceLap), this.rainExpectedIn(this.pendingRace, this.liveRaceLap));
   }
   /** Whether a Safety Car or VSC button is the one the engineer advises, so the highlight never contradicts the advice. */
   isRecommendedPitChoice(this: AppComponent, kind: 'safety-car' | 'vsc', choice: pitWall.NeutralisedPitChoice): boolean {
@@ -249,7 +249,7 @@ export class RaceFinishFeature {
     const cars = (this.liveRaceLapSnapshot?.entries ?? []).filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a,b) => a.position-b.position);
     const planned = (car: typeof cars[number] | undefined) => car ? livePitPlan.nextPlannedStop(race.liveSnapshots ?? [], car, decision.lap + 1, car.pitStops, car.tyre).lap - decision.lap : Number.POSITIVE_INFINITY;
     const subject = cars.find(car => car.name === decision.driverName);
-    const situation: raceEngineer.EngineerSituation = { cars, lapsRemaining: (race.totalLaps ?? 0) - decision.lap,
+    const situation: raceEngineer.EngineerSituation = { cars, lapsRemaining: (race.totalLaps ?? 0) - decision.lap, rainIn: this.rainExpectedIn(race, decision.lap),
       lapsToPlannedStop: decision.kind === 'rain' ? Math.max(...this.carsForRainCall().map(planned), 0) : planned(subject) };
     return { situation, subject };
   }
