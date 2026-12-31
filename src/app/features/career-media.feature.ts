@@ -7,6 +7,7 @@ import type {
   CareerMediaPrompt,
   CareerJournalistProfile } from '../app.models';
 import type { AppComponent } from '../app.component';
+import { strongestRival } from '../domain/driver-relationships';
 
 /**
  * Career world events, journalists, press conferences, media and politics.
@@ -48,6 +49,28 @@ export class CareerMediaFeature {
   careerJournalistForRound(this: AppComponent, round:number):string { const names=['Maya Chen','Tomás Keller','Alex Mercer','Sofia Laurent'];return names[Math.abs(Math.floor(round)-1)%names.length]; }
   careerJournalistProfile(this: AppComponent, name:string):CareerJournalistProfile { if(!this.careerJournalistRelationships[name])this.careerJournalistRelationships[name]={name,trust:50,access:50,credibility:50,interviews:0,lastOutcome:'No direct interview history yet.'};return this.careerJournalistRelationships[name]; }
   careerJournalistStanding(this: AppComponent, profile:CareerJournalistProfile):string { return profile.trust>=70&&profile.credibility>=60?'Trusted source':profile.trust<=30?'Openly sceptical':profile.access>=65?'Good access':profile.credibility<35?'Questions your answers':'Professional relationship'; }
+  /** The strongest rivalry between one of your drivers and a driver of another team on the grid. */
+  pressRivalry(this: AppComponent) {
+    const own=this.fantasyDriverAssets.map(driver=>driver.displayName||driver.name),pairs=Object.values(this.paddockDriverRelationships);
+    const others=new Set(this.constructors.filter(team=>team.name!==this.selectedCareerConstructorName).flatMap(team=>team.drivers.map(driver=>driver.name)).filter(name=>!own.includes(name)));
+    return own.flatMap(driver=>{const found=strongestRival(driver,pairs,others);return found?[{driver,...found}]:[];}).sort((a,b)=>b.pair.tension-a.pair.tension)[0];
+  }
+  /** Your answer to a question about a rivalry: back your driver, or calm it down. */
+  answerRivalryQuestion(this: AppComponent, id:string,choice:'back-driver'|'calm-rivalry'):void {
+    const prompt=this.careerMediaPrompts.find(item=>item.id===id);if(!prompt||prompt.resolved||!prompt.rivalryDriver||!prompt.rivalryWith)return;
+    if(!this.canManageTeamOrders){this.toast='Press responses are only available between race weekends.';return;}
+    const driver=prompt.rivalryDriver,rival=prompt.rivalryWith,back=choice==='back-driver',limit=(value:number)=>Math.max(0,Math.min(100,value));
+    prompt.resolved=true;prompt.response=choice;
+    this.driverMorale[driver]=limit(this.driverMoraleValue(driver)+(back?4:-3));
+    const pair=this.paddockDriverRelationships[this.paddockRelationshipKey(driver,rival)];
+    const outcome=back?`You backed ${driver} against ${rival}. He liked it, and the tension between them went up.`:`You praised ${rival} and asked for calm. The tension went down, but ${driver} had hoped for more support.`;
+    if(pair){pair.tension=limit(pair.tension+(back?10:-10));this.recordPaddockStory(pair,back?'The team backs its driver':'The team calms a rivalry',outcome,back?'negative':'positive');}
+    const journalist=this.careerJournalistProfile(prompt.journalist||this.careerJournalistForRound(prompt.round));journalist.interviews++;
+    if(back)this.careerMediaReputation=limit(this.careerMediaReputation+1);else journalist.trust=limit(journalist.trust+2);
+    journalist.lastOutcome=outcome;prompt.context+=` ${outcome}`;
+    this.recordCareerWorldEvent('media',prompt.round,`${driver} against ${rival}: ${back?'you back your driver':'you ask for calm'}`,outcome);
+    this.save();this.toast=outcome;
+  }
   holdPreRacePressConference(this: AppComponent):void {
     if(!this.careerStarted||!this.canManageTeamOrders||this.careerPressConferenceUsedThisRound)return;
     const round=this.nextRound;const journalistName=this.careerJournalistForRound(round);const journalist=this.careerJournalistProfile(journalistName);
@@ -58,7 +81,15 @@ export class CareerMediaFeature {
     const rumour=unsettled?`Transfer speculation is growing around ${unsettled}. Their representatives are believed to be assessing options if the team's direction does not improve.`:'Reporters are also asking whether the driver market could move earlier than expected this season.';
     const mindGames=[`${rivalTeam} suggested your recent pace is misleading and questioned whether your upgrade programme is working.`,`A senior figure at ${rivalTeam} hinted that your team is vulnerable under pressure and may struggle to sustain its results.`,`${rivalTeam} publicly questioned your team's driver hierarchy, suggesting it could become a distraction this weekend.`];
     const jab=mindGames[(round+this.careerMediaReputation)%mindGames.length];
-    const prompt:CareerMediaPrompt={id:`${this.careerSaveId}|${this.seasonYear}|${round}|pre-race-press`,year:this.seasonYear,round,headline:`Pre-race press conference · ${rivalTeam} under scrutiny`,context:`${journalistName} opens with a rival-team mind game: “${jab}” ${rumour}`,journalist:journalistName,format:'pre-race',rivalTeam,rumourDriver:unsettled,rumourInvestigated:false,rumourCredibility:unsettled?Math.max(20,Math.min(90,45+Math.round((50-this.driverRelation(unsettled).loyalty)*0.7))):0,resolved:false};
+    const rumourCredibility=unsettled?Math.max(20,Math.min(90,45+Math.round((50-this.driverRelation(unsettled).loyalty)*0.7))):0,rivalry=this.pressRivalry();
+    if(rivalry){
+      const {driver,rival:other,pair}=rivalry,touched=pair.contacts??0;
+      const question=pair.titleFightYear===this.seasonYear?'Both want this title. Can they keep it clean?':touched?`They have touched on track ${touched===1?'once':touched===2?'twice':`${touched} times`}. Is it getting personal?`:'There is not much love between them. What do you expect this weekend?';
+      this.careerMediaPrompts=[{id:`${this.careerSaveId}|${this.seasonYear}|${round}|pre-race-press`,year:this.seasonYear,round,headline:`Press conference · ${driver} against ${other}`,context:`${journalistName} asks about ${driver} and ${other}: “${question}”${unsettled?` ${rumour}`:''}`,journalist:journalistName,format:'pre-race' as const,rivalryDriver:driver,rivalryWith:other,rumourDriver:unsettled,rumourInvestigated:false,rumourCredibility,resolved:false},...this.careerMediaPrompts].slice(0,12);
+      this.selectedCareerMediaId=this.careerMediaPrompts[0].id;this.careerPressConferenceRounds=[...this.careerPressConferenceRounds,`${this.seasonYear}:${round}`].slice(-100);
+      this.save();this.toast=`The press asks about ${driver} and ${other}.`;return;
+    }
+    const prompt:CareerMediaPrompt={id:`${this.careerSaveId}|${this.seasonYear}|${round}|pre-race-press`,year:this.seasonYear,round,headline:`Pre-race press conference · ${rivalTeam} under scrutiny`,context:`${journalistName} opens with a rival-team mind game: “${jab}” ${rumour}`,journalist:journalistName,format:'pre-race',rivalTeam,rumourDriver:unsettled,rumourInvestigated:false,rumourCredibility,resolved:false};
     this.careerMediaPrompts=[prompt,...this.careerMediaPrompts].slice(0,12);this.selectedCareerMediaId=prompt.id;this.careerPressConferenceRounds=[...this.careerPressConferenceRounds,`${this.seasonYear}:${round}`].slice(-100);this.careerRivalMindGames=[`${this.seasonYear} R${round}: ${jab}`,...this.careerRivalMindGames].slice(0,12);
     this.recordCareerWorldEvent('media',round,'Rival mind games before the Grand Prix',jab);this.save();this.toast='Press conference opened. Choose how to handle the rival’s comments.';
   }

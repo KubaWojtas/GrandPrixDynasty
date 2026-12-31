@@ -65,6 +65,15 @@ export function paddockAfterRace(pair: PaddockFeelings, race: { close: boolean; 
   };
 }
 
+type RivalPair = Pick<PaddockDriverRelationship, 'driverA' | 'driverB' | 'tension'>;
+/** The driver he has the most tension with, among `others`. Undefined when nothing is serious. */
+export function strongestRival<T extends RivalPair>(name: string, pairs: readonly T[], others: ReadonlySet<string>): { pair: T; rival: string } | undefined {
+  return pairs.filter(pair => pair.tension >= SERIOUS_TENSION && (pair.driverA === name || pair.driverB === name))
+    .map(pair => ({ pair, rival: pair.driverA === name ? pair.driverB : pair.driverA })).filter(({ rival }) => rival !== name && others.has(rival)).sort((a, b) => b.pair.tension - a.pair.tension)[0];
+}
+/** What finishing ahead of his strongest rival adds to a driver's morale, or behind him takes away. */
+export const RIVAL_MORALE = 2;
+
 /** How much there is to remember about a pair. */
 export const paddockWeight = (pair: PaddockFeelings): number =>
   Math.abs(pair.tension - NEW_PADDOCK_PAIR.tension) + Math.abs(pair.warmth - NEW_PADDOCK_PAIR.warmth) + (pair.contacts ?? 0) * 5 + pair.battles;
