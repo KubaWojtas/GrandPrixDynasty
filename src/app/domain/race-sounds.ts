@@ -13,8 +13,10 @@ export type RaceMoment = {
   slowStop: boolean; contact: boolean;
 };
 
-/** At most this many short sounds at once. */
+/** At most this many short sounds at once, not counting the cars afterwards. */
 const MOST_CUES = 2;
+/** After these the cars are heard once, as the race goes on. */
+const EVENTS: readonly RaceCue[] = ['contact', 'red', 'safety-car', 'yellow'];
 /** From this playback speed only the sounds that matter most play. */
 const FAST = 4;
 
@@ -36,7 +38,8 @@ export function raceCues(before: RaceMoment | null, now: RaceMoment): RaceCue[] 
   if (!fast && now.stops > before.stops) cues.push(now.slowStop ? 'slow-stop' : 'stop');
   if (!fast && flag && now.flag === 'yellow') cues.push('yellow');
   if (!fast && !asked && now.radio !== '' && now.radio !== before.radio) cues.push('radio');
-  return cues.slice(0, fast ? 1 : MOST_CUES);
+  const heard = cues.slice(0, fast ? 1 : MOST_CUES);
+  return !fast && heard.some(cue => EVENTS.includes(cue)) ? [...heard, 'pass'] : heard;
 }
 
 export type SoundSettings = { on: boolean; volume: number };

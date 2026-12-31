@@ -969,7 +969,7 @@ export class AppComponent {
   /** How many of the five red start lights are on. */
   startLights = 0;
   /** Playback speed of the race: 1 is about a second per lap. */
-  racePlaybackSpeed: RacePlaybackSpeed = 1;
+  racePlaybackSpeed: RacePlaybackSpeed = this.savedPlaybackSpeed();
   readonly racePlaybackSpeeds = [0.5, 1, 2, 4, 8] as const;
   /** Sound on or off and its volume, as chosen in this browser. */
   raceSound = savedSound();

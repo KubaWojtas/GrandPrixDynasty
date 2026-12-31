@@ -56,11 +56,8 @@ export class RaceSoundFeature {
     if (!now || !this.raceSound.on) return;
     const running = this.autoRaceHandleActive && !this.racePlaybackHold && !now.over;
     racePlayer.setVolume(this.raceSound.volume);
-    racePlayer.setAmbience({ running: running && now.lap > 0, slow: now.flag === 'sc' || now.flag === 'red', rain: raceWeather.skyOn(this.skyOf(this.pendingRace!), Math.max(1, now.lap)) });
+    racePlayer.setRain(running && now.lap > 0 ? raceWeather.skyOn(this.skyOf(this.pendingRace!), now.lap) : 0);
     if (typeof document !== 'undefined' && document.hidden) return;
-    const cues = raceCues(before, now);
-    cues.forEach((cue, index) => racePlayer.play(cue, index * NEXT_CUE_SECONDS));
-    // On a quiet lap you hear the leader pass, unless the laps fly by.
-    if (running && !cues.length && before && now.lap === before.lap + 1 && now.speed <= 2 && !now.flag) racePlayer.play('pass');
+    raceCues(before, now).forEach((cue, index) => racePlayer.play(cue, index * NEXT_CUE_SECONDS));
   }
 }

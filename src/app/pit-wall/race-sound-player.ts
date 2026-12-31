@@ -1,11 +1,8 @@
 import type { RaceCue } from '../domain/race-sounds';
 
-/** The sound that keeps going while the race runs. `rain` is 0 for dry up to 3 for heavy rain. */
-export type RaceAmbience = { running: boolean; slow: boolean; rain: number };
-type Scene = { bus: GainNode; engine: GainNode; hum: OscillatorNode[]; rain: GainNode };
+type Scene = { bus: GainNode; rain: GainNode; drops: AudioBufferSourceNode };
 
 const RAIN_LEVEL = [0, 0.05, 0.1, 0.2];
-const HUM = [82, 83.5, 164];
 
 /**
  * Makes every race sound in the browser itself, so there is nothing to download.
@@ -16,7 +13,7 @@ export class RaceSoundPlayer {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private scene: Scene | null = null;
-  private ambience = '';
+  private raining = 0;
   private volume = 0;
 
   /** From 0 to 100. Curved, so the lower half of the slider makes a difference you can hear. */
@@ -27,16 +24,13 @@ export class RaceSoundPlayer {
     if (this.context && this.master) this.master.gain.setTargetAtTime(next, this.context.currentTime, 0.03);
   }
 
-  setAmbience(next: RaceAmbience): void {
-    const key = JSON.stringify(next);
-    if (key === this.ambience || (!next.running && !this.scene)) return;
+  /** The rain keeps going while it falls: 0 for dry up to 3 for heavy rain. */
+  setRain(rain: number): void {
+    if (rain === this.raining) return;
     const scene = this.open();
     if (!scene || !this.context) return;
-    this.ambience = key;
-    const now = this.context.currentTime;
-    scene.engine.gain.setTargetAtTime(next.running ? (next.slow ? 0.04 : 0.09) : 0, now, 0.25);
-    scene.hum.forEach((tone, index) => tone.frequency.setTargetAtTime(HUM[index] * (next.slow ? 0.6 : 1), now, 0.6));
-    scene.rain.gain.setTargetAtTime(next.running ? RAIN_LEVEL[next.rain] ?? 0 : 0, now, 0.6);
+    this.raining = rain;
+    scene.rain.gain.setTargetAtTime(RAIN_LEVEL[rain] ?? 0, this.context.currentTime, 0.6);
   }
 
   play(cue: RaceCue, delay = 0): void {
@@ -45,7 +39,7 @@ export class RaceSoundPlayer {
     const at = this.context.currentTime + 0.02 + delay;
     switch (cue) {
       case 'light': this.tone(at, 0.16, 'sine', 620, 620, 0.35); break;
-      case 'start': this.launch(at, 2.6, 0.3); this.hiss(at, 2.6, 'bandpass', 500, 1400, 0.25); break;
+      case 'start': this.launch(at, 1.4, 0.3); this.hiss(at, 1.4, 'bandpass', 500, 1400, 0.25); break;
       case 'pass': this.pass(at); break;
       case 'stop': this.wheelGuns(at, 2); break;
       case 'slow-stop': this.wheelGuns(at, 4); break;
@@ -65,10 +59,10 @@ export class RaceSoundPlayer {
   quiet(): void {
     const { context, scene } = this;
     this.scene = null;
-    this.ambience = '';
+    this.raining = 0;
     if (!context || !scene) return;
     scene.bus.gain.setTargetAtTime(0, context.currentTime, 0.05);
-    setTimeout(() => { scene.hum.forEach(tone => tone.stop()); scene.bus.disconnect(); }, 400);
+    setTimeout(() => { scene.drops.stop(); scene.bus.disconnect(); }, 400);
   }
 
   private open(): Scene | null {
@@ -90,25 +84,16 @@ export class RaceSoundPlayer {
   }
 
   private build(context: AudioContext, master: GainNode): Scene {
-    const bus = context.createGain(), engine = context.createGain(), rain = context.createGain();
+    const bus = context.createGain(), rain = context.createGain();
     bus.connect(master);
-    engine.gain.value = rain.gain.value = 0;
-    engine.connect(this.filter('lowpass', 420)).connect(bus);
+    rain.gain.value = 0;
     rain.connect(this.filter('highpass', 2400)).connect(bus);
-    const hum = HUM.map(pitch => {
-      const tone = context.createOscillator();
-      tone.type = 'sawtooth';
-      tone.frequency.value = pitch;
-      tone.connect(engine);
-      tone.start();
-      return tone;
-    });
     const drops = context.createBufferSource();
     drops.buffer = this.noise;
     drops.loop = true;
     drops.connect(rain);
     drops.start();
-    return { bus, engine, hum, rain };
+    return { bus, rain, drops };
   }
 
   private filter(type: BiquadFilterType, frequency: number): BiquadFilterNode {
@@ -151,10 +136,10 @@ export class RaceSoundPlayer {
   private launch(at: number, seconds: number, level: number): void {
     for (const pitch of [70, 74, 105]) this.tone(at, seconds, 'sawtooth', pitch, pitch * 4, level / 3, 0.15, this.filter('lowpass', 1100));
   }
-  /** The leader passes: louder and then away, with the pitch dropping. */
+  /** A car passes: louder and then away, with the pitch dropping. */
   private pass(at: number): void {
-    for (const pitch of [330, 334]) this.tone(at, 1.7, 'sawtooth', pitch, pitch * 0.55, 0.08, 0.6, this.filter('lowpass', 1300));
-    this.hiss(at, 1.6, 'bandpass', 1500, 600, 0.12, 0.6);
+    for (const pitch of [330, 334]) this.tone(at, 1.1, 'sawtooth', pitch, pitch * 0.55, 0.08, 0.4, this.filter('lowpass', 1300));
+    this.hiss(at, 1.1, 'bandpass', 1500, 600, 0.12, 0.4);
   }
   private wheelGuns(at: number, bursts: number): void {
     for (let gun = 0; gun < bursts; gun++) {

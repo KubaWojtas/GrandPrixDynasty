@@ -8,18 +8,18 @@ const { raceCues, readSoundSettings, DEFAULT_SOUND } = loadTs('src/app/domain/ra
 const calm = { race: 'r', lap: 10, lights: 0, over: false, speed: 1, radio: '', decision: '', flag: '', stops: 0, out: 0, best: 5, points: true, slowStop: false, contact: false };
 const cues = (now, before = {}) => raceCues({ ...calm, ...before }, { ...calm, lap: 11, ...now });
 
-test('each moment of the race has its own sound', () => {
+test('each moment of the race has its own sound, and the cars are heard only after an event', () => {
   assert.deepEqual(cues({ lap: 0, lights: 1 }, { lap: 0 }), ['light']);
   assert.deepEqual(cues({ lap: 1 }, { lap: 0, lights: 5 }), ['start']);
   assert.deepEqual(cues({}), []);
   assert.deepEqual(cues({ stops: 1 }), ['stop']);
   assert.deepEqual(cues({ stops: 1, slowStop: true }), ['slow-stop']);
   assert.deepEqual(cues({ radio: 'a' }), ['radio']);
-  assert.deepEqual(cues({ flag: 'yellow' }), ['yellow']);
-  assert.deepEqual(cues({ flag: 'sc' }), ['safety-car']);
-  assert.deepEqual(cues({ flag: 'red' }), ['red']);
-  assert.deepEqual(cues({ contact: true }), ['contact']);
-  assert.deepEqual(cues({ out: 1 }), ['contact']);
+  assert.deepEqual(cues({ flag: 'yellow' }), ['yellow', 'pass']);
+  assert.deepEqual(cues({ flag: 'sc' }), ['safety-car', 'pass']);
+  assert.deepEqual(cues({ flag: 'red' }), ['red', 'pass']);
+  assert.deepEqual(cues({ contact: true }), ['contact', 'pass']);
+  assert.deepEqual(cues({ out: 1 }), ['contact', 'pass']);
 });
 
 test('the crowd is louder for points and loudest for a win', () => {
@@ -30,7 +30,7 @@ test('the crowd is louder for points and loudest for a win', () => {
 
 test('at most two sounds at once, one at high speed, and a sound never repeats while nothing changes', () => {
   const busy = { out: 1, flag: 'sc', decision: 'safety-car-11-', radio: 'a', stops: 1 };
-  assert.deepEqual(cues(busy), ['contact', 'safety-car']);
+  assert.deepEqual(cues(busy), ['contact', 'safety-car', 'pass']);
   assert.deepEqual(cues({ ...busy, speed: 4 }), ['contact']);
   assert.deepEqual(cues({ radio: 'a', stops: 1, flag: 'yellow', speed: 8 }), []);
   assert.deepEqual(raceCues({ ...calm, ...busy }, { ...calm, ...busy }), []);
@@ -75,18 +75,17 @@ test('a real race sounds from the lights to the flag, and listening changes noth
   assert.deepEqual(played(false).order, order);
 });
 
-test('the choice is kept in the browser, apart from the career, and both places can change it', () => {
+test('the choice is kept in the browser, apart from the career, and speed and sound are chosen in Settings', () => {
   const game = newCareer('Williams', 3);
   assert.deepEqual({ ...game.raceSound }, DEFAULT_SOUND);
   game.setRaceSound({ on: false });
   game.setRaceSound({ volume: 70 });
   assert.deepEqual({ ...new game.constructor().raceSound }, { on: false, volume: 70 });
   startNextRace(game, false);
-  assert.equal(game.heroActions().find(action => action.key === 'sound').label, 'Sound off');
-  game.runHeroAction('sound');
-  assert.equal(game.raceSound.on, true);
-  assert.equal(game.heroActions().find(action => action.key === 'sound').label, 'Sound on');
+  assert.deepEqual(game.heroActions().map(action => action.key), ['playpause', 'skip', 'finish']);
+  game.setRacePlaybackSpeed(4);
+  assert.equal(new game.constructor().racePlaybackSpeed, 4);
   const html = appTemplate();
-  assert.match(html, /RACE SOUNDS/);
+  assert.match(html, /LIVE RACE<\/b>[\s\S]+setRacePlaybackSpeed\(speed\)/);
   assert.match(html, /tryRaceSound\(sound\.cue\)/);
 });

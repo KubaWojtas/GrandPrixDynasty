@@ -14,7 +14,6 @@
             <label><small>Fights</small><select [(ngModel)]="g.raceBattleMode" aria-label="Overtaking and defending mode"><option value="attack">Attack</option><option value="balanced">Balanced</option><option value="defend">Defend</option></select></label>
             <div class="race-play" role="group" aria-label="Race playback">
               <button type="button" class="ui-btn ui-btn-main" (click)="g.autoRace()" [disabled]="g.liveRaceLap >= (liveRace.totalLaps || 0) || !!g.pendingRaceDecision">{{ g.autoRaceHandleActive ? 'Pause' : g.liveRaceLap === 0 ? 'Lights out' : 'Resume' }}</button>
-              <div class="race-speeds" role="group" aria-label="Race speed"><button type="button" *ngFor="let speed of g.racePlaybackSpeeds" [attr.aria-pressed]="g.racePlaybackSpeed === speed" (click)="g.setRacePlaybackSpeed(speed)">{{ speed }}×</button></div>
               <button type="button" class="ui-btn" (click)="g.skipToNextDecision()" [disabled]="g.liveRaceLap >= (liveRace.totalLaps || 0) || !!g.pendingRaceDecision">Skip to next call</button>
               <button type="button" class="ui-btn" (click)="g.finishRace()" [disabled]="!!g.pendingRaceDecision" title="Your engineer makes the remaining decisions and the race runs to the flag">Simulate to the flag</button>
             </div>
