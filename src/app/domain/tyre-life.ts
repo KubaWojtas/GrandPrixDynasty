@@ -35,6 +35,13 @@ function expectedLoss(run: TyreRun, tyreAge: number, laps: number): number[] {
   return totals;
 }
 
+/** Do fresh tyres win back the stop over the coming `laps`, compared with staying out for all of them? */
+export function stopPaysOff(i: { tyre: string; tyreAge: number; wear: number; laps: number; pitLoss: number }): boolean {
+  if (i.laps < 2) return false;
+  const run = { tyre: i.tyre, wear: i.wear, punctureCost: i.pitLoss + 2.4 };
+  return i.pitLoss + expectedLoss(run, 0, i.laps)[i.laps] + 1.5 <= expectedLoss(run, i.tyreAge, i.laps)[i.laps];
+}
+
 /**
  * Is this the lap to change worn tyres? Compares stopping now with stopping on every later lap and with staying out for
  * all `laps`. Young tyres on a long run are not changed early: a stop later costs less.

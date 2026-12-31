@@ -33,6 +33,8 @@ test('a whole season: race mail is spread, arrives before race week and never co
   game.circuitMoments = () => [];
   // And what drivers have learned.
   game.traitEdge = () => 0;
+  // And the rain stops that leave the plan after a stop you ordered.
+  game.dropHiddenStops = () => {};
   // And the mood after a race against a rival.
   game.rivalMorale = () => 0;
   // So does the yellow flag, which stops passes near a car that ran wide.

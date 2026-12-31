@@ -2,7 +2,7 @@
  * Changing a car's pit plan while the race is being played lap by lap.
  * The plan is stored in the lap snapshots: each one holds how many stops the car has made and which tyre it is on.
  */
-import { isRainTyre, shouldChangeWornTyres } from './tyre-life';
+import { isRainTyre, shouldChangeWornTyres, stopPaysOff } from './tyre-life';
 import { extraSafetyCarStop, neutralisedStopChance, type NeutralisationKind } from './pit-wall';
 
 type PlannedCar = { name: string; fantasy: boolean; pitStops: number; tyre: string };
@@ -107,6 +107,28 @@ export function tyresUsed(laps: readonly PlannedLap[], car: CarKey): string {
     if (entry && entry.pitStops > stops) { used.push(entry.tyre[0]); stops = entry.pitStops; }
   }
   return used.join(' → ');
+}
+
+/**
+ * You call the car in on `lap` for `newTyre`. Later stops that only wait for other weather are dropped: the plan knows the
+ * weather of the whole race, you do not, and you are asked when it really changes. A second set of rain tyres stays only
+ * when it wins back the stop. Everything after a dropped stop goes too. Returns the race-log lines that no longer happen.
+ */
+export function dropWeatherStops(laps: readonly PlannedLap[], car: CarKey & { pitStops: number; tyre: string }, lap: number, newTyre: string, i: { totalLaps: number; wear: number; pitLoss: number }): string[] {
+  const wet = isRainTyre(newTyre);
+  let stops = car.pitStops, tyre = car.tyre;
+  for (const planned of laps) {
+    const entry = planned.lap > lap ? carOn(planned, car) : undefined;
+    if (!entry || entry.pitStops <= stops) continue;
+    // The first stop of the same kind is the one that is brought forward to this lap.
+    const spare = wet && stops > car.pitStops && !stopPaysOff({ tyre: newTyre, tyreAge: planned.lap - lap, wear: i.wear, laps: i.totalLaps - planned.lap, pitLoss: i.pitLoss });
+    if (isRainTyre(entry.tyre) === wet && !spare) { stops = entry.pitStops; tyre = entry.tyre; continue; }
+    const cancelled = laps.flatMap(later => (later.lap >= planned.lap ? later.events.filter(event => event.includes(car.name) && Number(/ pits on lap (\d+)/.exec(event)?.[1] ?? 0) >= planned.lap) : []));
+    for (const later of laps) if (later.lap >= planned.lap) later.events = later.events.filter(event => !cancelled.includes(event));
+    cancelPlannedStops(laps, car, planned.lap - 1, stops, tyre);
+    return [...new Set(cancelled)];
+  }
+  return [];
 }
 
 export type LiveStopReason = 'neutralisation' | 'worn-tyres';
