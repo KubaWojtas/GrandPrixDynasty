@@ -5,6 +5,8 @@ import { startingGridSnapshot } from '../domain/starting-grid';
 import type { Race, RaceLapSnapshot } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { stable } from './dock.feature';
+import { closeFight } from '../domain/battle-camera';
+import type { CloseUp, CloseUpCar } from '../pit-wall/battle-camera.component';
 
 type Car = RaceLapSnapshot['entries'][number];
 export type StartReport = { title: string; cars: { name: string; grid: number; now: number; places: number; text: string }[]; others: { name: string; text: string }[] };
@@ -122,5 +124,18 @@ export class AroundYouFeature {
         text: fight.passed ? `${length.charAt(0).toUpperCase()}${length.slice(1)} of pressure, then the move on lap ${fight.to}.` : `${length.charAt(0).toUpperCase()}${length.slice(1)} about a second apart.${fight.over ? ` ${ahead} kept the place.` : ''}`,
         place: `P${fight.position} and P${fight.position + 1}`, state: fight.over ? 'Over' : `${fight.gap.toFixed(1)} s apart`, own: own.has(fight.behind) || own.has(fight.ahead), over: fight.over };
     });
+  }
+
+  /** The fight to show close up under the live map, or null. It only follows the race and changes nothing in it. */
+  closeUp(this: AppComponent): CloseUp | null {
+    const race = this.pendingRace, flag = this.liveTrackFlag()?.kind;
+    if (!race || !this.liveRaceActive || flag === 'sc' || flag === 'red') return null;
+    const own = new Set(this.liveOwnCars.map(car => car.name)), laps = (race.liveSnapshots ?? []).slice(0, Math.max(0, this.liveRaceLap));
+    const fight = closeFight(laps, own, lap => !!this.neutralisationOnLap(race, lap));
+    if (!fight) return null;
+    const car = (name: string): CloseUpCar => ({ name: surname(name), own: own.has(name), color: own.has(name) ? '#f53b45' : this.teamColor(laps.at(-1)!.entries.find(entry => entry.name === name)!.team) });
+    const chaser = car(fight.chaser), target = car(fight.target), past = fight.to < 0;
+    return stable(this, 'close-up', { lap: fight.lap, position: fight.position, chaser, target, from: fight.from, to: fight.to, result: !past ? '' as const : chaser.own ? 'Past!' as const : 'Lost' as const,
+      label: past ? `${chaser.name} is past ${target.name} for P${fight.position}` : `${chaser.name} is ${fight.to.toFixed(1)} seconds behind ${target.name}, for P${fight.position}` });
   }
 }
