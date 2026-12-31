@@ -142,6 +142,8 @@ import { RaceSimulationFeature } from './features/race-simulation.feature';
 import { DriverMindsetFeature } from './features/driver-mindset.feature';
 import { DriverTraitsFeature } from './features/driver-traits.feature';
 import { RaceHighlightsFeature } from './features/race-highlights.feature';
+import { RaceSoundFeature, savedSound } from './features/race-sound.feature';
+import type { RaceMoment } from './domain/race-sounds';
 import { LiveRaceFeature } from './features/live-race.feature';
 import { RaceFinishFeature } from './features/race-finish.feature';
 import { CareerMediaFeature } from './features/career-media.feature';
@@ -969,6 +971,10 @@ export class AppComponent {
   /** Playback speed of the race: 1 is about a second per lap. */
   racePlaybackSpeed: RacePlaybackSpeed = 1;
   readonly racePlaybackSpeeds = [0.5, 1, 2, 4, 8] as const;
+  /** Sound on or off and its volume, as chosen in this browser. */
+  raceSound = savedSound();
+  /** What the live race showed when the sound last looked. */
+  soundMoment: RaceMoment | null = null;
   /** Whether the race carries on by itself after the decision that stopped it. */
   racePlaybackResumes = true;
   /** True while laps are played in one go; the race is saved once at the end instead of after every lap. */
@@ -1116,6 +1122,7 @@ export interface AppComponent extends
   DriverMindsetFeature,
   DriverTraitsFeature,
   RaceHighlightsFeature,
+  RaceSoundFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,
@@ -1195,6 +1202,7 @@ applyFeatures(AppComponent, [
   DriverMindsetFeature,
   DriverTraitsFeature,
   RaceHighlightsFeature,
+  RaceSoundFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,
