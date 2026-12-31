@@ -10,6 +10,8 @@ export type CloseFight = { lap: number; chaser: string; target: string; from: nu
 
 /** Seconds: a fight opens when the gap is this small for two laps in a row, and closes above the second value. */
 const OPENS = 1, CLOSES = 1.5;
+/** Seconds: a car further back than this does not make a close pass. */
+const FAR = 3;
 /** The first laps, when everyone is close together. */
 const START_LAPS = 2;
 
@@ -36,6 +38,29 @@ export function closeFight(laps: readonly Lap[], own: ReadonlySet<string>, quiet
     before = now;
   }
   return shown.sort((a, b) => Number(b.to < 0) - Number(a.to < 0) || a.position - b.position)[0] ?? null;
+}
+
+/** The pass of this car on a lap, over the car that ends the lap right next to him, or null. `won` above zero looks for a place gained, below zero for one lost. */
+export function passOn(before: Lap | undefined, now: Lap | undefined, name: string, won: number): CloseFight | null {
+  const running = (lap: Lap | undefined) => new Map((lap?.entries ?? []).filter(car => car.status !== 'DNF' && car.elapsedSeconds != null).map(car => [car.name, car]));
+  const then = running(before), after = running(now), me = after.get(name), was = then.get(name);
+  if (!me || !was || me.pitStops !== was.pitStops) return null;
+  const passes = [...after.values()].flatMap((other): CloseFight[] => {
+    const old = then.get(other.name), side = me.position - other.position;
+    if (!old || old.pitStops !== other.pitStops || Math.abs(side) !== 1 || (was.position - old.position) * side >= 0 || side * won > 0) return [];
+    const from = Math.abs(was.elapsedSeconds! - old.elapsedSeconds!);
+    return from > FAR ? [] : [{ lap: now!.lap, chaser: side < 0 ? name : other.name, target: side < 0 ? other.name : name, from, to: -Math.abs(me.elapsedSeconds! - other.elapsedSeconds!), position: Math.min(me.position, other.position) }];
+  });
+  return passes.sort((a, b) => a.from - b.from)[0] ?? null;
+}
+
+export type CloseUpCar = { name: string; color: string; own: boolean };
+/** One lap of a fight, ready to draw. `result` shows once the chaser is past. */
+export type CloseUp = { lap: number; position: number; chaser: CloseUpCar; target: CloseUpCar; from: number; to: number; result: '' | 'Past!' | 'Lost'; label: string };
+export function closeUpOf({ lap, position, from, to }: Omit<CloseFight, 'chaser' | 'target'>, chaser: CloseUpCar, target: CloseUpCar): CloseUp {
+  const past = to < 0;
+  return { lap, position, chaser, target, from, to, result: !past ? '' : chaser.own ? 'Past!' : 'Lost',
+    label: past ? `${chaser.name} is past ${target.name} for P${position}` : `${chaser.name} is ${to.toFixed(1)} seconds behind ${target.name}, for P${position}` };
 }
 
 export const ROAD = { width: 320, height: 48, front: 280 };

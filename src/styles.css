@@ -2766,7 +2766,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .pw-closeup strong{color:var(--ui-text);font:800 34px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:right}
 .pw-closeup strong.past{color:var(--ui-good)}
 .pw-closeup strong.lost{color:#ff6b74}
-.pw-closeup-road{display:block;width:100%;height:auto;overflow:hidden;border-radius:6px}
+.pw-closeup-road{display:block;justify-self:center;width:100%;max-width:334px;height:auto;overflow:hidden;border-radius:6px}
 .pw-closeup-asphalt{fill:#1d161c}
 .pw-closeup-edge{fill:none;stroke:#e8ebf0;stroke-opacity:.55;stroke-width:2}
 .pw-closeup-dash{fill:none;stroke:#5a4a52;stroke-width:2;stroke-dasharray:16 18}
@@ -3142,5 +3142,7 @@ gpd-race-highlights{display:block}
 .race-hl-change{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px;font-weight:700;white-space:nowrap}
 .race-hl-change.good{background:rgba(76,195,138,.14);color:#6fd6a4}.race-hl-change.bad{background:rgba(245,59,69,.16);color:#ff8a91}
 @media(max-width:900px){.race-hl{grid-template-columns:minmax(0,1fr);gap:12px}.race-hl .race-hl-map{top:8px;z-index:1;padding:12px 14px}.race-hl-map .pw-track{max-height:26vh}.race-hl-map .pw-track-car circle{r:15px}.race-hl-map .pw-track-car.own circle{r:22px;stroke-width:6}.race-hl-map .pw-track-car text{font-size:38px;stroke-width:10px}.race-hl-map .pw-track-car text.lead{font-size:34px}}
+/* The replay stays in view above the list, so on a phone it has to be small. */
+@media(max-width:760px){.race-hl-map .pw-track{max-height:17vh}.race-hl-map .pw-under-map{min-height:92px}.race-hl-map .pw-closeup{gap:4px 10px;padding:6px 10px}.race-hl-map .pw-closeup strong{font-size:22px}.race-hl-map .race-hl-actions{margin-top:8px}}
 @media(max-width:560px){.race-hl-list button{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.race-hl-text{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){.race-hl-list button{transition:none}.race-hl-list button:active{transform:none}}

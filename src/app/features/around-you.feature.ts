@@ -5,8 +5,7 @@ import { startingGridSnapshot } from '../domain/starting-grid';
 import type { Race, RaceLapSnapshot } from '../app.models';
 import type { AppComponent } from '../app.component';
 import { stable } from './dock.feature';
-import { closeFight } from '../domain/battle-camera';
-import type { CloseUp, CloseUpCar } from '../pit-wall/battle-camera.component';
+import { closeFight, closeUpOf, type CloseUp, type CloseUpCar } from '../domain/battle-camera';
 
 type Car = RaceLapSnapshot['entries'][number];
 export type StartReport = { title: string; cars: { name: string; grid: number; now: number; places: number; text: string }[]; others: { name: string; text: string }[] };
@@ -134,8 +133,6 @@ export class AroundYouFeature {
     const fight = closeFight(laps, own, lap => !!this.neutralisationOnLap(race, lap));
     if (!fight) return null;
     const car = (name: string): CloseUpCar => ({ name: surname(name), own: own.has(name), color: own.has(name) ? '#f53b45' : this.teamColor(laps.at(-1)!.entries.find(entry => entry.name === name)!.team) });
-    const chaser = car(fight.chaser), target = car(fight.target), past = fight.to < 0;
-    return stable(this, 'close-up', { lap: fight.lap, position: fight.position, chaser, target, from: fight.from, to: fight.to, result: !past ? '' as const : chaser.own ? 'Past!' as const : 'Lost' as const,
-      label: past ? `${chaser.name} is past ${target.name} for P${fight.position}` : `${chaser.name} is ${fight.to.toFixed(1)} seconds behind ${target.name}, for P${fight.position}` });
+    return stable(this, 'close-up', closeUpOf(fight, car(fight.chaser), car(fight.target)));
   }
 }

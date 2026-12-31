@@ -1,10 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, SimpleChanges, ViewChild, inject } from '@angular/core';
-import { ROAD, closeUpPose } from '../domain/battle-camera';
+import { ROAD, closeUpPose, type CloseUp, type CloseUpCar } from '../domain/battle-camera';
 import { TopCarComponent } from './top-car.component';
-
-export type CloseUpCar = { name: string; color: string; own: boolean };
-/** One lap of a fight, ready to draw. `result` shows once the chaser is past. */
-export type CloseUp = { lap: number; position: number; chaser: CloseUpCar; target: CloseUpCar; from: number; to: number; result: '' | 'Past!' | 'Lost'; label: string };
 
 /** A pass is done in this part of the lap, so there is time to read the result. */
 const PASS_PART = 0.6;

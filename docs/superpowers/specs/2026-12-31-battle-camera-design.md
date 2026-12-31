@@ -15,6 +15,12 @@ A strip under the live map with two cars from above, their names and places, and
 - With reduced motion the cars and the road stand still, and the gap changes once a lap.
 - The race knows the gap once a lap; in between the strip counts smoothly. It changes nothing in the race.
 
+## In the highlights
+
+- The strip is also under the replay map of the Highlights tab. It shows the pass a moment is about, when the two cars were within 3 seconds, and on the laps around it the fight as the live race showed it.
+- A lap with a pass takes 4 seconds in the replay, the others 2.
+- The fights are saved with the highlights. Highlights from before this change have none, and show the legend.
+
 ## Approaches
 
 1. **A strip next to the full map** (chosen): calm, and the overview stays.
