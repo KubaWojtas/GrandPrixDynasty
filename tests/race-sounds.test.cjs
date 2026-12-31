@@ -5,7 +5,7 @@ const { appTemplate } = require('./helpers/app-template.cjs');
 const { newCareer, startNextRace, tick } = require('./helpers/real-game.cjs');
 const { raceCues, readSoundSettings, DEFAULT_SOUND } = loadTs('src/app/domain/race-sounds.ts');
 
-const calm = { race: 'r', lap: 10, lights: 0, over: false, speed: 1, radio: '', decision: '', flag: '', stops: 0, out: 0, best: 5, points: true, slowStop: false, contact: false };
+const calm = { race: 'r', lap: 10, lights: 0, over: false, speed: 1, decision: '', flag: '', stops: 0, out: 0, best: 5, points: true, slowStop: false, contact: false };
 const cues = (now, before = {}) => raceCues({ ...calm, ...before }, { ...calm, lap: 11, ...now });
 
 test('each moment of the race has its own sound, and the cars are heard only after an event', () => {
@@ -14,7 +14,7 @@ test('each moment of the race has its own sound, and the cars are heard only aft
   assert.deepEqual(cues({}), []);
   assert.deepEqual(cues({ stops: 1 }), ['stop']);
   assert.deepEqual(cues({ stops: 1, slowStop: true }), ['slow-stop']);
-  assert.deepEqual(cues({ radio: 'a' }), ['radio']);
+  assert.deepEqual(cues({ decision: 'rain-11-' }), ['radio']);
   assert.deepEqual(cues({ flag: 'yellow' }), ['yellow', 'pass']);
   assert.deepEqual(cues({ flag: 'sc' }), ['safety-car', 'pass']);
   assert.deepEqual(cues({ flag: 'red' }), ['red', 'pass']);
@@ -29,10 +29,10 @@ test('the crowd is louder for points and loudest for a win', () => {
 });
 
 test('at most two sounds at once, one at high speed, and a sound never repeats while nothing changes', () => {
-  const busy = { out: 1, flag: 'sc', decision: 'safety-car-11-', radio: 'a', stops: 1 };
+  const busy = { out: 1, flag: 'sc', decision: 'safety-car-11-', stops: 1 };
   assert.deepEqual(cues(busy), ['contact', 'safety-car', 'pass']);
   assert.deepEqual(cues({ ...busy, speed: 4 }), ['contact']);
-  assert.deepEqual(cues({ radio: 'a', stops: 1, flag: 'yellow', speed: 8 }), []);
+  assert.deepEqual(cues({ stops: 1, flag: 'yellow', speed: 8 }), []);
   assert.deepEqual(raceCues({ ...calm, ...busy }, { ...calm, ...busy }), []);
   assert.deepEqual(cues({ flag: 'sc' }, { flag: 'sc' }), []);
 });
@@ -63,14 +63,15 @@ function played(follow) {
     tick();
     if (follow) { game.followRaceSound(); heard.push(...raceCues(before, game.soundMoment)); }
   }
-  return { heard, order: game.liveRaceLapSnapshot.entries.map(entry => `${entry.name} ${entry.elapsedSeconds}`) };
+  return { game, heard, order: game.liveRaceLapSnapshot.entries.map(entry => `${entry.name} ${entry.elapsedSeconds}`) };
 }
 
 test('a real race sounds from the lights to the flag, and listening changes nothing', () => {
-  const { heard, order } = played(true);
+  const { game, heard, order } = played(true);
   assert.deepEqual(heard.slice(0, 6), ['light', 'light', 'light', 'light', 'light', 'start']);
   assert.match(heard.at(-1), /^crowd/);
   assert.equal(heard.filter(cue => cue === 'start' || cue.startsWith('crowd')).length, 2);
+  assert.ok(heard.length < game.liveRaceLap, 'most laps are silent');
   assert.ok(heard.some(cue => cue === 'stop' || cue === 'slow-stop'), 'your cars stop');
   assert.deepEqual(played(false).order, order);
 });

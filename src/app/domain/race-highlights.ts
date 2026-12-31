@@ -1,4 +1,6 @@
 /** The key moments of a finished race, with only the laps around them, so the track map can replay each one. */
+import { closeFight, passOn } from './battle-camera';
+import { eventOn, type RaceCloseUp } from './event-camera';
 import { retirementOf } from './retirement';
 import { surname } from './storylines';
 
@@ -7,7 +9,11 @@ type Lap = { lap: number; entries: readonly Car[] };
 type Finisher = { name: string; position: number; status?: string };
 
 /** `change` is his place before and after, or what a stop won or lost; `won` counts the places, below zero when lost. */
-export type HighlightMoment = { label: string; from: number; to: number; text: string; change?: string; won: number };
+export type HighlightMoment = { label: string; from: number; to: number; text: string; change?: string; won: number; fights?: HighlightFight[]; events?: HighlightEvent[] };
+/** An event on a lap of this moment, with car numbers and places. */
+export type HighlightEvent = Omit<RaceCloseUp, 'cars'> & { cars: [car: number, position: number][] };
+/** A lap of a close fight in this moment: two car numbers, the gap before and after, and the place they fight for. See CloseFight. */
+export type HighlightFight = [lap: number, chaser: number, target: number, from: number, to: number, position: number];
 /** `cars` holds a car number (its place in the car list) and its gap to the leader, in race order. Lap 0 is the grid. */
 export type HighlightLap = { lap: number; seconds: number; cars: [car: number, gap: number][]; flag?: 'sc' | 'red' };
 export type HighlightDriver = { name: string; grid: number; finish: number; out?: string; best?: string; worst?: string };
@@ -91,7 +97,7 @@ export function raceHighlights(race: { circuit: string; snapshots: readonly Lap[
   }
   for (const incident of incidents) {
     if (used.has(incident) || !incident.weight || incident.lap < 2 || incident.lap > total) continue;
-    found.push({ label: `Lap ${incident.lap}`, from: incident.lap, to: incident.lap, text: incident.text, change: runs(incident.driver, incident.lap) ? change(incident.driver, incident.lap - 1, incident.lap) : undefined, won: 0, weight: incident.weight });
+    found.push({ label: `Lap ${incident.lap}`, from: incident.lap, to: incident.lap, driver: incident.driver, source: `lap ${incident.lap}`, text: incident.text, change: runs(incident.driver, incident.lap) ? change(incident.driver, incident.lap - 1, incident.lap) : undefined, won: 0, weight: incident.weight });
   }
   found.push(...raceMoments(snapshots, events, own));
 
@@ -114,13 +120,26 @@ export function raceHighlights(race: { circuit: string; snapshots: readonly Lap[
   const finishers = drivers.filter(driver => driver.finish > 0 && driver.name !== winner?.name);
   const finish = [winner ? `${surname(winner.name)} wins.` : '', ...finishers.map(driver => `${surname(driver.name)} finishes P${driver.finish}.`)].filter(Boolean).join(' ') || 'The race is over.';
 
+  const cars = first.map(car => ({ name: car.name, team: car.team, own: car.fantasy })), numbers = new Map(cars.map((car, number) => [car.name, number]));
+  // The pass this moment is about, and on the laps around it the fight as the live race showed it.
+  const fightsOf = (from: number, to: number, won: number, driver?: string): HighlightFight[] => replayLaps({ from, to }, total).flatMap((lap): HighlightFight[] => {
+    if (!lap || flagOn(lap, events)) return [];
+    const pass = driver && lap >= from && lap <= to ? passOn(snapshots[lap - 2], snapshots[lap - 1], driver, won) : null;
+    const fight = pass ?? closeFight(snapshots.slice(0, lap), new Set(driver ? [driver] : own), past => !!flagOn(past, events));
+    // A pass by a hair still counts as past.
+    return fight ? [[lap, numbers.get(fight.chaser)!, numbers.get(fight.target)!, tenth(fight.from), fight.to < 0 ? Math.min(-0.1, tenth(fight.to)) : tenth(fight.to), fight.position]] : [];
+  });
+  // Only the laps the moment is about: what happened a lap later belongs to another one.
+  const eventsOf = (from: number, to: number, driver?: string): HighlightEvent[] => snapshots.slice(from - 1, to).flatMap((_, index): HighlightEvent[] => {
+    const event = eventOn(snapshots.slice(0, from + index), events, new Set(driver ? [driver] : own));
+    return event ? [{ ...event, cars: event.cars.map(({ name, position }) => [numbers.get(name)!, position]) }] : [];
+  });
   const picked = found.sort((a, b) => b.weight - a.weight || a.from - b.from).slice(0, MOST_MOMENTS - 2).sort((a, b) => a.from - b.from || a.to - b.to);
   const moments: HighlightMoment[] = [
     { label: 'Start', from: 1, to: 1, text: starts.join(' '), won: own.reduce((sum, name) => sum + grid(name) - at(name, 1)!.position, 0) },
-    ...picked.map(({ label, from, to, text, change: shown, won }) => ({ label, from, to, text, ...(shown ? { change: shown } : {}), won })),
+    ...picked.map(({ label, from, to, text, change: shown, won, driver }) => { const fights = fightsOf(from, to, won, driver), shots = eventsOf(from, to, driver); return { label, from, to, text, ...(shown ? { change: shown } : {}), won, ...(fights.length ? { fights } : {}), ...(shots.length ? { events: shots } : {}) }; }),
     { label: 'Finish', from: total, to: total, text: finish, won: 0 },
   ];
-  const cars = first.map(car => ({ name: car.name, team: car.team, own: car.fantasy })), numbers = new Map(cars.map((car, number) => [car.name, number]));
   const needed = new Set(moments.flatMap(moment => replayLaps(moment, total)));
   const laps = [...needed].sort((a, b) => a - b).map((lap): HighlightLap => {
     if (!lap) return { lap, seconds: Math.round(snapshots[0].entries.find(car => car.position === 1)?.lapSeconds ?? 90), cars: [...first].sort((a, b) => grid(a.name) - grid(b.name)).map((car, place) => [numbers.get(car.name)!, tenth(place * GRID_GAP)]) };

@@ -57,6 +57,17 @@ test('a replay starts two laps early, so the lap before is driven too', () => {
   assert.deepEqual(replayLaps({ from: 54, to: 54 }, 54), [52, 53, 54]);
 });
 
+test('a pass and the laps around it can be shown close up, in the direction the moment tells', () => {
+  const won = race([A, B, M, C], [...same([A, B, M, C], 4), ...same([A, M, B, C], 4)]).moments[1];
+  // The cars are one second apart, so there is a fight on every lap once the start has settled.
+  assert.deepEqual(won.fights.map(([lap]) => lap), [4, 5, 6]);
+  assert.deepEqual(won.fights.find(fight => fight[0] === 5), [5, 2, 1, 1, -1, 2]);
+  const lost = race([A, M, B, C], [...same([A, M, B, C], 4), ...same([A, B, M, C], 4)]).moments[1];
+  assert.deepEqual(lost.fights.find(fight => fight[0] === 5), [5, 2, 1, 1, -1, 2]);
+  const flagged = race([A, B, M, C], [...same([A, B, M, C], 4), ...same([A, M, B, C], 4)], { events: ['SAFETY CAR deployed on lap 5 for debris on track.', 'Track clear on lap 7; racing resumes.'] });
+  assert.ok(flagged.moments.every(moment => (moment.fights ?? []).every(fight => fight[0] < 5 || fight[0] > 7)));
+});
+
 test('no laps or no cars of your own means no highlights', () => {
   assert.equal(raceHighlights({ circuit: 'Test', snapshots: [], events: [], results: [] }), null);
 });

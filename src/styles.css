@@ -2743,7 +2743,7 @@ gpd-pit-wall:has(.pw-livestage)~.race-live .race-notice{position:fixed;bottom:12
 body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-wire{display:none!important}
 .pw-lc>div:not(.pw-lc-modes){flex:1;min-width:0}
 .side-track{flex:0 1 640px;min-width:min(420px,100%);margin-top:6px}
-@media(max-width:760px){.side-track{flex-basis:auto;width:100%}}
+@media(max-width:760px){.side-track{display:block;flex-basis:auto;width:100%}}
 .pw-track-hero{width:100%}
 .pw-track-hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
 .pw-track-hero-head .pw-track-flag{margin:0}
@@ -2755,6 +2755,40 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .side-track .pw-track-base{stroke-width:44}
 .side-track .pw-track-line{stroke-width:9}
 .side-track .pw-track-legend{justify-content:flex-end;margin-top:4px}
+/* The place under the live map keeps its height, so nothing moves when a fight opens. */
+.pw-under-map{container-type:inline-size;min-height:78px;margin-top:8px}
+.pw-under-map .pw-track-legend{flex-wrap:wrap;gap:6px 18px;font-size:13px}
+.pw-closeup{display:grid;grid-template-columns:76px minmax(0,1fr) 76px 84px;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface)}
+.pw-closeup-car{min-width:0}
+.pw-closeup-car small{display:block;color:var(--ui-soft);font-size:13px;font-weight:700}
+.pw-closeup-car b{display:block;overflow:hidden;color:#c5cbd5;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.pw-closeup-car b.own{color:var(--ui-text)}
+.pw-closeup strong{color:var(--ui-text);font:800 34px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.pw-closeup strong.past{color:var(--ui-good)}
+.pw-closeup strong.lost{color:#ff6b74}
+.pw-closeup-road{display:block;justify-self:center;width:100%;max-width:334px;height:auto;overflow:hidden;border-radius:6px}
+.pw-closeup-asphalt{fill:#1d161c}
+.pw-closeup-edge{fill:none;stroke:#e8ebf0;stroke-opacity:.55;stroke-width:2}
+.pw-closeup-dash{fill:none;stroke:#5a4a52;stroke-width:2;stroke-dasharray:16 18}
+/* One car and one word: the word gets the room of the second name. */
+.pw-closeup.single{grid-template-columns:76px minmax(0,1fr) 172px}
+.pw-closeup.event strong{color:var(--ui-warn);font-size:28px;line-height:34px;white-space:nowrap}
+.pw-closeup.event strong.lost{color:#ff6b74}
+.pw-closeup-gravel{fill:#4a3f33}.pw-closeup-stone{fill:#7a6a55}
+.pw-closeup-marks{fill:none;stroke:#000;stroke-opacity:.75;stroke-width:3}
+.pw-closeup-smoke{fill:#a9b2c1;fill-opacity:.28}
+.pw-closeup-flash{stroke:#f5c842;stroke-width:2.5}
+.pw-closeup-sc{fill:#d9dee7}.pw-closeup-light{fill:#f5a623}
+@container (max-width:520px){
+  .pw-closeup{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 10px;padding:10px 12px}
+  .pw-closeup-car{display:flex;align-items:baseline;gap:6px}
+  .pw-closeup-car.front{grid-column:3;grid-row:1;justify-content:flex-end}
+  .pw-closeup strong{grid-column:2;grid-row:1;font-size:28px}
+  .pw-closeup-road{grid-column:1/-1;grid-row:2}
+  .pw-closeup.single{grid-template-columns:minmax(0,1fr) auto}
+  .pw-closeup.event strong{font-size:24px;line-height:28px}
+}
+@media(max-width:760px){.pw-under-map{min-height:112px}}
 .pw-livestage>.pw-livemid{display:contents}
 .pw-gl-name.ghost{color:#ff7b83;font-style:italic;font-weight:700}
 .page-hero-chips>span.chip-timing{display:inline-flex;align-items:center;gap:9px;padding-right:6px}
@@ -3119,5 +3153,7 @@ gpd-race-highlights{display:block}
 .race-hl-change{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px;font-weight:700;white-space:nowrap}
 .race-hl-change.good{background:rgba(76,195,138,.14);color:#6fd6a4}.race-hl-change.bad{background:rgba(245,59,69,.16);color:#ff8a91}
 @media(max-width:900px){.race-hl{grid-template-columns:minmax(0,1fr);gap:12px}.race-hl .race-hl-map{top:8px;z-index:1;padding:12px 14px}.race-hl-map .pw-track{max-height:26vh}.race-hl-map .pw-track-car circle{r:15px}.race-hl-map .pw-track-car.own circle{r:22px;stroke-width:6}.race-hl-map .pw-track-car text{font-size:38px;stroke-width:10px}.race-hl-map .pw-track-car text.lead{font-size:34px}}
+/* The replay stays in view above the list, so on a phone it has to be small. */
+@media(max-width:760px){.race-hl-map .pw-track{max-height:17vh}.race-hl-map .pw-under-map{min-height:92px}.race-hl-map .pw-closeup{gap:4px 10px;padding:6px 10px}.race-hl-map .pw-closeup strong,.race-hl-map .pw-closeup.event strong{font-size:22px;line-height:22px}.race-hl-map .race-hl-actions{margin-top:8px}}
 @media(max-width:560px){.race-hl-list button{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.race-hl-text{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){.race-hl-list button{transition:none}.race-hl-list button:active{transform:none}}
