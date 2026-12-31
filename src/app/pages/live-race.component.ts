@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AppComponent } from '../app.component';
 
@@ -13,9 +13,13 @@ import type { AppComponent } from '../app.component';
   imports: [CommonModule, FormsModule],
   templateUrl: './live-race.component.html'
 })
-export class LiveRaceComponent {
+export class LiveRaceComponent implements DoCheck, OnDestroy {
   /** The game: state, numbers and actions. */
   @Input({ required: true }) g!: AppComponent;
   /** The same value the main template has here. */
   @Input({ required: true }) liveRace!: NonNullable<AppComponent['pendingRace']>;
+
+  /** The sounds follow what this page shows, and stop when you leave it. */
+  ngDoCheck(): void { this.g.followRaceSound(); }
+  ngOnDestroy(): void { this.g.stopRaceSound(); }
 }

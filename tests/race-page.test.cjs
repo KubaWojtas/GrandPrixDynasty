@@ -25,7 +25,7 @@ test('qualifying, grid and race plan are calm cards', () => {
 
 test('live race keeps its controls and decisions', () => {
   assert.match(race, /class="ui-card race-live"/);
-  for (const call of ['autoRace()', 'skipToNextDecision()', 'finishRace()', 'setRacePlaybackSpeed(speed)', 'toggleStrategyPlanner()', 'boxFromPopup()', "stayOutFromPopup('stay')", "stayOutFromPopup('overcut')", 'answerRaceCall(option.choice)', 'handleRadioAction(radio)']) assert.ok(race.includes(call), call);
+  for (const call of ['autoRace()', 'skipToNextDecision()', 'finishRace()', 'toggleStrategyPlanner()', 'boxFromPopup()', "stayOutFromPopup('stay')", "stayOutFromPopup('overcut')", 'answerRaceCall(option.choice)', 'handleRadioAction(radio)']) assert.ok(race.includes(call), call);
   assert.doesNotMatch(race, />[A-Z][A-Z ]{6,}</);
 });
 

@@ -299,7 +299,6 @@ export class PitWallFeature {
       const stage = this.raceStage();
       if (stage === 'live' && !this.liveRaceOver) {
         list.push({ key: 'playpause', label: this.autoRaceHandleActive ? 'Pause' : this.liveRaceLap === 0 ? 'Lights out' : 'Resume' });
-        list.push({ key: 'speed', label: `Speed ${this.racePlaybackSpeed}×` });
         list.push({ key: 'skip', label: 'Skip to next call' });
         list.push({ key: 'finish', label: 'Simulate to the flag' });
       }
@@ -324,7 +323,6 @@ export class PitWallFeature {
     else if (key === 'grid') this.strategyScreenOpen = false;
     else if (key === 'fullgrid') { this.pwFullGrid = !this.pwFullGrid; if (this.pwFullGrid) setTimeout(() => document.querySelector('.final-grid-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
     else if (key === 'playpause') { if (!this.pendingRaceDecision) this.autoRace(); }
-    else if (key === 'speed') { const speeds = this.racePlaybackSpeeds; this.setRacePlaybackSpeed(speeds[(speeds.indexOf(this.racePlaybackSpeed) + 1) % speeds.length]); }
     else if (key === 'skip') { if (!this.pendingRaceDecision) this.skipToNextDecision(); }
     else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
