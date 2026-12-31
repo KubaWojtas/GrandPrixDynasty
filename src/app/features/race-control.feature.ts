@@ -116,7 +116,7 @@ export class RaceControlFeature {
   /** Laps a new set of these tyres does before it is worn out. */
   tyreLapsFor(this: AppComponent, race: Race, car: Car, tyre: string): number {
     if (tyreLife.isRainTyre(tyre)) return tyreLife.RAIN_TYRE_STINT_LAPS;
-    const wear = this.raceTyreWear(race, car) * lapPace.tyreWearFactor(this.driverAttributeValue(car.name, 'tyreManagement', car.driverRating ?? 80));
+    const wear = this.raceTyreWear(race, car) * lapPace.tyreWearFactor(this.driverAttributeValue(car.name, 'tyreManagement', car.driverRating ?? 80) + this.traitEdge(car.name, 'tyreManagement'));
     let laps = 1;
     while (laps < 80 && tyreLife.tyreCondition(tyre, laps + 1, wear) >= WORN_OUT) laps++;
     return Math.min(laps, this.circuitProfileForRace(race).maxStint ?? laps);

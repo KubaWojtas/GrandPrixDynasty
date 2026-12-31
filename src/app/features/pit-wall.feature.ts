@@ -742,14 +742,16 @@ export class PitWallFeature {
       const big = ['event-red-flag', 'event-safety-car', 'event-yellow-flag', 'event-weather', 'event-incident'].includes(kind) || /spin|crash/.test(text);
       if (!big && !mine(text)) return;
       if (kind === 'event-strategy' || /^(team decision|track):/.test(text) || (/^pit wall:/.test(text) && !mine(text))) return;
-      const label = /spin/.test(text) ? 'Spin' : /defend|holds off|keeps .* behind/.test(text) ? 'Defending' : this.sentence(this.raceEventLabel(event).split(' / ')[0].toLowerCase());
+      const label = kind === 'event-trait' ? 'Driver trait' : /spin/.test(text) ? 'Spin' : /defend|holds off|keeps .* behind/.test(text) ? 'Defending' : this.sentence(this.raceEventLabel(event).split(' / ')[0].toLowerCase());
       const tone = kind === 'event-red-flag' || kind === 'event-incident' ? 'bad' : kind === 'event-safety-car' || kind === 'event-yellow-flag' ? 'warn' : mine(text) ? 'own' : '';
       const named = /\blap (\d+)/i.exec(event);
       const lap = named ? Number(named[1]) : i + 1;
       // One item per kind of moment per lap, so a Safety Car does not fill the whole wire.
       if (tone !== 'own' && list.some(item => item.lap === lap && item.label === label)) return;
-      list.push({ lap, label, text: event, tone });
+      list.push({ lap, label, text: event.replace(/^TRAIT: /, ''), tone });
     }));
+    // A trait is named once a race, so the other moments of that lap do not push it off the wire.
+    list.sort((a, b) => a.lap - b.lap || Number(a.label === 'Driver trait') - Number(b.label === 'Driver trait'));
     // One row of four together with the fights.
     return stable(this, 'pw-wire', list.slice(this.fightCards().length - 4).reverse());
   }

@@ -37,7 +37,7 @@ export class DriverMindsetFeature {
   }
   driverPressurePace(this: AppComponent, name: string): number {
     const pressure = this.driverTitlePressure(name);
-    return pressure ? mindset.pressurePace(this.driverPersonality(name), this.driverAttributeValue(name, 'composure', this.driverRatingForName(name)), pressure, this.driverStyle(name)) : 0;
+    return pressure ? mindset.pressurePace(this.driverPersonality(name), this.driverAttributeValue(name, 'composure', this.driverRatingForName(name)) + this.traitEdge(name, 'composure'), pressure, this.driverStyle(name)) : 0;
   }
   /** Mood, title pressure and fitness of a rival, in seconds a lap. Your own drivers use driverLapTimeAdjustment. */
   rivalLapTimeAdjustment(this: AppComponent, name: string): number {

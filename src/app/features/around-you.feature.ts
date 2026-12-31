@@ -36,7 +36,7 @@ export class AroundYouFeature {
   rollTheStart(this: AppComponent, race: Race, snapshot: RaceLapSnapshot): void {
     const cars = snapshot.entries.filter(car => car.status !== 'DNF' && car.elapsedSeconds != null);
     for (const car of cars) {
-      const random = this.hashRandom(`start-${race.simulationSeed}-${car.name}`), starts = this.driverAttributeValue(car.name, 'starts', car.driverRating ?? 80), roll = random();
+      const random = this.hashRandom(`start-${race.simulationSeed}-${car.name}`), starts = this.driverAttributeValue(car.name, 'starts', car.driverRating ?? 80) + this.traitEdge(car.name, 'starts'), roll = random();
       if (roll < moments.stallChance(starts)) this.stallOnGrid(snapshot, race, car, 11 + random() * 6);
       else if (roll < moments.stallChance(starts) + moments.slowStartChance(starts)) {
         const lost = 1.2 + random() * 1.8;
@@ -45,6 +45,7 @@ export class AroundYouFeature {
       }
     }
     this.reorderLiveLap(snapshot);
+    for (const car of cars) if (car.fantasy && (car.startingGridPosition ?? car.position) - car.position >= 2) this.showTrait(snapshot, race, car.name, 'first-lap-hero');
     const random = this.hashRandom(`first-lap-${race.simulationSeed}`), wet = raceWeather.wetnessOn(this.skyOf(race), 1) > raceWeather.SLICKS_WORK;
     if (random() >= moments.firstLapContactChance(wet)) return;
     const order = snapshot.entries.filter(car => car.status !== 'DNF'), pairs = order.slice(1).map((car, at) => [order[at], car] as const).filter(([ahead, behind]) => (behind.elapsedSeconds ?? 0) - (ahead.elapsedSeconds ?? 0) < 1 && !(ahead.team === behind.team && ahead.fantasy === behind.fantasy));

@@ -239,9 +239,9 @@ export class RaceSimulationFeature {
         const racePaceSkill=this.driverAttributeValue(attributeName,'racePace',entry.driverRating);
         const consistencySkill=this.driverAttributeValue(attributeName,'consistency',entry.driverRating);
         const racecraftSkill=this.driverAttributeValue(attributeName,'racecraft',entry.driverRating);
-        const tyreManagementSkill=this.driverAttributeValue(attributeName,'tyreManagement',entry.driverRating);
-        const wetWeatherSkill=this.driverAttributeValue(attributeName,'wetWeather',entry.driverRating);
-        const startsSkill=this.driverAttributeValue(attributeName,'starts',entry.driverRating);
+        const tyreManagementSkill=this.driverAttributeValue(attributeName,'tyreManagement',entry.driverRating)+this.traitEdge(attributeName,'tyreManagement');
+        const wetWeatherSkill=this.driverAttributeValue(attributeName,'wetWeather',entry.driverRating)+this.traitEdge(attributeName,'wetWeather');
+        const startsSkill=this.driverAttributeValue(attributeName,'starts',entry.driverRating)+this.traitEdge(attributeName,'starts');
         const composureSkill=this.driverAttributeValue(attributeName,'composure',entry.driverRating);
         // AI pit wall re-evaluates the planned stop using live race conditions.
         // Keep player-controlled fantasy stops untouched; rival decisions are deterministic
@@ -351,7 +351,7 @@ export class RaceSimulationFeature {
         const tyreAdvantage = raceRisk.tyreAdvantage(tyreConditionDelta);
         const passChanceBase = raceRisk.passChanceBase({hasCarAhead:!!ahead,gapToAhead,paceDelta,drsBonus,tyreAdvantage,passingFactor,battleModeFactor});
         const racecraftFactor=raceRisk.racecraftFactor(racecraftSkill);
-        const defenderSkill=ahead?this.driverAttributeValue(ahead.driver.name,'defending',ahead.driverRating):70;
+        const defenderSkill=ahead?this.driverAttributeValue(ahead.driver.name,'defending',ahead.driverRating)+this.traitEdge(ahead.driver.name,'defending'):70;
         const defendingFactor=raceRisk.defendingFactor(defenderSkill);
         const passChance=passChanceBase*racecraftFactor;
         // Driver behaviour is an input to race outcomes: stronger/aggressive drivers attack more,

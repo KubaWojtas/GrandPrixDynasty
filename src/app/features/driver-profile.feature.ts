@@ -6,9 +6,10 @@ import { careerStartYear, driverHistory, historyTotals, type DriverHistorySeason
 import { injuryName, injuryOutcome } from '../domain/driver-injuries';
 import { driverSeasonStats, estimatedAttribute, type DriverSeasonStats } from '../domain/driver-profile';
 import { DRIVER_TYPES } from '../domain/driver-types';
+import type { DriverTraitsView } from './driver-traits.feature';
 
 export type DriverProfileView = {
-  name: string; team: string; age: number; rating: number; potential: string; type: string; typeSummary: string;
+  name: string; team: string; age: number; rating: number; potential: string; type: string; typeSummary: string; traits: DriverTraitsView;
   own: boolean; exact: boolean;
   attributes: { label: string; value: number }[];
   /** The same skills, strongest first. */
@@ -153,7 +154,7 @@ export class DriverProfileFeature {
     return {
       name, team, age, rating,
       potential: own || team === 'Academy' ? String(profile.potential) : this.driverComparisonPotentialLabel(name),
-      type: this.driverTypeLabel(name), typeSummary: this.driverTypeSummary(name),
+      type: this.driverTypeLabel(name), typeSummary: this.driverTypeSummary(name), traits: this.driverTraitsView(name, !!own),
       own: !!own, exact: measured, attributes, skills: [...attributes].sort((a, b) => b.value - a.value),
       seasonPlace: season.starts && standing ? this.driverStandings.findIndex(row => row.name === name) + 1 : null,
       season, history: history.slice().reverse(), f1Seasons: f1History.length, totals: historyTotals(f1History), moments,
