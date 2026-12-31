@@ -12,7 +12,7 @@ Approved on 2026-12-31. The goal: a live race that you hear, without changing an
 | A decision for you | The radio beep. Ordinary radio messages are silent: they come almost every lap |
 | Yellow flag, Safety Car, red flag | A warning tone, heavier for a red flag |
 | Contact, damage or retirement of your car | A dull thud |
-| Rain | A soft hiss, louder in heavy rain |
+| It starts to rain | A soft hiss of three seconds, once |
 | The flag | The crowd, louder when you score points and loudest when you win |
 
 ## Rules

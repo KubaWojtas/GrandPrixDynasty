@@ -5,7 +5,7 @@ const { appTemplate } = require('./helpers/app-template.cjs');
 const { newCareer, startNextRace, tick } = require('./helpers/real-game.cjs');
 const { raceCues, readSoundSettings, DEFAULT_SOUND } = loadTs('src/app/domain/race-sounds.ts');
 
-const calm = { race: 'r', lap: 10, lights: 0, over: false, speed: 1, decision: '', flag: '', stops: 0, out: 0, best: 5, points: true, slowStop: false, contact: false };
+const calm = { race: 'r', lap: 10, lights: 0, over: false, speed: 1, decision: '', flag: '', rain: false, stops: 0, out: 0, best: 5, points: true, slowStop: false, contact: false };
 const cues = (now, before = {}) => raceCues({ ...calm, ...before }, { ...calm, lap: 11, ...now });
 
 test('each moment of the race has its own sound, and the cars are heard only after an event', () => {
@@ -20,6 +20,15 @@ test('each moment of the race has its own sound, and the cars are heard only aft
   assert.deepEqual(cues({ flag: 'red' }), ['red', 'pass']);
   assert.deepEqual(cues({ contact: true }), ['contact', 'pass']);
   assert.deepEqual(cues({ out: 1 }), ['contact', 'pass']);
+});
+
+test('rain is heard once, when it starts', () => {
+  assert.deepEqual(cues({ rain: true }), ['rain']);
+  assert.deepEqual(cues({ rain: true }, { rain: true }), []);
+  assert.deepEqual(cues({}, { rain: true }), []);
+  assert.deepEqual(cues({ rain: true, decision: 'rain-11-' }), ['radio', 'rain']);
+  assert.deepEqual(cues({ lap: 1, rain: true }, { lap: 0, lights: 5 }), ['start', 'rain']);
+  assert.doesNotMatch(require('node:fs').readFileSync('src/app/pit-wall/race-sound-player.ts', 'utf8'), /setRain|drops/, 'nothing keeps playing in the background');
 });
 
 test('the crowd is louder for points and loudest for a win', () => {

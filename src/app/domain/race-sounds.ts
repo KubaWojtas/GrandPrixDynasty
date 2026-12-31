@@ -7,6 +7,8 @@ export type RaceMoment = {
   /** The open question, or ''. Radio messages come almost every lap, so they make no sound. */
   decision: string;
   flag: '' | 'yellow' | 'sc' | 'red';
+  /** It rains on this lap, a drizzle too. */
+  rain: boolean;
   /** Your own cars together: stops made, cars retired, best position, and whether a car scores. */
   stops: number; out: number; best: number; points: boolean;
   /** This lap: a slow stop or contact for one of your cars. */
@@ -28,13 +30,15 @@ export function raceCues(before: RaceMoment | null, now: RaceMoment): RaceCue[] 
   if (now.lap - before.lap > 1) return asked ? ['radio'] : [];
   if (now.lights > before.lights) return ['light'];
   const newLap = now.lap > before.lap;
-  if (newLap && now.lap === 1) return ['start'];
+  if (newLap && now.lap === 1) return now.rain ? ['start', 'rain'] : ['start'];
   if (now.over && !before.over) return [now.best === 1 ? 'crowd-win' : now.points ? 'crowd-points' : 'crowd'];
   const flag = now.flag !== before.flag, fast = now.speed >= FAST, cues: RaceCue[] = [];
   if (now.out > before.out || (newLap && now.contact)) cues.push('contact');
   if (flag && now.flag === 'red') cues.push('red');
   if (flag && now.flag === 'sc') cues.push('safety-car');
   if (asked) cues.push('radio');
+  // Once, when it starts to rain.
+  if (!fast && now.rain && !before.rain) cues.push('rain');
   if (!fast && now.stops > before.stops) cues.push(now.slowStop ? 'slow-stop' : 'stop');
   if (!fast && flag && now.flag === 'yellow') cues.push('yellow');
   const heard = cues.slice(0, fast ? 1 : MOST_CUES);
