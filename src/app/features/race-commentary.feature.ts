@@ -1,9 +1,17 @@
+import { strongestRival } from '../domain/driver-relationships';
+import { radioNow, type RadioMessage } from '../domain/driver-radio';
+import { skyOn } from '../domain/race-weather';
 import { type PodiumStory, podiumStory } from '../domain/podium';
 import type { AppComponent } from '../app.component';
 import { evaluateWeekendGoal } from '../domain/weekend-goals';
 import { commentaryForEvent, commentaryHash, personaFor, personaLabel, radioLine, type CommentaryLine, type DriverPersona } from '../domain/race-commentary';
 
 const feedCache = new WeakMap<object, { key: string; lines: CommentaryLine[] }>();
+
+/** The message on each lap, so it is worked out only once. */
+const radioOnLap = new WeakMap<object, (RadioMessage & { short: string }) | null>();
+/** From this friction your two drivers do not ask each other nicely. */
+const TENSE_FRICTION = 55;
 
 /**
  * Live commentary feed for the race view: broadcast lines for what happens on track,
@@ -90,6 +98,28 @@ export class RaceCommentaryFeature {
   /** Radio personality shown next to your drivers in the live race. */
   driverVoice(this: AppComponent, name: string): DriverPersona { return personaFor(this.driverPersonality(name), name); }
   driverRadioPersona(this: AppComponent, name: string): string { return personaLabel(this.driverVoice(name)); }
+
+  /** What one of your drivers says on the radio now, or null. It only follows the race and changes nothing in it. */
+  driverRadio(this: AppComponent): (RadioMessage & { short: string }) | null {
+    const race = this.pendingRace, laps = (race?.liveSnapshots ?? []).slice(0, Math.max(0, this.liveRaceLap)), now = laps.at(-1);
+    if (!race || !this.liveRaceActive || !now) return null;
+    // Worked out once a lap: it goes through your whole career.
+    const known = radioOnLap.get(now);
+    if (known !== undefined) return known;
+    const past = this.ownRaces(), league = this.leagueState?.id ?? '', here = past.filter(item => item.year === this.seasonYear - 1 && item.league === league && item.race === `${this.nextRace.name} Grand Prix`);
+    const others = new Set(now.entries.filter(car => !car.fantasy).map(car => car.name)), sky = this.skyOf(race), pair = this.teammateRelationship();
+    const message = radioNow(laps, {
+      key: `${race.simulationSeed}`, laps: race.totalLaps ?? 57, tense: !!pair && pair.friction >= TENSE_FRICTION,
+      quiet: lap => !!this.neutralisationOnLap(race, lap), rainStarts: lap => lap > 1 && skyOn(sky, lap) > 0 && skyOn(sky, lap - 1) === 0,
+      drivers: this.liveOwnCars.map(({ name }) => ({
+        name, voice: this.driverVoice(name), rival: strongestRival(name, Object.values(this.paddockDriverRelationships), others)?.rival, readsRain: this.hasTrait(name, 'reads-the-rain'),
+        outHereLastYear: here.some(item => item.own.some(car => car.name === name && car.out)), hadPodium: past.some(item => item.own.some(car => car.name === name && !car.out && car.position <= 3)),
+      })),
+    });
+    const shown = message && { ...message, short: message.driver.split(' ').slice(-1)[0] };
+    radioOnLap.set(now, shown);
+    return shown;
+  }
 
   trackCommentary(this: AppComponent, _index: number, line: CommentaryLine): string { return line.id; }
 

@@ -2789,6 +2789,18 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
   .pw-closeup.event strong{font-size:24px;line-height:28px}
 }
 @media(max-width:760px){.pw-under-map{min-height:112px}}
+/* Your driver on the radio: below the chips, level with the close-up under the map. */
+.page-hero-live .page-hero-main>.page-hero-body:has(.pw-radio-place){display:flex;flex-direction:column;align-self:stretch}
+.pw-radio-place{margin-top:auto}
+.pw-radio{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:10px 14px;max-width:640px;margin-top:22px;padding:14px 18px 18px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);transition:opacity .25s ease-out,transform .25s ease-out}
+@starting-style{.pw-radio{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.pw-radio{transition:opacity .25s}@starting-style{.pw-radio{transform:none}}}
+.pw-radio svg{width:40px;height:24px;overflow:visible}
+.pw-radio path{fill:none;stroke:var(--ui-accent);stroke-width:3;stroke-linecap:round}
+.pw-radio p{margin:0}.pw-radio b{display:block;font-size:16px;font-weight:800}.pw-radio small{display:block;color:var(--ui-soft);font-size:13px}
+.pw-radio q{grid-column:1/-1;font-size:22px;font-weight:600;line-height:1.25;quotes:'“' '”';text-wrap:pretty}
+@media(max-width:1200px){.pw-radio{margin-bottom:12px}}
+@media(max-width:760px){.pw-radio{margin-top:16px;padding:12px 14px 14px}.pw-radio q{font-size:18px}}
 .pw-livestage>.pw-livemid{display:contents}
 .pw-gl-name.ghost{color:#ff7b83;font-style:italic;font-weight:700}
 .page-hero-chips>span.chip-timing{display:inline-flex;align-items:center;gap:9px;padding-right:6px}
