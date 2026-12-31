@@ -58,11 +58,51 @@ test('a decision stops the race and answering it starts the race again, unless i
   tick(); tick();
   game.openRaceDecision('vsc', 'test');
   assert.equal(tick(), 0);
+  const lap = game.liveRaceLap;
   game.applyRaceDecision('stay');
+  assert.equal(game.liveRaceLap, lap + 1, 'the next lap starts at once');
+  game.pendingRaceDecision = null;
+  if (!game.autoRaceHandle) game.startRaceClock();
   assert.equal(tick(), 1, 'the race carries on');
-  game.autoRace();
+  if (game.autoRaceHandle) game.autoRace();
   game.skipToNextDecision();
   if (game.pendingRaceDecision) { game.letEngineerDecide(); assert.equal(tick(), 0, 'it was paused before, so it stays paused'); }
+});
+
+test('resuming drives the next lap at once, and another speed does not', () => {
+  const game = lightsOut(startedRace(11));
+  game.autoRace();
+  assert.equal(game.autoRaceHandleActive, false);
+  game.autoRace();
+  assert.equal(game.liveRaceLap, 2);
+  game.setRacePlaybackSpeed(2);
+  assert.equal(game.liveRaceLap, 2);
+  game.setRacePlaybackSpeed(1);
+});
+
+test('the race is over when the winner has driven his last lap, not when he starts it', () => {
+  const game = startedRace(11), total = game.pendingRace.totalLaps;
+  playTo(game, total - 1);
+  assert.equal(game.onLastLap(), false);
+  game.autoRace();
+  assert.equal(game.liveRaceLap, total);
+  assert.deepEqual([game.onLastLap(), game.liveRaceOver, game.racePlaybackStatus, game.liveMapLapMs()], [true, false, 'The last lap.', 6000]);
+  game.pendingRaceDecision = null;
+  tick();
+  assert.deepEqual([game.liveRaceOver, game.autoRaceHandleActive, game.liveMapLapMs()], [true, false, 6000], 'the others come home at the same pace');
+  game.autoRace();
+  assert.equal(game.liveRaceOver, true, 'nothing starts again after the flag');
+});
+
+test('on the map every car comes home and rolls out behind the car in front', () => {
+  const { homeAfter, rollOut } = loadTs('src/app/domain/coming-home.ts');
+  const behind = Array.from({ length: 22 }, (_, order) => order * 0.04), end = homeAfter(behind);
+  for (let t = 0; t <= end; t += 0.01) {
+    const cars = behind.map((gap, order) => rollOut(t - gap, order));
+    cars.forEach((at, order) => { if (order) assert.ok(at < cars[order - 1], `car ${order} stays behind at ${t}`); });
+  }
+  assert.ok(behind.every((gap, order) => rollOut(end - gap, order) > 1), 'every car crosses the line');
+  assert.equal(rollOut(0.7, 3), 0.7);
 });
 
 test('skipping stops at your next decision or at the flag, never further', () => {

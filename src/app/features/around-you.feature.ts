@@ -69,7 +69,7 @@ export class AroundYouFeature {
   /** After lap 1, for one lap: how your cars started and what happened to the others. */
   startReport(this: AppComponent): StartReport | null {
     const race = this.pendingRace, first = race?.liveSnapshots?.[0];
-    if (!race || !first || this.liveRaceLap !== 1 || this.pendingRaceDecision) return null;
+    if (!race || !first || this.pendingRaceDecision || !(this.liveRaceLap === 1 || (this.liveRaceLap === 2 && this.questionCovered(1)))) return null;
     const grid = new Map(startingGridSnapshot(first).entries.map(entry => [entry.name, entry.position])), running = first.entries.filter(car => car.status !== 'DNF');
     const gained = (car: Car) => (grid.get(car.name) ?? car.position) - car.position;
     const said = (name: string): string => {
@@ -127,14 +127,14 @@ export class AroundYouFeature {
     });
   }
 
+  /** You answered a question on that lap. It covered the page, and your answer starts the next lap, so what was new then shows a lap later. */
+  questionCovered(this: AppComponent, lap: number): boolean { return this.handledRaceDecisionKeys.some(key => key.endsWith(`:${lap}`)); }
   /** A crash, contact or other event of this lap to show close up, or null. It goes before a fight. */
   eventCloseUp(this: AppComponent): EventCloseUp | null {
     const race = this.pendingRace, laps = (race?.liveSnapshots ?? []).slice(0, Math.max(0, this.liveRaceLap)), now = laps.at(-1);
     if (!race || !this.liveRaceActive || !now) return null;
     const own = new Set(this.liveOwnCars.map(car => car.name)), log = [...now.events, ...(race.raceEvents ?? [])];
-    // A question on that lap covered the picture, so it shows once you have answered.
-    const covered = this.handledRaceDecisionKeys.some(key => key.endsWith(`:${now.lap - 1}`));
-    const event = eventOn(laps, log, own) ?? (covered ? eventOn(laps.slice(0, -1), log, own) : null);
+    const event = eventOn(laps, log, own) ?? (this.questionCovered(now.lap - 1) ? eventOn(laps.slice(0, -1), log, own) : null);
     return event && stable(this, 'event-close-up', { ...event, lap: now.lap, label: eventLabel(event), cars: event.cars.map(({ name, position }) => ({ name: surname(name), position, own: own.has(name), color: own.has(name) ? '#f53b45' : this.teamColor(now.entries.find(entry => entry.name === name)!.team) })) });
   }
   /** The fight to show close up under the live map, or null. It only follows the race and changes nothing in it. */

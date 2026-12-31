@@ -64,8 +64,7 @@ test('real races show events of your cars', () => {
     game.autoRace();
     while (!game.liveRaceOver) {
       if (game.pendingRaceDecision) { game.handledRaceDecisionKeys.push(`${game.pendingRaceDecision.kind}:${game.pendingRaceDecision.lap}`); game.pendingRaceDecision = null; }
-      if (!game.autoRaceHandle) game.autoRace();
-      tick();
+      if (game.autoRaceHandle) tick(); else game.autoRace();
       const event = game.eventCloseUp();
       if (covered) { assert.ok(event, `${covered} shows after the question`); afterwards++; }
       covered = event && game.pendingRaceDecision ? event.kind : '';

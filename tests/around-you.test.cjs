@@ -11,6 +11,7 @@ function onGrid(team = 'Williams', seed = 12) {
   const game = newCareer(team, seed);
   startNextRace(game, false);
   game.stopAutoRace();
+  game.racePlaybackResumes = false;
   return game;
 }
 function raceAt(lap, team, seed) {
@@ -88,8 +89,12 @@ test('after lap 1 a card tells how your cars started, and it is gone on lap 2', 
   assert.equal(report.cars.length, own(game).length);
   for (const car of report.cars) { assert.equal(car.places, car.grid - car.now); assert.ok(car.text); }
   assert.ok(report.title);
+  game.handledRaceDecisionKeys = [];
   game.nextRaceLap();
   assert.equal(game.startReport(), null);
+  game.pendingRaceDecision = null;
+  game.handledRaceDecisionKeys = ['damage:1'];
+  assert.ok(game.startReport(), 'a question on lap 1 covered the card');
 });
 
 test('the car that laps another loses time, but no place', () => {

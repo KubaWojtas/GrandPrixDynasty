@@ -20,6 +20,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 | GPD-125 | Race week places | Every Grand Prix gets its own flavour, such as the yacht party in Monaco or the tifosi in Monza, with one small choice. |
 | GPD-126 | A factory that shows your season | The headquarters visibly changes: new buildings, a trophy cabinet, a quiet or a cheering workforce. |
 | GPD-127 | Rival principals as people | They call you, tease you after a win or propose a deal, and remember how you treated them. |
+| GPD-129 | A race without waiting | After a decision or Resume the next lap starts at once, and at the flag every car comes home instead of only the winner. |
 | GPD-128 | Season awards evening | A gala after the last race with prizes, speeches and a look back at the best moments of the season. |
 
 ## Epics: new ways to play

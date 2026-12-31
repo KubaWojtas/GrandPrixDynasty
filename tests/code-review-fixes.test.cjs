@@ -25,7 +25,7 @@ test('walking away from a rejected sponsor bid is saved', () => {
 });
 
 test('a live race without a lap count is not over at lap 0', () => {
-  assert.match(app, /const totalLaps = this\.pendingRace\.totalLaps \|\| this\.circuitRaceLaps\(this\.pendingRace\.name\);\n    return totalLaps > 0 && this\.liveRaceLap >= totalLaps;/);
+  assert.match(app, /const totalLaps = this\.pendingRace\.totalLaps \|\| this\.circuitRaceLaps\(this\.pendingRace\.name\);\n    return totalLaps > 0 && this\.liveRaceLap >= totalLaps && !this\.autoRaceHandle;/);
 });
 
 test('contract talks in the inbox stay open while a stand-in covers the driver', () => {

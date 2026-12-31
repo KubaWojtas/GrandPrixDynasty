@@ -93,6 +93,8 @@ test('the race wire names a trait of your driver once a race, and the profile sh
   const game = newCareer('Haas', 5), names = game.fantasyDriverAssets.map(asset => asset.displayName || asset.name);
   for (const name of names) { game.driverAttributeProfile(name, 80); game.driverAttributeProfiles[name].traits = ['tyre-saver', 'cool-head', 'hard-to-pass']; }
   startNextRace(game, false);
+  game.stopAutoRace();
+  game.racePlaybackResumes = false;
   const race = game.pendingRace;
   let told = 0;
   while (game.liveRaceLap < race.totalLaps) {

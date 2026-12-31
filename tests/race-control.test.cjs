@@ -10,6 +10,7 @@ function raceAt(lap, team = 'Williams', seed = 12) {
   const game = newCareer(team, seed);
   startNextRace(game, false);
   game.stopAutoRace();
+  game.racePlaybackResumes = false;
   while (game.liveRaceLap < lap) { if (game.pendingRaceDecision) game.letEngineerDecide(); game.nextRaceLap(); }
   if (game.pendingRaceDecision) game.letEngineerDecide();
   return game;
