@@ -1,3 +1,4 @@
+import * as mindset from '../domain/driver-mindset';
 import type { AppComponent } from '../app.component';
 import type { FantasyAsset } from '../app.models';
 
@@ -59,6 +60,8 @@ export class DriversPageFeature {
   teamOrderNote(this: AppComponent): string {
     if (this.teamOrderPolicy === 'equal') return 'Both drivers race freely. Close fights between them can build a rivalry.';
     const lead = this.fantasyDriverAssets[this.teamOrderPolicy === 'driver1-priority' ? 0 : 1];
-    return `${lead ? this.driverName(lead) : 'The lead driver'} comes first. The other driver may resent supporting them.`;
+    const support = this.fantasyDriverAssets[this.teamOrderPolicy === 'driver1-priority' ? 1 : 0], name = support ? this.driverName(support) : 'The other driver';
+    const ignores = support && mindset.defiesOrder(this.driverPersonality(name), this.garageFriction(...this.ownDriverPair()));
+    return `${lead ? this.driverName(lead) : 'The lead driver'} comes first. ${ignores ? `With this much friction ${name} will ignore the order on track.` : `${name} may resent giving way.`}`;
   }
 }

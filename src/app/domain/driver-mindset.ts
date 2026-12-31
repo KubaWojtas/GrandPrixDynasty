@@ -114,14 +114,26 @@ export function frictionAfterRace(i: { friction: number; start: number; a: strin
   return Math.max(0, Math.min(100, Math.round(i.friction + change + (i.start - i.friction) * 0.06)));
 }
 
+/** From this friction teammates are tense: an order costs the one who gives way more, and proud drivers ignore it. */
+export const TENSE_FRICTION = 55;
+/** From here only a team player still does what the team asks. */
+export const HOSTILE_FRICTION = 72;
+export function defiesOrder(personality: string, friction: number): boolean {
+  return friction >= (PROUD.includes(personality) ? TENSE_FRICTION : personality === 'The Team Player' ? Infinity : HOSTILE_FRICTION);
+}
+/** Morale the driver who has to give way loses. */
+export const orderCost = (friction: number): number => friction >= TENSE_FRICTION ? 5 : 2;
+/** Between races a garage slowly returns to how these two started. */
+export const frictionFades = (friction: number, start: number): number => Math.max(0, Math.min(100, Math.round(friction + (start - friction) * 0.06)));
+
 export type TeammateAnswer = 'lets-by' | 'holds' | 'fights' | 'races';
 
 /**
  * What happens when a driver catches a teammate. `order` is the team's wish: let the car behind through, or keep the
- * order. Proud drivers in a tense garage ignore it; a team player does not need to be asked.
+ * order. See defiesOrder for who ignores it; a team player does not need to be asked.
  */
 export function answerTeammate(i: { ahead: string; behind: string; friction: number; margin: number; order: 'none' | 'let-by' | 'hold' }): TeammateAnswer {
-  const defies = (personality: string) => PROUD.includes(personality) && i.friction >= 55;
+  const defies = (personality: string) => defiesOrder(personality, i.friction);
   if (i.order === 'let-by') return defies(i.ahead) ? 'fights' : 'lets-by';
   if (i.order === 'hold' && i.margin < 2) return defies(i.behind) ? 'fights' : 'holds';
   if (i.friction >= 60) return 'fights';

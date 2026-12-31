@@ -1,5 +1,6 @@
 import * as carDamage from '../domain/car-damage';
 import * as mindset from '../domain/driver-mindset';
+import * as relations from '../domain/driver-relationships';
 import * as character from '../domain/driver-character';
 import * as livePitPlan from '../domain/live-pit-plan';
 import type { Race, RaceLapSnapshot } from '../app.models';
@@ -124,6 +125,13 @@ export class DriverMindsetFeature {
     const pace = cars.find(car => car.name === name)?.paceRating;
     return pace === undefined ? undefined : 1 + cars.filter(car => (car.paceRating ?? 0) > pace).length;
   }
+  /** Mood from his strongest rivalry with a driver of another team: a little up when he finished ahead of him, a little down behind him. */
+  rivalMorale(this: AppComponent, race: Race, name: string): number {
+    const cars = new Map([...(race.results ?? []), ...(race.fantasyResults ?? [])].map(car => [car.name, car])), own = cars.get(name);
+    const found = relations.strongestRival(name, Object.values(this.paddockDriverRelationships), new Set([...cars.values()].filter(car => car.team !== own?.team).map(car => car.name))), rival = found && cars.get(found.rival);
+    if (!own || !rival || own.status === 'DNF' || rival.status === 'DNF' || own.position <= 0 || rival.position <= 0) return 0;
+    return own.position < rival.position ? relations.RIVAL_MORALE : -relations.RIVAL_MORALE;
+  }
   /** After a race: the mood of every rival driver and the tension in every rival garage. */
   settleRivalGarages(this: AppComponent, race: Race): void {
     const own = new Set(this.fantasyDriverAssets.map(asset => asset.displayName || asset.name));
@@ -134,7 +142,7 @@ export class DriverMindsetFeature {
       for (const result of results) {
         const mate = results.find(other => other !== result);
         this.driverMorale[result.name] = managerRules.softenedMorale(this.driverMoraleValue(result.name), mindset.moraleAfterRace({ morale: this.driverMoraleValue(result.name), finish: result.position, dnf: result.status === 'DNF',
-          expected: this.expectedFinish(race, result.name) ?? result.position, beatTeammate: mate && mate.status !== 'DNF' ? result.position < mate.position : undefined }), this.managerStatOf(team, 'people'));
+          expected: this.expectedFinish(race, result.name) ?? result.position, beatTeammate: mate && mate.status !== 'DNF' ? result.position < mate.position : undefined, extra: this.rivalMorale(race, result.name) }), this.managerStatOf(team, 'people'));
       }
       if (results.length !== 2) continue;
       const [a, b] = results, key = this.teammateRelationshipKey(a.name, b.name);

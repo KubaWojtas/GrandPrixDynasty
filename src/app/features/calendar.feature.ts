@@ -186,13 +186,13 @@ export class CalendarFeature {
         const support=drivers.find(name=>name!==lead);
         if(lead)this.driverMorale[lead]=Math.min(100,this.driverMoraleValue(lead)+2);
         if(support)this.driverMorale[support]=Math.max(0,this.driverMoraleValue(support)-4);
-        this.driverRivalry=Math.min(100,this.driverRivalry+5);
-        result=`You backed ${lead||'the lead seat'} based on the current points picture. The lead driver's morale improved, but the other seat may resent the decision; garage rivalry rose by 5.`;
+        this.driverRivalry=Math.min(100,this.driverRivalry+5);this.shiftGarageFriction(5);
+        result=`You backed ${lead||'the lead seat'} based on the current points picture. The lead driver's morale improved, but the other seat may resent the decision; friction in the garage rose by 5.`;
       }else{
-        this.driverRivalry=Math.max(0,this.driverRivalry-8);
+        this.driverRivalry=Math.max(0,this.driverRivalry-8);this.shiftGarageFriction(-8);
         for(const name of drivers)this.driverMorale[name]=Math.min(100,this.driverMoraleValue(name)+1);
         this.teamReputation=Math.min(100,this.teamReputation+1);
-        result='You reaffirmed equal status. Both drivers gained 1 morale, rivalry fell by 8 and team reputation improved slightly.';
+        result='You reaffirmed equal status. Both drivers gained 1 morale, friction between them fell by 8 and team reputation improved slightly.';
       }
       this.driverMoraleNews=[result,...this.driverMoraleNews].slice(0,10);
     }else if(event.type==='sponsor-pressure'){
@@ -246,7 +246,7 @@ export class CalendarFeature {
       if(!name){this.agendaActionNotice='No managed driver is available for a meeting.';return;}
       const relation=this.driverRelation(name);relation.loyalty=Math.min(100,relation.loyalty+5);relation.motivation=Math.min(100,relation.motivation+4);relation.lastTalkYear=this.seasonYear;relation.talksThisSeason=Math.min(2,relation.talksThisSeason+1);this.driverMorale[name]=Math.min(100,this.driverMoraleValue(name)+3);result=`Meeting held with ${name}: trust +5, motivation +4.`;this.driverRelationsNews=[`${this.selectedAgendaAction.title}: ${result}`,...this.driverRelationsNews].slice(0,12);
     } else if(action==='resolve-dispute'){
-      this.driverRivalry=Math.max(0,this.driverRivalry-15);for(const name of drivers)this.driverMorale[name]=Math.min(100,this.driverMoraleValue(name)+2);result=`Mediation completed: garage rivalry −15 and both drivers' morale improved.`;this.driverMoraleNews=[result,...this.driverMoraleNews].slice(0,10);
+      this.driverRivalry=Math.max(0,this.driverRivalry-15);this.shiftGarageFriction(-15);for(const name of drivers)this.driverMorale[name]=Math.min(100,this.driverMoraleValue(name)+2);result=`Mediation completed: friction in the garage −15 and both drivers' morale improved.`;this.driverMoraleNews=[result,...this.driverMoraleNews].slice(0,10);
     } else if(action==='sponsor-event'){
       if(this.careerBudget<100_000){this.agendaActionNotice='The sponsor event requires €100,000.';return;}this.recordFinance('Paddock sponsor hospitality event',100_000,'expense');this.sponsorReputation=Math.min(100,this.sponsorReputation+6);this.teamReputation=Math.min(100,this.teamReputation+2);result='Sponsor event attended: sponsor reputation +6 and team reputation +2.';this.sponsorNews=[result,...this.sponsorNews].slice(0,10);
     } else {

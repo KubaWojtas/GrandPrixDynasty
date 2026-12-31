@@ -147,6 +147,8 @@ test('the winter page shows the moves, and you can give the open seat to somebod
   assert.ok(game.leagueWinter().columns.length >= 2);
   assert.ok(game.leagueState.drivers.find(driver => driver.name === options[0]).team === 'DAMS');
   game.navigateDock('hq', 'career');
+  // Tense drivers bring their own question for the calendar, which comes first.
+  game.driverRivalry = 0;
   assert.equal(game.dockNextStep().key, 'league-seat');
   const [was, now] = [options[0], options[2] ?? options[1]].map(name => game.leagueState.drivers.find(driver => driver.name === name)), brings = driver => Math.max(0, -driver.pay);
   game.chooseLeagueSeat(now.name);

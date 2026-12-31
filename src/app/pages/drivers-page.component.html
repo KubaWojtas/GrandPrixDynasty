@@ -6,7 +6,7 @@
             <section class="ui-card drivers-orders" *ngIf="g.fantasyDriverAssets.length >= 2" aria-label="Team orders"><div class="ui-head"><h2>Team orders</h2></div>
               <div class="ui-switch" role="group" aria-label="Team orders"><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'equal'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('equal')">Equal</button><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'driver1-priority'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('driver1-priority')">{{ g.driverName(g.fantasyDriverAssets[0]).split(' ').slice(-1)[0] }}</button><button type="button" [attr.aria-pressed]="g.teamOrderPolicy === 'driver2-priority'" [disabled]="!g.canManageTeamOrders" (click)="g.setTeamOrderPolicy('driver2-priority')">{{ g.driverName(g.fantasyDriverAssets[1]).split(' ').slice(-1)[0] }}</button></div>
               <p class="ui-soft">{{ g.teamOrderNote() }}</p>
-              <p class="ui-soft">Tension between them: {{ g.driverRivalry }} of 100.</p>
+              <p class="ui-soft">Friction between them: {{ g.garageFriction(g.driverName(g.fantasyDriverAssets[0]), g.driverName(g.fantasyDriverAssets[1])) }} of 100.</p>
               <p class="ui-soft drivers-wait" *ngIf="!g.canManageTeamOrders">You can change this between race weekends.</p>
             </section>
             <section class="ui-card drivers-find" aria-label="Find a driver"><h2>Find a driver</h2>
