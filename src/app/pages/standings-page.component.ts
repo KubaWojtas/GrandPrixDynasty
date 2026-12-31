@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { RaceDebriefComponent } from './race-debrief.component';
+import { RaceHighlightsComponent } from '../pit-wall/race-highlights.component';
 
 /**
  * The championship standings.
@@ -10,7 +11,7 @@ import { RaceDebriefComponent } from './race-debrief.component';
 @Component({
   selector: '[gpdStandingsPage]',
   standalone: true,
-  imports: [CommonModule, RaceDebriefComponent],
+  imports: [CommonModule, RaceDebriefComponent, RaceHighlightsComponent],
   templateUrl: './standings-page.component.html'
 })
 export class StandingsPageComponent {

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { PitWallPanelsComponent } from '../pit-wall/pit-wall-panels.component';
+import { RaceHighlightsComponent } from '../pit-wall/race-highlights.component';
 
 /**
  * The review after a race: results and the debrief.
@@ -10,7 +11,7 @@ import { PitWallPanelsComponent } from '../pit-wall/pit-wall-panels.component';
 @Component({
   selector: '[gpdRaceSummary]',
   standalone: true,
-  imports: [CommonModule, PitWallPanelsComponent],
+  imports: [CommonModule, PitWallPanelsComponent, RaceHighlightsComponent],
   templateUrl: './race-summary.component.html'
 })
 export class RaceSummaryComponent {

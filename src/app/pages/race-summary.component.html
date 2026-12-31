@@ -1,7 +1,7 @@
 
-      <section class="race-summary-modal race-sum" [class.summary-debrief-mode]="g.raceSummaryView === 'debrief'">
+      <section class="race-summary-modal race-sum" [class.summary-debrief-mode]="g.raceSummaryView !== 'results'">
         <small>Round {{ raceSummary.round }} · {{ raceSummary.name }}</small>
-        <div class="ui-tabs race-sum-tabs" role="tablist" aria-label="Post-race review progress"><button type="button" role="tab" [attr.aria-selected]="g.raceSummaryView === 'results'" (click)="g.backToRaceResults()">Podium</button><button type="button" role="tab" [attr.aria-selected]="g.raceSummaryView === 'debrief'" (click)="g.openRaceDebrief()">Debrief</button></div>
+        <div class="ui-tabs race-sum-tabs" role="tablist" aria-label="Post-race review progress"><button type="button" role="tab" [attr.aria-selected]="g.raceSummaryView === 'results'" (click)="g.backToRaceResults()">Podium</button><button type="button" role="tab" *ngIf="raceSummary.highlights" [attr.aria-selected]="g.raceSummaryView === 'highlights'" (click)="g.openRaceHighlights()">Highlights</button><button type="button" role="tab" [attr.aria-selected]="g.raceSummaryView === 'debrief'" (click)="g.openRaceDebrief()">Debrief</button></div>
         <ng-container *ngIf="g.raceSummaryView === 'results'; else raceDebriefPage">
           <gpd-pit-wall view="results-hero" [g]="g"></gpd-pit-wall>
           <h2 id="raceSummaryTitle">Race podium</h2>
@@ -22,6 +22,13 @@
           <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
         </ng-container>
         <ng-template #raceDebriefPage>
+          <ng-container *ngIf="g.raceSummaryView === 'highlights' && raceSummary.highlights as highlights; else debriefPage">
+          <h2 id="raceSummaryTitle">Race highlights</h2>
+          <gpd-race-highlights [g]="g" [highlights]="highlights"></gpd-race-highlights>
+          <div class="ui-actions market-gap"><button type="button" class="ui-btn ui-btn-main" (click)="g.dismissRaceSummary()">{{ g.seasonComplete ? 'See the season finale' : 'Back to the game' }}</button></div>
+          </ng-container>
+        </ng-template>
+        <ng-template #debriefPage>
           <h2 id="raceSummaryTitle">Race debrief</h2>
           <div class="race-debrief">
             <div class="money-note"><b>What went well</b><small *ngFor="let item of g.weekendDebrief.good">{{ item }}</small></div>
