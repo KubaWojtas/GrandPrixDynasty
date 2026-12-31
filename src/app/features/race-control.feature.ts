@@ -183,10 +183,14 @@ export class RaceControlFeature {
     if (!race || !snapshot || this.pendingRaceDecision || this.startReport()) return null;
     for (const event of [...snapshot.events].reverse()) {
       const lap = Number(/^INVESTIGATION: .+? on lap (\d+) for/.exec(event)?.[1] ?? /on lap (\d+)/.exec(event)?.[1] ?? 0);
-      if (!lap || now - lap > 1 || !/^(RESTART|INVESTIGATION|PENALTY|NO ACTION|SLOW STOP|START|CONTACT|TRAFFIC|SAND|TOW): /.test(event)) continue;
+      if (!lap || now - lap > 1 || !/^(RESTART|INVESTIGATION|PENALTY|NO ACTION|SLOW STOP|START|CONTACT|TRAFFIC|SAND|TOW|BLUFF|FAKE STOP|COVERED): /.test(event)) continue;
       const show = (kind: string, title: string, text: string, value: string, label: string, tone: Tone) => stable(this, 'race-notice', { kicker: `Lap ${lap} · ${kind}`, title, text, value, label, tone });
       if (event.startsWith('RESTART')) { const left = (race.totalLaps ?? now) - lap + 1; return show('Red flag', 'Standing start again', 'The cars line up in the order they had when the race was stopped.', `${left} lap${left === 1 ? '' : 's'}`, 'To the flag', ''); }
       if (event.startsWith('SAND')) return show('Weather', 'Sand on the track', 'The wind blows sand on the track. Everybody has less grip, and a higher wing helps.', `${SAND_LAPS} laps`, 'Less grip', 'warn');
+      const game = /^(?:BLUFF|FAKE STOP|COVERED): (.+?) (?:keep (.+) out|fall for it|do not react|answer your stop)/.exec(event), called = surname(/ and call (.+) in\.$/.exec(event)?.[1] ?? '');
+      if (game && event.startsWith('BLUFF')) return show('Rival pit wall', `${game[1]} were bluffing`, `Their crew is back in the garage, and ${surname(game[2])} stays out.`, 'Bluff', 'No stop', 'warn');
+      if (game && event.startsWith('COVERED')) return show('Rival pit wall', `${game[1]} answer your stop`, `They call ${called} in on the next lap.`, 'Covered', called, 'warn');
+      if (game) return called ? show('Rival pit wall', `${game[1]} fall for it`, `They saw your crew and call ${called} in earlier than planned.`, 'It worked', 'Fake stop', 'good') : show('Rival pit wall', `${game[1]} do not react`, 'They keep to their own plan.', '+0.5 s', 'Fake stop', '');
       const touch = /^CONTACT: (.+?) and (.+?) touch on lap/.exec(event), car = snapshot.entries.find(entry => entry.fantasy && entry.status !== 'DNF' && (event.includes(`: ${entry.name} `) || touch?.[2] === entry.name));
       if (!car) continue;
       const name = surname(car.name), slow = /^SLOW STOP: .+ loses ([\d.]+) s in the pits on lap \d+ because of (.+)\.$/.exec(event);

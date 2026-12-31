@@ -7,6 +7,7 @@ import type { AppComponent } from '../app.component';
 import type { RainChoice } from './race-weather.feature';
 import * as raceControl from '../domain/race-control';
 import { stable } from './dock.feature';
+import { looksReal, type RivalAnswer } from '../domain/rival-pit-wall';
 
 type Car = RaceLapSnapshot['entries'][number];
 type Tone = 'good' | 'warn' | 'bad' | '';
@@ -39,6 +40,7 @@ export class RaceCallFeature {
       : decision.kind === 'radio' && car ? this.radioCall(race, car, decision.lap)
       : decision.kind === 'red-flag' ? this.redFlagCall(race, own, decision)
       : decision.kind === 'place' && car ? this.placeCall(race, car, decision)
+      : decision.kind === 'rival' && car ? this.rivalStopCall(race, car, decision)
       : { from: 'Your engineer', headline: decision.description, detail: '', options: this.plainCallOptions(decision, race, own) };
     if (decision.kind === 'safety-car') { call.headline = this.neutralisedPitCall('safety-car'); call.detail = 'A stop is cheaper now, but the field closes up behind the Safety Car.'; }
     if (decision.kind === 'vsc') { call.headline = this.neutralisedPitCall('vsc'); call.detail = 'A stop is cheaper now. The gaps on track stay as they are.'; }
@@ -51,8 +53,9 @@ export class RaceCallFeature {
   callFacts(this: AppComponent, race: Race, car: Car, decision: RaceDecision): RaceCall['facts'] {
     const facts: RaceCall['facts'] = [], entries = race.liveSnapshots?.[decision.lap - 1]?.entries ?? [], behind = entries.find(entry => entry.position === car.position + 1 && entry.status !== 'DNF');
     const kind = decision.kind === 'trouble' ? car.trouble?.kind : decision.kind, stopIn = this.troubleSituation(race, car, decision.lap).stopIn;
-    if ((kind === 'puncture' || kind === 'radio' || kind === 'strategy' || kind === 'damage') && Number.isFinite(stopIn)) facts.push({ value: laps(stopIn), label: 'To his stop', tone: '' });
-    if (kind === 'radio' || kind === 'strategy') facts.push({ value: `${Math.round(car.tyreConditionPercent ?? 100)}%`, label: 'Tyre left', tone: (car.tyreConditionPercent ?? 100) < 45 ? 'warn' : '' });
+    if ((kind === 'puncture' || kind === 'rival' || kind === 'radio' || kind === 'strategy' || kind === 'damage') && Number.isFinite(stopIn)) facts.push({ value: laps(stopIn), label: 'To his stop', tone: '' });
+    if (kind === 'radio' || kind === 'strategy' || kind === 'rival') facts.push({ value: `${Math.round(car.tyreConditionPercent ?? 100)}%`, label: 'Tyre left', tone: (car.tyreConditionPercent ?? 100) < 45 ? 'warn' : '' });
+    if (kind === 'rival') { const real = looksReal(entries.find(entry => entry.name === decision.event && !entry.fantasy)?.tyreConditionPercent ?? 100); facts.push({ value: real ? 'Likely' : 'Possible', label: 'Real stop', tone: '' }, { value: real ? 'Possible' : 'Likely', label: 'Bluff', tone: '' }); }
     else if (kind === 'engine' || kind === 'gearbox') { const wear = Math.round((kind === 'engine' ? car.engineWearPercent : car.gearboxWearPercent) ?? 0); facts.push({ value: `${wear}%`, label: kind === 'engine' ? 'Engine wear' : 'Gearbox wear', tone: wear >= 60 ? 'warn' : '' }); }
     else if (behind?.elapsedSeconds != null && car.elapsedSeconds != null) { const gap = behind.elapsedSeconds - car.elapsedSeconds; facts.push({ value: `${gap.toFixed(1)} s`, label: 'Car behind', tone: gap < 2 ? 'warn' : '' }); }
     return facts;
@@ -189,10 +192,11 @@ export class RaceCallFeature {
     const decision = this.pendingRaceDecision, race = this.pendingRace, snapshot = race?.liveSnapshots?.[(decision?.lap ?? 0) - 1];
     if (!decision || !race) return;
     if (decision.kind === 'strategy') return this.resolveEngineerStrategy(choice as 'undercut' | 'stay' | 'overcut');
-    if (!['trouble', 'radio', 'red-flag', 'place'].includes(decision.kind)) return this.applyRaceDecision(choice as Parameters<AppComponent['applyRaceDecision']>[0] | RainChoice);
+    if (!['trouble', 'radio', 'red-flag', 'place', 'rival'].includes(decision.kind)) return this.applyRaceDecision(choice as Parameters<AppComponent['applyRaceDecision']>[0] | RainChoice);
     const car = snapshot?.entries.find(entry => entry.fantasy && entry.name === decision.driverName);
     if (snapshot && decision.kind === 'red-flag') this.applyRedFlagAnswer(snapshot, race, choice);
     else if (snapshot && car && decision.kind === 'place') this.applyPlaceAnswer(snapshot, race, car, choice);
+    else if (snapshot && car && decision.kind === 'rival') this.applyRivalAnswer(snapshot, race, car, decision.event, choice as RivalAnswer);
     else if (snapshot && car && decision.kind === 'trouble') this.applyTroubleAnswer(snapshot, race, car, choice as raceTrouble.TroubleAnswer);
     else if (snapshot && car) this.applyRadioAnswer(snapshot, race, car, choice as raceTrouble.RadioAnswer);
     if (snapshot) this.reorderLiveLap(snapshot);

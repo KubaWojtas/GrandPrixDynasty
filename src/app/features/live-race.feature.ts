@@ -79,6 +79,7 @@ export class LiveRaceFeature {
     if (/^(problem|burst tyre): /.test(text)) return 'event-incident';
     if (/^slow stop: /.test(text)) return 'event-pit-stop';
     if (/^radio: /.test(text)) return 'event-general';
+    if (/^(rival pit wall|bluff|fake stop|covered): /.test(text)) return 'event-pit-stop';
     if (/^start: /.test(text)) return 'event-start';
     if (/^trait: /.test(text)) return 'event-trait';
     if (/^(traffic|tow): /.test(text)) return 'event-traffic';
@@ -154,6 +155,7 @@ export class LiveRaceFeature {
       else if (this.askAboutTrouble(snapshot)) { /* The question is open. */ }
       else if (control.pass) this.openPlaceCall(...control.pass);
       else if (teamEvent && raceControl.redFlagLap(snapshot.events) < Math.max(1, this.liveRaceLap - 3)) this.openRaceDecision('team-orders', teamEvent);
+      else if (this.askAboutRivalStop(snapshot)) { /* The question is open. */ }
       else if (strategyOpportunity) { this.strategyPromptMade = true; if (!snapshot.events.includes(strategyOpportunity)) snapshot.events.push(strategyOpportunity); this.pendingRace.raceEvents = [...(this.pendingRace.raceEvents ?? []), strategyOpportunity]; this.openRaceDecision('strategy', strategyOpportunity); }
     }
     race.processedLaps = [...new Set([...(race.processedLaps ?? []), this.liveRaceLap])].sort((a,b) => a-b);

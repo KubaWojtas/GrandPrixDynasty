@@ -236,7 +236,7 @@ export class RaceFinishFeature {
       case 'damage': return this.applyRaceDecision(raceEngineer.damageCall({ ...situation, damage: subject?.damage }));
       case 'strategy': return this.resolveEngineerStrategy(raceEngineer.undercutCall(situation));
       case 'team-orders': return this.applyRaceDecision('hold');
-      case 'trouble': case 'radio': case 'red-flag': case 'place': return this.answerRaceCall(this.raceCall()?.options.find(option => option.pick)?.choice ?? 'push');
+      case 'trouble': case 'radio': case 'red-flag': case 'place': case 'rival': return this.answerRaceCall(this.raceCall()?.options.find(option => option.pick)?.choice ?? 'push');
       case 'rain': {
         if (raceEngineer.rainCall(situation) === 'box') return this.applyRaceDecision(this.rainDecisionOptions()[0].choice);
         this.handledRaceDecisionKeys = [...this.handledRaceDecisionKeys, `rain:${decision.lap}`];
