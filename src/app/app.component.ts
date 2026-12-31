@@ -141,6 +141,7 @@ import { PowerUnitsFeature } from './features/power-units.feature';
 import { RaceSimulationFeature } from './features/race-simulation.feature';
 import { DriverMindsetFeature } from './features/driver-mindset.feature';
 import { DriverTraitsFeature } from './features/driver-traits.feature';
+import { RaceHighlightsFeature } from './features/race-highlights.feature';
 import { LiveRaceFeature } from './features/live-race.feature';
 import { RaceFinishFeature } from './features/race-finish.feature';
 import { CareerMediaFeature } from './features/career-media.feature';
@@ -903,7 +904,7 @@ export class AppComponent {
   teamName = 'My Fantasy Team';
   showSeasonSummary = false;
   showRaceSummary = false;
-  raceSummaryView: 'results' | 'debrief' = 'results';
+  raceSummaryView: 'results' | 'highlights' | 'debrief' = 'results';
   strategyScreenOpen = false;
   lastRaceSummary: Race | null = null;
   completedRaces: Race[] = [];
@@ -1114,6 +1115,7 @@ export interface AppComponent extends
   LiveRaceFeature,
   DriverMindsetFeature,
   DriverTraitsFeature,
+  RaceHighlightsFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,
@@ -1192,6 +1194,7 @@ applyFeatures(AppComponent, [
   LiveRaceFeature,
   DriverMindsetFeature,
   DriverTraitsFeature,
+  RaceHighlightsFeature,
   RaceFinishFeature,
   CareerMediaFeature,
   QualifyingAndDraftFeature,

@@ -3094,3 +3094,27 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .free-agent .settings-launcher{margin-left:auto}.team-picker-pass{display:block;margin-bottom:22px}.team-picker-none{--team:#a9b2c1}
 @media(max-width:1100px){.free-columns{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.free-offer{display:grid;gap:14px;padding:16px}.free-offer .ui-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.free-agent .free-pass{width:100%}}
+
+/* Race highlights: the map that replays a moment, and the moments next to it. */
+gpd-race-highlights{display:block}
+.race-hl-drivers{display:grid;gap:4px;margin:0 0 20px}
+.race-hl-drivers p{max-width:110ch;margin:0;color:var(--ui-soft);font-size:15px;line-height:1.5}.race-hl-drivers b{color:var(--ui-text)}
+.race-hl{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:20px}
+.race-hl .race-hl-map{position:sticky;top:16px;margin:0;padding:18px 20px}
+.historical-race-detail .race-hl .race-hl-map{top:76px}
+.race-hl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;font-variant-numeric:tabular-nums}
+.race-hl-head b{font:800 24px/1.1 'Barlow Condensed',Inter,sans-serif}.race-hl-head .pw-track-flag{margin:0;font-size:13px}
+.race-hl-map gpd-track-map{display:block}.race-hl-map .pw-track{overflow:visible}.race-hl-map .pw-track{max-height:min(46vh,420px)}
+.race-hl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.race-hl-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.race-hl-list button{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 16px;border:1px solid #2a303c;border-radius:12px;background:#11151d;color:var(--ui-text);font:400 15px/1.4 Inter,Arial,sans-serif;text-align:left;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+.race-hl-list button:active{transform:scale(.985)}
+.race-hl-list button:focus-visible{outline:2px solid var(--ui-text);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.race-hl-list button:hover{background:#171c26}}
+.race-hl-list button[aria-current]{border-color:rgba(245,59,69,.7);background:#2a1a20}
+.race-hl-lap{color:#a9b2c1;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.race-hl-change{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px;font-weight:700;white-space:nowrap}
+.race-hl-change.good{background:rgba(76,195,138,.14);color:#6fd6a4}.race-hl-change.bad{background:rgba(245,59,69,.16);color:#ff8a91}
+@media(max-width:900px){.race-hl{grid-template-columns:minmax(0,1fr);gap:12px}.race-hl .race-hl-map{top:8px;z-index:1;padding:12px 14px}.race-hl-map .pw-track{max-height:26vh}.race-hl-map .pw-track-car circle{r:15px}.race-hl-map .pw-track-car.own circle{r:22px;stroke-width:6}.race-hl-map .pw-track-car text{font-size:38px;stroke-width:10px}.race-hl-map .pw-track-car text.lead{font-size:34px}}
+@media(max-width:560px){.race-hl-list button{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.race-hl-text{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.race-hl-list button{transition:none}.race-hl-list button:active{transform:none}}

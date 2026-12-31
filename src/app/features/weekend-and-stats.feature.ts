@@ -168,6 +168,7 @@ export class WeekendAndStatsFeature {
     return [...new Set(insights)].slice(0,4);
   }
   openRaceDebrief(this: AppComponent): void { this.raceSummaryView = 'debrief'; this.save(); }
+  openRaceHighlights(this: AppComponent): void { this.raceSummaryView = 'highlights'; this.save(); }
   backToRaceResults(this: AppComponent): void { this.raceSummaryView = 'results'; this.save(); }
   dismissRaceSummary(this: AppComponent): void { this.showRaceSummary = false; this.raceSummaryView = 'results'; this.selectedHistoryRace = null; this.activeTab = 'career'; if (this.seasonComplete) this.showSeasonSummary = true; this.save(); }
   dismissSeasonSummary(this: AppComponent): void { this.showSeasonSummary = false; this.activeTab = 'standings'; this.save(); }
