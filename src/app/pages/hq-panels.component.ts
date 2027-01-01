@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { CarPageComponent } from './car-page.component';
+import { FansPageComponent } from './fans-page.component';
 import { FinanceOverviewComponent } from './finance-overview.component';
 import { HistoryPageComponent } from './history-page.component';
 import { SponsorsPageComponent } from './sponsors-page.component';
@@ -14,7 +15,7 @@ import { TransactionsComponent } from './transactions.component';
 @Component({
   selector: '[gpdHqPanels]',
   standalone: true,
-  imports: [CommonModule, CarPageComponent, FinanceOverviewComponent, HistoryPageComponent, SponsorsPageComponent, TransactionsComponent],
+  imports: [CommonModule, CarPageComponent, FansPageComponent, FinanceOverviewComponent, HistoryPageComponent, SponsorsPageComponent, TransactionsComponent],
   templateUrl: './hq-panels.component.html'
 })
 export class HqPanelsComponent {

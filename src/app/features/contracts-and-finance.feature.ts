@@ -53,6 +53,7 @@ export class ContractsAndFinanceFeature {
     if (this.careerBudget < fee) { this.toast = `Releasing ${name} costs ${this.shortMoney(fee)}; the budget is too low.`; setTimeout(() => this.toast = '', 3500); return; }
     if (fee > 0) this.recordFinance(`Contract settlement · ${name}`, fee, 'expense');
     contract.racesRemaining = this.racesLeftThisSeason(); contract.contractEndYear = this.seasonYear; contract.departureAcceptedYear = this.seasonYear; contract.releasedYear = this.seasonYear;
+    this.checkFans();
     this.closeStaleStories();
     this.driverReleaseConfirm = '';
     this.driverMarketNews = [`${name} will leave ${this.selectedCareerConstructorName} after the season${fee ? ` after a ${this.shortMoney(fee)} settlement` : ''}.`, ...this.driverMarketNews].slice(0, 12);

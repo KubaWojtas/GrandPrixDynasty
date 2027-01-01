@@ -18,7 +18,7 @@ test('Offers three priced sponsor activation deliverables', () => {
 test('Sponsor activations affect satisfaction, commercial metrics and finance', () => {
   assert.match(app, /this\.recordFinance\(`\$\{this\.sponsorActivationLabel\(kind\)\} · \$\{deal\.name\}`,cost,'expense'\)/);
   assert.match(app, /satisfactionGain=kind==='social'\?5:kind==='hospitality'\?7:8/);
-  assert.match(app, /this\.commercialFanPopularity=Math\.min\(100,this\.commercialFanPopularity\+4\)/);
+  assert.match(app, /this\.gainFans\(4,'Driver appearance for your sponsor'\)/);
   assert.match(app, /this\.sponsorReputation=Math\.min\(100,this\.sponsorReputation\+2\)/);
   assert.match(app, /Sponsor activation delivered/);
 });

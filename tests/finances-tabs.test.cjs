@@ -7,10 +7,10 @@ const root = path.resolve(__dirname, '..');
 const app = require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts'));
 const html = appTemplate();
 
-test('Finances has three tabs', () => {
+test('Finances has four tabs', () => {
   const nav = html.match(/aria-label="Finances sections"[\s\S]*?<\/nav>/)?.[0] || '';
-  for (const label of ['Overview', 'Sponsors', 'Transactions']) assert.match(nav, new RegExp(label));
-  assert.equal((nav.match(/<button type="button"/g) || []).length, 3);
+  for (const label of ['Overview', 'Sponsors', 'Fans', 'Transactions']) assert.match(nav, new RegExp(label));
+  assert.equal((nav.match(/<button type="button"/g) || []).length, 4);
 });
 
 test('Routes every finance tab to its own panel', () => {

@@ -163,6 +163,8 @@ import { AgentTalksFeature } from './features/agent-talks.feature';
 import { AwardsEveningFeature } from './features/awards-evening.feature';
 import { newAwardsEvening, type AwardsEvening } from './domain/awards-evening';
 import { HomeRaceFeature } from './features/home-race.feature';
+import { FansFeature } from './features/fans.feature';
+import { noFanState, type FanState } from './domain/fans';
 import { noHomeChoices, type HomeChoices } from './domain/home-crowd';
 import { AgentAnswersFeature } from './features/agent-answers.feature';
 import { CarStoriesFeature } from './features/car-stories.feature';
@@ -264,7 +266,7 @@ export class AppComponent {
   notificationSnoozedHistory: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'snoozed'}[] = [];
   commandPaletteQuery = '';
   commandPaletteIndex = 0;
-  careerHqTab: 'overview' | 'homeRace' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'offer' | 'winter' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  careerHqTab: 'overview' | 'homeRace' | 'fans' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'offer' | 'winter' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
   facilities: Record<BuildingKey, number> = noBuildings();
   facilityCondition: Record<BuildingKey, number> = newConditions();
   facilityMaintenanceLastYear = 0;
@@ -642,6 +644,7 @@ export class AppComponent {
   agentTalks: AgentTalksState = emptyAgentTalks();
   awardsEvening: AwardsEvening = newAwardsEvening();
   homeRaceChoices: HomeChoices = noHomeChoices();
+  fanState: FanState = noFanState();
   /** Conversations by mail that run now, and everything remembered from earlier ones. */
   storylines: StorylineState = emptyStorylines();
   /** The answer-by clause and the teammate promise chosen for the offer on the screen. */
@@ -1144,6 +1147,7 @@ export interface AppComponent extends
   AgentTalksFeature,
   AwardsEveningFeature,
   HomeRaceFeature,
+  FansFeature,
   AgentAnswersFeature,
   CarStoriesFeature,
   OwnerStoriesFeature,
@@ -1228,6 +1232,7 @@ applyFeatures(AppComponent, [
   AgentTalksFeature,
   AwardsEveningFeature,
   HomeRaceFeature,
+  FansFeature,
   AgentAnswersFeature,
   CarStoriesFeature,
   OwnerStoriesFeature,
