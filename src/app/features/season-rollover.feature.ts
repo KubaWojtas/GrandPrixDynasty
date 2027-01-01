@@ -51,9 +51,11 @@ export class SeasonRolloverFeature {
     // Archive by year so a repeated click or restored stale state cannot duplicate a season.
     this.careerSeasonHistory = [...this.careerSeasonHistory.filter(season => season.year !== this.seasonYear), seasonRecord].sort((a,b) => a.year-b.year);
     this.sendSeasonMemories();
-    if (this.lowerLeague) { this.startLeagueYear(earlierMail); return; }
+    if (this.lowerLeague) { this.closeRivalSeason(); this.startLeagueYear(earlierMail); return; }
     this.reviewBoardContract();
     if (this.careerDismissed && !this.pendingManagerTakeover) { this.save(); return; }
+    // After the dismissal check, which comes here a second time once you have a new team.
+    this.closeRivalSeason();
     if (this.pendingManagerTakeover) this.careerDismissed = false;
     if (this.pendingManagerTakeover?.league) { this.startJobBelowF1(this.pendingManagerTakeover, earlierMail); return; }
     for(const junior of this.academyRoster){if((junior.ageLastUpdatedYear||junior.recruitedYear)<this.seasonYear){junior.age=Math.min(25,junior.age+1);junior.ageLastUpdatedYear=this.seasonYear;this.refreshAcademyPathway(junior);}}

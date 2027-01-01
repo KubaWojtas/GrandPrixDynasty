@@ -51,6 +51,8 @@ export class HomeFeature {
       return list;
     }
     if (this.pendingDepartmentDispute) add('dispute', this.pendingDepartmentDispute.title, 'The calendar waits until you choose', 'Decide', true, { section: 'team', tab: 'staff', scrollTo: '.department-dispute-panel' });
+    const call = this.openRivalCall();
+    if (call) add('rival-call', `${call.team} ${call.later ? 'called' : 'on the phone'}`, `${call.principal} wants to talk to you`, 'Answer the call', true, { section: 'season', tab: 'principals' });
     const injured = this.driverNeedingCover();
     if (injured) add('cover', `${injured} cannot race at the ${this.nextRace.name} Grand Prix`, 'Choose a reserve before qualifying', 'Find cover', this.calendarDaysUntilRaceWeekend === 0, { section: 'season', tab: 'race', scrollTo: '.reserve-substitution-controls' });
     const event = this.activeCalendarDecisionEvent;

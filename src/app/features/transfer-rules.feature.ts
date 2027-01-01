@@ -100,6 +100,7 @@ export class TransferRulesFeature {
   /** A signing from a rival sits out gardening leave first. The signing bonus is paid now. */
   startGardeningLeave(this: AppComponent, target: RivalStaffTarget, salary: number, bonus: number, years: number): void {
     if (this.careerBudget < this.rivalStaffOfferTotalCost(target, bonus)) { this.toast = 'The signing bonus and incumbent exit fee exceed your available budget.'; return; }
+    if (!this.mayBreakDeal(target.team, 'staff')) return;
     const days = rules.gardeningLeaveDays(target.role, target.rating);
     this.recordFinance(`Staff signing bonus · ${target.name}`, bonus, 'expense');
     this.transferRules.sequence += 1;
@@ -109,6 +110,7 @@ export class TransferRulesFeature {
     };
     this.transferRules.staffArrivals = [...this.transferRules.staffArrivals.filter(item => item.role !== target.role), arrival];
     this.clearRivalStaffApproach(target.id);
+    this.tookFromRival(target.team, 'staff', target.name);
     const note = `${target.name} signs as ${this.staffRoleLabel(target.role)} on €${salary.toLocaleString('en-GB')} a year for ${years} years. ${target.team} keep ${target.name} on gardening leave until ${this.leaveDateLabel(arrival.startIso)}, so no secrets come straight across.`;
     this.staffNews = [note, ...this.staffNews].slice(0, 10);
     this.careerCalendarNews.unshift({ date: arrival.startIso, title: `${target.name} starts`, detail: `${target.name}'s gardening leave ends: first day as ${this.staffRoleLabel(target.role)}.`, kind: 'market' });

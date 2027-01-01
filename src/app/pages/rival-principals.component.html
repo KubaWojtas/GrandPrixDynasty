@@ -1,0 +1,22 @@
+<div class="principals-col">
+  <section class="ui-card principals-call" *ngIf="g.openRivalCall() as call" [attr.aria-label]="'Call from ' + call.team"><div class="ui-head"><h2>{{ g.rivalCallTitle() }}</h2><small>{{ call.principal }}</small></div>
+    <blockquote>“{{ g.rivalCallText() }}”</blockquote>
+    <div class="race-wings principals-answers"><button type="button" *ngFor="let answer of g.rivalCallAnswers()" [disabled]="!!g.rivalAnswerBlock(answer)" (click)="g.answerRivalCall(answer.key)"><b>{{ answer.label }}</b><small>{{ g.rivalAnswerBlock(answer) || answer.detail }}</small></button></div>
+    <button type="button" class="ui-link" (click)="g.callBackLater()">{{ call.later ? 'Not now' : 'Call back later' }}</button>
+  </section>
+  <section class="ui-card principals-call" *ngIf="g.rivalCallReply as reply" aria-label="Their answer" role="status"><div class="ui-head"><h2>Their answer</h2><small>{{ reply.team }}</small></div><blockquote>{{ reply.text }}</blockquote><p class="ui-soft" *ngIf="reply.note">{{ reply.note }}</p></section>
+  <ng-container *ngIf="!g.openRivalCall()" [ngTemplateOutlet]="everybody"></ng-container>
+</div>
+<div class="principals-col">
+  <section class="ui-card" *ngIf="g.principalMemories() as memories" aria-label="What they remember about you"><div class="ui-head"><h2>What they remember about you</h2><small>{{ memories.name }}</small></div>
+    <div class="ui-row principals-memory" *ngFor="let row of memories.rows"><div><b>{{ row.text }}</b><small>{{ row.when }}</small></div><strong [class]="'tone-' + row.tone">{{ row.feeling }}</strong></div>
+    <p class="ui-soft" *ngIf="!memories.rows.length">Nothing yet. Sign one of their people, talk about them in the press or answer a call, and they will remember it.</p>
+  </section>
+  <ng-container *ngIf="g.openRivalCall()" [ngTemplateOutlet]="everybody"></ng-container>
+</div>
+<ng-template #everybody>
+  <section class="ui-card" aria-label="What they think of you"><div class="ui-head"><h2>What they think of you</h2><small>Choose one to see why</small></div>
+    <button type="button" class="ui-row principals-row" *ngFor="let row of g.principalRows(); trackBy: trackTeam" [attr.aria-pressed]="g.principalMemories()?.team === row.team" (click)="g.principalShown = row.team"><span><b>{{ row.team }}</b><small>{{ row.name }}</small><small class="principals-deal" *ngIf="row.deal">Deal: {{ row.deal }}</small></span><span class="ui-bar" aria-hidden="true"><span [class]="'fill-' + row.attitude.tone" [style.width.%]="row.score"></span></span><strong [class]="'tone-' + row.attitude.tone">{{ row.attitude.label }}</strong></button>
+    <p class="ui-soft">Friendly principals fight less to keep their people and leave yours alone. Hostile ones do the opposite. Races do not change. Every winter some of it is forgotten.</p>
+  </section>
+</ng-template>
