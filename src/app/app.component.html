@@ -16,7 +16,7 @@
       <div class="sidebar-bottom"><div class="season-tag">SEASON <b>{{ seasonYear }}</b></div><div class="save-state"><i></i> {{ saveStatus }}</div></div>
     <main class="main">
       <header class="topbar" [class.page-hero-race]="pageHero().race" [class.page-hero-green]="pageHero().green" [class.page-hero-live]="liveRaceActive && activeTab === 'race'" gpdPageHeader [g]="this"></header>
-      <nav class="destination-tabs" data-section="Team" *ngIf="!lowerLeague && activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market' || jobView())" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
+      <nav class="destination-tabs" data-section="Team" *ngIf="!lowerLeague && activeDockSection === 'team' && (activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'market' || activeTab === 'academy' || jobView())" aria-label="Team sections" gpdTeamTabs [g]="this"></nav>
       <nav class="destination-tabs car-destination-tabs" data-section="Car" *ngIf="!lowerLeague && activeDockSection === 'car' && (activeTab === 'development' || activeTab === 'team')" aria-label="Car sections" gpdCarTabs [g]="this"></nav>
       <nav class="destination-tabs finance-destination-tabs" data-section="Finances" *ngIf="!lowerLeague && activeDockSection === 'business' && activeTab === 'history'" aria-label="Finances sections" gpdBusinessTabs [g]="this"></nav>
       <nav class="destination-tabs" data-section="Season" *ngIf="!weekendMode() && activeDockSection === 'season' && (activeTab === 'calendar' || activeTab === 'race' || activeTab === 'standings' || leagueView() === 'world' || principalsPageOpen())" aria-label="Season sections" gpdSeasonTabs [g]="this"></nav>
@@ -41,8 +41,10 @@
         @defer (on immediate) { <div class="career-dashboard-grid" gpdHqPanels [g]="this"></div> }
       </ng-container>
       <ng-container *ngIf="!lowerLeague && activeTab === 'market'">
-        <gpd-pit-wall view="market-top" [g]="this"></gpd-pit-wall>
-        @defer (on immediate) { <div class="market" aria-label="Academy and market" gpdMarketPage [g]="this"></div> }
+        @defer (on immediate) { <div class="market" aria-label="Transfers" gpdMarketPage [g]="this"></div> }
+      </ng-container>
+      <ng-container *ngIf="!lowerLeague && activeTab === 'academy'">
+        @defer (on immediate) { <div class="market" aria-label="Academy" gpdAcademyPage [g]="this"></div> }
       </ng-container>
       <ng-container *ngIf="activeTab === 'race'">
         <gpd-pit-wall view="race-top" [g]="this"></gpd-pit-wall>

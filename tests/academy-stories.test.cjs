@@ -146,10 +146,10 @@ test('a broken promise closes an open offer from another team as well', () => {
   const game = career({ rating: 82 }), id = one(game).id; finish(game, 'academy-seat', ['plan']); game.rivalAcademyOffers = [{ juniorId: id, status: 'pending' }]; game.seasonYear += 2; races(game, 1); assert.equal(game.rivalAcademyOffers.length, 0);
 });
 
-test('the market page shows the promise, and the driver page remembers his time as a junior', () => {
+test('the academy page shows the promise, and the driver page remembers his time as a junior', () => {
   const game = career({ rating: 82 }), name = one(game).name; finish(game, 'academy-seat', ['plan']);
   assert.match(game.juniorPromiseLines(name)[0], /^A race seat by the start of \d{4}$/);
-  assert.match(require('node:fs').readFileSync('src/app/pages/market-page.component.html', 'utf8'), /g\.juniorPromiseLines\(junior\.name\)/);
+  assert.match(require('node:fs').readFileSync('src/app/pages/academy-page.component.html', 'utf8'), /g\.juniorPromiseLines\(junior\.name\)/);
   assert.equal(game.finishedStoriesFor(name)[0].title, 'You promised him a race seat'); assert.doesNotMatch(game.finishedStoriesFor(name)[0].reason, /renew|undefined/);
 });
 

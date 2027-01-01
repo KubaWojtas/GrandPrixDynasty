@@ -47,7 +47,7 @@ export class TransferRulesFeature {
     if (this.completedRaces.length >= Math.floor(this.seasonRaceCount / 2)) this.onceTransferEvent(`performance-${this.seasonYear}`, () => this.reviewPerformanceClauses());
     if (this.racesLeftThisSeason() <= 3) this.onceTransferEvent(`options-${this.seasonYear}`, () => this.resolveContractOptions());
     const missing = rules.rookieSessionsMissing(state.rookieOutings.seats);
-    if (missing && this.racesLeftThisSeason() <= Math.max(2, Math.ceil(missing / 2) + 1)) this.onceTransferEvent(`rookie-reminder-${this.seasonYear}`, () => this.addCareerMail('management', 'Sporting director', 'Rookie Friday practice still owed', `The rules ask each car to give its seat to a rookie in ${rules.ROOKIE_SESSIONS_PER_CAR} Friday practice sessions a season. You still owe ${missing}. Run a reserve in practice before qualifying, hire a rookie from the feeder series for ${this.shortMoney(rules.ROOKIE_HIRE_FEE)} a session on the market page, or pay ${this.shortMoney(rules.ROOKIE_SESSION_FINE)} for each missing session at the end of the season.`));
+    if (missing && this.racesLeftThisSeason() <= Math.max(2, Math.ceil(missing / 2) + 1)) this.onceTransferEvent(`rookie-reminder-${this.seasonYear}`, () => this.addCareerMail('management', 'Sporting director', 'Rookie Friday practice still owed', `The rules ask each car to give its seat to a rookie in ${rules.ROOKIE_SESSIONS_PER_CAR} Friday practice sessions a season. You still owe ${missing}. Run a reserve in practice before qualifying, hire a rookie from the feeder series for ${this.shortMoney(rules.ROOKIE_HIRE_FEE)} a session on the Academy page, or pay ${this.shortMoney(rules.ROOKIE_SESSION_FINE)} for each missing session at the end of the season.`));
   }
 
   /** Runs `work` once per key; a key that returns false is not marked, so it is tried again. */
@@ -114,7 +114,7 @@ export class TransferRulesFeature {
     const note = `${target.name} signs as ${this.staffRoleLabel(target.role)} on €${salary.toLocaleString('en-GB')} a year for ${years} years. ${target.team} keep ${target.name} on gardening leave until ${this.leaveDateLabel(arrival.startIso)}, so no secrets come straight across.`;
     this.staffNews = [note, ...this.staffNews].slice(0, 10);
     this.careerCalendarNews.unshift({ date: arrival.startIso, title: `${target.name} starts`, detail: `${target.name}'s gardening leave ends: first day as ${this.staffRoleLabel(target.role)}.`, kind: 'market' });
-    this.addCareerMail('management', 'Staff recruitment', `${target.name} signs, after gardening leave`, `${note} You can pay ${target.team} for an earlier start from the market page.`);
+    this.addCareerMail('management', 'Staff recruitment', `${target.name} signs, after gardening leave`, `${note} You can pay ${target.team} for an earlier start on the Transfers page.`);
     this.save();
     this.toast = note;
   }
@@ -474,7 +474,7 @@ export class TransferRulesFeature {
       }
       const story = `Reports say ${item.driver} has signed with ${this.selectedCareerConstructorName} for ${item.year}${item.seatDriver ? `, taking ${item.seatDriver}'s seat` : ''}.`;
       this.driverAgentNews = [story, ...this.driverAgentNews].slice(0, 12);
-      this.addCareerMail('management', 'Paddock press office', `${item.driver}'s signing leaks`, `${story}${item.seatDriver ? ` ${item.seatDriver} read it in the papers before you told him. His morale and trust have dropped.` : ''} You can still announce it from the market page.`);
+      this.addCareerMail('management', 'Paddock press office', `${item.driver}'s signing leaks`, `${story}${item.seatDriver ? ` ${item.seatDriver} read it in the papers before you told him. His morale and trust have dropped.` : ''} You can still announce it on the Transfers page.`);
       if (item.seatDriver) this.reactToSeatLoss(item.seatDriver, item.driver, true);
       return;
     }

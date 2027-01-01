@@ -274,8 +274,6 @@ export class PitWallFeature {
     }
     if (tab === 'market') return [
       ...(this.marketNegotiationDriver ? [{ label: 'Talks', value: surname(this.marketNegotiationDriver.name), tone: 'warn' as PwTone }] : []),
-      { label: 'Academy', value: `${this.academyRoster.length} driver${this.academyRoster.length === 1 ? '' : 's'}` },
-      { label: 'Market', value: `${this.careerDriverMarket.length} drivers` },
     ];
     if (tab === 'team' && this.isContractsDestination()) return [
       { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: (this.expiringTeamContractCount ? 'warn' : 'good') as PwTone },
@@ -315,7 +313,6 @@ export class PitWallFeature {
     if (tab === 'inbox' && this.unreadMailCount) list.push({ key: 'readall', label: 'Mark all read' });
     if (tab === 'drivers') list.push({ key: 'market', label: 'Find a driver' });
     if (tab === 'staff') list.push({ key: 'hire', label: 'Hire staff' });
-    if (tab === 'market') list.push({ key: 'drivers', label: 'Your drivers' });
     if (tab === 'team' && hq === 'teamOverview') list.push({ key: 'board', label: 'Your job' });
     if (tab === 'team' && this.isContractsDestination()) list.push({ key: 'drivers', label: 'Your drivers' });
     return stable(this, 'pw-actions', list);
@@ -388,7 +385,8 @@ export class PitWallFeature {
     }
     if (tab === 'inbox') { const next = this.inboxDesk()[0]; return [{ label: 'Unread', value: String(this.unreadMailCount) }, { label: 'Decisions', value: String(this.actionableMailCount), tone: this.actionableMailCount ? 'accent' : 'good' }, { label: 'Next deadline', value: next ? next.when : 'None', tone: next ? 'warn' : 'good' }]; }
     if (tab === 'staff') return [{ label: 'Jobs', value: `${this.staffFilledSlots} of ${this.staffRoleCards.length}`, tone: this.staffFilledSlots === this.staffRoleCards.length ? 'good' : 'warn' }, { label: 'Payroll', value: this.shortMoney(this.staffAnnualPayroll) }, { label: 'Budget', value: this.shortMoney(this.careerBudget) }];
-    if (tab === 'market') return [{ label: 'Budget', value: this.shortMoney(this.careerBudget) }, { label: 'Academy', value: String(this.academyRoster.length) }, { label: 'Expiring', value: String(this.marketExpiringCount), tone: this.marketExpiringCount ? 'warn' : 'good' }];
+    if (tab === 'market') return [{ label: 'On the market', value: String(this.careerDriverMarket.length) }, { label: 'Open talks', value: String(this.agentTalks.pending.length), tone: this.agentTalks.pending.length ? 'warn' : undefined }];
+    if (tab === 'academy') return [{ label: 'Scouts', value: `${this.careerScouts.length} of 3` }, { label: 'Cost a race', value: this.shortMoney(this.academyProgrammeCostPerRace) }];
     if (tab === 'team' && this.isContractsDestination()) return [{ label: 'Wage bill', value: this.shortMoney(this.pwWageTotal()) }, { label: 'Budget', value: this.shortMoney(this.careerBudget), tone: 'good' }, { label: 'Expiring', value: String(this.expiringTeamContractCount), tone: this.expiringTeamContractCount ? 'warn' : 'good' }];
     return null;
   }
@@ -905,11 +903,6 @@ export class PitWallFeature {
     const entries = [...(this.liveRaceLapSnapshot?.entries ?? [])].sort((a, b) => a.position - b.position);
     const shown = entries.filter(entry => entry.position <= this.pwTimingRows || entry.fantasy).slice(0, this.pwTimingRows + 2);
     return stable(this, 'pw-timing', shown.map(entry => ({ position: entry.position, name: surname(entry.name), color: entry.fantasy ? '#ff3b47' : this.teamColor(entry.team), gap: entry.position === 1 ? 'Leader' : (entry.gap || '').replace(/^\+?([\d.]+)\s*s$/, (_m, n) => '+' + Number(n).toFixed(1)), tyre: (entry.tyre || '').slice(0, 1).toUpperCase(), own: entry.fantasy, health: Math.round(entry.tyreConditionPercent ?? 100), ring: TYRE_RING[entry.tyre] ?? '#d9dee7' })));
-  }
-
-  /** Market page: the best four drivers you could talk to. */
-  pwMarketTop(this: AppComponent): AppComponent['careerDriverMarket'] {
-    return stable(this, 'pw-market-top', [...this.careerDriverMarket].filter(d => d.currentTeam !== 'Retired').sort((a, b) => b.rating - a.rating).slice(0, 4));
   }
 
   /** Contracts page: every person you pay. */

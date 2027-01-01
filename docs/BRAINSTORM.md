@@ -8,6 +8,7 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
+| GPD-135 | Transfers and Academy as two pages | The combined page is too long and shows a summary above the same lists. Transfers: drivers and the grid of next season. Academy: juniors and scouts. |
 | GPD-111 | Several careers next to each other | Choose on the home screen which career to continue. Today a browser keeps one career, and a new one replaces it. Do this before GPD-55, so the save layout in Firestore can hold several careers from the start. |
 | GPD-55 | Login and cloud saves with Firebase | Own login design in Penpot first. Firebase Authentication and Firestore replace the Spring Boot backend for players. Automatic sync between devices is a later ticket. |
 | GPD-125 | Race week places | Every Grand Prix gets its own flavour, such as the yacht party in Monaco or the tifosi in Monza, with one small choice. |

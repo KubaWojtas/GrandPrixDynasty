@@ -17,8 +17,8 @@ test('the Team dock button opens the overview', () => {
   assert.ok(start > 0);
 });
 
-test('every Team page has a card that opens it', () => {
-  for (const tab of ['drivers', 'staff', 'market', 'contracts']) assert.ok(page.includes(`(click)="navigateDock('team','${tab}')"`), tab);
+test('the cards open the drivers, the staff, the academy and the contracts', () => {
+  for (const tab of ['drivers', 'staff', 'academy', 'contracts']) assert.ok(page.includes(`(click)="navigateDock('team','${tab}')"`), tab);
 });
 
 test('cards say what needs attention, using live game data', () => {

@@ -189,7 +189,7 @@ import { WeekendGoalsFeature } from './features/weekend-goals.feature';
 import { HomeFeature } from './features/home.feature';
 import { NewsFeature } from './features/news.feature';
 import { DriversPageFeature, type DriversTab } from './features/drivers-page.feature';
-import { MarketPageFeature, type MarketTab } from './features/market-page.feature';
+import { MarketPageFeature, type AcademyTab, MarketTab } from './features/market-page.feature';
 import { CarPageFeature } from './features/car-page.feature';
 import { FinancesPageFeature, type LedgerFilter } from './features/finances-page.feature';
 import { SponsorsPageFeature, type SponsorTab } from './features/sponsors-page.feature';
@@ -253,6 +253,7 @@ import { BoardPageComponent } from './pages/board-page.component';
 import { ManagerPageComponent } from './pages/manager-page.component';
 import { HqPanelsComponent } from './pages/hq-panels.component';
 import { MarketPageComponent } from './pages/market-page.component';
+import { AcademyPageComponent } from './pages/academy-page.component';
 import { RaceHeroComponent } from './pages/race-hero.component';
 import { LiveRaceComponent } from './pages/live-race.component';
 import { QualifyingSessionComponent } from './pages/qualifying-session.component';
@@ -283,7 +284,7 @@ export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
   selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, CareerStartComponent, DockComponent, DockFlyoutComponent, PageHeaderComponent, TeamTabsComponent, CarTabsComponent, BusinessTabsComponent, SeasonTabsComponent, RaceFlowComponent, HomeComponent,
-    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, RivalPrincipalsComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
+    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, AcademyPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, RivalPrincipalsComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -293,7 +294,7 @@ export class AppComponent {
     return this.fantasyDriverAssets.map(driver => driver.displayName || driver.name).join(' · ');
   }
 
-  activeTab: 'career' | 'race' | 'standings' | 'calendar' | 'inbox' | 'team' | 'drivers' | 'staff' | 'people' | 'development' | 'history' | 'database' | 'market' = 'career';
+  activeTab: 'career' | 'race' | 'standings' | 'calendar' | 'inbox' | 'team' | 'drivers' | 'staff' | 'people' | 'development' | 'history' | 'database' | 'market' | 'academy' = 'career';
   expandedDockGroup: '' | 'team' | 'people' | 'championship' = '';
   activeDockSection: 'hq' | 'team' | 'car' | 'business' | 'season' | 'inbox' = 'hq';
   commandPaletteOpen = false;
@@ -1003,6 +1004,7 @@ export class AppComponent {
   homeStandingsView: 'teams' | 'drivers' = 'teams';
   driversTab: DriversTab = 'overview';
   marketTab: MarketTab = 'drivers';
+  academyTab: AcademyTab = 'juniors';
   staffTab: 'staff' | 'hire' | 'commercial' = 'staff';
   sponsorTab: SponsorTab = 'partners';
   /** The sponsor whose details are open on the Sponsors page; empty shows the least happy one. */

@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, '..');
 const app = (require('./helpers/component-source.cjs').readComponent(path.join(root, 'src/app/app.component.ts')) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate() + '\n' + [...fs.readdirSync(path.join(root, 'src/app/dock')).filter(name => name.endsWith('.ts')).map(name => fs.readFileSync(path.join(root, 'src/app/dock', name), 'utf8'))].join('\n'));
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
-test('youth academy is integrated into the existing Team HQ tab', () => {
-  assert.match(app, /<ng-container \*ngIf="!lowerLeague && activeTab === 'market'">[^]*?marketTab === 'academy'[^]*?<section class="ui-card youth-academy-panel"/);
+test('the academy has its own page', () => {
+  assert.match(app, /<ng-container \*ngIf="!lowerLeague && activeTab === 'academy'">[^]*?academyTab === 'juniors'[^]*?<section class="ui-card youth-academy-panel"/);
   assert.match(app, /careerHqTab: 'overview' \| 'teamOverview' \| 'team' \| 'development' \| 'seasonFinance'/);
   assert.match(app, /Driver market/);
 });

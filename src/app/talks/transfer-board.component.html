@@ -1,4 +1,4 @@
-<ng-container *ngIf="view === 'board'">
+<ng-container *ngIf="view === 'grid'">
   <section class="ui-card transfer-board" aria-label="Next season's grid">
     <div class="ui-head"><h2>{{ g.seasonYear + 1 }} grid</h2><small>Who drives where next season</small></div>
     <div class="transfer-grid">
@@ -23,7 +23,9 @@
       <ng-container *ngFor="let person of g.journalists(); let i = index">{{ person.name }} ({{ person.outlet }}): {{ g.journalistRecord(i) }}.<br></ng-container>
     </p>
   </section>
+</ng-container>
 
+<ng-container *ngIf="view === 'signings'">
   <section class="ui-card transfer-rows" aria-label="Signings to announce" *ngIf="g.unannouncedSignings().length">
     <div class="ui-head"><h2>Signings to announce</h2></div>
     <div class="ui-row" *ngFor="let item of g.unannouncedSignings()">
@@ -39,11 +41,13 @@
       <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.buyOutGardeningLeave(arrival.id)" [title]="arrival.fromTeam + ' end the gardening leave today for this fee'">Start now · {{ g.shortMoney(g.staffEarlyReleaseFee(arrival)) }}</button></div>
     </div>
   </section>
+</ng-container>
 
+<ng-container *ngIf="view === 'rookie'">
   <section class="ui-card" aria-label="Rookie Friday practice">
     <div class="ui-head"><h2>Rookie practice</h2><small>{{ g.rookieOutingsLine().replace('Rookie Friday practice: ', '') }}</small></div>
     <p class="ui-soft">Each car must give its seat to a rookie in two Friday practice sessions a season. Run a reserve in practice before qualifying, or hire a rookie from the feeder series; each missing session costs a fine at the end of the season.</p>
-    <div class="ui-actions"><button type="button" class="ui-btn" (click)="g.hireRookieForPractice()" [disabled]="!g.canHireRookie()" [title]="'Once a weekend, before qualifying'">Hire {{ g.hireableRookie() }} for Friday practice · {{ g.shortMoney(g.rookieHireFee()) }}</button></div>
+    <div class="ui-actions market-gap"><button type="button" class="ui-btn market-long" (click)="g.hireRookieForPractice()" [disabled]="!g.canHireRookie()" [title]="'Once a weekend, before qualifying'">Hire {{ g.hireableRookie() }} for Friday practice · {{ g.shortMoney(g.rookieHireFee()) }}</button></div>
   </section>
 </ng-container>
 

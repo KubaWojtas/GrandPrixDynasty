@@ -75,21 +75,6 @@
         </section>
         <h2 class="pw-section-title" *ngIf="g.careerHqTab === 'drivers' && g.fantasyDriverAssets.length">Driver details</h2>
 </ng-container>
-<ng-container *ngIf="view === 'market-top'">
-        <section class="pw-panels pw-market-top" aria-label="Market at a glance">
-          <section class="ui-card pw-market-list" aria-label="Driver market"><div class="ui-head"><h2>Driver market</h2><small>{{ g.careerDriverMarket.length }} drivers</small></div>
-            <button type="button" class="pw-person" *ngFor="let driver of g.pwMarketTop()" (click)="g.openDriverProfile(driver.name)"><i class="pw-stripe" [style.background]="driver.currentTeam === 'Free Agent' ? '#5b6472' : g.teamColor(driver.currentTeam)"></i><div><b>{{ driver.name }}</b><small>{{ driver.currentTeam === 'Free Agent' ? 'Free agent' : driver.currentTeam }} · asks {{ g.shortMoney(driver.annualSalary) }}</small></div><span class="pw-person-side"><em [class]="'pw-pill tone-' + (driver.currentTeam === 'Free Agent' ? 'good' : driver.racesRemaining <= g.seasonRaceCount ? 'warn' : 'soft')">{{ driver.currentTeam === 'Free Agent' ? 'Free' : driver.racesRemaining <= g.seasonRaceCount ? 'Ending' : 'Signed' }}</em><strong class="pw-num">{{ driver.rating }}</strong></span></button>
-          </section>
-          <section class="ui-card pw-academy" aria-label="Academy now"><div class="ui-head"><h2>Academy</h2><small>{{ g.academyRoster.length }} driver{{ g.academyRoster.length === 1 ? '' : 's' }}</small></div>
-            <button type="button" class="pw-junior" *ngFor="let junior of g.academyRoster.slice(0, 3)" (click)="g.openDriverProfile(junior.name)"><span class="pw-junior-head"><b>{{ junior.name }}</b><small>age {{ junior.age }}</small></span><strong class="pw-num">{{ junior.rating }}</strong><small>Ready for F1: {{ g.academyPathwayReadiness(junior) }} of 100</small><i class="pw-meter"><em [style.width.%]="g.academyPathwayReadiness(junior)"></em></i></button>
-            <p class="ui-soft" *ngIf="!g.academyRoster.length">No young drivers yet. Scouts find them.</p>
-          </section>
-          <section class="ui-card pw-scouts" aria-label="Scouts now"><div class="ui-head"><h2>Scouts</h2><small>{{ g.careerScouts.length }} hired</small></div>
-            <div class="pw-person" *ngFor="let scout of g.careerScouts"><div><b><button type="button" class="name-link" (click)="g.openStaffProfile(scout.id)">{{ scout.name }}</button></b><small>{{ scout.focus | titlecase }} · {{ scout.reportsCompleted }} reports</small></div><em class="pw-pill tone-good">Active</em></div>
-            <p class="ui-soft" *ngIf="!g.careerScouts.length">No scouts yet. Hire one in the Scouts tab.</p>
-          </section>
-        </section>
-</ng-container>
 <ng-container *ngIf="view === 'contracts-top'">
         <section class="pw-panels pw-contracts-top" *ngIf="g.activeTab === 'team' && g.isContractsDestination()" aria-label="Contracts at a glance">
           <div class="pw-stack">

@@ -37,7 +37,8 @@ export class PageHeroFeature {
     }
     if (tab === 'drivers') return hero('Team', 'Driver management', 'Drivers', 'Your race seats, their form, mood and how they get on');
     if (tab === 'staff') { const { title, sub } = this.staffHeadline(); return hero('Team', 'Staff', title, sub); }
-    if (tab === 'market') return hero('Team', 'Academy & market', 'The market', 'Sign, scout and grow drivers');
+    if (tab === 'market') return hero('Team', 'Transfers', 'Transfers', 'Sign a driver or keep the ones you have');
+    if (tab === 'academy') return hero('Team', 'Academy', 'Academy', 'Find young drivers and help them grow');
     if (tab === 'development') {
       if (this.carViewTab === 'development') { const { title, sub } = this.carHeadline(); return hero('Car', 'Development', title, sub); }
       if (this.carViewTab === 'regulations') { const { title, sub } = this.rulesHeadline(); return hero('Car', 'Rules', title, sub); }
@@ -119,8 +120,12 @@ export class PageHeroFeature {
     ]);
     if (tab === 'market') return tiles([
       { kicker: 'Expiring', value: String(this.marketExpiringCount), note: 'Driver contracts this season', tone: this.marketExpiringCount ? 'warn' : 'good' },
-      { kicker: 'Academy', value: String(this.academyReserveCount), note: 'Young drivers' },
       { kicker: 'Budget', value: this.shortMoney(this.careerBudget), note: 'For fees and wages' },
+    ]);
+    if (tab === 'academy') return tiles([
+      { kicker: 'Academy', value: `${this.academyRoster.length} of 5`, note: 'Young drivers' },
+      { kicker: 'Reserves', value: `${this.academyReserveCount} of 2`, note: 'Can stand in' },
+      { kicker: 'Budget', value: this.shortMoney(this.careerBudget), note: 'Training and scouting' },
     ]);
     if (tab === 'development' && this.carViewTab === 'rivals') {
       const note = (tone: string) => tone === 'good' ? 'Your strongest area' : tone === 'warn' ? 'Your weakest area' : `a lap to ${this.carBenchmark()?.name ?? 'the best car'}`;

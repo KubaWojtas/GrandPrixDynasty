@@ -11,7 +11,8 @@
             </section>
             <section class="ui-card drivers-find" aria-label="Find a driver"><h2>Find a driver</h2>
               <p class="ui-soft">Free agents, drivers with ending contracts, your academy and your reserves.</p>
-              <button type="button" class="ui-link" (click)="g.navigateDock('team','market')">Open Academy &amp; Market</button>
+              <button type="button" class="ui-link" (click)="g.navigateDock('team','market')">Open Transfers</button>
+              <button type="button" class="ui-link" (click)="g.navigateDock('team','academy')">Open Academy</button>
             </section>
           </div>
 
@@ -72,7 +73,7 @@
                 <label class="drivers-pick"><small>Compare with</small><select [ngModel]="other" (ngModelChange)="g.setDriverComparisonName(1, $event)"><ng-container *ngFor="let item of g.driverComparisonOptions()"><option *ngIf="item.name !== name" [ngValue]="item.name">{{ item.name }}, {{ item.rating }} · {{ item.team }}</option></ng-container></select></label>
                 <div class="drivers-versus"><div><b>{{ name }}</b><small>Best at {{ g.driverComparisonStrengths(name).join(', ') | lowercase }}</small></div><div *ngIf="g.driverComparisonInfo(other) as info"><b>{{ other }}</b><small>{{ info.team }} · age {{ info.age }} · potential {{ g.driverComparisonPotentialLabel(other) }}</small><small>Best at {{ g.driverComparisonStrengths(other).join(', ') | lowercase }}</small></div></div>
                 <div class="drivers-compare-row" *ngFor="let stat of g.driverAttributeDefinitions"><small>{{ stat.label }}</small><b [class.drivers-ahead]="g.driverComparisonAttribute(name, stat.key) > g.driverComparisonAttribute(other, stat.key)">{{ g.driverComparisonAttribute(name, stat.key) }}</b><span class="drivers-duel"><span [style.width.%]="g.driverComparisonAttribute(name, stat.key)"></span><span [style.width.%]="g.driverComparisonAttribute(other, stat.key)"></span></span><b [class.drivers-ahead]="g.driverComparisonAttribute(other, stat.key) > g.driverComparisonAttribute(name, stat.key)">{{ g.driverComparisonAttribute(other, stat.key) }}</b></div>
-                <p class="ui-soft drivers-wait">Potential stays a guess until a driver is scouted on the market page.</p>
+                <p class="ui-soft drivers-wait">Potential stays a guess until a driver is scouted on the Academy page.</p>
               </div>
 
               <div role="tabpanel" *ngIf="g.driversTab === 'history'">
