@@ -1,0 +1,4 @@
+<section class="home-screen" *ngIf="game ? game.homeScreenOpen && !game.draftOpen : !choosingTeam" aria-label="Home screen" gpdHomeScreen [g]="game" [failed]="!!failed" (ask)="whenReady($event)"></section>
+<p class="start-wait" role="status" *ngIf="!game && choosingTeam && !failed">Loading…</p>
+<div class="save-failing" role="alert" *ngIf="failed"><span><b>{{ failed }} could not load.</b> Check your connection and reload. Your career is kept in this browser.</span><button type="button" class="secondary-btn" (click)="reload()">RELOAD</button></div>
+<ng-container #place></ng-container>

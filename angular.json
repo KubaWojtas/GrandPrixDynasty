@@ -36,8 +36,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "2.5mb",
-                  "maximumError": "3.6mb"
+                  "maximumWarning": "800kb",
+                  "maximumError": "900kb"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "2.3mb",
+                  "maximumError": "2.4mb"
                 }
               ],
               "outputHashing": "all"

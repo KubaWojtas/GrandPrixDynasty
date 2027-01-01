@@ -1,11 +1,10 @@
-  <section class="settings-overlay" *ngIf="settingsPanelOpen" (click)="closeSettingsPanel()" aria-label="Career settings" gpdSettingsDialog [g]="this"></section>
+  @defer (on immediate) { <section class="settings-overlay" *ngIf="settingsPanelOpen" (click)="closeSettingsPanel()" aria-label="Career settings" gpdSettingsDialog [g]="this"></section> }
 
-  <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section>
-  <section class="home-screen" *ngIf="homeScreenOpen && !draftOpen" aria-label="Home screen" gpdHomeScreen [g]="this"></section>
-  <section class="draft" *ngIf="draftOpen" aria-label="Draft season" gpdDraftSeason [g]="this"></section>
-  <section class="team-picker manager-maker" *ngIf="makingManager()" aria-label="Your manager" gpdManagerMaker [g]="this"></section>
+  @defer (on immediate) { <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section> }
+  @defer (on immediate) { <section class="draft" *ngIf="draftOpen" aria-label="Draft season" gpdDraftSeason [g]="this"></section> }
+  @defer (on immediate) { <section class="team-picker manager-maker" *ngIf="makingManager()" aria-label="Your manager" gpdManagerMaker [g]="this"></section> }
   <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted && !freeAgent && managerReady && !teamMakerOpen" gpdCareerStart [g]="this"></section>
-  <section class="team-picker team-maker" *ngIf="makingTeam()" aria-label="Your team" gpdTeamMaker [g]="this"></section>
+  @defer (on immediate) { <section class="team-picker team-maker" *ngIf="makingTeam()" aria-label="Your team" gpdTeamMaker [g]="this"></section> }
   <div class="save-failing" role="alert" *ngIf="(careerStarted || freeAgent) && saveFailing"><span><b>Your progress is not being saved.</b> The browser storage is full or blocked. Export a backup before you close this page.</span><button type="button" class="secondary-btn" (click)="exportCareerSave()">EXPORT BACKUP</button></div>
   <div class="app-shell" *ngIf="!homeScreenOpen && careerStarted && !managerMakerOpen" [class.weekend-mode]="weekendMode()" [appDriverNameLinks]="driverNameLinks">
       <div class="brand"><div class="brand-mark">GP</div><div><strong>GRAND PRIX DYNASTY</strong><span>{{ teamName || 'CAREER CONTROL' }}</span></div></div>
@@ -25,60 +24,60 @@
       <gpd-pit-wall view="flow" [g]="this"></gpd-pit-wall>
 
       <nav class="ui-card race-flow" *ngIf="!weekendMode() && activeTab === 'race' && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race weekend steps" gpdRaceFlow [g]="this"></nav>
-      <section class="lg-page" *ngIf="leagueView()" gpdLeaguePage [g]="this"></section>
+      @defer (on immediate) { <section class="lg-page" *ngIf="leagueView()" gpdLeaguePage [g]="this"></section> }
       <ng-container *ngIf="!leagueView() && (activeTab === 'career' || activeTab === 'team' || activeTab === 'drivers' || activeTab === 'staff' || activeTab === 'development' || activeTab === 'history')">
-        <section class="team-hub team-destination-overview" *ngIf="activeTab === 'team' && careerHqTab === 'teamOverview'" aria-label="Team overview" gpdTeamOverview [g]="this"></section>
+        @defer (on immediate) { <section class="team-hub team-destination-overview" *ngIf="activeTab === 'team' && careerHqTab === 'teamOverview'" aria-label="Team overview" gpdTeamOverview [g]="this"></section> }
         <gpd-pit-wall view="contracts-top" [g]="this"></gpd-pit-wall>
-        <section class="contracts team-contracts-panel" *ngIf="activeTab === 'team' && isContractsDestination()" aria-label="Contracts" gpdContracts [g]="this"></section>
+        @defer (on immediate) { <section class="contracts team-contracts-panel" *ngIf="activeTab === 'team' && isContractsDestination()" aria-label="Contracts" gpdContracts [g]="this"></section> }
         <section class="home" *ngIf="activeTab === 'career' && careerHqTab === 'overview'" aria-label="Home" gpdHome [g]="this"></section>
-        <section class="home-race" *ngIf="homeRaceOpen()" aria-label="Home race" gpdHomeRace [g]="this"></section>
+        @defer (on immediate) { <section class="home-race" *ngIf="homeRaceOpen()" aria-label="Home race" gpdHomeRace [g]="this"></section> }
         <gpd-pit-wall view="drivers-top" [g]="this"></gpd-pit-wall>
-        <section class="drivers" *ngIf="careerHqTab === 'drivers' && driversPageDriver() as driver" aria-label="Drivers" gpdDriversPage [g]="this" [driver]="driver"></section>
-        <section class="staff-page staff-management-panel" *ngIf="careerHqTab === 'staff'" aria-label="Staff" gpdStaffPage [g]="this"></section>
-        <section class="facilities" [hidden]="careerHqTab !== 'team'" aria-label="Facilities" gpdFacilities [g]="this"></section>
-        <section class="season board-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'board'" aria-label="Board and your job" gpdBoardPage [g]="this"></section>
-        <section class="season manager-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'you'" aria-label="You" gpdManagerPage [g]="this"></section>
-        <div class="career-dashboard-grid" gpdHqPanels [g]="this"></div>
+        @defer (on immediate) { <section class="drivers" *ngIf="careerHqTab === 'drivers' && driversPageDriver() as driver" aria-label="Drivers" gpdDriversPage [g]="this" [driver]="driver"></section> }
+        @defer (on immediate) { <section class="staff-page staff-management-panel" *ngIf="careerHqTab === 'staff'" aria-label="Staff" gpdStaffPage [g]="this"></section> }
+        @defer (on immediate) { <section class="facilities" [hidden]="careerHqTab !== 'team'" aria-label="Facilities" gpdFacilities [g]="this"></section> }
+        @defer (on immediate) { <section class="season board-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'board'" aria-label="Board and your job" gpdBoardPage [g]="this"></section> }
+        @defer (on immediate) { <section class="season manager-page" *ngIf="activeTab === 'career' && careerHqTab === 'legacy' && jobTab === 'you'" aria-label="You" gpdManagerPage [g]="this"></section> }
+        @defer (on immediate) { <div class="career-dashboard-grid" gpdHqPanels [g]="this"></div> }
       </ng-container>
       <ng-container *ngIf="!lowerLeague && activeTab === 'market'">
         <gpd-pit-wall view="market-top" [g]="this"></gpd-pit-wall>
-        <div class="market" aria-label="Academy and market" gpdMarketPage [g]="this"></div>
+        @defer (on immediate) { <div class="market" aria-label="Academy and market" gpdMarketPage [g]="this"></div> }
       </ng-container>
       <ng-container *ngIf="activeTab === 'race'">
         <gpd-pit-wall view="race-top" [g]="this"></gpd-pit-wall>
-        <section class="ui-card race-hero" *ngIf="!weekendMode() && !seasonComplete && !liveRaceActive" aria-label="Race weekend" gpdRaceHero [g]="this"></section>
-        <section class="ui-card race-live" *ngIf="liveRaceActive && pendingRace as liveRace" aria-label="Live race" gpdLiveRace [g]="this" [liveRace]="liveRace"></section>
-        <section class="ui-card race-session qualifying-session-panel" *ngIf="!weekendMode() && !liveRaceActive && qualifyingStage > 1 && qualifyingStage <= 3 && qualifyingRound !== nextRound" aria-label="Qualifying" gpdQualifyingSession [g]="this"></section>
-        <section class="ui-card race-session final-grid-panel" *ngIf="!strategyScreenOpen && !liveRaceActive && !sprintPending() && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Qualifying result" gpdFinalGrid [g]="this"></section>
-        <section class="ui-card race-session strategy-screen" *ngIf="!weekendMode() && strategyScreenOpen && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race plan" gpdStrategyScreen [g]="this"></section>
-        <section class="ui-card historical-race-detail race-archive" *ngIf="!weekendMode() && selectedHistoryRace" aria-label="Race archive" gpdRaceArchive [g]="this" [race]="selectedHistoryRace"></section>
+        @defer (on immediate) { <section class="ui-card race-hero" *ngIf="!weekendMode() && !seasonComplete && !liveRaceActive" aria-label="Race weekend" gpdRaceHero [g]="this"></section> }
+        @defer (on immediate) { <section class="ui-card race-live" *ngIf="liveRaceActive && pendingRace as liveRace" aria-label="Live race" gpdLiveRace [g]="this" [liveRace]="liveRace"></section> }
+        @defer (on immediate) { <section class="ui-card race-session qualifying-session-panel" *ngIf="!weekendMode() && !liveRaceActive && qualifyingStage > 1 && qualifyingStage <= 3 && qualifyingRound !== nextRound" aria-label="Qualifying" gpdQualifyingSession [g]="this"></section> }
+        @defer (on immediate) { <section class="ui-card race-session final-grid-panel" *ngIf="!strategyScreenOpen && !liveRaceActive && !sprintPending() && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Qualifying result" gpdFinalGrid [g]="this"></section> }
+        @defer (on immediate) { <section class="ui-card race-session strategy-screen" *ngIf="!weekendMode() && strategyScreenOpen && !liveRaceActive && qualifyingRound === nextRound && qualifyingResults.length" aria-label="Race plan" gpdStrategyScreen [g]="this"></section> }
+        @defer (on immediate) { <section class="ui-card historical-race-detail race-archive" *ngIf="!weekendMode() && selectedHistoryRace" aria-label="Race archive" gpdRaceArchive [g]="this" [race]="selectedHistoryRace"></section> }
 
-        <div class="market-split race-week" [class.race-solo]="!showWeekendOverview" *ngIf="!liveRaceActive && (!weekendMode() || driverNeedingCover())" gpdRaceWeek [g]="this"></div>
+        @defer (on immediate) { <div class="market-split race-week" [class.race-solo]="!showWeekendOverview" *ngIf="!liveRaceActive && (!weekendMode() || driverNeedingCover())" gpdRaceWeek [g]="this"></div> }
       </ng-container>
       <ng-container *ngIf="activeTab === 'standings'">
-        <section class="season standings" aria-label="Standings" gpdStandingsPage [g]="this"></section>
+        @defer (on immediate) { <section class="season standings" aria-label="Standings" gpdStandingsPage [g]="this"></section> }
       </ng-container>
 
       <ng-container *ngIf="activeTab === 'calendar'">
-        <section class="season calendar-page" aria-label="Calendar" gpdCalendarPage [g]="this"></section>
+        @defer (on immediate) { <section class="season calendar-page" aria-label="Calendar" gpdCalendarPage [g]="this"></section> }
       </ng-container>
       <ng-container *ngIf="activeTab === 'inbox'">
-        <section class="inbox inbox-hero" aria-label="Inbox" gpdInboxPage [g]="this"></section>
+        @defer (on immediate) { <section class="inbox inbox-hero" aria-label="Inbox" gpdInboxPage [g]="this"></section> }
       </ng-container>
 
       <section class="paddock-wire" *ngIf="!weekendMode() && homeNews().length" aria-label="Paddock wire" title="Rumours are made up by the paddock press. They never change a contract or a team."><span class="paddock-wire-label">Paddock wire</span><button type="button" *ngFor="let item of homeNews().slice(0, 3); trackBy: trackHomeKey" (click)="navigateDock('inbox','inbox')"><small>{{ item.when }}</small>{{ item.title }}</button></section>
       <footer><span>GRAND PRIX DYNASTY</span><span>Career simulation · sample ratings · saved in this browser</span></footer>
     </main>
-    <div class="race-summary-overlay" *ngIf="showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div>
-    <div class="awards-evening" *ngIf="awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="awardsEveningTitle" gpdAwardsEvening [g]="this"></div>
-    <div class="season-summary-overlay" *ngIf="seasonComplete && showSeasonSummary && !awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="seasonSummaryTitle" gpdSeasonSummary [g]="this"></div>
-      <div class="negotiation-backdrop" *ngIf="partChoice as choice" (click)="partChoice = null" gpdPartChoice [g]="this" [choice]="choice"></div>
-      <div class="negotiation-backdrop" *ngIf="facilityTalk as talk" (click)="closeFacilityTalk()" gpdFacilityTalk [g]="this" [talk]="talk"></div>
-    <div class="negotiation-backdrop" *ngIf="negotiationFlow as flow" (click)="closeNegotiation()" gpdNegotiation [g]="this" [flow]="flow"></div>
-    <section class="command-palette-backdrop" *ngIf="commandPaletteOpen" (click)="closeCommandPalette()" aria-label="Close command palette" gpdCommandPalette [g]="this"></section>
-    <div class="driver-profile-backdrop" *ngIf="driverProfileView() as profile" (click)="closeDriverProfile()" gpdDriverProfile [g]="this" [profile]="profile"></div>
-    <gpd-staff-profile [g]="this"></gpd-staff-profile>
-    <gpd-team-profile [g]="this"></gpd-team-profile>
+    @defer (on immediate) { <div class="race-summary-overlay" *ngIf="showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div> }
+    @defer (on immediate) { <div class="awards-evening" *ngIf="awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="awardsEveningTitle" gpdAwardsEvening [g]="this"></div> }
+    @defer (on immediate) { <div class="season-summary-overlay" *ngIf="seasonComplete && showSeasonSummary && !awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="seasonSummaryTitle" gpdSeasonSummary [g]="this"></div> }
+      @defer (on immediate) { <div class="negotiation-backdrop" *ngIf="partChoice as choice" (click)="partChoice = null" gpdPartChoice [g]="this" [choice]="choice"></div> }
+      @defer (on immediate) { <div class="negotiation-backdrop" *ngIf="facilityTalk as talk" (click)="closeFacilityTalk()" gpdFacilityTalk [g]="this" [talk]="talk"></div> }
+    @defer (on immediate) { <div class="negotiation-backdrop" *ngIf="negotiationFlow as flow" (click)="closeNegotiation()" gpdNegotiation [g]="this" [flow]="flow"></div> }
+    @defer (on immediate) { <section class="command-palette-backdrop" *ngIf="commandPaletteOpen" (click)="closeCommandPalette()" aria-label="Close command palette" gpdCommandPalette [g]="this"></section> }
+    @defer (on immediate) { <div class="driver-profile-backdrop" *ngIf="driverProfileView() as profile" (click)="closeDriverProfile()" gpdDriverProfile [g]="this" [profile]="profile"></div> }
+    @defer (on immediate) { <gpd-staff-profile [g]="this"></gpd-staff-profile> }
+    @defer (on immediate) { <gpd-team-profile [g]="this"></gpd-team-profile> }
   </div>
-  <div class="app-shell free-agent" *ngIf="!homeScreenOpen && freeAgent" gpdFreeAgent [g]="this"></div>
+  @defer (on immediate) { <div class="app-shell free-agent" *ngIf="!homeScreenOpen && freeAgent" gpdFreeAgent [g]="this"></div> }
   <div class="toast" *ngIf="toast">{{ toast }}</div>

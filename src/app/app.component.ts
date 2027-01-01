@@ -226,7 +226,52 @@ import { applyFeatures } from './features/apply-features';
 import { PitWallPanelsComponent } from './pit-wall/pit-wall-panels.component';
 import { StaffProfileComponent } from './profiles/staff-profile.component';
 import { TeamProfileComponent } from './profiles/team-profile.component';
-import { APP_PAGES } from './pages';
+// The pages behind @defer in the template are not part of the game file; start/load-pages.ts fetches them.
+import { CareerStartComponent } from './pages/career-start.component';
+import { DockComponent } from './pages/dock.component';
+import { DockFlyoutComponent } from './pages/dock-flyout.component';
+import { PageHeaderComponent } from './pages/page-header.component';
+import { TeamTabsComponent } from './pages/team-tabs.component';
+import { CarTabsComponent } from './pages/car-tabs.component';
+import { BusinessTabsComponent } from './pages/business-tabs.component';
+import { SeasonTabsComponent } from './pages/season-tabs.component';
+import { RaceFlowComponent } from './pages/race-flow.component';
+import { HomeComponent } from './pages/home.component';
+import { SettingsDialogComponent } from './pages/settings-dialog.component';
+import { AccountDialogComponent } from './pages/account-dialog.component';
+import { DraftSeasonComponent } from './pages/draft-season.component';
+import { ManagerMakerComponent } from './pages/manager-maker.component';
+import { TeamMakerComponent } from './pages/team-maker.component';
+import { TeamOverviewComponent } from './pages/team-overview.component';
+import { ContractsComponent } from './pages/contracts.component';
+import { DriversPageComponent } from './pages/drivers-page.component';
+import { StaffPageComponent } from './pages/staff-page.component';
+import { FacilitiesComponent } from './pages/facilities.component';
+import { BoardPageComponent } from './pages/board-page.component';
+import { ManagerPageComponent } from './pages/manager-page.component';
+import { HqPanelsComponent } from './pages/hq-panels.component';
+import { MarketPageComponent } from './pages/market-page.component';
+import { RaceHeroComponent } from './pages/race-hero.component';
+import { LiveRaceComponent } from './pages/live-race.component';
+import { QualifyingSessionComponent } from './pages/qualifying-session.component';
+import { FinalGridComponent } from './pages/final-grid.component';
+import { StrategyScreenComponent } from './pages/strategy-screen.component';
+import { RaceArchiveComponent } from './pages/race-archive.component';
+import { RaceWeekComponent } from './pages/race-week.component';
+import { StandingsPageComponent } from './pages/standings-page.component';
+import { CalendarPageComponent } from './pages/calendar-page.component';
+import { InboxPageComponent } from './pages/inbox-page.component';
+import { RaceSummaryComponent } from './pages/race-summary.component';
+import { SeasonSummaryComponent } from './pages/season-summary.component';
+import { AwardsEveningComponent } from './pages/awards-evening.component';
+import { HomeRaceComponent } from './pages/home-race.component';
+import { FacilityTalkComponent } from './pages/facility-talk.component';
+import { PartChoiceComponent } from './pages/part-choice.component';
+import { NegotiationComponent } from './pages/negotiation.component';
+import { CommandPaletteComponent } from './pages/command-palette.component';
+import { DriverProfileComponent } from './pages/driver-profile.component';
+import { FreeAgentComponent } from './pages/free-agent.component';
+import { LeaguePageComponent } from './pages/league-page.component';
 import { TeamProfileFeature } from './features/team-profile.feature';
 import { DockGliderDirective } from './dock/dock-glider.directive';
 
@@ -234,7 +279,8 @@ import { DockGliderDirective } from './dock/dock-glider.directive';
 export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
-  selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, ...APP_PAGES],
+  selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, CareerStartComponent, DockComponent, DockFlyoutComponent, PageHeaderComponent, TeamTabsComponent, CarTabsComponent, BusinessTabsComponent, SeasonTabsComponent, RaceFlowComponent, HomeComponent,
+    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {

@@ -3213,3 +3213,6 @@ gpd-race-highlights{display:block}
 .side-fans>div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:16px;align-items:center}.side-fans b{font-size:16px;font-weight:600}.side-fans strong{font:800 28px/1 'Barlow Condensed',sans-serif;text-align:right}.side-fans .ui-bar{margin:0}.side-fans div:not(.own) .ui-bar>span{background:#64b5f6}.side-fans .own .ui-bar>span{background:var(--ui-accent)}
 .side-grandstand small{display:block;margin-top:6px;color:var(--ui-soft);font-size:15px}
 @media(max-width:900px){.fans-page{grid-template-columns:minmax(0,1fr)}.page-hero-side.side-fans{grid-template-columns:minmax(0,1fr);width:100%;margin-top:18px}.page-hero-side.side-fans .ui-bar{display:block}.side-fans>div{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2.6em;gap:10px}}
+
+/* Team selection is on its way: the game still loads */
+.start-wait{display:grid;min-height:100vh;place-items:center;margin:0;color:var(--ui-soft);font-size:18px}

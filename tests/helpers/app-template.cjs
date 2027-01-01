@@ -33,9 +33,15 @@ function expand(html, pages) {
   });
 }
 
-/** app.component.html with every page component's template in place, as one text. */
+/** The screen the browser loads first. It holds the home screen, and reads the game through `game`. */
+const startTemplate = () => fs.readFileSync(path.join(root, 'src/app/start/start.component.html'), 'utf8')
+  .replace(/ gpdHomeScreen \[g\]="game"[^>]*>/, ' gpdHomeScreen [g]="this">').replace(/(?<![\w$.])game\./g, '');
+
+/** The start screen and app.component.html with every page component's template in place, as one text. */
 function appTemplate() {
-  return expand(fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8'), pageTemplates());
+  // @defer only says when a page is fetched, so its markup is kept without it.
+  const frame = fs.readFileSync(path.join(root, 'src/app/app.component.html'), 'utf8').replace(/@defer \(on immediate\) \{ (.*) \}$/gm, '$1');
+  return expand(startTemplate() + frame, pageTemplates());
 }
 
-module.exports = { appTemplate };
+module.exports = { appTemplate, startTemplate };
