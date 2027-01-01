@@ -150,7 +150,9 @@ test('new questions about your cars are at least five laps apart', () => {
   game.stopAutoRace();
   while (game.liveRaceLap < game.pendingRace.totalLaps) {
     const open = game.pendingRaceDecision;
-    if (open) { asked.push([open.kind, open.lap]); game.letEngineerDecide(); assert.equal(game.pendingRaceDecision, null); }
+    if (open) { asked.push([open.kind, open.lap]); game.letEngineerDecide(); assert.notEqual(game.pendingRaceDecision, open); }
+    // His answer can play a lap, and that lap can bring the next question.
+    if (game.pendingRaceDecision) continue;
     game.nextRaceLap();
   }
   asked.forEach(([kind, lap], i) => { if (i && (kind === 'trouble' || kind === 'radio')) assert.ok(lap - asked[i - 1][1] >= 5, JSON.stringify(asked)); });

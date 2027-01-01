@@ -1,5 +1,5 @@
 /** Which sounds belong to what just happened in the live race. How they sound is up to the player. */
-export type RaceCue = 'light' | 'start' | 'pass' | 'stop' | 'slow-stop' | 'radio' | 'yellow' | 'safety-car' | 'red' | 'contact' | 'crowd' | 'crowd-points' | 'crowd-win' | 'rain';
+export type RaceCue = 'light' | 'start' | 'pass' | 'stop' | 'slow-stop' | 'radio' | 'yellow' | 'safety-car' | 'red' | 'contact' | 'crowd' | 'crowd-points' | 'crowd-win' | 'crowd-home' | 'rain';
 
 /** What the live race shows at one moment, as far as sound is concerned. */
 export type RaceMoment = {
@@ -11,11 +11,13 @@ export type RaceMoment = {
   rain: boolean;
   /** Your own cars together: stops made, cars retired, best position, and whether a car scores. */
   stops: number; out: number; best: number; points: boolean;
+  /** A driver who still races is at home here: one of yours, or only a rival. */
+  home: '' | 'own' | 'rival';
   /** This lap: a slow stop or contact for one of your cars. */
   slowStop: boolean; contact: boolean;
 };
 
-/** At most this many short sounds at once, not counting the cars afterwards. */
+/** At most this many short sounds at once during the race, not counting the cars afterwards. */
 const MOST_CUES = 2;
 /** After these the cars are heard once, as the race goes on. */
 const EVENTS: readonly RaceCue[] = ['contact', 'red', 'safety-car', 'yellow'];
@@ -30,8 +32,8 @@ export function raceCues(before: RaceMoment | null, now: RaceMoment): RaceCue[] 
   if (now.lap - before.lap > 1) return asked ? ['radio'] : [];
   if (now.lights > before.lights) return ['light'];
   const newLap = now.lap > before.lap;
-  if (newLap && now.lap === 1) return now.rain ? ['start', 'rain'] : ['start'];
-  if (now.over && !before.over) return [now.best === 1 ? 'crowd-win' : now.points ? 'crowd-points' : 'crowd'];
+  if (newLap && now.lap === 1) return ['start', ...(now.home ? ['crowd-home' as const] : []), ...(now.rain ? ['rain' as const] : [])];
+  if (now.over && !before.over) return [now.best === 1 ? 'crowd-win' : now.points ? 'crowd-points' : 'crowd', ...(now.home === 'own' ? ['crowd-home' as const] : [])];
   const flag = now.flag !== before.flag, fast = now.speed >= FAST, cues: RaceCue[] = [];
   if (now.out > before.out || (newLap && now.contact)) cues.push('contact');
   if (flag && now.flag === 'red') cues.push('red');

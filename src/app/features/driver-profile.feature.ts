@@ -6,10 +6,11 @@ import { careerStartYear, driverHistory, historyTotals, type DriverHistorySeason
 import { injuryName, injuryOutcome } from '../domain/driver-injuries';
 import { driverSeasonStats, estimatedAttribute, type DriverSeasonStats } from '../domain/driver-profile';
 import { DRIVER_TYPES } from '../domain/driver-types';
+import { homeCountry } from '../domain/home-crowd';
 import type { DriverTraitsView } from './driver-traits.feature';
 
 export type DriverProfileView = {
-  name: string; team: string; age: number; rating: number; potential: string; type: string; typeSummary: string; traits: DriverTraitsView;
+  name: string; team: string; age: number; /** '' when unknown. */ country: string; rating: number; potential: string; type: string; typeSummary: string; traits: DriverTraitsView;
   own: boolean; exact: boolean;
   attributes: { label: string; value: number }[];
   /** The same skills, strongest first. */
@@ -152,7 +153,7 @@ export class DriverProfileFeature {
     const injuries = this.driverInjuries.filter(record => record.driver === name), recovering = this.isRecovering(name);
     const status = this.driverHealthStatus(name), health = status ?? (absence ? { condition: injuries[0]?.condition ?? 'injury', roundsRemaining: absence.roundsRemaining } : null);
     return {
-      name, team, age, rating,
+      name, team, age, country: homeCountry(name), rating,
       potential: own || team === 'Academy' ? String(profile.potential) : this.driverComparisonPotentialLabel(name),
       type: this.driverTypeLabel(name), typeSummary: this.driverTypeSummary(name), traits: this.driverTraitsView(name, !!own),
       own: !!own, exact: measured, attributes, skills: [...attributes].sort((a, b) => b.value - a.value),

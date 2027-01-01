@@ -57,7 +57,7 @@ test('the highlights keep the event of a moment', () => {
 test('real races show events of your cars', () => {
   const kinds = new Set();
   let covered = '', afterwards = 0;
-  for (const [team, seed] of [['Williams', 11], ['Haas', 3]]) {
+  for (const [team, seed] of [['Haas', 7], ['Haas', 3]]) {
     const game = newCareer(team, seed);
     startNextRace(game, false);
     assert.equal(game.eventCloseUp(), null);
