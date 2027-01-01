@@ -93,6 +93,7 @@ export class SeasonRolloverFeature {
     for(const rookie of seasonRookies){if(!this.careerDriverMarket.some(driver=>driver.name===rookie.name))this.careerDriverMarket.push(rookie);}
     this.processAiDriverMarket();
     this.transferRulesNewSeason();
+    this.agentsNewSeason();
     this.createOffseasonChronicle(seasonRecord,this.seasonYear,seasonRookies);
     this.resetForNewSeason();
     this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${this.seasonYear} season is underway`,detail:'The new championship season is ready. Follow the calendar day by day between race weekends.',kind:'event'}); this.ensureDriverContracts(); if(!this.selectedDriverRelationName)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||''; this.refreshStaffOffers(); this.save(); this.toast = `Career continued into ${this.seasonYear}. Your new car keeps part of last season's upgrades. Budget, active R&D projects, driver contracts and the previous-season archive are preserved.`; setTimeout(() => this.toast = '', 4500); this.refreshSponsorOffers(); this.generateManagementInboxEvents(); this.spreadNewMail(earlierMail, 0); this.save();

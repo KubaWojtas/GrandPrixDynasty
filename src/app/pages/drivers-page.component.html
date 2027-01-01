@@ -41,7 +41,7 @@
 
               <div role="tabpanel" *ngIf="g.driversTab === 'talks' && g.driverRelation(name) as relation">
                 <p class="drivers-quote">{{ g.driverRelationOpening(name) }}</p>
-                <small class="drivers-count">{{ relation.talksThisSeason }} of 2 talks used this season</small><small class="drivers-count">{{ g.driverAgentStyle(name).label }}: {{ g.driverAgentDemandNote(name) }}</small>
+                <small class="drivers-count">{{ relation.talksThisSeason }} of 2 talks used this season</small><small class="drivers-count">{{ g.driverAgentStyle(name).label }}: {{ g.driverAgentDemandNote(name) }}</small><small class="drivers-count">{{ g.agentLine(name) }}</small>
                 <div class="ui-row" *ngFor="let topic of g.driverConversationTopics"><div><b>{{ topic.label }}</b><small>{{ topic.description }}</small></div><button type="button" class="ui-btn" (click)="g.beginDriverTalk(name, topic.id)" [disabled]="relation.talksThisSeason >= 2 || !g.canManageTeamOrders">Talk</button></div>
                 <p class="ui-soft drivers-wait" *ngIf="!g.canManageTeamOrders">You can talk between race weekends.</p>
                 <p class="ui-soft drivers-wait" *ngIf="g.canManageTeamOrders && relation.talksThisSeason >= 2">Two talks a season is the useful limit. Give them time to work.</p>

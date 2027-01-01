@@ -262,7 +262,7 @@ export class AgentAnswersFeature {
   agentOfferLapses(this: AppComponent, talk: PendingTalk): void {
     this.dropTalk(talk);
     this.resolveTalkMail(talk, 'No answer was given, so the offer lapsed.');
-    if (talk.kind !== 'staff') this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} let the offer lapse.`;
+    if (talk.kind !== 'staff') { this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} let the offer lapse.`; this.treatAgent(talk.target, 'lapsed'); }
     this.talkMail(null, `${talk.target}: the offer lapsed`, `You did not answer ${talk.target} in time, so the offer has lapsed.`);
   }
 
@@ -317,6 +317,7 @@ export class AgentAnswersFeature {
     });
     if (outcome === 'blocked') { this.showTalkToast(this.toast || 'This deal cannot be completed right now: check the budget and the free seat.'); return; }
     if (talk.kind === 'market' && outcome === 'signed') this.afterMarketSigning(talk, signed);
+    if (talk.kind !== 'staff' && outcome === 'signed') this.treatAgent(talk.target, 'signed');
     if (talk.kind === 'match') {
       const relation = this.driverRelation(talk.target);
       relation.loyalty = Math.min(100, relation.loyalty + 6);
@@ -333,7 +334,7 @@ export class AgentAnswersFeature {
     if (talk.kind === 'match') { this.driverLeavesForRival(talk); this.save(); return; }
     this.dropTalk(talk);
     this.resolveTalkMail(talk, 'You declined.');
-    if (talk.kind !== 'staff') this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} declined the deal.`;
+    if (talk.kind !== 'staff') { this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} declined the deal.`; this.treatAgent(talk.target, 'declined'); }
     this.save();
   }
 
@@ -349,7 +350,7 @@ export class AgentAnswersFeature {
     if (agentTalk) agentTalk.patience = Math.max(1, agentTalk.patience - 1);
     const contract = talk.snapshot['contractTalk'] as { patience: number } | null | undefined;
     if (contract) contract.patience = Math.max(1, contract.patience - 1);
-    if (talk.kind !== 'staff') this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} asked for a week to decide.`;
+    if (talk.kind !== 'staff') { this.driverAgentProfile(talk.target).lastOutcome = `${this.selectedCareerConstructorName} asked for a week to decide.`; this.treatAgent(talk.target, 'asked-to-wait'); }
     this.resolveTalkMail(talk, 'You asked for a week to decide. He is not happy about it, and other teams may move in.');
     this.save();
   }

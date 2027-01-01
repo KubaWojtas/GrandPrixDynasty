@@ -4,7 +4,7 @@
     <div><b>{{ talk.target }}</b><small>{{ g.agentTalkKindLabel(talk) }} · {{ g.agentTalkLine(talk) }}</small></div>
     <div class="ui-actions" *ngIf="talk.status === 'waiting'">
       <button type="button" class="ui-link" (click)="g.pushAgentTalk(talk.id)" [disabled]="talk.pushed" title="An answer tomorrow, but the agent gives way less and remembers it">{{ talk.pushed ? 'Pushed' : 'Push for an answer' }}</button>
-      <button type="button" class="ui-link" (click)="g.withdrawAgentTalk(talk.id)">Withdraw</button>
+      <button type="button" class="ui-link" (click)="g.withdrawAgentTalk(talk.id)" [title]="g.agentRemembers(talk)">Withdraw</button>
     </div>
     <div class="ui-actions" *ngIf="(talk.status === 'ready' || talk.status === 'counter') && talk.mailId">
       <button type="button" class="ui-link" (click)="g.navigateDock('inbox', 'inbox'); g.openCareerMail(talk.mailId)">Read the answer</button>
@@ -68,12 +68,12 @@
     <div class="ui-actions" *ngIf="talk.status === 'ready' && talk.kind !== 'match'">
       <button type="button" class="ui-btn ui-btn-main" (click)="g.acceptAgentReply(mailId)">Accept and sign</button>
       <button type="button" class="ui-btn" *ngIf="!talk.waitedWeek" (click)="g.askAgentToWait(mailId)" title="He loses some patience, and a rival can move in that week">Ask him to wait a week</button>
-      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)">Decline</button>
+      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)" [title]="g.agentRemembers(talk)">Decline</button>
     </div>
     <div class="ui-actions" *ngIf="talk.status === 'counter'">
       <button type="button" class="ui-btn ui-btn-main" (click)="g.acceptAgentReply(mailId)">Accept the counter-offer</button>
       <button type="button" class="ui-btn" (click)="g.reviseAgentReply(mailId)">Make a new offer</button>
-      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)">Decline</button>
+      <button type="button" class="ui-link" (click)="g.declineAgentReply(mailId)" [title]="g.agentRemembers(talk)">Decline</button>
     </div>
   </div>
 </ng-container>

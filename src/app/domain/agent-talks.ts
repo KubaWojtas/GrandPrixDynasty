@@ -49,10 +49,12 @@ export type AgentTalksState = {
   promises: TeammatePromise[];
   /** Rival offers to your drivers already made, one per driver each season. */
   matchedKeys: string[];
+  /** What each agent thinks of you, 0 to 100, by name. Missing means neutral. */
+  opinions: Record<string, number>;
   sequence: number;
 };
 
-export const emptyAgentTalks = (): AgentTalksState => ({ pending: [], rivalDeals: [], revealedWishes: [], promises: [], matchedKeys: [], sequence: 0 });
+export const emptyAgentTalks = (): AgentTalksState => ({ pending: [], rivalDeals: [], revealedWishes: [], promises: [], matchedKeys: [], opinions: {}, sequence: 0 });
 
 /** How much an idol teammate or a dream team weighs when a driver compares offers. */
 export const WISH_BONUS = 8;
@@ -233,6 +235,8 @@ export function restoreAgentTalks(raw: unknown): AgentTalksState {
     }
   }
   if (Array.isArray(data['matchedKeys'])) state.matchedKeys = data['matchedKeys'].filter(key => typeof key === 'string').map(key => text(key, 120)).slice(-40);
+  const opinions = data['opinions'];
+  if (opinions && typeof opinions === 'object') state.opinions = Object.fromEntries(Object.entries(opinions).filter(([, value]) => Number.isFinite(value)).slice(0, 40).map(([name, value]) => [text(name), Math.max(0, Math.min(100, value as number))]));
   state.sequence = Number.isInteger(data['sequence']) ? Math.max(0, data['sequence'] as number) : state.pending.length;
   return state;
 }

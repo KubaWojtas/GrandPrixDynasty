@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import * as talks from '../domain/agent-talks';
 import type { AnswerBy, PendingTalk, TalkKind } from '../domain/agent-talks';
+import * as agents from '../domain/driver-agents';
 import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver } from '../app.models';
 
@@ -119,6 +120,48 @@ export class AgentTalksFeature {
     return this.careerScouts.length > 0 || (!!market && !!this.driverScoutReport(market));
   }
 
+  // ---- The agent and the other clients ----------------------------------------------------------------------
+
+  agentName(this: AppComponent, driver: string): string {
+    return agents.agentNameFor(this.driverAgentProfile(driver).style, this.hash(`agent|${driver}`));
+  }
+
+  /** What the driver's agent thinks of you, 0 to 100. All the agent's drivers share it. */
+  agentOpinion(this: AppComponent, driver: string): number {
+    return this.agentTalks.opinions[this.agentName(driver)] ?? agents.NEUTRAL_OPINION;
+  }
+
+  /** You treated an agent well or badly. It counts for every driver the agent represents. */
+  treatAgent(this: AppComponent, driver: string, treatment: agents.AgentTreatment): void {
+    this.agentTalks.opinions = { ...this.agentTalks.opinions, [this.agentName(driver)]: agents.changedOpinion(this.agentOpinion(driver), treatment) };
+  }
+
+  agentPriceFactor(this: AppComponent, driver: string): number {
+    return agents.opinionPrice(this.agentOpinion(driver));
+  }
+
+  /** How many offers the agent hears before walking away. */
+  agentPatience(this: AppComponent, driver: string, patience: number): number {
+    return Math.max(1, Math.min(5, patience + agents.opinionStep(this.agentOpinion(driver))));
+  }
+
+  /** "Agent: Vera Lindholm. Also represents Lando Norris. Likes working with you." */
+  agentLine(this: AppComponent, driver: string): string {
+    const agent = this.agentName(driver);
+    const racing = new Set([...this.fantasyDriverAssets.map(asset => this.driverName(asset)), ...this.careerDriverMarket.filter(item => item.currentTeam !== 'Retired' && !this.driverCareerProfile(item.name).retired).map(item => item.name)]);
+    const others = [...racing].filter(name => name !== driver && this.agentName(name) === agent);
+    return `Agent: ${agent}. ${agents.clientsLine(others)} ${agents.opinionLabel(this.agentOpinion(driver))}`;
+  }
+
+  /** The warning on buttons that cost goodwill. Staff have no agent. */
+  agentRemembers(this: AppComponent, talk: PendingTalk): string {
+    return talk.kind === 'staff' ? '' : `${this.agentName(talk.target)} remembers this in talks about all clients`;
+  }
+
+  agentsNewSeason(this: AppComponent): void {
+    this.agentTalks.opinions = Object.fromEntries(Object.entries(this.agentTalks.opinions).map(([name, opinion]) => [name, agents.opinionAfterWinter(opinion)]));
+  }
+
   // ---- Wishes and idols (step C) ---------------------------------------------------------------------------
 
   teamDriverNames(this: AppComponent, team: string): string[] {
@@ -180,6 +223,7 @@ export class AgentTalksFeature {
       if (mine.includes(promise.idol)) { keep.push(promise); continue; }
       const agent = this.driverAgentProfile(promise.driver);
       agent.brokenPromises += 1;
+      this.treatAgent(promise.driver, 'promise-broken');
       const relation = this.driverRelation(promise.driver);
       relation.loyalty = Math.max(0, relation.loyalty - 10);
       this.driverMorale[promise.driver] = Math.max(0, this.driverMoraleValue(promise.driver) - 10);
@@ -213,7 +257,8 @@ export class AgentTalksFeature {
     const star = target.rating >= 85;
     const generous = this.marketNegotiationOfferAnnual >= this.marketAgentAsk(target);
     const unattached = this.canJoinAtOnce(target);
-    let days = talks.replyDelayDays({ kind: 'market', generous, hardBargain: agent.style === 'hard-bargain', star, unattached, seed });
+    let days = talks.replyDelayDays({ kind: 'market', generous, hardBargain: agent.style === 'hard-bargain', star, unattached, seed }) - agents.opinionStep(this.agentOpinion(target.name));
+    days = Math.max(1, unattached ? Math.min(2, days) : days);
     const rumour = this.marketRumour(target);
     let waitingFor: string | undefined;
     const limit = talks.answerByDays(this.talkAnswerBy);
@@ -264,10 +309,10 @@ export class AgentTalksFeature {
     const kind: TalkKind = flow.kind === 'staff-contract' ? 'staff' : 'renewal';
     const agent = kind === 'renewal' ? this.driverAgentProfile(flow.target) : null;
     const driver = this.fantasyDriverAssets.find(asset => (asset.displayName || asset.name) === flow.target);
-    const days = talks.replyDelayDays({
+    const days = Math.max(1, talks.replyDelayDays({
       kind, generous: talk.offerSalary >= this.contractAskFor(talk.offerYears), hardBargain: agent?.style === 'hard-bargain',
       star: (driver?.rating ?? 0) >= 85, seed: this.hash(`${this.careerSaveId}|${flow.target}|${this.careerCalendarDateIso}|reply`),
-    });
+    }) - (kind === 'renewal' ? agents.opinionStep(this.agentOpinion(flow.target)) : 0));
     const pending: PendingTalk = {
       id: this.nextTalkId(), kind, target: flow.target, sentIso: this.careerCalendarDateIso,
       replyIso: talks.addDays(this.careerCalendarDateIso, days), status: 'waiting', snapshot: this.captureTalkState(), answerBy: 'none', racesAtSend: this.completedRaces.length,
@@ -297,6 +342,7 @@ export class AgentTalksFeature {
       const agent = this.driverAgentProfile(talk.target);
       agent.demandMultiplier = Math.min(1.5, agent.demandMultiplier + 0.01);
       agent.lastOutcome = 'Your team pushed for a quick answer.';
+      this.treatAgent(talk.target, 'pushed');
     }
     this.showTalkToast(`You pushed for an answer. ${talk.target} will reply tomorrow.`);
     this.save();
@@ -307,7 +353,7 @@ export class AgentTalksFeature {
     if (!talk) return;
     this.agentTalks.pending = this.agentTalks.pending.filter(item => item.id !== id);
     this.resolveTalkMail(talk, 'You withdrew the offer.');
-    if (talk.kind !== 'staff') this.driverAgentProfile(talk.target).lastOutcome = 'Your team withdrew its offer.';
+    if (talk.kind !== 'staff') { this.driverAgentProfile(talk.target).lastOutcome = 'Your team withdrew its offer.'; this.treatAgent(talk.target, 'withdrawn'); }
     this.showTalkToast(`Offer to ${talk.target} withdrawn.`);
     this.save();
   }
