@@ -26,6 +26,7 @@ export class PageHeroFeature {
       if (hq === 'legacy') { const { title, sub } = this.jobTab === 'you' ? this.managerHeadline() : this.boardHeadline(); return hero('Team', 'Your job', title, sub); }
       if (hq === 'seasonFinance') return hero('Team', 'Your job', 'Career', 'Your name in the paddock and every season you have run this team');
       if (this.homeRaceOpen()) { const { title, sub } = this.homeRaceHero(); return hero(this.calendarDaysUntilRaceWeekend ? 'Next race' : 'Race week', `${this.nextRace.name} Grand Prix`, title, sub, true); }
+      if (this.principalsPageOpen()) { const { section, page, title, sub } = this.principalsHero(); return hero(section, page, title, sub); }
       const home = this.homeHeroTitle();
       return hero(this.seasonComplete ? 'Home' : `Round ${this.nextRound} of ${this.seasonRaceCount}`, this.seasonComplete ? team : `${this.nextRace.name} Grand Prix`, home.title, home.sub, true);
     }
@@ -83,7 +84,7 @@ export class PageHeroFeature {
     const leader = this.championshipStandings[0]?.points ?? 0;
     const car: PageHeroItem = { kicker: 'Car', ...this.carGapNote() };
     const reliability: PageHeroItem = { kicker: 'Reliability', value: `${n(this.effectiveReliability)}%`, note: this.homeEngineNote() || 'Engines healthy', tone: toneOf(this.effectiveReliability, 85, 70) };
-    if (tab === 'race' || this.leagueView()) return null;
+    if (tab === 'race' || this.leagueView() || this.principalsPageOpen()) return null;
     if (tab === 'career' && hq === 'legacy') return { kind: 'numbers', items: [
       { kicker: 'Confidence in you', note: '', value: n(this.boardConfidence), tone: toneOf(this.boardConfidence, 60, 40) },
       { kicker: 'Job security', note: '', value: n(this.managerJobSecurityScore), tone: toneOf(this.managerJobSecurityScore, 60, 40) },

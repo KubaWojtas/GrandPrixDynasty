@@ -86,7 +86,7 @@ export class RareStoriesFeature {
   /** His contract ends with this season, and nobody else has him yet. */
   starFree(this: AppComponent, name: string): boolean {
     const driver = this.careerDriverMarket.find(item => item.name === name);
-    return !!driver && !['Retired', 'Free Agent'].includes(driver.currentTeam) && endsWithSeason(driver.racesRemaining, this.racesLeftThisSeason()) && !this.driverAlreadyOnMyTeam(driver)
+    return !!driver && !['Retired', 'Free Agent'].includes(driver.currentTeam) && endsWithSeason(driver.racesRemaining, this.racesLeftThisSeason()) && !this.driverAlreadyOnMyTeam(driver) && !this.dealAgainst(driver.currentTeam, 'driver')
       && !this.driverCareerProfile(name).retired && !this.agentTalkBlock(name) && !this.marketLicenceBlock(driver);
   }
 
@@ -200,6 +200,7 @@ export class RareStoriesFeature {
       signingBonus, agreedYear: this.seasonYear, effectiveYear: this.seasonYear + 1, status: 'pending', bonusPaid: true, result: `${driver.name} agreed to join ${this.selectedCareerConstructorName} from ${this.seasonYear + 1}.`,
     }];
     this.recordFinance(`Pre-contract signing bonus · ${driver.name}`, signingBonus, 'expense');
+    this.tookFromRival(driver.currentTeam, 'driver', driver.name);
     this.ownerTalkedTo(driver.name);
   }
 

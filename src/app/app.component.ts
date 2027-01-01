@@ -165,6 +165,8 @@ import { newAwardsEvening, type AwardsEvening } from './domain/awards-evening';
 import { HomeRaceFeature } from './features/home-race.feature';
 import { FansFeature } from './features/fans.feature';
 import { noFanState, type FanState } from './domain/fans';
+import { RivalPrincipalsFeature } from './features/rival-principals.feature';
+import { noRivalPrincipals, type RivalPrincipals } from './domain/rival-principals';
 import { noHomeChoices, type HomeChoices } from './domain/home-crowd';
 import { AgentAnswersFeature } from './features/agent-answers.feature';
 import { CarStoriesFeature } from './features/car-stories.feature';
@@ -265,6 +267,7 @@ import { RaceSummaryComponent } from './pages/race-summary.component';
 import { SeasonSummaryComponent } from './pages/season-summary.component';
 import { AwardsEveningComponent } from './pages/awards-evening.component';
 import { HomeRaceComponent } from './pages/home-race.component';
+import { RivalPrincipalsComponent } from './pages/rival-principals.component';
 import { FacilityTalkComponent } from './pages/facility-talk.component';
 import { PartChoiceComponent } from './pages/part-choice.component';
 import { NegotiationComponent } from './pages/negotiation.component';
@@ -280,7 +283,7 @@ export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
   selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, CareerStartComponent, DockComponent, DockFlyoutComponent, PageHeaderComponent, TeamTabsComponent, CarTabsComponent, BusinessTabsComponent, SeasonTabsComponent, RaceFlowComponent, HomeComponent,
-    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
+    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, RivalPrincipalsComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -312,7 +315,7 @@ export class AppComponent {
   notificationSnoozedHistory: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'snoozed'}[] = [];
   commandPaletteQuery = '';
   commandPaletteIndex = 0;
-  careerHqTab: 'overview' | 'homeRace' | 'fans' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'offer' | 'winter' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
+  careerHqTab: 'overview' | 'homeRace' | 'principals' | 'fans' | 'teamOverview' | 'team' | 'development' | 'seasonFinance' | 'world' | 'offer' | 'winter' | 'legacy' | 'finances' | 'sponsors' | 'transactions' | 'drivers' | 'staff' | 'contracts' = 'overview';
   facilities: Record<BuildingKey, number> = noBuildings();
   facilityCondition: Record<BuildingKey, number> = newConditions();
   facilityMaintenanceLastYear = 0;
@@ -691,6 +694,14 @@ export class AppComponent {
   awardsEvening: AwardsEvening = newAwardsEvening();
   homeRaceChoices: HomeChoices = noHomeChoices();
   fanState: FanState = noFanState();
+  /** What the other team principals think of you, their calls and your deals with them. */
+  rivalPrincipals: RivalPrincipals = noRivalPrincipals();
+  /** Set when the phone rang today, so the calendar stops for it. */
+  rivalCallRinging = false;
+  /** What they said to your last answer, while you are still on the page. */
+  rivalCallReply: { team: string; text: string; note: string } | null = null;
+  /** The team whose memories the rival principals page shows. */
+  principalShown = '';
   /** Conversations by mail that run now, and everything remembered from earlier ones. */
   storylines: StorylineState = emptyStorylines();
   /** The answer-by clause and the teammate promise chosen for the offer on the screen. */
@@ -701,7 +712,7 @@ export class AppComponent {
   /** The mail with the last answer from an agent. */
   agentReplyMailId = '';
   /** Why the calendar last stopped: what the Continue button opens. */
-  calendarStop: { kind: 'dispute' } | { kind: 'mail'; mailId: string } | { kind: 'arrived' } | { kind: 'news'; note: string } | null = null;
+  calendarStop: { kind: 'dispute' } | { kind: 'mail'; mailId: string } | { kind: 'arrived' } | { kind: 'call' } | { kind: 'news'; note: string } | null = null;
   /** Gardening leave, announcements, rumours, choices by mail and the rookie rule (GPD-23). */
   transferRules: TransferRulesState = emptyTransferRules();
   /** This weekend's Friday practice: the plan per car and the engineer's report (GPD-38). */
@@ -1194,6 +1205,7 @@ export interface AppComponent extends
   AwardsEveningFeature,
   HomeRaceFeature,
   FansFeature,
+  RivalPrincipalsFeature,
   AgentAnswersFeature,
   CarStoriesFeature,
   OwnerStoriesFeature,
@@ -1279,6 +1291,7 @@ applyFeatures(AppComponent, [
   AwardsEveningFeature,
   HomeRaceFeature,
   FansFeature,
+  RivalPrincipalsFeature,
   AgentAnswersFeature,
   CarStoriesFeature,
   OwnerStoriesFeature,

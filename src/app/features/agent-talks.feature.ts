@@ -410,9 +410,10 @@ export class AgentTalksFeature {
       const chance = talks.rivalMatchChance({ rating: asset.rating, loyalty: this.driverRelation(name).loyalty });
       if (this.hash(`${this.careerSaveId}|${eventKey}|round-${this.nextRound}`) % 100 >= chance) continue;
       const ours = this.rivalPaddockCards.find(team => team.name === this.selectedCareerConstructorName)?.rating ?? this.teamReputation;
-      const rivals = this.rivalPaddockCards.filter(team => team.name !== this.selectedCareerConstructorName && team.rating >= ours - 6).sort((a, b) => b.rating - a.rating);
+      const near = this.rivalPaddockCards.filter(team => team.name !== this.selectedCareerConstructorName && team.rating >= ours - 6).sort((a, b) => b.rating - a.rating);
+      const rivals = this.teamsAfterYou(near.map(team => team.name), 'driver');
       if (!rivals.length) continue;
-      const rival = rivals[this.hash(`${eventKey}|team`) % Math.min(3, rivals.length)].name;
+      const rival = rivals[this.hash(`${eventKey}|team`) % Math.min(3, rivals.length)];
       this.offerToMatch(asset, rival, eventKey);
       return;
     }

@@ -42,8 +42,10 @@ export class StaffStoriesFeature {
   }
 
   staffRival(this: AppComponent, role: StaffRole): string {
-    const rivals = this.constructors.filter(team => team.name !== this.selectedCareerConstructorName);
-    return rivals[this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${role}|staff rival`, rivals.length)].name;
+    const teams = this.constructors.map(team => team.name).filter(name => name !== this.selectedCareerConstructorName), after = this.teamsAfterYou(teams, 'staff');
+    // When everybody likes you, somebody without a deal still asks.
+    const rivals = after.length ? after : teams.filter(team => !this.rivalPrincipals.deals.some(deal => deal.team === team && deal.kind === 'staff'));
+    return rivals[this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${role}|staff rival`, rivals.length)];
   }
 
   /** Something else is going on with this job: a story or an offer. */

@@ -28,7 +28,7 @@ export class AcademyStoriesFeature {
   }
 
   /** Here, and not busy with another future. */
-  juniorFree(this: AppComponent, junior: AcademyDriver): boolean { return !junior.loan && !junior.promotionPlan && !this.rivalAcademyOffers.some(offer => offer.juniorId === junior.id && offer.status === 'pending') && !this.transferRules.choices.some(choice => choice.kind === 'crb' && choice.driver === junior.id); }
+  juniorFree(this: AppComponent, junior: AcademyDriver): boolean { return !junior.loan && !this.isBorrowedDriver(junior) && !junior.promotionPlan && !this.rivalAcademyOffers.some(offer => offer.juniorId === junior.id && offer.status === 'pending') && !this.transferRules.choices.some(choice => choice.kind === 'crb' && choice.driver === junior.id); }
 
   /** One of the academy stories is about him now. */
   juniorInStory(this: AppComponent, name: string): boolean { return this.storylines.running.some(story => story.kind in ACADEMY_STORIES && (story.person === name || story.other === name)); }
@@ -68,7 +68,9 @@ export class AcademyStoriesFeature {
   academyStoryFacts(this: AppComponent, story: Pick<RunningStory, 'id' | 'person' | 'other' | 'answers' | 'about' | 'amount'>): AcademyFacts {
     const junior = this.juniorByName(story.person)!, other = this.juniorByName(story.other ?? ''), reserve = junior.role === 'reserve';
     const slowest = [...this.storyDrivers()].sort((a, b) => a.rating - b.rating)[0], word = this.storyWordKept(junior.name);
-    const rivals = this.constructors.filter(team => team.name !== this.selectedCareerConstructorName);
+    const rivals = this.constructors.map(team => team.name).filter(name => name !== this.selectedCareerConstructorName), first = this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${junior.id}|junior rival`, rivals.length);
+    // The next one in line when the first is a friend, so the name stays the same while the story runs.
+    const inLine = [...rivals.slice(first), ...rivals.slice(0, first)];
     // On a test day the faster one usually wins.
     const second = story.about ? story.about === other?.name : story.answers[0] === 'second' || story.answers[0] === 'test' && !!other && this.hash(`story|${this.careerSaveId}|${story.id}|test day`) % 100 < 50 + (other.rating - junior.rating) * 5;
     return {
@@ -76,7 +78,7 @@ export class AcademyStoriesFeature {
       canSeat: junior.rating >= 62 && junior.potential >= 66 && junior.age >= 17, canReserve: this.juniorCanBeReserve(junior), canPractice: reserve && this.racesLeftThisSeason() >= rules.UPGRADE_PROMISE_RACES,
       canPromiseReserve: this.juniorCanBeReserve(junior),
       seatYear: this.seasonYear + SEAT_SEASONS, other: other?.name ?? '', winner: (second ? other?.name : junior.name) ?? '', loser: (second ? junior.name : other?.name) ?? '',
-      rival: rivals[this.storyDice(`${this.careerSaveId}|${this.seasonYear}|${junior.id}|junior rival`, rivals.length)].name, fee: story.amount,
+      rival: inLine.find(team => this.teamsAfterYou([team], 'junior').length) ?? inLine[0], fee: story.amount,
       brokenYear: word.brokenYear, keptYear: word.keptYear,
     };
   }

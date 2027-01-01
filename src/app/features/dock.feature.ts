@@ -91,6 +91,7 @@ export class DockFeature {
     return [
       page('calendar', 'Calendar', '▦', decision && !decision.resolved ? 1 : 0, decision && !decision.resolved ? 'A calendar decision is waiting' : this.seasonComplete ? 'Season finished' : this.calendarDaysUntilRaceWeekend === 0 ? `${this.nextRace.name} GP · race week now` : `${this.nextRace.name} GP in ${this.calendarDaysUntilRaceWeekend} day${this.calendarDaysUntilRaceWeekend === 1 ? '' : 's'}`, this.activeTab === 'calendar'),
       page('standings', 'Standings', '🏆', 0, this.playerConstructorStanding ? `P${this.playerConstructorStanding.position} · ${this.playerConstructorStanding.points} pts` : 'Tables and statistics', this.activeTab === 'standings'),
+      page('principals', 'Rival principals', '☎', this.openRivalCall() ? 1 : 0, this.openRivalCall() ? `${this.openRivalCall()!.team} called` : 'What they think of you', this.principalsPageOpen()),
       ...(this.parkedLeagues ? [page('world', 'Other leagues', '◎', 0, 'Results of the leagues below F1', this.leagueView() === 'world')] : []),
     ];
   }
@@ -171,6 +172,7 @@ export class DockFeature {
     if (!weekend && this.pendingDepartmentDispute) return { key: 'dispute', label: 'Settle dispute', hint: 'A department dispute blocks the calendar', icon: '⚑', urgent: true };
     const decision = this.activeCalendarDecisionEvent;
     if (!weekend && decision && !decision.resolved) return { key: 'calendar-decision', label: 'Make decision', hint: 'The calendar waits for your call', icon: '⚑', urgent: true };
+    if (!weekend && this.rivalCallWaits()) return { key: 'rival-call', label: 'Answer the call', hint: `${this.openRivalCall()!.team} on the phone`, icon: '☎', urgent: false };
     const answer = this.agentAnswerWaiting();
     const choice = this.transferChoiceWaiting();
     // Once you have opened the mail you may leave it unanswered, and Continue comes back.
@@ -232,6 +234,7 @@ export class DockFeature {
     // An open dispute also holds time still, so it opens again on the next press.
     if (this.pendingDepartmentDispute) { this.openDepartmentDispute(); return; }
     if (stop?.kind === 'mail') { this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); this.openCareerMail(stop.mailId); }
+    else if (stop?.kind === 'call') { this.openPrincipalsPage(); return; }
     else if (stop?.kind === 'arrived') this.navigateDock('season', 'calendar');
     if (stop && stop.kind !== 'news' && typeof window !== 'undefined') window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
@@ -287,6 +290,7 @@ export class DockFeature {
       case 'transfer-choice': { const choice = this.transferChoiceWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (choice?.mailId) this.openCareerMail(choice.mailId); break; }
       case 'agent-answer': { const answer = this.agentAnswerWaiting(); this.navigateDock('inbox', 'inbox'); this.clearInboxFilters(); if (answer) this.openCareerMail(answer.mailId); break; }
       case 'dispute': this.openDepartmentDispute(); return;
+      case 'rival-call': this.openPrincipalsPage(); return;
       case 'league-offer': this.openLeaguePage('offer'); break;
       case 'league-seat': this.openLeaguePage('winter'); break;
       case 'job-offers': this.openJobView('board'); setTimeout(() => document.querySelector('.board-offers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return;

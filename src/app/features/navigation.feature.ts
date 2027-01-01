@@ -55,6 +55,7 @@ export class NavigationFeature {
     if(item.hqTab) {
       this.careerHqTab=item.hqTab;
       if(['finances','sponsors','transactions','fans','seasonFinance'].includes(item.hqTab)) this.activeDockSection='business';
+      if(item.hqTab==='principals') this.activeDockSection='season';
       if(item.id==='regulations') this.carViewTab='regulations';
       if(item.hqTab==='seasonFinance' || item.hqTab==='legacy') this.activeDockSection='team';
       if(['teamOverview','drivers','staff','contracts'].includes(item.hqTab)) this.activeDockSection='team';
@@ -91,6 +92,8 @@ export class NavigationFeature {
       else if (tab === 'fans') this.careerHqTab = 'fans';
       else if (tab === 'history') this.careerHqTab = 'finances';
     }
+    this.rivalCallReply = null;
+    if (section === 'season' && tab === 'principals') { this.activeTab = 'career'; this.careerHqTab = 'principals'; }
     if (section === 'season' && tab === 'world') { this.activeTab = 'career'; this.careerHqTab = 'world'; }
     if (section === 'team' && tab === 'careerLegacy') { this.activeTab = 'career'; this.careerHqTab = 'legacy'; this.jobTab = this.boardWaits() ? 'board' : 'you'; }
     if (section === 'team' && tab === 'careerHistory') { this.activeTab = 'career'; this.careerHqTab = 'seasonFinance'; }
@@ -124,6 +127,7 @@ export class NavigationFeature {
       {id:'facilities',label:'Facilities',description:'Factory, wind tunnel, simulator and owner investment proposals',category:'Screen',icon:'⌂',tab:'team',hqTab:'team'},
       {id:'development',label:'Car development',description:'Upgrade packages and active R&D projects',category:'Screen',icon:'⚙',tab:'development',hqTab:'development'},
       {id:'finance',label:'Finances overview',description:'Cash, the next race, and what came in and went out this season',category:'Screen',icon:'€',tab:'history',hqTab:'finances'},
+      {id:'principals',label:'Rival principals',description:'What the other team principals think of you, and your deals',category:'Screen',icon:'☎',tab:'career',hqTab:'principals'},
       {id:'finance-fans',label:'Fans',description:'What moves your fan base and whom they come for',category:'Screen',icon:'♥',tab:'history',hqTab:'fans'},
       {id:'finance-transactions',label:'Transaction ledger',description:'Recent income and expenses',category:'Screen',icon:'▤',tab:'history',hqTab:'transactions'},
       {id:'sponsors',label:'Sponsors & partnerships',description:'Partner contracts, offers, targets and commercial operations',category:'Screen',icon:'◎',tab:'history',hqTab:'sponsors'},
