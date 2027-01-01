@@ -25,6 +25,7 @@ export class PageHeroFeature {
     if (tab === 'career') {
       if (hq === 'legacy') { const { title, sub } = this.jobTab === 'you' ? this.managerHeadline() : this.boardHeadline(); return hero('Team', 'Your job', title, sub); }
       if (hq === 'seasonFinance') return hero('Team', 'Your job', 'Career', 'Your name in the paddock and every season you have run this team');
+      if (this.eveningOpen()) { const { title, text } = this.eveningPlace()!; return hero(this.calendarDaysUntilRaceWeekend ? 'Next race' : 'Race week', `${this.nextRace.name} Grand Prix`, title, text, true); }
       if (this.homeRaceOpen()) { const { title, sub } = this.homeRaceHero(); return hero(this.calendarDaysUntilRaceWeekend ? 'Next race' : 'Race week', `${this.nextRace.name} Grand Prix`, title, sub, true); }
       if (this.principalsPageOpen()) { const { section, page, title, sub } = this.principalsHero(); return hero(section, page, title, sub); }
       const home = this.homeHeroTitle();

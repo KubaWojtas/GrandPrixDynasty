@@ -15,6 +15,7 @@ import { restoreAwardsEvening } from './awards-evening';
 import { restoreHomeChoices } from './home-crowd';
 import { restoreFanState } from './fans';
 import { restoreRivalPrincipals } from './rival-principals';
+import { restoreEvening } from './race-evenings';
 import { restoreStorylines } from './storylines';
 import { restoreTransferRules } from './transfer-rules';
 import { restoreFridayPractice } from './friday-practice';
@@ -330,6 +331,7 @@ export const restoreSaved = {
   agentTalks(parsed: any) { return restoreAgentTalks(parsed?.agentTalks); },
   awardsEvening(parsed: any) { return restoreAwardsEvening(parsed?.awardsEvening); },
   homeRaceChoices(parsed: any) { return restoreHomeChoices(parsed?.homeRaceChoices); },
+  raceEvening(parsed: any) { return restoreEvening(parsed?.raceEvening); },
   fanState(parsed: any) { return restoreFanState(parsed?.fanState); },
   rivalPrincipals(parsed: any) { return restoreRivalPrincipals(parsed?.rivalPrincipals); },
   storylines(parsed: any) { return restoreStorylines(parsed?.storylines); },

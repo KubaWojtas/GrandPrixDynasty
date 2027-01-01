@@ -289,7 +289,7 @@ export class RaceSimulationFeature {
         }
         if (entry.pitLaps.includes(lap)) {
           const underNeutralisation = isNeutralised;
-          const rawPitLoss = pitWall.rawPitLoss({pitBaseLoss,randomDraw:random(),isNeutralised:underNeutralisation,neutralisationType,crewFactor:(entry.fantasy ? this.ownPitFactor() : 1)});
+          const rawPitLoss = pitWall.rawPitLoss({pitBaseLoss,randomDraw:random(),isNeutralised:underNeutralisation,neutralisationType,crewFactor:(entry.fantasy ? this.ownPitFactor() : 1)}) + (entry.fantasy ? this.eveningStopSeconds() : 0);
           // Estimate pit-exit position from current gaps; traffic has a real time cost.
           const projectedElapsed = entry.elapsed + rawPitLoss;
           const projectedPlace = 1 + running.filter(other => other !== entry && other.elapsed < projectedElapsed).length;

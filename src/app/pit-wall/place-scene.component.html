@@ -1,0 +1,50 @@
+<svg viewBox="0 90 640 400" focusable="false">
+  <ng-template #flag let-i><svg:g>
+    <svg:g *ngIf="look.bands === 'v'"><svg:rect *ngFor="let color of look.colors; let n = index" [attr.x]="n * 15" width="15" height="30" [attr.fill]="color" /></svg:g>
+    <svg:g *ngIf="look.bands === 'h'"><svg:rect *ngFor="let color of look.colors; let n = index" [attr.y]="n * 10" width="45" height="10" [attr.fill]="color" /></svg:g>
+    <svg:path *ngIf="!look.bands" d="M0 0h40l-20 34z" [attr.fill]="look.colors[i % 3]" />
+  </svg:g></ng-template>
+  <rect width="640" height="520" [attr.fill]="look.sky" />
+  <circle cx="520" cy="172" r="28" fill="#f6e7c4" />
+  <ng-container [ngSwitch]="look.scene">
+    <g *ngSwitchCase="'grandstand'">
+      <rect *ngFor="let tree of trees" [attr.x]="tree[0] - 10" [attr.y]="tree[1] - 20" [attr.width]="tree[2] + 10" height="120" [attr.fill]="look.land" />
+      <g *ngFor="let x of poles; let i = index"><path [attr.d]="'M' + x + ' 190v90'" stroke="#c5cbd5" stroke-width="3" /><g [attr.transform]="'translate(' + (x + 2) + ' 190)'"><ng-container *ngTemplateOutlet="flag; context: { $implicit: i }"></ng-container></g></g>
+      <rect y="278" width="640" height="150" fill="#1b212c" />
+      <circle *ngFor="let person of people" [attr.cx]="person.x" [attr.cy]="person.y" r="6" [attr.fill]="person.color === 3 ? '#a9b2c1' : look.colors[person.color]" />
+      <rect y="428" width="640" height="92" fill="#232a36" /><path d="M14 474H640" stroke="#a9b2c1" stroke-width="5" stroke-dasharray="40 31" />
+    </g>
+    <g *ngSwitchCase="'city'">
+      <rect *ngFor="let house of buildings" [attr.x]="house[0]" [attr.y]="house[1]" [attr.width]="house[2] + 1" height="300" [attr.fill]="look.land" /><rect *ngFor="let house of buildings; let odd = odd" [attr.x]="house[0]" [attr.y]="house[1]" [attr.width]="house[2] + 1" height="300" fill="#000" [attr.fill-opacity]="odd ? .22 : 0" />
+      <rect *ngFor="let light of windows" [attr.x]="light.x" [attr.y]="light.y" width="9" height="13" fill="#f5cf7a" />
+      <rect y="410" width="640" height="110" fill="#1b212c" /><path d="M14 466H640" stroke="#a9b2c1" stroke-width="5" stroke-dasharray="40 31" />
+      <g *ngFor="let x of poles"><path [attr.d]="'M' + x + ' 410v-74'" stroke="#737f93" stroke-width="4" /><circle [attr.cx]="x" cy="332" r="9" fill="#ffe3a1" /></g>
+    </g>
+    <g *ngSwitchCase="'harbour'">
+      <rect *ngFor="let house of buildings" [attr.x]="house[0]" [attr.y]="house[1]" [attr.width]="house[2] + 1" height="300" [attr.fill]="look.land" /><rect *ngFor="let house of buildings; let odd = odd" [attr.x]="house[0]" [attr.y]="house[1]" [attr.width]="house[2] + 1" height="300" fill="#000" [attr.fill-opacity]="odd ? .22 : 0" />
+      <rect *ngFor="let light of windows" [attr.x]="light.x" [attr.y]="light.y" width="9" height="13" fill="#f5cf7a" />
+      <rect y="345" width="640" height="175" fill="#0c2338" /><path d="M60 372h70M250 362h50M470 368h90M40 490h80M210 500h60M560 496h50" stroke="#f5cf7a" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" />
+      <g *ngFor="let boat of boats" [attr.transform]="'translate(' + boat[0] + ' ' + boat[1] + ') scale(' + boat[2] + ')'"><rect x="50" y="-26" width="110" height="28" rx="4" fill="#d9dde5" /><path d="M0 0h220l-30 38H30z" fill="#f4f5f7" /><path d="M58 -12h94" stroke="#f2a62c" stroke-width="10" stroke-dasharray="10 11" /></g>
+    </g>
+    <g *ngSwitchCase="'forest'">
+      <path d="M0 260 130 170 260 250 400 150 540 245 640 190V520H0z" [attr.fill]="look.land" fill-opacity=".55" />
+      <path *ngFor="let tree of trees" [attr.d]="'M' + tree[0] + ' 400 ' + (tree[0] + tree[2] / 2 - 14) + ' ' + tree[1] + ' ' + (tree[0] + tree[2] - 28) + ' 400z'" [attr.fill]="look.land" />
+      <rect y="392" width="640" height="128" fill="#171f1e" />
+      <g *ngFor="let tent of tents; let i = index" [attr.transform]="'translate(' + tent[0] + ' ' + tent[1] + ')'"><path d="M0 50 50 -12 100 50z" [attr.fill]="look.colors[i]" /><path d="M34 50 50 8 66 50z" fill="#f5cf7a" /></g>
+      <g transform="translate(0 -14)"><circle cx="410" cy="470" r="44" fill="#f2a62c" fill-opacity=".16" /><path d="M396 484c-8-20 10-24 12-44 16 14 24 28 12 44z" fill="#f2a62c" /><path d="M388 488h44" stroke="#6b4a33" stroke-width="7" stroke-linecap="round" /></g>
+    </g>
+    <g *ngSwitchCase="'desert'">
+      <path d="M0 300C120 230 220 250 330 290S540 330 640 250V520H0z" [attr.fill]="look.land" fill-opacity=".6" /><path d="M0 380C140 310 260 340 380 370S560 390 640 340V520H0z" [attr.fill]="look.land" />
+      <g *ngFor="let tent of tents; let i = index" [attr.transform]="'translate(' + tent[0] + ' ' + (tent[1] - 10) + ')'"><path d="M-12 50 10 4 50 -16 90 4 112 50z" [attr.fill]="look.colors[i]" /><path d="M36 50V16h28v34z" fill="#f5cf7a" /></g>
+      <g *ngFor="let x of poles"><circle [attr.cx]="x + 20" cy="462" r="16" fill="#f5cf7a" fill-opacity=".18" /><rect [attr.x]="x + 15" y="454" width="10" height="15" rx="2" fill="#f5cf7a" /></g>
+    </g>
+    <g *ngSwitchCase="'coast'">
+      <rect y="250" width="640" height="130" fill="#12344a" /><path d="M470 262h100M490 282h60M500 302h40M60 290h70M250 320h90M120 350h60" stroke="#f6e7c4" stroke-opacity=".4" stroke-width="4" stroke-linecap="round" />
+      <path d="M0 372C160 340 300 385 440 362S600 350 640 362V520H0z" [attr.fill]="look.land" />
+      <path d="M0 250 90 205 190 250z" [attr.fill]="look.land" fill-opacity=".8" />
+      <g *ngFor="let tent of tents; let i = index" [attr.transform]="'translate(' + tent[0] + ' ' + tent[1] + ')'"><path d="M50 0v64" stroke="#d9dde5" stroke-width="4" /><path d="M0 8C10 -28 90 -28 100 8z" [attr.fill]="look.colors[i]" /></g>
+      <path d="M14 494h612" stroke="#f5cf7a" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 34" />
+    </g>
+  </ng-container>
+  <ng-container *ngIf="look.scene !== 'grandstand'"><path d="M0 105Q320 173 640 105" fill="none" stroke="#c5cbd5" stroke-opacity=".6" stroke-width="2" /><g *ngFor="let spot of line; let i = index" [attr.transform]="'translate(' + spot.x + ' ' + spot.y + ') scale(.8)'"><ng-container *ngTemplateOutlet="flag; context: { $implicit: i }"></ng-container></g></ng-container>
+</svg>
