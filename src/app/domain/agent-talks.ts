@@ -71,12 +71,13 @@ export function daysBetween(fromIso: string, toIso: string): number {
 
 /**
  * Days until the answer. A generous offer is answered the next day. Staff take one or two days; a driver two or
- * three, and a hard-bargain agent or a star driver three to five.
+ * three, and a hard-bargain agent or a star driver three to five. A driver without a team during the season
+ * (`unattached`) has nothing to wait for and takes one or two days.
  */
-export function replyDelayDays(input: { kind: TalkKind; generous: boolean; hardBargain: boolean; star: boolean; seed: number }): number {
+export function replyDelayDays(input: { kind: TalkKind; generous: boolean; hardBargain: boolean; star: boolean; unattached?: boolean; seed: number }): number {
   const seed = Math.abs(Math.floor(input.seed));
   if (input.generous) return 1;
-  if (input.kind === 'staff') return 1 + (seed % 2);
+  if (input.kind === 'staff' || input.unattached) return 1 + (seed % 2);
   if (input.hardBargain || input.star) return 3 + (seed % 3);
   return 2 + (seed % 2);
 }

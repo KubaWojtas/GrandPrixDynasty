@@ -117,9 +117,9 @@ test('the answer-by clause caps the wait, and a driver waiting for a bigger team
   assert.ok(talks.daysBetween(talk.sentIso, talk.replyIso) <= 3);
   assert.equal(talk.waitingFor, undefined, 'with a date he cannot wait for another team');
 
-  // A real rumour without a date: he waits for that team, and signs there when its package is far better.
+  // A real rumour without a date: a driver with a team waits, and signs there when its package is far better.
   const other = newCareer('Williams', 8, 2027);
-  const target = freeAgent(other);
+  const target = other.careerDriverMarket.find(item => !['Free Agent', 'Retired', 'Williams', 'Ferrari'].includes(item.currentTeam) && !other.marketDriverRefusal(item, other.suggestedDriverSuccessionSeat()) && !other.agentTalkBlock(item.name));
   other.startMarketNegotiation(target);
   other.marketNegotiationOfferAnnual = Math.round(other.marketAgentAsk(target) * 0.9);
   other.marketNegotiationCompetingOffers = [{ team: 'Ferrari', annualSalary: target.annualSalary * 3, years: 3, role: 'number-one', bonusPct: 20, teamRating: 99, source: 'rival-bid', loyaltyBonus: 0 }];

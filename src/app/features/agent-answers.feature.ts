@@ -229,6 +229,7 @@ export class AgentAnswersFeature {
   acceptAgentReply(this: AppComponent, mailId: string): void {
     const talk = this.talkForMail(mailId);
     if (!talk || (talk.status !== 'ready' && talk.status !== 'counter')) return;
+    if (talk.kind === 'market' && !this.offseasonActive && !this.seasonComplete && !this.canManageTeamOrders) { this.showTalkToast('Drivers cannot sign during a race weekend. Accept after the race.'); return; }
     let outcome: 'signed' | 'rejected' | 'blocked' = 'blocked', message = '';
     const counter = talk.status === 'counter';
     let signed = { annual: 0, years: 0 };

@@ -9,7 +9,7 @@ const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Existing Team HQ market remains available alongside the dedicated negotiation centre', () => {
   assert.doesNotMatch(app, /career-driver-market-panel/, 'one market list, on the market page');
-  assert.match(app, /signMarketDriver\(driver, marketNegotiationSeat\)/);
+  assert.match(app, /openMarketTalks\(driver\)/);
   assert.match(app, /<div class="market" aria-label="Academy and market">/);
   assert.match(app, /activeTab === 'market'/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);

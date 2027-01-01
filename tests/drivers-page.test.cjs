@@ -58,7 +58,7 @@ test('the market, academy and reserves live on the market page, once', () => {
   const start = html.indexOf('<section class="drivers"'), page = html.slice(start, html.indexOf('\n        </section>\n', start));
   assert.doesNotMatch(page, /driverMarketCandidates|academyProspects|reserveDrivers/);
   const market = html.slice(html.indexOf(`<ng-container *ngIf="!lowerLeague && activeTab === 'market'">`), html.indexOf(`<ng-container *ngIf="activeTab === 'race'">`));
-  for (const part of ['youth-academy-panel', 'reserve-performance-panel', 'signMarketDriver(driver, marketNegotiationSeat)', "scoutDriver(driver, 'quick')"]) assert.ok(market.includes(part), part);
+  for (const part of ['youth-academy-panel', 'reserve-performance-panel', 'openMarketTalks(driver)', "scoutDriver(driver, 'quick')"]) assert.ok(market.includes(part), part);
   assert.equal(html.match(/\*ngFor="let (?:driver|candidate) of [^"]*driverMarketCandidates/g).length, 1);
 });
 
