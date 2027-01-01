@@ -35,6 +35,7 @@
             <div class="pw-col">
               <section class="ui-card home-weekend" *ngIf="!g.seasonComplete" aria-label="This weekend's goal"><div class="ui-head"><h2>{{ g.nextRace.name }} Grand Prix</h2></div><small>{{ g.nextCircuitTraits.slice(0,2).join(' · ') || g.nextCircuitProfile.shortName }}</small>
                 <div class="ui-row" *ngIf="g.currentWeekendGoal() as goal"><div><b>Goal: {{ goal.title }}</b><small>{{ goal.detail }}</small><small>Reward: {{ g.formatGoalReward(goal) }}</small></div></div>
+                <div class="ui-row" *ngIf="g.homeRaceLine() as home"><div><small>Home crowd</small><b>{{ home }}</b></div></div>
                 <div class="ui-row" *ngIf="g.nextRaceMemory() as memory"><div><small>Remember</small><b>{{ memory }}</b></div></div>
                 <small *ngIf="g.weekendGoalSeasonScore() as score"><ng-container *ngIf="score.total">{{ score.met }} of {{ score.total }} goals met this season</ng-container></small>
               </section>

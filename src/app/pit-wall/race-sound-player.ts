@@ -37,6 +37,7 @@ export class RaceSoundPlayer {
       case 'crowd': this.crowd(at, 3, 0.16); break;
       case 'crowd-points': this.crowd(at, 4, 0.32); break;
       case 'crowd-win': this.crowd(at, 6, 0.55); break;
+      case 'crowd-home': this.crowd(at, 5, 0.4); break;
       case 'rain': this.hiss(at, 3, 'highpass', 2400, 2400, 0.2, 0.6); break;
     }
   }

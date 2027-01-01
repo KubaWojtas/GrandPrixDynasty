@@ -38,6 +38,7 @@ export class RaceSoundFeature {
     const own = snapshot.entries.filter(entry => entry.fantasy), running = own.filter(entry => entry.status !== 'DNF');
     const before = new Set(race.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
     const news = snapshot.events.filter(event => !before.has(event) && own.some(car => event.includes(car.name)));
+    const atHome = snapshot.entries.filter(entry => entry.status !== 'DNF' && race.driverMinds?.[entry.name]?.home);
     const decision = this.pendingRaceDecision;
     return {
       race: `${this.seasonYear}-${race.round}-${race.name}`, lap: this.liveRaceLap, lights: this.startLights, over: this.liveRaceOver, speed: this.racePlaybackSpeed,
@@ -46,6 +47,7 @@ export class RaceSoundFeature {
       flag: this.liveRaceLap > 0 ? this.liveTrackFlag()?.kind ?? '' : '',
       stops: own.reduce((sum, car) => sum + car.pitStops, 0), out: own.length - running.length,
       best: Math.min(99, ...running.map(car => car.position)), points: running.some(car => pointsForPosition(car.position) > 0),
+      home: atHome.some(entry => entry.fantasy) ? 'own' : atHome.length ? 'rival' : '',
       slowStop: news.some(event => event.startsWith('SLOW STOP: ')),
       contact: news.some(event => /^(DAMAGE|BURST TYRE): |contact|collision/i.test(event) && !/penalty|investigation|no action|place given/i.test(event)),
     };

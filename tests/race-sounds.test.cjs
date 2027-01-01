@@ -76,9 +76,9 @@ function played(follow) {
 
 test('a real race sounds from the lights to the flag, and listening changes nothing', () => {
   const { game, heard, order } = played(true);
-  assert.deepEqual(heard.slice(0, 6), ['light', 'light', 'light', 'light', 'light', 'start']);
+  assert.deepEqual(heard.slice(0, 7), ['light', 'light', 'light', 'light', 'light', 'start', 'crowd-home'], 'Piastri is at home in Melbourne');
   assert.match(heard.at(-1), /^crowd/);
-  assert.equal(heard.filter(cue => cue === 'start' || cue.startsWith('crowd')).length, 2);
+  assert.equal(heard.filter(cue => cue === 'start' || cue.startsWith('crowd')).length, 3);
   assert.ok(heard.length < game.liveRaceLap, 'most laps are silent');
   assert.ok(heard.some(cue => cue === 'stop' || cue === 'slow-stop'), 'your cars stop');
   assert.deepEqual(played(false).order, order);

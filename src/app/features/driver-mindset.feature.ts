@@ -2,6 +2,7 @@ import * as carDamage from '../domain/car-damage';
 import * as mindset from '../domain/driver-mindset';
 import * as relations from '../domain/driver-relationships';
 import * as character from '../domain/driver-character';
+import * as homeCrowd from '../domain/home-crowd';
 import * as livePitPlan from '../domain/live-pit-plan';
 import type { Race, RaceLapSnapshot } from '../app.models';
 import * as managerRules from '../domain/manager';
@@ -36,17 +37,37 @@ export class DriverMindsetFeature {
     const personality = this.driverPersonality(name);
     return this.driverCharacterMix(name)[0].personality === personality ? character.mixedStyle(this.driverHiddenScores(name), this.driverCareerProfiles[name]?.age) : mindset.drivingStyle(personality);
   }
-  driverPressurePace(this: AppComponent, name: string): number {
-    const pressure = this.driverTitlePressure(name);
-    return pressure ? mindset.pressurePace(this.driverPersonality(name), this.driverAttributeValue(name, 'composure', this.driverRatingForName(name)) + this.traitEdge(name, 'composure'), pressure, this.driverStyle(name)) : 0;
+  /** How much the crowd weighs on this driver in the next race: only in F1, and only in his own country. */
+  driverHomePressure(this: AppComponent, name: string): number {
+    return !this.leagueState && !this.seasonComplete && this.nextRace.country === homeCrowd.homeCountry(name) ? homeCrowd.HOME_PRESSURE : 0;
   }
-  /** Mood, title pressure and fitness of a rival, in seconds a lap. Your own drivers use driverLapTimeAdjustment. */
+  /** His composure, with what his traits change. */
+  driverNerve(this: AppComponent, name: string): number {
+    return this.driverAttributeValue(name, 'composure', this.driverRatingForName(name)) + this.traitEdge(name, 'composure');
+  }
+  driverPressurePace(this: AppComponent, name: string): number {
+    const pressure = mindset.totalPressure(this.driverTitlePressure(name), this.driverHomePressure(name));
+    return pressure ? mindset.pressurePace(this.driverPersonality(name), this.driverNerve(name), pressure, this.driverStyle(name)) : 0;
+  }
+  /** What the next race means for those of your drivers who are at home there, or ''. */
+  homeRaceLine(this: AppComponent): string {
+    return this.fantasyDriverAssets.map(asset => this.driverName(asset)).filter(name => this.driverHomePressure(name)).map(name => {
+      const title = this.driverTitlePressure(name), added = mindset.totalPressure(title, this.driverHomePressure(name)) - title;
+      return homeCrowd.homeLine(name, this.driverPersonality(name), this.driverNerve(name), added, this.driverStyle(name));
+    }).join(' ');
+  }
+  /** What a podium or a retirement in his own country adds to a driver's mood. */
+  homeMorale(this: AppComponent, race: Race, name: string): number {
+    const car = [...(race.fantasyResults ?? []), ...(race.results ?? [])].find(result => result.name === name);
+    return car && !this.leagueState && race.country && race.country === homeCrowd.homeCountry(name) ? homeCrowd.homeMorale(car.position, car.status === 'DNF') : 0;
+  }
+  /** Mood, pressure and fitness of a rival, in seconds a lap. Your own drivers use driverLapTimeAdjustment. */
   rivalLapTimeAdjustment(this: AppComponent, name: string): number {
     return mindset.moralePace(this.driverMoraleValue(name)) + this.driverPressurePace(name) + this.driverHealthPenalty(name);
   }
   /** What every driver brings to the grid. Fixed at the start of the race. */
   driverMindsFor(this: AppComponent, names: readonly string[]): Record<string, mindset.DriverMind> {
-    return Object.fromEntries(names.map(name => [name, { personality: this.driverPersonality(name), morale: this.driverMoraleValue(name), pressure: this.driverTitlePressure(name), style: this.driverStyle(name) }]));
+    return Object.fromEntries(names.map(name => [name, { personality: this.driverPersonality(name), morale: this.driverMoraleValue(name), pressure: this.driverTitlePressure(name), ...(this.driverHomePressure(name) ? { home: this.driverHomePressure(name) } : {}), style: this.driverStyle(name) }]));
   }
   driverMind(this: AppComponent, name: string): mindset.DriverMind {
     return this.pendingRace?.driverMinds?.[name] ?? { personality: this.driverPersonality(name), morale: this.driverMoraleValue(name), pressure: 0, style: this.driverStyle(name) };
@@ -142,7 +163,7 @@ export class DriverMindsetFeature {
       for (const result of results) {
         const mate = results.find(other => other !== result);
         this.driverMorale[result.name] = managerRules.softenedMorale(this.driverMoraleValue(result.name), mindset.moraleAfterRace({ morale: this.driverMoraleValue(result.name), finish: result.position, dnf: result.status === 'DNF',
-          expected: this.expectedFinish(race, result.name) ?? result.position, beatTeammate: mate && mate.status !== 'DNF' ? result.position < mate.position : undefined, extra: this.rivalMorale(race, result.name) }), this.managerStatOf(team, 'people'));
+          expected: this.expectedFinish(race, result.name) ?? result.position, beatTeammate: mate && mate.status !== 'DNF' ? result.position < mate.position : undefined, extra: this.rivalMorale(race, result.name) + this.homeMorale(race, result.name) }), this.managerStatOf(team, 'people'));
       }
       if (results.length !== 2) continue;
       const [a, b] = results, key = this.teammateRelationshipKey(a.name, b.name);
