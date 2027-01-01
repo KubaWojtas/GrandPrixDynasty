@@ -464,7 +464,7 @@ export class RaceFinishFeature {
     this.learnTraitsFromRace(completed);
     this.keepRaceHighlights(completed);
     this.keepForAwards(completed);
-    if (this.careerHqTab === 'homeRace') this.careerHqTab = 'overview';
+    if (this.careerHqTab === 'homeRace' || this.careerHqTab === 'evening') this.careerHqTab = 'overview';
     if (this.lowerLeague) { this.commitLeagueRace(completed, earlierMail); return; }
     this.addSprintToRace(completed);
     this.keepWearFromRace(completed);

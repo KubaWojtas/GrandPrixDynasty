@@ -139,6 +139,7 @@ export class QualifyingAndDraftFeature {
     // A lower league has one session on Friday for everybody, which sets both grids.
     const oneSession = this.lowerLeague, sprint = !oneSession && this.sprintPending(), friday = sprint || oneSession, seed = oneSession ? '' : this.sprintSeed(), q = sprint ? 'SQ' : 'Q';
     if (this.qualifyingStage === 0) {
+      this.settleEvening();
       // Friday comes first: a Friday nobody ran is run now, with the plan or the engineer's choice.
       this.ensureFridayPractice();
       const random = this.hashRandom(`${seed}qualifying-${this.nextRound}-${race.name}-realistic${this.raceSeasonSeedSuffix}`);
@@ -177,7 +178,7 @@ export class QualifyingAndDraftFeature {
         const pace = lapPace.paceRating(asset.rating, teamRating, reliability) + (qualifyingSkill-asset.rating)*.65 - (this.trackFitFor(this.playerEntryTeamName(driverName), true) - lapPace.setupGain(this.teamFeedback(this.playerEntryTeamName(driverName))) - this.practiceGainFor(driverName, 'qualifying')) / .035;
         const adjustedPace=pace-this.driverLapTimeAdjustment(driverName)*5;
         const driverWeatherPenalty=qualifyingWeatherPenalty*this.practiceWetSetupFor(driverName)*Math.max(0.78,Math.min(1.18,1-(wetSkill-70)*.004))+lapPace.wetPace(qualifyingWet,wetSkill);
-        candidates.push({name:driverName,team:this.careerStarted ? this.selectedCareerConstructorName : 'Your Team',rating:asset.rating,teamRating,reliability,fantasy:true,pace:adjustedPace,lapSeconds:lapBase+(100-pace)*.035-(isManagedTeam ? this.managedCarLapTimeGain : 0)+this.driverLapTimeAdjustment(driverName)+driverWeatherPenalty+windPenalty(driverName, asset.rating, this.playerEntryTeamName(driverName), true)+(fantasyRandom()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
+        candidates.push({name:driverName,team:this.careerStarted ? this.selectedCareerConstructorName : 'Your Team',rating:asset.rating,teamRating,reliability,fantasy:true,pace:adjustedPace,lapSeconds:lapBase+(100-pace)*.035-(isManagedTeam ? this.managedCarLapTimeGain : 0)+this.driverLapTimeAdjustment(driverName)+this.eveningQualifyingSeconds()+driverWeatherPenalty+windPenalty(driverName, asset.rating, this.playerEntryTeamName(driverName), true)+(fantasyRandom()-.5)*(QUALIFYING_LAP_SPREAD + qualifyingWeatherNoise)});
       }
       this.qualifyingPool = candidates;
       this.q1Results = []; this.q2Results = []; this.q3Results = [];

@@ -1,0 +1,5 @@
+<button type="button" class="ui-btn home-race-back" (click)="g.leaveHomeRace()">{{ g.weekendMode() ? 'Back to the weekend' : 'Back to Home' }}</button>
+<section class="ui-card evening-page" aria-label="What do you do tonight?"><div class="ui-head"><h2>What do you do tonight?</h2><small>{{ g.eveningLocked() ? 'Closed since qualifying' : 'Until qualifying starts' }}</small></div>
+  <div class="race-wings home-race-choice evening-choice"><button type="button" *ngFor="let option of g.eveningOptions()" [attr.aria-pressed]="option.chosen" [disabled]="option.blocked || g.eveningLocked()" (click)="g.chooseEvening(option.key)"><b>{{ option.label }}</b><small>{{ option.detail }}</small></button></div>
+  <p class="ui-soft">{{ g.eveningChosen() ? 'Press it again to take it back.' : 'Without a choice nothing changes.' }} It counts when qualifying starts.</p>
+</section>

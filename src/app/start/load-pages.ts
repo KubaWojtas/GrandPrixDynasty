@@ -29,6 +29,7 @@ export const loadPages = (): Promise<unknown> => Promise.all([
   import('../pages/season-summary.component'),
   import('../pages/awards-evening.component'),
   import('../pages/home-race.component'),
+  import('../pages/race-evening.component'),
   import('../pages/rival-principals.component'),
   import('../pages/facility-talk.component'),
   import('../pages/part-choice.component'),

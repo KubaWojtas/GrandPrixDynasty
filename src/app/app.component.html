@@ -32,6 +32,7 @@
         @defer (on immediate) { <section class="contracts team-contracts-panel" *ngIf="activeTab === 'team' && isContractsDestination()" aria-label="Contracts" gpdContracts [g]="this"></section> }
         <section class="home" *ngIf="activeTab === 'career' && careerHqTab === 'overview'" aria-label="Home" gpdHome [g]="this"></section>
         @defer (on immediate) { <section class="home-race" *ngIf="homeRaceOpen()" aria-label="Home race" gpdHomeRace [g]="this"></section> }
+        @defer (on immediate) { <section class="home-race" *ngIf="eveningOpen()" aria-label="Your evening" gpdRaceEvening [g]="this"></section> }
         @defer (on immediate) { <section class="principals" *ngIf="principalsPageOpen()" aria-label="Rival principals" gpdRivalPrincipals [g]="this"></section> }
         <gpd-pit-wall view="drivers-top" [g]="this"></gpd-pit-wall>
         @defer (on immediate) { <section class="drivers" *ngIf="careerHqTab === 'drivers' && driversPageDriver() as driver" aria-label="Drivers" gpdDriversPage [g]="this" [driver]="driver"></section> }

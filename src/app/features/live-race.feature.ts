@@ -387,7 +387,7 @@ export class LiveRaceFeature {
   }
   /** Seconds one of your cars loses with a stop now: the pit lane, your crew and the repair of any damage. */
   pitStopSeconds(this: AppComponent, car: RaceLapSnapshot['entries'][number], neutralisation: string): number {
-    return (neutralisation === 'SAFETY CAR' ? 13.5 : neutralisation ? 16 : 22.8) * this.ownPitFactor() + carDamage.repairSeconds(car.damage);
+    return (neutralisation === 'SAFETY CAR' ? 13.5 : neutralisation ? 16 : 22.8) * this.ownPitFactor() + this.eveningStopSeconds() + carDamage.repairSeconds(car.damage);
   }
   /**
    * Puts a stop that was not planned into the car's plan on `lap` and returns the tyre it gets. The rest of the plan is
@@ -658,7 +658,7 @@ export class LiveRaceFeature {
       // Pit strategy responds to the live field rather than using one fixed stop loss.
       // A stop under neutralisation is cheaper; on green-flag stops, estimate whether the car
       // rejoins into a close pack and add a modest traffic cost to represent lost clean air.
-      const basePitLoss = !pitScheduled ? 0 : (neutralised ? (virtualSafetyCar ? 16.0 : 13.5) : 22.8) * (entry.fantasy ? this.ownPitFactor() : 1);
+      const basePitLoss = !pitScheduled ? 0 : (neutralised ? (virtualSafetyCar ? 16.0 : 13.5) : 22.8) * (entry.fantasy ? this.ownPitFactor() : 1) + (entry.fantasy ? this.eveningStopSeconds() : 0);
       const nearestRejoinGap = pitScheduled
         ? Math.min(...previous.entries
             .filter(other => other.name !== prior.name && other.status !== 'DNF' && other.elapsedSeconds != null)
