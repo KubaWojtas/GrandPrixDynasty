@@ -1,3 +1,4 @@
+import { FORM_LIMIT } from './agent-talks';
 import { isBoardGoal } from './board-goals';
 import { restoredManager } from './manager';
 import { restoredOwnTeam } from './own-team';
@@ -21,10 +22,10 @@ import { DEFAULT_START_SEASON, LEGACY_START_SEASON, isStartSeasonYear, type Star
  * together with the steps that need the live game state.
  */
 /** The agent's position in a saved driver market negotiation, with every number clamped to its range. */
-function restoreMarketNegotiationTalk(t: any): { floor: number; preferredYears: number; concession: number; patience: number; finalWarning: boolean; counterYears: number } | null {
+function restoreMarketNegotiationTalk(t: any): { floor: number; preferredYears: number; concession: number; patience: number; finalWarning: boolean; counterYears: number; form?: number } | null {
   if (!t || typeof t !== 'object') return null;
   const num = (value: unknown, min: number, max: number, fallback: number) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback;
-  return { floor: num(t.floor, 0.8, 0.93, 0.88), preferredYears: Math.round(num(t.preferredYears, 1, 5, 3)), concession: num(t.concession, 0, 1, 0), patience: Math.round(num(t.patience, 0, 5, 3)), finalWarning: t.finalWarning === true, counterYears: Math.round(num(t.counterYears, 1, 5, 2)) };
+  return { floor: num(t.floor, 0.8, 0.93, 0.88), preferredYears: Math.round(num(t.preferredYears, 1, 5, 3)), concession: num(t.concession, 0, 1, 0), patience: Math.round(num(t.patience, 0, 5, 3)), finalWarning: t.finalWarning === true, counterYears: Math.round(num(t.counterYears, 1, 5, 2)), ...(t.form ? { form: num(t.form, -FORM_LIMIT, FORM_LIMIT, 0) } : {}) };
 }
 
 /** Talk cooldowns: talk key to "season-round". */

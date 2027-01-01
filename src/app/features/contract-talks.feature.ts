@@ -260,7 +260,7 @@ export class ContractTalksFeature {
       morale: this.driverMoraleValue(name),
       salaryAdjustment: personality.salaryAdjustment - bonusOffset + this.teammateSalaryShift(name, this.ownSeatOf(name)) + this.injurySalaryShift(name),
       packageAdjustment: personality.packageAdjustment,
-    }) * managerRules.driverAsk(this.managerStat('negotiating'));
+    }) * managerRules.driverAsk(this.managerStat('negotiating')) * (1 + this.talkForm(name));
     return Math.max(contractNegotiation.roundSalary(demand), contractNegotiation.roundSalary(this.driverNoCutSalary(name), true));
   }
 
