@@ -7,7 +7,7 @@ const { memoryShelf } = require('./helpers/memory-shelf.cjs');
 
 const session = new Map();
 globalThis.sessionStorage = { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) };
-const careers = loadDomain('careers'), { accountStatus, PASSWORD_LENGTH } = loadDomain('account-careers'), { packCareer, unpackCareer, problemText } = loadDomain('account-save'), { readHomeSummary } = loadDomain('home-summary');
+const careers = loadDomain('careers'), { accountStatus, goodPassword } = loadDomain('account-careers'), { packCareer, unpackCareer, problemText } = loadDomain('account-save'), { readHomeSummary } = loadDomain('home-summary');
 const { HomeScreenComponent } = loadPage('home-screen.component.ts'), { CareerListComponent } = loadPage('career-list.component.ts'), { AccountPageComponent } = loadPage('account-page.component.ts');
 const { AccountState } = loadPage('../account/account-state.ts'), config = loadPage('../account/firebase-config.ts');
 const store = { getItem: key => browserStore.get(key) ?? null, setItem: (key, value) => void browserStore.set(key, value) };
@@ -140,16 +140,22 @@ test('the sign-in form says what is wrong before it asks Firebase', async () => 
   const cloud = server(); browserStore.clear(); const account = await device(cloud); await account.signOut();
   const page = new AccountPageComponent(); page.home = { account, page: 'account' };
   await page.submit(); assert.match(account.problem, /Enter your email/);
-  page.show('create'); page.email = ' new@example.com '; page.password = 'x'.repeat(PASSWORD_LENGTH - 1);
+  page.show('create'); page.email = ' new@example.com '; page.password = 'Short-pass1';
   await page.submit(); assert.match(account.problem, /at least 12/); assert.equal(account.user, null);
-  page.password += 'x'; await page.submit();
+  page.password += '2'; await page.submit();
   assert.deepEqual([account.user.email, page.home.page, page.password], ['new@example.com', 'careers', '']);
   await account.signOut(); page.show('reset'); await page.submit(); assert.match(account.message, /on its way/);
   assert.equal(problemText(coded('auth/popup-closed-by-user')), ''); assert.match(problemText(new Error('x')), /did not work/);
 });
 
+test('a password needs 12 characters with a capital, a small letter, a number and a symbol', () => {
+  assert.ok(goodPassword('Long-enough-1'));
+  for (const password of ['Long-enou-1', 'long-enough-1', 'LONG-ENOUGH-1', 'Long-enough-x', 'Longenough123', 'Long enough 1']) assert.ok(!goodPassword(password), password);
+});
+
 test('accounts go online only with a privacy address, and never from a developer computer', () => {
-  assert.ok(!config.firebaseConfig || config.PRIVACY_CONTACT, 'players must be able to ask about their data');
+  assert.equal(config.accountsAvailable(), !!config.PRIVACY_CONTACT, 'players must be able to ask about their data');
+  assert.ok(!('measurementId' in config.firebaseConfig));
   const source = fs.readFileSync(path.join(__dirname, '../src/app/account/firebase-account.ts'), 'utf8');
   assert.match(source, /useEmulators\(\) \? \{ apiKey: 'demo'/);
 });

@@ -1,4 +1,4 @@
-import { PASSWORD_LENGTH, type AccountCareer } from './account-careers';
+import { PASSWORD_RULE, type AccountCareer } from './account-careers';
 
 /** The account behind the sign-in, the form a career travels to it in, and what can go wrong. Loaded together with Firebase. */
 
@@ -42,8 +42,8 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   'auth/missing-password': 'Enter your password.',
   'auth/email-already-in-use': 'There is an account with this email address already. Sign in instead.',
   'auth/account-exists-with-different-credential': 'You made this account with a password. Sign in with your email address.',
-  'auth/weak-password': `Use a password of at least ${PASSWORD_LENGTH} characters.`,
-  'auth/password-does-not-meet-requirements': `Use a password of at least ${PASSWORD_LENGTH} characters.`,
+  'auth/weak-password': PASSWORD_RULE,
+  'auth/password-does-not-meet-requirements': PASSWORD_RULE,
   'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
   'auth/user-disabled': 'This account is closed.',

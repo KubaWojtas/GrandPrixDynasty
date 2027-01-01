@@ -22,4 +22,6 @@ export function accountStatus(local: CareerInfo | null, there: AccountCareer | n
   return here ? changedThere ? 'both' : 'newer-here' : changedThere ? 'newer-there' : 'saved';
 }
 
-export const PASSWORD_LENGTH = 12;
+/** The same rule as the password policy in the Firebase console (Authentication, Settings). Change them together. */
+export const PASSWORD_RULE = 'Use at least 12 characters, with a capital letter, a small letter, a number and a symbol such as ! or -.';
+export const goodPassword = (password: string): boolean => password.length >= 12 && [/[a-z]/, /[A-Z]/, /[0-9]/, /[\^$*.[\]{}()?"!@#%&/\\,><':;|_~`-]/].every(part => part.test(password));

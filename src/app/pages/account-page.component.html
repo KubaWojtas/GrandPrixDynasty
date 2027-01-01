@@ -43,7 +43,8 @@
           <ng-container *ngIf="mode !== 'reset'; else resetText"><button type="button" class="ui-btn account-google" [disabled]="account.busy" (click)="google()">Continue with Google</button><p>or with your email address</p></ng-container>
           <ng-template #resetText><p>We send you an email with a link to choose a new password.</p></ng-template>
           <label>Email address<input type="email" name="email" [(ngModel)]="email" autocomplete="email" placeholder="you@example.com" /></label>
-          <label *ngIf="mode !== 'reset'">Password<input type="password" name="password" [(ngModel)]="password" [attr.autocomplete]="mode === 'create' ? 'new-password' : 'current-password'" [placeholder]="mode === 'create' ? 'At least ' + passwordLength + ' characters' : ''" /></label>
+          <label *ngIf="mode !== 'reset'">Password<input type="password" name="password" [(ngModel)]="password" [attr.autocomplete]="mode === 'create' ? 'new-password' : 'current-password'" [attr.aria-describedby]="mode === 'create' ? 'password-rule' : null" /></label>
+          <p id="password-rule" class="account-rule" *ngIf="mode === 'create' && account.problem !== passwordRule">{{ passwordRule }}</p>
           <p class="account-problem" role="alert">{{ account.problem }}</p><p role="status">{{ account.message }}</p>
           <button type="submit" class="ui-btn ui-btn-main" [disabled]="account.busy">{{ account.busy ? 'One moment…' : mode === 'create' ? 'Create account' : mode === 'reset' ? 'Send the email' : 'Sign in' }}</button>
           <p *ngIf="mode === 'create'">We keep your email address and the careers you save. <button type="button" class="ui-link" (click)="show('privacy')">Privacy</button></p>
