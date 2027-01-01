@@ -13,6 +13,8 @@
     "audit:integration": "node scripts/career-integration-audit.cjs",
     "audit:release": "node scripts/release-readiness-audit.cjs",
     "check:release": "npm test && npm run test:career && npm run audit:integration && npm run audit:balance && npm run audit:release && npm run audit:cloud-save && npm run audit:security && npm run audit:cloud-sync",
+    "accounts": "npx --yes firebase-tools@15 emulators:start --project demo-grand-prix-dynasty --only auth,firestore",
+    "test:accounts": "npx --yes firebase-tools@15 emulators:exec --project demo-grand-prix-dynasty --only auth,firestore \"node --test tests/emulators/accounts.test.cjs\"",
     "audit:cloud-save": "node scripts/cloud-save-architecture-audit.cjs",
     "audit:security": "node scripts/account-security-audit.cjs",
     "audit:cloud-sync": "node scripts/cloud-sync-audit.cjs"
@@ -25,6 +27,7 @@
     "@angular/forms": "^19.2.0",
     "@angular/platform-browser": "^19.2.0",
     "@angular/router": "^19.2.0",
+    "firebase": "^12.19.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

@@ -5,6 +5,7 @@ An Angular 19 Formula 1 team manager game. The app shell (`src/app/app.component
 ## Commands
 
 - Tests: `node --test tests/*.test.cjs` (about 1630 tests; 5 TODO tests are expected).
+- Accounts and their security rules: `npm run test:accounts` (Firebase emulators, about 20 seconds). To use accounts in the browser, run `npm run accounts` in a background session.
 - Type check: `npx tsc -p tsconfig.app.json --noEmit`.
 - Build: `npx ng build`, run through Git Bash (add `# allow-shell`). The NG8107 warnings, the bundle budget warning and the CSS syntax warning are known.
 - A test that needs a saved game can use `tests/helpers/real-game.cjs` (`newCareer`, `startNextRace`, `saveForReal`, `reopen`).

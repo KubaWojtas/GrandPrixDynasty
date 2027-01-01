@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// A player reaches only their own careers. A save goes up by exactly one revision, and the card and the career
+// always change together, so two devices cannot overwrite each other unseen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function own() { return request.auth != null && request.auth.uid == uid; }
+      function path(part, id) { return /databases/$(database)/documents/users/$(uid)/$(part)/$(id); }
+      function nextRevision() { return request.resource.data.revision == (resource == null ? 1 : resource.data.revision + 1); }
+
+      match /careers/{id} {
+        allow read: if own();
+        allow create, update: if own() && id.size() <= 64 && nextRevision()
+          && request.resource.data.keys().hasOnly(['name', 'playedAt', 'summary', 'revision', 'savedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100
+          && request.resource.data.playedAt is string && request.resource.data.playedAt.size() <= 40
+          && (request.resource.data.summary == null || request.resource.data.summary is map)
+          && request.resource.data.savedAt == request.time
+          && getAfter(path('saves', id)).data.revision == request.resource.data.revision;
+        allow delete: if own() && !existsAfter(path('saves', id));
+      }
+      match /saves/{id} {
+        allow read: if own();
+        allow create, update: if own() && nextRevision()
+          && request.resource.data.keys().hasOnly(['data', 'revision'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 1000000
+          && getAfter(path('careers', id)).data.revision == request.resource.data.revision;
+        allow delete: if own() && !existsAfter(path('careers', id));
+      }
+    }
+  }
+}

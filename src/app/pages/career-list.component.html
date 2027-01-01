@@ -1,22 +1,27 @@
-    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" (click)="home.listOpen = false">Back</button></header>
+    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><div><button type="button" class="ui-btn" *ngIf="home.account.available" (click)="home.openAccount()">{{ home.account.user ? 'Your account' : 'Sign in' }}</button><button type="button" class="ui-btn" (click)="home.page = ''">Back</button></div></header>
     <div class="careers-main">
       <h1 #heading tabindex="-1">Your careers</h1>
-      <p>Pick the career you want to play. The others stay as you left them.</p>
+      <p>{{ home.account.user ? 'Pick the career you want to play. Save one to your account to play it on another device.' : 'Pick the career you want to play. The others stay as you left them.' }}</p>
+      <p class="account-problem" role="alert" *ngIf="home.account.problem">{{ home.account.problem }} <button type="button" class="ui-link" *ngIf="!home.account.loaded && home.account.user" (click)="home.account.refresh()">Try again</button></p>
       <ul>
         <li class="careers-card" *ngFor="let card of cards; trackBy: cardId">
           <h2><i [style.background]="card.color" aria-hidden="true"></i>{{ card.title }}</h2>
           <b>{{ card.line }}</b>
           <p>{{ card.summary?.status }}<br *ngIf="card.summary?.place">{{ card.summary?.place }}</p>
           <small>{{ card.played }}</small>
+          <span class="careers-where" *ngIf="card.status" [ngClass]="card.status">{{ statusLabel(card) }}</span>
           <div>
             <button type="button" class="ui-btn" [class.ui-btn-main]="card.current" (click)="open(card)" [attr.aria-label]="'Continue ' + card.title">{{ home.label('open ' + card.id, 'Continue') }}</button>
-            <button type="button" class="ui-btn" *ngIf="card.id" (click)="toggleMenu(card, $event)" [attr.aria-expanded]="menu === card.id" [attr.aria-label]="'More for ' + card.title">More</button>
-            <div class="careers-menu" *ngIf="card.id && menu === card.id"><button type="button" (click)="choose(card, renaming)">Rename</button><button type="button" (click)="export(card)">Export a backup</button><button type="button" class="careers-delete" (click)="choose(card, deleting)">Delete</button></div>
+            <button type="button" class="ui-btn" *ngIf="card.status === 'here' || card.status === 'newer-here'" (click)="saveToAccount(card)" [disabled]="home.account.busy" [attr.aria-label]="'Save ' + card.title + ' to your account'">{{ home.label('save ' + card.id, 'Save to account') }}</button>
+            <button type="button" class="ui-btn" *ngIf="card.status === 'both'" (click)="choose(card, versions)" [attr.aria-label]="'Choose a version of ' + card.title">Choose version</button>
+            <span class="careers-more" *ngIf="card.id"><button type="button" class="ui-btn" (click)="toggleMenu(card, $event)" [attr.aria-expanded]="menu === card.id" [attr.aria-label]="'More for ' + card.title">More</button>
+            <div class="careers-menu" *ngIf="menu === card.id"><button type="button" *ngIf="card.status !== 'there'" (click)="choose(card, renaming)">Rename</button><button type="button" (click)="export(card)">Export a backup</button><button type="button" class="careers-delete" (click)="choose(card, deleting)">Delete</button></div></span>
           </div>
         </li>
       </ul>
+      <p class="careers-none" *ngIf="!cards.length">{{ home.account.busy ? 'Loading your careers…' : 'You have no careers yet.' }}</p>
       <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="home.run('new', home.newCareer)">{{ home.label('new', 'New career') }}</button><button type="button" class="ui-btn" (click)="importSave.emit()">{{ home.label('import', 'Import a save') }}</button></div>
-      <small>Your careers are saved in this browser. Export one under More to keep a copy somewhere safe.</small>
+      <small>{{ home.account.user ? 'While you play, a career is saved in this browser. Use Save to account when you stop.' : 'Your careers are saved in this browser.' }} Export one under More to keep a copy somewhere safe.</small>
     </div>
 
     <dialog #renaming class="home-screen-replace" aria-labelledby="careers-rename-title">
@@ -30,9 +35,20 @@
     <dialog #deleting class="home-screen-replace" aria-labelledby="careers-delete-title">
       <ng-container *ngIf="chosen as card">
         <h2 id="careers-delete-title">Delete {{ card.title }}?</h2>
-        <p>{{ card.summary?.seasonYear ? 'The ' + card.summary?.seasonYear + ' season and everything before it are' : 'This career is' }} removed from this browser. You cannot undo this.</p>
+        <p>{{ card.summary?.seasonYear ? 'The ' + card.summary?.seasonYear + ' season and everything before it are' : 'This career is' }} removed from {{ card.status === 'there' ? 'your account' : 'this browser' }}. {{ card.there && card.status !== 'there' ? 'The version in your account stays.' : 'You cannot undo this.' }}</p>
         <p>Export a backup first if you might want it again.</p>
         <div><button type="button" class="ui-btn" (click)="export(card)">{{ home.label('export ' + card.id, 'Export a backup') }}</button><button type="button" class="ui-btn" autofocus (click)="deleting.close()">Keep career</button><button type="button" class="ui-btn ui-btn-main" (click)="remove(deleting)">{{ home.label('delete', 'Delete career') }}</button></div>
         <p role="status">{{ g?.toast }}</p>
+      </ng-container>
+    </dialog>
+    <dialog #versions class="home-screen-replace careers-versions" aria-labelledby="careers-versions-title">
+      <ng-container *ngIf="chosen as card">
+        <h2 id="careers-versions-title">Two versions of {{ card.title }}</h2>
+        <p>You played this career here and on another device. Which one do you want to go on with? The other one is replaced.</p>
+        <div>
+          <section><b>In this browser</b><p>{{ card.summary?.seasonYear }} season<br>{{ card.summary?.status }}</p><small>{{ card.played }}</small><button type="button" class="ui-btn" (click)="useHere(versions)">{{ home.label('here', 'Use this one') }}</button></section>
+          <section *ngIf="card.there as there"><b>In your account</b><p>{{ there.summary?.seasonYear }} season<br>{{ there.summary?.status }}</p><small>{{ playedOn(there.playedAt) }}</small><button type="button" class="ui-btn" (click)="useThere(versions)">{{ home.label('there', 'Use this one') }}</button></section>
+        </div>
+        <div><button type="button" class="ui-btn" (click)="keepBoth(versions)">{{ home.label('both', 'Keep both as two careers') }}</button><button type="button" class="ui-btn" autofocus (click)="versions.close()">Decide later</button></div>
       </ng-container>
     </dialog>

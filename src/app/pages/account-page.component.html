@@ -1,0 +1,54 @@
+    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" (click)="back()">Back</button></header>
+    <div class="careers-main" *ngIf="mode === 'privacy'; else notPrivacy">
+      <h1 #heading tabindex="-1">Privacy</h1>
+      <div class="account-privacy">
+        <h2>Without an account</h2><p>Your careers stay in this browser. Nothing about them is sent to us.</p>
+        <h2>With an account</h2><p>We keep your email address, so you can sign in and set a new password, and the careers you save, so you can play them on another device. If you sign in with Google, Google also passes on your name and profile picture. The game does not use those.</p>
+        <h2>Where it is kept</h2><p>Accounts run on Firebase, a service of Google. Your careers are stored in the European Union. Your sign-in details are stored in the United States. To keep accounts safe, Firebase also keeps the internet address you sign in from for a few weeks.</p>
+        <h2>What we do not do</h2><p>We do not sell your details, show advertising or send newsletters. Only you can open your careers in the game.</p>
+        <h2>Removing it</h2><p>Delete a career under Your careers, or everything under Your account. Firebase removes sign-in details from its backups within 180 days.</p>
+        <ng-container *ngIf="contact"><h2>Questions</h2><p>Write to {{ contact }}.</p></ng-container>
+      </div>
+    </div>
+    <ng-template #notPrivacy>
+      <div class="careers-main" *ngIf="account.user as user; else signedOut">
+        <h1 #heading tabindex="-1">Your account</h1>
+        <p>Signed in as {{ user.email }}</p>
+        <section class="account-row"><div><h2>Careers</h2><p>{{ !account.loaded ? 'Your careers could not be loaded.' : account.careers.length === 1 ? '1 career is saved in your account.' : account.careers.length + ' careers are saved in your account.' }}</p></div><button type="button" class="ui-btn" (click)="home.page = 'careers'">Your careers</button></section>
+        <section class="account-row"><div><h2>Sign out</h2><p>The careers in this browser stay here, also for the next person who uses it.</p></div><button type="button" class="ui-btn" [disabled]="account.busy" (click)="signOut()">Sign out</button></section>
+        <section class="account-row"><div><h2>Delete account</h2><p>Removes your account and the careers saved in it. The careers in this browser stay.</p></div><button type="button" class="ui-btn" (click)="askDelete(deleting)">Delete account</button></section>
+        <p class="account-problem" role="alert">{{ deleting.open ? '' : account.problem }}</p>
+        <button type="button" class="ui-link" (click)="show('privacy')">Privacy: what we keep and why</button>
+        <dialog #deleting class="home-screen-replace" aria-labelledby="account-delete-title">
+          <form (ngSubmit)="deleteAccount(deleting)">
+            <h2 id="account-delete-title">Delete your account?</h2>
+            <p>Your account and the careers saved in it are removed. You cannot undo this. The careers in this browser stay.</p>
+            <label *ngIf="!user.google; else askGoogle">Password<input type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required /></label>
+            <ng-template #askGoogle><p>Google asks you to sign in once more first.</p></ng-template>
+            <p class="account-problem" role="alert">{{ account.problem }}</p>
+            <div><button type="button" class="ui-btn" (click)="deleting.close()">Keep account</button><button type="submit" class="ui-btn ui-btn-main" [disabled]="account.busy">{{ account.busy ? 'Deleting…' : 'Delete account' }}</button></div>
+          </form>
+        </dialog>
+      </div>
+    </ng-template>
+    <ng-template #signedOut>
+      <div class="account-enter">
+        <div>
+          <h1 #heading tabindex="-1">Keep your careers</h1>
+          <p>Save a career to your account and play it on any device. You can also play without one.</p>
+          <dl><div><dt>Keep your careers safe</dt><dd>A career you save to your account survives a cleared browser.</dd></div><div><dt>Continue on another device</dt><dd>Sign in there and pick the career up where you saved it.</dd></div><div><dt>No account needed to play</dt><dd>Without one, your careers stay in this browser.</dd></div></dl>
+        </div>
+        <form class="account-form" (ngSubmit)="submit()">
+          <h2>{{ mode === 'create' ? 'Create account' : mode === 'reset' ? 'New password' : 'Sign in' }}</h2>
+          <ng-container *ngIf="mode !== 'reset'; else resetText"><button type="button" class="ui-btn account-google" [disabled]="account.busy" (click)="google()">Continue with Google</button><p>or with your email address</p></ng-container>
+          <ng-template #resetText><p>We send you an email with a link to choose a new password.</p></ng-template>
+          <label>Email address<input type="email" name="email" [(ngModel)]="email" autocomplete="email" placeholder="you@example.com" /></label>
+          <label *ngIf="mode !== 'reset'">Password<input type="password" name="password" [(ngModel)]="password" [attr.autocomplete]="mode === 'create' ? 'new-password' : 'current-password'" [placeholder]="mode === 'create' ? 'At least ' + passwordLength + ' characters' : ''" /></label>
+          <p class="account-problem" role="alert">{{ account.problem }}</p><p role="status">{{ account.message }}</p>
+          <button type="submit" class="ui-btn ui-btn-main" [disabled]="account.busy">{{ account.busy ? 'One moment…' : mode === 'create' ? 'Create account' : mode === 'reset' ? 'Send the email' : 'Sign in' }}</button>
+          <p *ngIf="mode === 'create'">We keep your email address and the careers you save. <button type="button" class="ui-link" (click)="show('privacy')">Privacy</button></p>
+          <button type="button" class="ui-link" *ngIf="mode === 'sign-in'" (click)="show('reset')">Forgot your password?</button>
+          <button type="button" class="ui-link" (click)="show(mode === 'sign-in' ? 'create' : 'sign-in')">{{ mode === 'sign-in' ? 'No account yet? Create one' : mode === 'create' ? 'Already have an account? Sign in' : 'Back to sign in' }}</button>
+        </form>
+      </div>
+    </ng-template>

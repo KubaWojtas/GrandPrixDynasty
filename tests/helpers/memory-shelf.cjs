@@ -5,7 +5,7 @@ function memoryShelf() {
   add('list', () => [...cards.values()].map(copy));
   add('read', id => saves.get(id) ?? null);
   add('put', (info, save) => { cards.set(info.id, copy(info)); saves.set(info.id, save); });
-  add('rename', (id, name) => { if (cards.has(id)) cards.set(id, { ...cards.get(id), name }); });
+  add('note', (id, changes) => { if (cards.has(id)) cards.set(id, copy({ ...cards.get(id), ...changes })); });
   add('remove', id => { cards.delete(id); saves.delete(id); });
   return shelf;
 }

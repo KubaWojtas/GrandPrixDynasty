@@ -1,5 +1,5 @@
 import { clearCareer, dropCopies, isValidCareerSaveText, placeCareer, SAVE_KEY } from '../domain/save-load';
-import { CAREER_NAME_LENGTH, CURRENT_CAREER_KEY, holdsCareer, newSlotId, otherCareers, putAway, readCurrent, writeCurrent, type CareerInfo } from '../domain/careers';
+import { CAREER_NAME_LENGTH, CURRENT_CAREER_KEY, holdsCareer, newSlotId, otherCareers, putAway, readCurrent, writeCurrent, type CareerInfo, type CareerLink } from '../domain/careers';
 import { readHomeSummary, REPLACE_CAREER_KEY, writeHomeSummary } from '../domain/home-summary';
 import type { AppComponent } from '../app.component';
 
@@ -23,7 +23,7 @@ export class CareersFeature {
     const stored = readCurrent(localStorage);
     if (stored && !changed) return;
     this.careerSlotId ||= newSlotId();
-    try { writeCurrent(localStorage, { id: this.careerSlotId, name: stored?.name ?? '', playedAt: new Date().toISOString() }); }
+    try { writeCurrent(localStorage, { ...stored, id: this.careerSlotId, name: stored?.name ?? '', playedAt: new Date().toISOString() }); }
     catch { /* No room for the note: the career itself is saved. */ }
   }
 
@@ -41,16 +41,23 @@ export class CareersFeature {
     }
   }
 
-  /** Puts the career in `localStorage` on the shelf. Throws when that fails, so nothing is ever overwritten without a copy. */
-  async putCurrentAway(this: AppComponent): Promise<void> {
+  /** The career in `localStorage` with its card, or null when there is none. */
+  currentCareer(this: AppComponent): { info: CareerInfo; save: string; stored: boolean } | null {
     // The career on the screen is newer than the stored one when the last save did not fit.
     const live = (this.careerStarted || !!this.freeAgent) && !this.replacingCareer && !this.openElsewhere();
     const save = live ? this.currentSaveText() : localStorage.getItem(SAVE_KEY);
-    if (!holdsCareer(save)) return;
+    if (!holdsCareer(save)) return null;
     let current = readCurrent(localStorage);
     if (!current) { current = { id: newSlotId(), name: '', playedAt: new Date().toISOString() }; writeCurrent(localStorage, current); this.careerSlotId = current.id; }
     const summary = live ? this.homeSummary() : readHomeSummary(localStorage);
-    await putAway(this.careerShelf, { ...current, summary: summary.seasonYear === null ? null : summary }, save);
+    // Newer than what this browser could store, so it must not pass for the stored one.
+    const stored = save === localStorage.getItem(SAVE_KEY), playedAt = stored ? current.playedAt : new Date().toISOString();
+    return { info: { ...current, playedAt, summary: summary.seasonYear === null ? null : summary }, save, stored };
+  }
+  /** Puts the career in `localStorage` on the shelf. Throws when that fails, so nothing is ever overwritten without a copy. */
+  async putCurrentAway(this: AppComponent): Promise<void> {
+    const career = this.currentCareer();
+    if (career) await putAway(this.careerShelf, career.info, career.save);
   }
 
   /** Puts a career in the place of the stored one. Only after that one is on the shelf, or is to be deleted. */
@@ -101,7 +108,7 @@ export class CareersFeature {
 
   async renameCareer(this: AppComponent, id: string, name: string): Promise<void> {
     const clean = name.trim().slice(0, CAREER_NAME_LENGTH), current = readCurrent(localStorage);
-    try { if (current?.id === id) writeCurrent(localStorage, { ...current, name: clean }); else await this.careerShelf.rename(id, clean); }
+    try { if (current?.id === id) writeCurrent(localStorage, { ...current, name: clean }); else await this.careerShelf.note(id, { name: clean }); }
     catch { this.toast = 'The name could not be saved.'; setTimeout(() => this.toast = '', 5000); }
   }
 
@@ -129,6 +136,51 @@ export class CareersFeature {
   async exportCareer(this: AppComponent, id: string): Promise<void> {
     if (readCurrent(localStorage)?.id === id) { this.exportCareerSave(); return; }
     this.downloadCareer(await this.careerShelf.read(id).catch(() => null));
+  }
+
+  // ---- Your account ----
+
+  /** A career of this browser, ready to go to the account. Not `stored` when the browser itself has only an older version. */
+  async careerToSave(this: AppComponent, id: string): Promise<{ info: CareerInfo; save: string; stored: boolean }> {
+    this.save();
+    const current = this.currentCareer();
+    if (current?.info.id === id) return current;
+    const info = (await this.careerShelf.list()).find(career => career.id === id), save = await this.careerShelf.read(id);
+    if (!info || !holdsCareer(save)) throw new Error('Not a career.');
+    return { info, save, stored: true };
+  }
+  /** Remembers which version in the account this career is the same as. */
+  async linkCareer(this: AppComponent, id: string, cloud: CareerLink): Promise<void> {
+    const current = readCurrent(localStorage);
+    if (current?.id === id) writeCurrent(localStorage, { ...current, cloud }); else await this.careerShelf.note(id, { cloud });
+  }
+  /** Opens a career from the account, in place of the version in this browser if there is one. */
+  openFromAccount(this: AppComponent, info: CareerInfo, save: string): Promise<void> {
+    return this.changeCareer(NO_ROOM, async () => {
+      if (!holdsCareer(save)) throw new Error('Not a career.');
+      await this.putCurrentAway();
+      this.placeCareer(info, save);
+    });
+  }
+  /** Two versions become two careers: the one in this browser gets a place of its own. */
+  async splitCareer(this: AppComponent, id: string): Promise<void> {
+    try {
+      const { info, save } = await this.careerToSave(id), own = { ...info, id: newSlotId(), cloud: undefined }, current = readCurrent(localStorage)?.id === id;
+      if (!current) await putAway(this.careerShelf, own, save);
+      // For the open career this is only an old copy, which would come back on the list.
+      await this.careerShelf.remove(id);
+      if (current) { writeCurrent(localStorage, { ...own, playedAt: readCurrent(localStorage)!.playedAt }); if (this.careerSlotId === id) this.careerSlotId = own.id; }
+    } catch { this.toast = 'The career could not be split. Your careers were not changed.'; setTimeout(() => this.toast = '', 5000); }
+  }
+
+  /** From the game to Your careers on the home screen. The career stays open behind it. */
+  openYourCareers(this: AppComponent): void {
+    if (this.raceFastForwarding) return;
+    this.stopAutoRace();
+    this.save();
+    this.profilePanelOpen = false; this.settingsPanelOpen = false;
+    this.homeScreenPage = 'careers'; this.homeScreenOpen = true;
+    if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
   }
 
   /** The text of a career out of a backup file. Throws what is wrong with the file. */

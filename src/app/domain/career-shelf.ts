@@ -26,6 +26,6 @@ export const browserShelf: CareerShelf = {
   list: () => run<CareerInfo[]>('readonly', cards => cards.getAll()),
   read: async id => await run<string | undefined>('readonly', (_, saves) => saves.get(id)) ?? null,
   put: (info, save) => run<void>('readwrite', (cards, saves) => { cards.put(info); saves.put(save, info.id); }),
-  rename: (id, name) => run<void>('readwrite', cards => { const card = cards.get(id); card.onsuccess = () => { if (card.result) cards.put({ ...card.result, name }); }; }),
+  note: (id, changes) => run<void>('readwrite', cards => { const card = cards.get(id); card.onsuccess = () => { if (card.result) cards.put({ ...card.result, ...changes }); }; }),
   remove: id => run<void>('readwrite', (cards, saves) => { cards.delete(id); saves.delete(id); }),
 };

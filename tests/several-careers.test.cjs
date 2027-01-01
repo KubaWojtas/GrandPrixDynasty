@@ -155,7 +155,7 @@ test('one careless save on the start screen is not a career', () => {
 
 test('the cards: the career you play first, with its name, team, season and day', async () => {
   const { shelf, open, williams, haas } = await two(), home = new HomeScreenComponent(), list = new CareerListComponent();
-  await shelf.rename(williams, 'Blue years');
+  await shelf.note(williams, { name: 'Blue years' });
   home.shelf = shelf; home.g = null; list.home = home;
   home.summary = readHomeSummary(store); home.current = current();
   await home.refresh();
