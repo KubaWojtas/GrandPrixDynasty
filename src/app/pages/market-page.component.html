@@ -4,6 +4,7 @@
             <div class="ui-head"><div><small>{{ target.currentTeam === 'Free Agent' ? 'Free agent' : target.currentTeam }} · {{ target.rating }}</small><h2>Talks with {{ target.name }}</h2></div><button type="button" class="ui-link" (click)="g.cancelMarketNegotiation()">Close</button></div>
             <p class="drivers-quote">{{ g.marketNegotiationMessage || 'The agent is ready to discuss salary, sporting ambition and the role you can offer.' }}</p>
             <p class="ui-soft">{{ g.driverNegotiationPersonality(target.name).label }}: {{ g.driverNegotiationPersonality(target.name).preference }}. {{ g.driverAgentStyle(target.name).description }} {{ g.driverAgentDemandNote(target.name) }}</p>
+            <p class="ui-soft">{{ g.agentLine(target.name) }}</p>
             <p class="ui-soft market-note" *ngIf="g.talksTeammateNote(target.name, g.marketNegotiationSeat) as note">{{ note }}</p>
             <p class="ui-soft market-note" *ngIf="g.injuryTalksNote(target.name) as note">{{ note }}</p>
             <p class="ui-soft market-note" *ngIf="g.marketNegotiationSeatNeedsSuccession()">{{ g.driverSuccessionSeatName() }} is leaving or out of contract. Agreeing now keeps this seat from being filled automatically.</p>
@@ -71,6 +72,7 @@
                   <p class="ui-soft">{{ g.driverTypeSummary(driver.name) }}</p>
                   <div class="drivers-facts"><div><small>Salary now</small><b>{{ g.shortMoney(driver.annualSalary) }}</b></div><div><small>Signing bonus</small><b>{{ g.shortMoney(g.driverMarketSigningBonus(driver)) }}</b></div><div><small>Contract</small><b>{{ driver.currentTeam === 'Free Agent' ? 'None' : g.Math.ceil(driver.racesRemaining / g.seasonRaceCount) + ' yr' }}</b></div></div>
                   <p class="ui-soft">{{ g.driverAgentStyle(driver.name).label }} · {{ g.driverAgentProfile(driver.name).rivalInterest }}% rival interest</p>
+                  <p class="ui-soft">{{ g.agentLine(driver.name) }}</p>
                   <div class="market-report" *ngIf="g.driverScoutReport(driver) as report">
                     <b>{{ report.level === 'full' ? 'Full scout report' : 'First scout report' }}: potential {{ report.potentialLow }}–{{ report.potentialHigh }}</b>
                     <small>Interest in joining you {{ report.interest }}% · fit {{ report.fit }} of 100 · seen in {{ report.observationCount || 0 }} race{{ report.observationCount === 1 ? '' : 's' }}</small>

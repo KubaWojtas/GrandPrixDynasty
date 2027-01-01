@@ -216,6 +216,7 @@ export class ContractTalksFeature {
     if (flow.kind === 'driver-contract') {
       const relation = this.driverRelation(flow.target);
       relation.loyalty = Math.max(0, relation.loyalty - 3);
+      this.treatAgent(flow.target, 'talks-ended');
       this.recordAgentOutcome(flow.target, 'Ended renewal talks after repeated low salary offers.', 'rejected');
       this.driverRelationsNews = [`${flow.target}'s agent ended contract talks after repeated low offers. Trust has been dented.`, ...this.driverRelationsNews].slice(0, 12);
       this.addCareerMail('management', 'Driver management', `${flow.target}: talks ended`, 'The agent walked away from the renewal talks. The current contract is unchanged; talks can resume after the next race weekend.');
@@ -260,7 +261,7 @@ export class ContractTalksFeature {
       morale: this.driverMoraleValue(name),
       salaryAdjustment: personality.salaryAdjustment - bonusOffset + this.teammateSalaryShift(name, this.ownSeatOf(name)) + this.injurySalaryShift(name),
       packageAdjustment: personality.packageAdjustment,
-    }) * managerRules.driverAsk(this.managerStat('negotiating')) * (1 + this.talkForm(name));
+    }) * managerRules.driverAsk(this.managerStat('negotiating')) * (1 + this.talkForm(name)) * this.agentPriceFactor(name);
     return Math.max(contractNegotiation.roundSalary(demand), contractNegotiation.roundSalary(this.driverNoCutSalary(name), true));
   }
 
@@ -292,7 +293,7 @@ export class ContractTalksFeature {
       demand,
       floor: this.driverRenewalFloor(name, demand),
       preferredYears,
-      patience: contractNegotiation.startingPatience(loyalty, style.patience),
+      patience: this.agentPatience(name, contractNegotiation.startingPatience(loyalty, style.patience)),
       maxYears: 5,
       openingYears: preferredYears,
     });
