@@ -72,6 +72,17 @@ test('after a Safety Car stop the team never comes in for rain without asking yo
   assert.ok(asked >= 26, 'the rain question comes when it rains');
 });
 
+test('the engineer waits with the stop when he expects rain soon', () => {
+  const { neutralisedPitCalls } = loadTs('src/app/domain/pit-wall.ts');
+  const car = { name: 'Max Mine', tyre: 'Medium', tyreAge: 20, tyreConditionPercent: 50, pitStops: 0 }, box = (more, rainIn) => neutralisedPitCalls([{ ...car, ...more }], 30, rainIn)[0].box;
+  assert.deepEqual([box({}), box({}, 4), box({}, 12)], [true, false, true]);
+  assert.equal(box({ tyreConditionPercent: 20 }, 4), true, 'these tyres do not last until the rain');
+  assert.equal(neutralisedPitCalls([car], 30, 4)[0].reason, 'rain is expected in about 4 laps, so wait with the stop');
+  const pick = sure => { const game = safetyCarRace([{ lap: 18, at: 25, sky: 2, sure }]); for (const own of game.liveRaceLapSnapshot.entries) if (own.fantasy) Object.assign(own, { tyre: 'Medium', tyreAge: 20, tyreConditionPercent: 50, damage: [] }); return game.raceCall().options.find(option => option.pick).choice; };
+  assert.equal(pick(0.8), 'stay');
+  assert.equal(pick(0.5), 'pit', 'not on a guess');
+});
+
 test('the Safety Car question warns for the weather your engineer expects, and only then', () => {
   assert.doesNotMatch(safetyCarRace().raceCall().detail, /expects/);
   const game = safetyCarRace([{ lap: 18, at: 25, sky: 2, sure: 0.8 }]);

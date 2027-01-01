@@ -69,6 +69,11 @@ export class RaceWeatherFeature {
   weatherExpected(this: AppComponent, race: Race, lap: number): raceWeather.WeatherCall | null {
     return raceWeather.currentCall(race.weatherCalls ?? [], this.skyOf(race), Math.max(1, lap));
   }
+  /** Laps until rain that asks for rain tyres, when your engineer is at least fairly sure of it; otherwise Infinity. */
+  rainExpectedIn(this: AppComponent, race: Race | null, lap: number): number {
+    const call = race && !this.rainOnLap(race, lap) ? this.weatherExpected(race, lap) : null;
+    return call && call.sky >= 2 && call.sure >= 0.65 && call.at > lap ? call.at - lap : Infinity;
+  }
   /** Before a stop you order: takes the stops out of the plan that wait for weather nobody has told you about. */
   dropHiddenStops(this: AppComponent, race: Race, car: Car, lap: number, chosenTyre?: string): void {
     const totalLaps = race.totalLaps ?? lap, call = raceWeather.tyreForStop(this.skyOf(race), lap, totalLaps);
