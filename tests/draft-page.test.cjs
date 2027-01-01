@@ -20,20 +20,20 @@ const pickAll = page => { while (page.role) page.confirm(); };
 
 test('the home screen offers a draft with and without a career, and names the best score', () => {
   const html = read('pages/home-screen.component.html');
-  const outside = html.replace(/<ng-container \*ngIf="g\.careerStarted; else newPlayer">[\s\S]*?<\/ng-container>/, '').replace(/<ng-template #newPlayer>[\s\S]*?<\/ng-template>/, '');
-  assert.match(outside, /\(click\)="g\.draftOpen = true">Start a draft<\/button>/);
+  const outside = html.replace(/<ng-container \*ngIf="summary\.started; else newPlayer">[\s\S]*?<\/ng-container>/, '').replace(/<ng-template #newPlayer>[\s\S]*?<\/ng-template>/, '');
+  assert.match(outside, /\(click\)="run\('draft', openDraft\)">\{\{ label\('draft', 'Start a draft'\) \}\}<\/button>/);
   assert.match(outside, /Your best so far: \{\{ draftBest \}\} points\./);
   const game = newCareer('Williams', 11);
   browserStore.set(KEY, JSON.stringify({ best: 531 }));
   const home = new HomeScreenComponent();
   home.g = game;
-  home.ngOnInit();
+  home.ngOnChanges();
   assert.equal(home.draftBest, 531);
 });
 
 test('the draft takes the place of the home screen, and the career stays closed behind it', () => {
   const app = read('app.component.html');
-  assert.match(app, /\*ngIf="homeScreenOpen && !draftOpen"[^>]*gpdHomeScreen/);
+  assert.match(read('start/start.component.html'), /game\.homeScreenOpen && !game\.draftOpen[^>]*gpdHomeScreen/);
   assert.match(app, /\*ngIf="draftOpen"[^>]*gpdDraftSeason/);
   assert.equal(newCareer('Williams', 11).draftOpen, false);
 });

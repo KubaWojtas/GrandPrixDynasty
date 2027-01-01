@@ -8,11 +8,12 @@ Agreed earlier, not built yet. Roughly in the order we planned them.
 
 | Ticket | Idea | Notes |
 | --- | --- | --- |
+| GPD-134 | Load pages in the background | The app is 3.55 MB at the start and the build stops at 3.6 MB. Load only what the first screen needs, and the other pages right after it. |
+| GPD-127 | Rival principals as people | They call you, tease you after a win or propose a deal, and remember how you treated them. |
 | GPD-111 | Several careers next to each other | Choose on the home screen which career to continue. Today a browser keeps one career, and a new one replaces it. Do this before GPD-55, so the save layout in Firestore can hold several careers from the start. |
 | GPD-55 | Login and cloud saves with Firebase | Own login design in Penpot first. Firebase Authentication and Firestore replace the Spring Boot backend for players. Automatic sync between devices is a later ticket. |
 | GPD-125 | Race week places | Every Grand Prix gets its own flavour, such as the yacht party in Monaco or the tifosi in Monza, with one small choice. |
 | GPD-126 | A factory that shows your season | The headquarters visibly changes: new buildings, a trophy cabinet, a quiet or a cheering workforce. |
-| GPD-127 | Rival principals as people | They call you, tease you after a win or propose a deal, and remember how you treated them. |
 
 ## Epics: new ways to play
 
@@ -50,6 +51,7 @@ One template of about 400 KB was too large for Angular to type-check. Every page
 
 - A page component sits on its existing element through an attribute selector, for example `<section class="home" *ngIf="…" gpdHome [g]="this">`, so the page keeps the same elements and CSS.
 - The page reads the game through `g` (`g.seasonYear`, `g.navigateDock(…)`). A value the parent narrowed or named, such as `profile` or `flow`, comes in as an input.
+- The home screen loads first, then the game, then the pages behind `@defer` (GPD-134). A new page also goes into `src/app/start/load-pages.ts`.
 - New UI goes into a page component, or a new one, never back into `app.component.html`. `tests/app-template-split.test.cjs` keeps the main template under 20 KB and every page under 60 KB.
 - Source-reading tests use `appTemplate()` from `tests/helpers/app-template.cjs`, which puts every page back on its element.
 

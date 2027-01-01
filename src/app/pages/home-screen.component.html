@@ -3,7 +3,7 @@
       <path d="M-151.5 -180V3420M148.5 -180V3420" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="3" />
       <path d="M-147 -66H147" stroke="#f4f5f7" stroke-opacity=".85" stroke-width="8" />
       <rect *ngFor="let block of kerb" x="-168" width="12" height="44" [attr.y]="block * 44 - 180" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
-      <g *ngFor="let car of cars" [attr.transform]="'translate(' + (car.place % 2 ? -64 : 64) + ' ' + (26 + car.place * 74) + ')'" [attr.opacity]="g.careerStarted && !car.own ? 0.26 : 1">
+      <g *ngFor="let car of summary.cars; trackBy: carName" [attr.transform]="'translate(' + (car.place % 2 ? -64 : 64) + ' ' + (26 + car.place * 74) + ')'" [attr.opacity]="summary.started && !summary.freeAgent && !car.own ? 0.26 : 1">
         <path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".75" stroke-width="3" />
         <g gpdTopCar class="home-screen-car" [color]="car.color"></g>
       </g>
@@ -13,34 +13,34 @@
       <text *ngFor="let car of ownCars" [attr.text-anchor]="nameOnRight(car) ? 'start' : 'end'" [attr.transform]="nameTransform(car)" [attr.fill]="car.color">P{{ car.place }}&nbsp; {{ car.name }}</text>
     </svg>
 
-    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" *ngIf="g.accountsAvailable" (click)="g.openProfilePanel()">Sign in</button></header>
+    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" *ngIf="accountsAvailable" (click)="run('account', openAccount)">{{ label('account', 'Sign in') }}</button></header>
     <div class="home-screen-main">
       <h1>Grand Prix Dynasty</h1>
-      <ng-container *ngIf="g.careerStarted || g.freeAgent; else newPlayer">
-        <h2>{{ g.freeAgent ? 'No team yet' : g.teamName }}, {{ g.seasonYear }} season</h2>
-        <p>{{ status }}<br *ngIf="place">{{ place }}</p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.leaveHomeScreen()">Continue career</button><button type="button" class="ui-btn" (click)="replace.showModal()">New career</button></div>
-        <small *ngIf="!g.saveFailing">Your career is saved in this browser.</small>
+      <ng-container *ngIf="summary.started; else newPlayer">
+        <h2>{{ summary.seasonYear === null ? 'Your career' : (summary.freeAgent ? 'No team yet' : summary.teamName) + ', ' + summary.seasonYear + ' season' }}</h2>
+        <p>{{ summary.status }}<br *ngIf="summary.place">{{ summary.place }}</p>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Continue career') }}</button><button type="button" class="ui-btn" (click)="replace.showModal()">New career</button></div>
+        <small *ngIf="!g?.saveFailing">Your career is saved in this browser.</small>
       </ng-container>
       <ng-template #newPlayer>
         <h2>Run a Grand Prix team, season after season.</h2>
         <p>Sign the drivers, develop the car and call the race from the pit wall.</p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="g.leaveHomeScreen()">Start your career</button><button type="button" class="ui-btn" (click)="saveFile.click()">Import a save</button></div>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Start your career') }}</button><button type="button" class="ui-btn" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button></div>
         <small>Play in your browser. You do not need an account.</small>
       </ng-template>
       <div class="home-screen-draft">
         <h2>Draft season</h2>
         <p>Five picks, one season. <ng-container *ngIf="draftBest !== null">Your best so far: {{ draftBest }} points.</ng-container></p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="g.draftOpen = true">Start a draft</button></div>
+        <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="run('draft', openDraft)">{{ label('draft', 'Start a draft') }}</button></div>
       </div>
     </div>
-    <footer class="home-screen-foot"><div><button type="button" (click)="g.openSettingsPanel()">Settings</button><button type="button" *ngIf="g.careerStarted || g.freeAgent" (click)="saveFile.click()">Import a save</button></div><span>Unofficial fan game. Not connected to Formula 1 or its teams.</span></footer>
-    <input #saveFile type="file" accept="application/json,.json" hidden aria-label="Save file" (change)="g.importCareerSave($event)" />
+    <footer class="home-screen-foot"><div><button type="button" (click)="run('settings', openSettings)">{{ label('settings', 'Settings') }}</button><button type="button" *ngIf="summary.started" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button></div><span>Unofficial fan game. Not connected to Formula 1 or its teams.</span></footer>
+    <input #saveFile type="file" accept="application/json,.json" hidden aria-label="Save file" (change)="importSave($event)" />
 
     <dialog #replace class="home-screen-replace" aria-labelledby="home-screen-replace-title">
       <h2 id="home-screen-replace-title">Replace your career?</h2>
-      <p>This browser keeps one career. A new one replaces your {{ g.freeAgent ? '' : g.teamName + ' ' }}career in the {{ g.seasonYear }} season as soon as you pick a team.</p>
+      <p>This browser keeps one career. A new one replaces your {{ summary.freeAgent || !summary.teamName ? '' : summary.teamName + ' ' }}career{{ summary.seasonYear === null ? '' : ' in the ' + summary.seasonYear + ' season' }} as soon as you pick a team.</p>
       <p>Download a backup first if you want to play it again later.</p>
-      <div><button type="button" class="ui-btn" (click)="g.exportCareerSave()">Download backup</button><button type="button" class="ui-btn" autofocus (click)="replace.close()">Keep my career</button><button type="button" class="ui-btn ui-btn-main" (click)="g.pickReplacementCareer()">Replace career</button></div>
-      <p role="status">{{ g.toast }}</p>
+      <div><button type="button" class="ui-btn" (click)="run('backup', downloadBackup)">{{ label('backup', 'Download backup') }}</button><button type="button" class="ui-btn" autofocus (click)="replace.close()">Keep my career</button><button type="button" class="ui-btn ui-btn-main" (click)="run('replace', replaceCareer)">{{ label('replace', 'Replace career') }}</button></div>
+      <p role="status">{{ g?.toast }}</p>
     </dialog>

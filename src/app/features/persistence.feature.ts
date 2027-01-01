@@ -23,13 +23,12 @@ import { partCategory } from '../domain/car-parts';
 import { oldCarWork, oldPartsRefund, oldRivalWork } from '../domain/old-car-development';
 import type { DevelopmentProject } from '../app.models';
 import { restoreFreeAgent } from '../domain/free-agent';
+import { homeGrid } from '../domain/home-grid';
+import { REPLACE_CAREER_KEY, writeHomeSummary, type HomeSummary } from '../domain/home-summary';
 import type { AppComponent } from '../app.component';
 import * as carDesign from '../domain/car-design';
 import { LEAGUES, type LeagueId } from '../domain/leagues';
 import { addMissingLeagues, restoreLeague } from '../domain/league-seasons';
-
-/** Set for one reload: the game then opens on team selection without loading the stored career. */
-const REPLACE_CAREER_KEY = 'gpd-replace-career';
 
 /**
  * Local save, export and import, and restoring a saved career.
@@ -87,6 +86,18 @@ export class PersistenceFeature {
     saveLoad.writeSave(localStorage, payload);
     this.saveStatus = 'Autosaved locally';
     this.saveFailing = false;
+    writeHomeSummary(localStorage, payload, this.homeSummary());
+  }
+  /** What the home screen shows of this career. */
+  homeSummary(this: AppComponent): HomeSummary {
+    const raced = this.completedRaces.length > 0, offers = this.freeAgent?.offers.length ?? 0, standing = this.careerStarted && raced ? this.finalFantasyStanding : null;
+    return {
+      started: this.careerStarted || !!this.freeAgent, freeAgent: !!this.freeAgent, teamName: this.teamName, seasonYear: this.seasonYear,
+      status: this.careerStarted ? `${this.seasonComplete ? '' : `Round ${this.nextRound} of ${this.calendar.length}. `}${this.nextRaceSentence()}.`
+        : this.freeAgent ? `${this.shortDate(this.careerCalendarDateIso, true)}. ${offers ? `${offers} team${offers === 1 ? ' wants' : 's want'} to talk` : 'You look for a team'}.` : '',
+      place: standing ? `P${standing.position} in the constructors’ championship.` : '',
+      cars: homeGrid(this.constructors, this.careerStarted ? this.driverStandings : null, raced),
+    };
   }
   /** The career as it is right now, so an export or upload is never older than what the player sees. */
   currentSaveText(this: AppComponent): string | null { return this.careerStarted || this.freeAgent ? saveLoad.buildSavePayload(this) : localStorage.getItem(saveLoad.SAVE_KEY); }
