@@ -45,6 +45,7 @@ export class DockFeature {
       else if (item.tab === 'drivers') bump('team:drivers');
       else if (item.tab === 'staff') bump('team:staff');
       else if (item.tab === 'market') bump('team:market');
+      else if (item.tab === 'academy') bump('team:academy');
       else if (item.tab === 'development') bump('car:development');
     }
     return counts;
@@ -63,7 +64,8 @@ export class DockFeature {
       page('team', 'Overview', '▦', 0, 'Line-up, leadership and board confidence', this.activeTab === 'team' && this.careerHqTab === 'teamOverview'),
       page('drivers', 'Drivers', '♙', count('team:drivers'), count('team:drivers') ? 'A driver needs your attention' : 'Morale, form and relationships', this.activeTab === 'drivers'),
       page('staff', 'Staff', '★', count('team:staff'), this.staffCareerMoves.length ? `${this.staffCareerMoves.length} outside offer${this.staffCareerMoves.length === 1 ? '' : 's'} for your staff` : 'Key personnel and succession', this.activeTab === 'staff'),
-      page('market', 'Academy & market', '⇄', count('team:market'), this.marketNegotiationTalk ? 'Transfer talks in progress' : 'Scouting, academy and transfers', this.activeTab === 'market'),
+      page('market', 'Transfers', '⇄', count('team:market'), this.marketNegotiationTalk ? 'Transfer talks in progress' : 'Drivers to sign and next season\'s grid', this.activeTab === 'market'),
+      page('academy', 'Academy', '✧', count('team:academy') + this.pendingRivalAcademyOffers.length, this.pendingRivalAcademyOffers.length ? 'Another team wants one of your juniors' : 'Juniors, reserves and scouts', this.activeTab === 'academy'),
       page('contracts', 'Contracts', '▤', this.expiringTeamContractCount, this.expiringTeamContractCount ? `${this.expiringTeamContractCount} contract${this.expiringTeamContractCount === 1 ? '' : 's'} expiring` : 'All agreements secured', this.activeTab === 'team' && this.isContractsDestination()),
       page('careerLegacy', 'Your job', '♜', boardCalls, boardCalls ? 'The board or another team waits for an answer' : 'Season goal, contract, reputation and records', this.jobView() !== null),
     ];

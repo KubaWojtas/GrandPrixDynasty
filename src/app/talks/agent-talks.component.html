@@ -11,8 +11,6 @@
     </div>
   </div>
 </section>
-<!-- The paddock around transfers sits under the open talks on the market page. -->
-<gpd-transfer-board *ngIf="view === 'list'" view="board" [g]="g"></gpd-transfer-board>
 
 <ng-container *ngIf="view === 'terms'">
   <p class="ui-soft market-note" *ngIf="g.driverWishText(driver) as wish">{{ wish }}</p>

@@ -1213,10 +1213,12 @@ button.ui-row{cursor:pointer}button.ui-row:hover b{text-decoration:underline}
   .ui-row:has(>.drivers-contract-actions){flex-wrap:wrap}.ui-row>.drivers-contract-actions{flex-basis:100%;max-width:none;justify-content:flex-start}
 }
 
-/* Academy & Market */
+/* Transfers and Academy */
 .market{display:grid;gap:20px}
 .market>.ui-tabs{margin-bottom:-4px}
 .market-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:20px;align-items:start}
+.market-driver .market-row-actions{gap:8px 16px}.app-shell>.main .ui-card .ui-btn.market-long{flex:0 1 auto;height:auto;max-width:100%;white-space:normal}
+.market-even{grid-template-columns:repeat(2,minmax(0,1fr))}
 .market-main,.market-side{display:grid;gap:20px;min-width:0}
 .market-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:4px 0 6px}.market-filters .ui-switch{margin:0}
 .staff-hire-filters .ui-switch{flex-wrap:wrap;height:auto;max-width:100%}.market-filters .ui-switch button{flex:none;padding:0 12px;white-space:nowrap}
@@ -2198,9 +2200,6 @@ button.pw-person{cursor:pointer}button.pw-person:hover b{text-decoration:underli
 .pw-person-side{display:flex;align-items:center;gap:12px;flex:none}.pw-person-side strong{font-size:15px}
 .pw-person.own{margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:10px;background:#2a1a20}
 .pw-stripe{flex:none;width:3px;height:30px;border-radius:2px}
-.pw-junior{display:grid;grid-template-columns:1fr auto;gap:6px;width:100%;margin-top:10px;padding:16px;border:0;border-radius:12px;background:#171c26;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
-.pw-junior-head b{display:block;font-size:15px}.pw-junior-head small,.pw-junior>small{color:var(--ui-soft);font-size:13px}
-.pw-junior .pw-num{grid-row:span 2;color:var(--ui-good)}.pw-junior .pw-meter{grid-column:1/-1}
 .pw-stackbar{display:flex;gap:4px;height:28px;margin:18px 0 14px}
 .pw-stackbar i{border-radius:6px}
 .pw-legend{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}

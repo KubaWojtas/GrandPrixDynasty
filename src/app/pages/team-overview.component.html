@@ -11,11 +11,11 @@
               <span class="team-tile-notice" *ngIf="g.staffRoleCards.length - g.staffFilledSlots as empty">{{ empty }} {{ empty === 1 ? 'job is' : 'jobs are' }} empty.</span>
               <span class="team-tile-line" *ngIf="g.pendingDepartmentDispute || g.staffCareerMoves.length"><b class="team-tile-warn">Needs your decision</b><small>{{ g.pendingDepartmentDispute ? g.pendingDepartmentDispute.title : g.staffCareerMoves.length + ' rival approach' + (g.staffCareerMoves.length === 1 ? '' : 'es') }}</small></span>
             </button>
-            <button type="button" class="ui-card team-tile" (click)="g.navigateDock('team','market')" aria-label="Academy and market">
-              <span class="team-tile-head"><span class="team-tile-title">Academy &amp; market</span><small>{{ g.academyRoster.length }} junior{{ g.academyRoster.length === 1 ? '' : 's' }}</small></span>
+            <button type="button" class="ui-card team-tile" (click)="g.navigateDock('team','academy')" aria-label="Academy">
+              <span class="team-tile-head"><span class="team-tile-title">Academy</span><small>{{ g.academyRoster.length }} junior{{ g.academyRoster.length === 1 ? '' : 's' }}</small></span>
               <span class="team-tile-line team-tile-person" *ngFor="let junior of g.academyRoster.slice(0, 2)"><span><b>{{ junior.name }}</b><small>Age {{ junior.age }} · ready for F1: {{ g.academyPathwayReadiness(junior) }} of 100</small></span><strong>{{ junior.rating }}</strong></span>
               <span class="team-tile-line"><b>{{ g.careerScouts.length ? g.careerScouts.length + ' scout' + (g.careerScouts.length === 1 ? '' : 's') : 'No scouts yet' }}</b><small>{{ g.careerScouts.length ? 'Looking for drivers and juniors' : 'Hire one on the Scouts tab' }}</small></span>
-              <span class="team-tile-line" *ngIf="g.pendingRivalAcademyOffers.length"><b class="team-tile-warn">{{ g.pendingRivalAcademyOffers.length }} offer{{ g.pendingRivalAcademyOffers.length === 1 ? '' : 's' }} for your juniors</b><small>Answer on the Academy tab</small></span>
+              <span class="team-tile-line" *ngIf="g.pendingRivalAcademyOffers.length"><b class="team-tile-warn">{{ g.pendingRivalAcademyOffers.length }} offer{{ g.pendingRivalAcademyOffers.length === 1 ? '' : 's' }} for your juniors</b><small>Answer on the Academy page</small></span>
             </button>
           </div>
           <div class="team-hub-lower">

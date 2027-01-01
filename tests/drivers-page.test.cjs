@@ -1,4 +1,4 @@
-// The Drivers page: one driver at a time beside the list, and nothing that belongs on the market page.
+// The Drivers page: one driver at a time beside the list, and nothing that belongs on the Transfers or Academy page.
 const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,7 +54,7 @@ test('team orders explain who comes first', () => {
   assert.match(game.teamOrderNote(), new RegExp(`^${first} comes first`));
 });
 
-test('the market, academy and reserves live on the market page, once', () => {
+test('the market, academy and reserves live on the Transfers and Academy pages, once', () => {
   const start = html.indexOf('<section class="drivers"'), page = html.slice(start, html.indexOf('\n        </section>\n', start));
   assert.doesNotMatch(page, /driverMarketCandidates|academyProspects|reserveDrivers/);
   const market = html.slice(html.indexOf(`<ng-container *ngIf="!lowerLeague && activeTab === 'market'">`), html.indexOf(`<ng-container *ngIf="activeTab === 'race'">`));

@@ -9,7 +9,7 @@ export type HomeTeamRow = { position: number; name: string; points: number; fant
 /** Where an alert without a page of its own sends the player. */
 const ALERT_PLACES: Record<string, HomePlace> = {
   inbox: { section: 'inbox', tab: 'inbox' }, staff: { section: 'team', tab: 'staff' }, drivers: { section: 'team', tab: 'drivers' },
-  market: { section: 'team', tab: 'market' }, development: { section: 'car', tab: 'development' }, history: { section: 'business', tab: 'finances' },
+  market: { section: 'team', tab: 'market' }, academy: { section: 'team', tab: 'academy' }, development: { section: 'car', tab: 'development' }, history: { section: 'business', tab: 'finances' },
 };
 
 /**

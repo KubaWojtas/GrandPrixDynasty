@@ -294,7 +294,7 @@ test('the screens show the board, the choices and the new terms', () => {
   const html = appTemplate();
   assert.match(html, /<gpd-agent-talks \*ngIf="mail\.action && !mail\.action\.resolved" view="reply"/);
   const terms = read('src/app/talks/agent-talks.component.html');
-  assert.match(terms, /<gpd-transfer-board \*ngIf="view === 'list'" view="board"/);
+  for (const part of ['grid', 'signings', 'rookie']) assert.match(html, new RegExp(`<gpd-transfer-board view="${part}"`));
   assert.match(terms, /<gpd-transfer-board \*ngIf="view === 'reply'" view="choice"/);
   for (const field of ['talkOption', 'talkMeeting', 'talkPerformanceClause', 'talkBuyout', 'marketLicenceLine', 'agentCommissionPct']) assert.match(terms, new RegExp(field));
   const board = read('src/app/talks/transfer-board.component.html');

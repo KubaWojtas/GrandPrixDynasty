@@ -47,7 +47,7 @@ export class NavigationFeature {
     // Resolve the owning navigation destination as well as the content tab.
     // Without this, command-palette shortcuts could open the right panel while
     // leaving the wrong dock group highlighted (for example Market from Finances).
-    if(item.tab==='team' || item.tab==='drivers' || item.tab==='staff' || item.tab==='people' || item.tab==='market') this.activeDockSection='team';
+    if(item.tab==='team' || item.tab==='drivers' || item.tab==='staff' || item.tab==='people' || item.tab==='market' || item.tab==='academy') this.activeDockSection='team';
     if(item.tab==='development') this.activeDockSection='car';
     if(item.tab==='calendar' || item.tab==='race' || item.tab==='standings') this.activeDockSection='season';
     if(item.tab==='inbox') this.activeDockSection='inbox';
@@ -136,7 +136,8 @@ export class NavigationFeature {
       {id:'regulations',label:'Regulations & technical cycles',description:'This season\'s rules, the coming ones and what they cost your car',category:'Screen',icon:'⚖',tab:'development',hqTab:'development'},
       {id:'drivers',label:'Drivers',description:'Morale, relationships, training and comparisons',category:'Screen',icon:'♙',tab:'drivers',hqTab:'drivers'},
       {id:'staff',label:'Staff & leadership',description:'Ambitions, retention, reviews and succession',category:'Screen',icon:'★',tab:'staff'},
-      {id:'market',label:'Driver market',description:'Scout, negotiate and recruit drivers',category:'Screen',icon:'⇄',tab:'market'},
+      {id:'market',label:'Transfers',description:'Driver market: talk to drivers, and who drives where next season',category:'Screen',icon:'⇄',tab:'market'},
+      {id:'academy',label:'Academy',description:'Young drivers, reserves and scouts',category:'Screen',icon:'✧',tab:'academy'},
       {id:'standings',label:'Championship standings',description:'Teams, drivers and season statistics',category:'Screen',icon:'🏆',tab:'standings'},
       {id:'calendar',label:'Season calendar',description:'Race dates, paddock agenda and operations',category:'Screen',icon:'▦',tab:'calendar'},
       {id:'inbox',label:'Team inbox',description:'Messages, offers and pending decisions',category:'Screen',icon:'✉',tab:'inbox'},

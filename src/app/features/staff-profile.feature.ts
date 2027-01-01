@@ -156,7 +156,7 @@ export class StaffProfileFeature {
   /** Takes the player to where they can act on the person in the profile. */
   goToStaffFromProfile(this: AppComponent, place: StaffPlace): void {
     this.closeStaffProfile();
-    if (place.tab === 'scouts') { this.navigateDock('team', 'market'); this.marketTab = 'scouts'; return; }
+    if (place.tab === 'scouts') { this.navigateDock('team', 'academy'); this.academyTab = 'scouts'; return; }
     this.navigateDock('team', 'staff');
     this.staffTab = place.tab;
   }

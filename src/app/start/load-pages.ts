@@ -14,6 +14,7 @@ export const loadPages = (): Promise<unknown> => Promise.all([
   import('../pages/manager-page.component'),
   import('../pages/hq-panels.component'),
   import('../pages/market-page.component'),
+  import('../pages/academy-page.component'),
   import('../pages/race-hero.component'),
   import('../pages/live-race.component'),
   import('../pages/qualifying-session.component'),

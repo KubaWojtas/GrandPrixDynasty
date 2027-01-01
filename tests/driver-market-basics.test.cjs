@@ -8,9 +8,9 @@ const app = (require('./helpers/component-source.cjs').readComponent(path.join(r
 const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
 
 test('Existing Team HQ market remains available alongside the dedicated negotiation centre', () => {
-  assert.doesNotMatch(app, /career-driver-market-panel/, 'one market list, on the market page');
+  assert.doesNotMatch(app, /career-driver-market-panel/, 'one market list, on the Transfers page');
   assert.match(app, /openMarketTalks\(driver\)/);
-  assert.match(app, /<div class="market" aria-label="Academy and market">/);
+  assert.match(app, /<div class="market" aria-label="Transfers">/);
   assert.match(app, /activeTab === 'market'/);
   assert.doesNotMatch(app, /<nav class="career-hq-tabs"/);
 });
