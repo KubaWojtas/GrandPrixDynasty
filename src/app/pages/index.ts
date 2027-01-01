@@ -37,6 +37,7 @@ import { CalendarPageComponent } from './calendar-page.component';
 import { InboxPageComponent } from './inbox-page.component';
 import { RaceSummaryComponent } from './race-summary.component';
 import { SeasonSummaryComponent } from './season-summary.component';
+import { AwardsEveningComponent } from './awards-evening.component';
 import { FacilityTalkComponent } from './facility-talk.component';
 import { PartChoiceComponent } from './part-choice.component';
 import { NegotiationComponent } from './negotiation.component';
@@ -84,6 +85,7 @@ export const APP_PAGES = [
   InboxPageComponent,
   RaceSummaryComponent,
   SeasonSummaryComponent,
+  AwardsEveningComponent,
   FacilityTalkComponent,
   PartChoiceComponent,
   NegotiationComponent,

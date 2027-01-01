@@ -25,9 +25,10 @@ test('a season without one finish shows no best finish', () => {
   game.completedRaces = races;
 });
 
-test('the five awards name the champion with the points of the champion', () => {
+test('the awards of the whole grid name the champion with the points of the champion', () => {
   const awards = game.seasonEnd().awards;
-  assert.equal(awards.length, 5);
+  assert.equal(awards.length, 2);
+  assert.deepEqual(awards.map(award => award.title), ["Constructors' championship", 'Most race wins']);
   assert.equal(awards[0].winner, game.championshipStandings[0].name);
   assert.equal(awards[0].detail, `${game.championshipStandings[0].points} points`);
   assert.ok(awards.every(award => !award.detail.includes('·')), JSON.stringify(awards));

@@ -172,7 +172,8 @@ export class SeasonPageFeature {
         { label: 'Best finish', value: finished && best ? `P${best.position}` : '–', note: finished && best ? `${best.driverName}, round ${best.round}` : 'No car finished' },
         { label: 'Season points', value: String(this.fantasyTotal), note: `${races} races` },
       ],
-      awards: this.seasonAwards.map((award, i) => ({ title: award.title, winner: award.winner.replace(/ Grand Prix$/, ' GP'), detail: i === 0 ? points(champion?.points ?? 0) : award.detail.replaceAll(' · ', ', ').replace('Round', 'round') })),
+      // The prizes of your own team were given at the awards evening.
+      awards: this.seasonAwards.filter((_, i) => !this.careerStarted || i === 0 || i === 2).map((award, i) => ({ title: award.title, winner: award.winner.replace(/ Grand Prix$/, ' GP'), detail: i === 0 ? points(champion?.points ?? 0) : award.detail.replaceAll(' · ', ', ').replace('Round', 'round') })),
       drivers: this.careerHqDriverLeaderboard.filter(row => row.position <= 5 || row.fantasy),
       teams: this.finalConstructorRows,
       money: [
