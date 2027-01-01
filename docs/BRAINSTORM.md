@@ -147,7 +147,7 @@ _The real rules, and the paddock around them (asked for: "very fleshed out"):_
 _After playing five seasons with Williams, Mercedes and Haas:_
 
 - **Paid at signing.** A deal for next season pays the signing bonus (and the release fee for a driver still under contract) when it is signed, so a low budget in January no longer cancels it. Old deals whose bonus is unpaid get a warning two races from the end when the money is short. A paid deal that falls through returns the bonus.
-- **No mid-season swaps.** During the season a driver under contract at another team can only join next season. Free agents can still join at once.
+- **No mid-season swaps.** During the season a driver under contract at another team can only join next season. Free agents can still join during the season: they answer your offer within two days.
 - **Signed means signed.** Rival teams leave a driver who signed with you alone in the winter window, and a driver released by his old team in the meantime still joins.
 - **Rookie for hire.** A team without a reserve can hire a rookie from the feeder series for Friday practice (€150k a session, once a weekend), so the rookie rule is never a fine you cannot avoid.
 - **Rival teams move during the season.** From a third of the season, rival teams agree deals for next season among themselves. Some are announced at once, the rest are kept quiet for a few weeks: those are what the reliable journalists find first. All are out by the last race.

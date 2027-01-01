@@ -9,7 +9,7 @@ const html = appTemplate();
 
 test('market negotiations automatically target the earliest-expiring user seat', () => {
   assert.match(component, /suggestedDriverSuccessionSeat\(\):0\|1/);
-  assert.match(component, /this\.marketNegotiationSeat=this\.suggestedDriverSuccessionSeat\(\)/);
+  assert.match(component, /this\.canJoinAtOnce\(driver\)\?this\.marketNegotiationSeat:this\.suggestedDriverSuccessionSeat\(\)/);
   assert.match(component, /sort\(\(a,b\)=>a\.remaining-b\.remaining\|\|a\.index-b\.index\)/);
 });
 
@@ -17,7 +17,7 @@ test('market negotiation identifies the outgoing driver and succession context',
   assert.match(component, /driverSuccessionSeatName\(\)/);
   assert.match(component, /marketNegotiationSeatNeedsSuccession\(\):boolean/);
   assert.match(html, /marketNegotiationSeatNeedsSuccession\(\)/);
-  assert.match(html, /Talks are always for the seat whose contract ends first/);
+  assert.match(html, /Other drivers join next season, in the seat whose contract ends first/);
 });
 
 test('confirmed pre-contract agreements protect their seat from automatic fallback replacement', () => {

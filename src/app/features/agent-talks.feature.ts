@@ -212,12 +212,13 @@ export class AgentTalksFeature {
     const seed = this.hash(`${this.careerSaveId}|${target.name}|${this.careerCalendarDateIso}|reply`);
     const star = target.rating >= 85;
     const generous = this.marketNegotiationOfferAnnual >= this.marketAgentAsk(target);
-    let days = talks.replyDelayDays({ kind: 'market', generous, hardBargain: agent.style === 'hard-bargain', star, seed });
+    const unattached = this.canJoinAtOnce(target);
+    let days = talks.replyDelayDays({ kind: 'market', generous, hardBargain: agent.style === 'hard-bargain', star, unattached, seed });
     const rumour = this.marketRumour(target);
     let waitingFor: string | undefined;
     const limit = talks.answerByDays(this.talkAnswerBy);
     if (limit !== null) days = Math.min(days, limit);
-    else if (rumour?.real && !generous) { waitingFor = rumour.team; days = Math.max(days, talks.rivalWaitDays(seed >> 3)); }
+    else if (rumour?.real && !generous && !unattached) { waitingFor = rumour.team; days = Math.max(days, talks.rivalWaitDays(seed >> 3)); }
     const talk: PendingTalk = {
       id: this.nextTalkId(), kind: 'market', target: target.name, team: target.currentTeam,
       sentIso: this.careerCalendarDateIso, replyIso: talks.addDays(this.careerCalendarDateIso, days), status: 'waiting',
