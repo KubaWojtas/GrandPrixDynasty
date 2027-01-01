@@ -463,6 +463,7 @@ export class RaceFinishFeature {
     const earlierMail = new Set(this.careerMail.map(mail => mail.id));
     this.learnTraitsFromRace(completed);
     this.keepRaceHighlights(completed);
+    this.keepForAwards(completed);
     if (this.lowerLeague) { this.commitLeagueRace(completed, earlierMail); return; }
     this.addSprintToRace(completed);
     this.keepWearFromRace(completed);

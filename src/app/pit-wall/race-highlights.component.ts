@@ -40,7 +40,8 @@ export class RaceHighlightsComponent implements OnChanges, OnDestroy {
   private laps: HighlightLap[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  ngOnChanges(): void { this.stop(); this.open(0); }
+  /** A single moment was asked for, so it plays at once. */
+  ngOnChanges(): void { this.stop(); if (this.highlights.moments.length === 1) this.play(0); else this.open(0); }
   ngOnDestroy(): void { clearTimeout(this.timer); }
 
   play(index: number, mode: 'one' | 'all' = 'one'): void {

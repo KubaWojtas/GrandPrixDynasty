@@ -160,6 +160,8 @@ import type { FittedPart, PartChoice } from './domain/car-parts';
 import { newWorkPlan, type WorkPlan } from './domain/next-car';
 import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
+import { AwardsEveningFeature } from './features/awards-evening.feature';
+import { newAwardsEvening, type AwardsEvening } from './domain/awards-evening';
 import { AgentAnswersFeature } from './features/agent-answers.feature';
 import { CarStoriesFeature } from './features/car-stories.feature';
 import { OwnerStoriesFeature } from './features/owner-stories.feature';
@@ -636,6 +638,7 @@ export class AppComponent {
   contractTalkCooldowns: Record<string,string> = {};
   /** Offers waiting for an agent's answer, rival deals, revealed wishes and teammate promises (GPD-23). */
   agentTalks: AgentTalksState = emptyAgentTalks();
+  awardsEvening: AwardsEvening = newAwardsEvening();
   /** Conversations by mail that run now, and everything remembered from earlier ones. */
   storylines: StorylineState = emptyStorylines();
   /** The answer-by clause and the teammate promise chosen for the offer on the screen. */
@@ -1136,6 +1139,7 @@ export interface AppComponent extends
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  AwardsEveningFeature,
   AgentAnswersFeature,
   CarStoriesFeature,
   OwnerStoriesFeature,
@@ -1218,6 +1222,7 @@ applyFeatures(AppComponent, [
   CarSeasonFeature,
   ContractTalksFeature,
   AgentTalksFeature,
+  AwardsEveningFeature,
   AgentAnswersFeature,
   CarStoriesFeature,
   OwnerStoriesFeature,

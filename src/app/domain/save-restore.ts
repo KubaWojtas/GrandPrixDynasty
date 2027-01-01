@@ -11,6 +11,7 @@ import { oldRivalPlan } from './old-car-development';
 import type { DriverAttributeKey } from '../app.models';
 import { classifyCareerMail } from './career-inbox';
 import { restoreAgentTalks } from './agent-talks';
+import { restoreAwardsEvening } from './awards-evening';
 import { restoreStorylines } from './storylines';
 import { restoreTransferRules } from './transfer-rules';
 import { restoreFridayPractice } from './friday-practice';
@@ -324,6 +325,7 @@ export const restoreSaved = {
   marketNegotiationTalk(parsed: any) { return restoreMarketNegotiationTalk(parsed?.marketNegotiationTalk); },
   contractTalkCooldowns(parsed: any) { return restoreContractTalkCooldowns(parsed?.contractTalkCooldowns); },
   agentTalks(parsed: any) { return restoreAgentTalks(parsed?.agentTalks); },
+  awardsEvening(parsed: any) { return restoreAwardsEvening(parsed?.awardsEvening); },
   storylines(parsed: any) { return restoreStorylines(parsed?.storylines); },
   transferRules(parsed: any) { return restoreTransferRules(parsed?.transferRules); },
   fridayPractice(parsed: any) { return restoreFridayPractice(parsed?.fridayPractice); },

@@ -1,18 +1,18 @@
-<div class="race-hl-drivers">
+<div class="race-hl-drivers" *ngIf="highlights.drivers.length">
   <p *ngFor="let driver of highlights.drivers"><b>{{ surname(driver.name) }}</b> {{ driver.finish ? 'started P' + driver.grid + ' and finished P' + driver.finish + '.' : 'started P' + driver.grid + ' and did not finish' + (driver.out ? ' (' + driver.out + ').' : '.') }}<ng-container *ngIf="driver.best"> Won most: {{ driver.best }}.</ng-container><ng-container *ngIf="driver.worst"> Lost most: {{ driver.worst }}.</ng-container></p>
 </div>
-<div class="race-hl">
+<div class="race-hl" [class.single]="highlights.moments.length === 1">
   <section class="ui-card race-hl-map" aria-label="Replay">
     <div class="race-hl-head"><b>{{ shown?.lap ? 'Lap ' + shown?.lap + ' of ' + highlights.totalLaps : 'The grid' }}</b><span class="pw-track-flag" *ngIf="flag" [class.flag-sc]="flag.kind === 'sc'" [class.flag-red]="flag.kind === 'red'">{{ flag.kind === 'sc' ? 'Safety Car' : 'Red flag' }}</span></div>
     <gpd-track-map *ngFor="let replay of replays" [circuit]="highlights.circuit" [lying]="true" [cars]="cars" [lap]="shown?.lap ?? 0" [lapSeconds]="shown?.seconds ?? 90" [lapMs]="lapMs" [flag]="flag"></gpd-track-map>
     <div class="pw-under-map"><gpd-event-camera *ngIf="event; else noEvent" [event]="event" [lapMs]="lapMs"></gpd-event-camera><ng-template #noEvent><gpd-battle-camera *ngIf="fight; else mapLegend" [fight]="fight" [lapMs]="lapMs"></gpd-battle-camera></ng-template><ng-template #mapLegend><div class="pw-track-legend"><span><i class="own"></i>Your cars</span><span><i class="rivals"></i>Rivals in team colours</span><span><i class="line"></i>Start / finish</span></div></ng-template></div>
     <div class="race-hl-actions">
-      <button type="button" class="ui-btn" *ngIf="!playing; else playingNow" (click)="play(0, 'all')">Play all</button>
-      <ng-template #playingNow><button type="button" class="ui-btn" (click)="stop()">Stop</button></ng-template>
+      <button type="button" class="ui-btn" *ngIf="!playing && highlights.moments.length > 1" (click)="play(0, 'all')">Play all</button>
+      <button type="button" class="ui-btn" *ngIf="playing" (click)="stop()">Stop</button>
       <button type="button" class="ui-btn" (click)="play(active)">Replay this moment</button>
     </div>
   </section>
-  <ol class="race-hl-list" aria-label="Key moments">
+  <ol class="race-hl-list" *ngIf="highlights.moments.length > 1" aria-label="Key moments">
     <li *ngFor="let moment of highlights.moments; let i = index"><button type="button" [attr.aria-current]="i === active ? 'true' : null" (click)="play(i)">
       <span class="race-hl-lap">{{ moment.label }}</span><span class="race-hl-text">{{ moment.text }}</span><span class="race-hl-change" *ngIf="moment.change" [class.good]="moment.won > 0" [class.bad]="moment.won < 0">{{ moment.change }}</span>
     </button></li>

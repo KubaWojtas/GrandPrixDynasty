@@ -1,0 +1,27 @@
+<div class="awards-page" *ngIf="g.awardsEveningView() as view">
+  <div class="awards-top"><span class="page-hero-mark">GPD</span><b>{{ g.selectedCareerConstructor?.name || g.teamName }}</b><small>{{ g.shortDate(g.careerCalendarDateIso, true) }}</small></div>
+  <header><p class="page-hero-kicker">Awards evening<i>·</i>{{ g.seasonYear }}</p><h1 id="awardsEveningTitle">The night of the year</h1><p>One evening after the last race, before the winter starts.</p></header>
+
+  <div class="awards-side" #side>
+    <section class="awards-stage" *ngIf="!watching; else replay" aria-label="On stage">
+      <svg viewBox="0 0 668 500" aria-hidden="true"><g class="awards-lights"><path d="M180 0 290 440H70Z" /><path class="main" d="M334 0 444 440H224Z" /><path d="M488 0 598 440H378Z" /></g>
+        <rect class="stand" x="274" y="400" width="120" height="40" rx="4" /><path class="trophy" d="M284 190h100l-14 90-24 26v44l36 23v19H286v-19l36-23v-44l-24-26Z" /><rect class="edge" x="60" y="440" width="548" height="16" rx="3" /><rect class="front" x="60" y="456" width="548" height="40" /></svg>
+      <p *ngIf="view.winner as winner; else nobody"><small>Driver of the year for your team</small><strong>{{ winner.name }}</strong><span>{{ winner.detail }}</span></p>
+      <ng-template #nobody><p><small>Driver of the year for your team</small><span>Nobody reached a finish this season.</span></p></ng-template>
+    </section>
+    <ng-template #replay><section class="awards-replay" aria-label="Pass of the year" *ngIf="g.thisEvening().pass as pass"><div class="ui-head"><h2>Pass of the year</h2><button type="button" class="ui-btn" (click)="watching = false">Back to the stage</button></div>
+      <gpd-race-highlights [g]="g" [highlights]="pass.replay"></gpd-race-highlights></section></ng-template>
+  </div>
+
+  <div class="awards-main">
+    <section class="ui-card" aria-labelledby="awardsPrizes" *ngIf="view.prizes.length"><div class="ui-head"><h2 id="awardsPrizes">Tonight’s prizes</h2></div>
+      <div class="ui-row" *ngFor="let prize of view.prizes"><div><b>{{ prize.title }}</b><small>{{ prize.detail }}</small></div><strong *ngIf="!prize.replay; else watch" [class.good]="prize.good">{{ prize.value }}</strong>
+        <ng-template #watch><button type="button" class="ui-btn" [disabled]="watching" (click)="showReplay(side)">Watch again</button></ng-template></div>
+    </section>
+    <section class="ui-card" aria-labelledby="awardsSpeech" *ngIf="g.speechOptions().length"><div class="ui-head"><h2 id="awardsSpeech">Your speech</h2><small *ngIf="!g.thisEvening().speech">Choose one</small></div>
+      <div class="awards-speech"><ng-container *ngFor="let option of g.speechOptions()"><button type="button" *ngIf="!g.thisEvening().speech || g.thisEvening().speech === option.key" [disabled]="!!g.thisEvening().speech" (click)="g.giveSpeech(option.key)"><b>{{ option.label }}</b><small>{{ option.effect }}</small></button></ng-container></div>
+      <p class="awards-said" role="status">{{ g.thisEvening().speech ? 'You gave your speech.' : '' }}</p>
+    </section>
+  </div>
+  <footer><button type="button" class="ui-btn ui-btn-main" (click)="g.leaveAwardsEvening()">See the final tables</button></footer>
+</div>

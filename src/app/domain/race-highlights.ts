@@ -1,11 +1,12 @@
 /** The key moments of a finished race, with only the laps around them, so the track map can replay each one. */
-import { closeFight, passOn } from './battle-camera';
+import { closeFight, passOn, type CloseFight } from './battle-camera';
 import { eventOn, type RaceCloseUp } from './event-camera';
 import { retirementOf } from './retirement';
 import { surname } from './storylines';
 
 type Car = { name: string; team: string; position: number; startingGridPosition?: number; tyre: string; pitStops: number; status: string; fantasy: boolean; elapsedSeconds?: number; lapSeconds?: number };
 type Lap = { lap: number; entries: readonly Car[] };
+export type ReplayLap = Lap;
 type Finisher = { name: string; position: number; status?: string };
 
 /** `change` is his place before and after, or what a stop won or lost; `won` counts the places, below zero when lost. */
@@ -42,7 +43,7 @@ export function raceHighlights(race: { circuit: string; snapshots: readonly Lap[
   const byLap = snapshots.map(({ entries }) => new Map(entries.map(car => [car.name, car])));
   const at = (name: string, lap: number) => byLap[lap - 1]?.get(name);
   const runs = (name: string, lap: number) => !isOut(at(name, lap));
-  const grid = (name: string) => at(name, 1)?.startingGridPosition || at(name, 1)?.position || 0;
+  const grid = (name: string) => gridOf(at(name, 1));
   const stoppedOn = (name: string, lap: number) => lap > 1 && (at(name, lap)?.pitStops ?? 0) > (at(name, lap - 1)?.pitStops ?? 0);
   const isAhead = (name: string, other: string, lap: number) => at(name, lap)!.position < at(other, lap)!.position;
   const rivals = (name: string) => first.map(car => car.name).filter(other => other !== name);
@@ -126,8 +127,7 @@ export function raceHighlights(race: { circuit: string; snapshots: readonly Lap[
     if (!lap || flagOn(lap, events)) return [];
     const pass = driver && lap >= from && lap <= to ? passOn(snapshots[lap - 2], snapshots[lap - 1], driver, won) : null;
     const fight = pass ?? closeFight(snapshots.slice(0, lap), new Set(driver ? [driver] : own), past => !!flagOn(past, events));
-    // A pass by a hair still counts as past.
-    return fight ? [[lap, numbers.get(fight.chaser)!, numbers.get(fight.target)!, tenth(fight.from), fight.to < 0 ? Math.min(-0.1, tenth(fight.to)) : tenth(fight.to), fight.position]] : [];
+    return fight ? [fightRow({ ...fight, lap }, numbers)] : [];
   });
   // Only the laps the moment is about: what happened a lap later belongs to another one.
   const eventsOf = (from: number, to: number, driver?: string): HighlightEvent[] => snapshots.slice(from - 1, to).flatMap((_, index): HighlightEvent[] => {
@@ -141,13 +141,31 @@ export function raceHighlights(race: { circuit: string; snapshots: readonly Lap[
     { label: 'Finish', from: total, to: total, text: finish, won: 0 },
   ];
   const needed = new Set(moments.flatMap(moment => replayLaps(moment, total)));
-  const laps = [...needed].sort((a, b) => a - b).map((lap): HighlightLap => {
-    if (!lap) return { lap, seconds: Math.round(snapshots[0].entries.find(car => car.position === 1)?.lapSeconds ?? 90), cars: [...first].sort((a, b) => grid(a.name) - grid(b.name)).map((car, place) => [numbers.get(car.name)!, tenth(place * GRID_GAP)]) };
+  return { circuit: race.circuit, totalLaps: total, cars, laps: lapsFor(snapshots, events, numbers, [...needed].sort((a, b) => a - b)), moments, drivers };
+}
+
+const gridOf = (car: Car | undefined) => car?.startingGridPosition || car?.position || 0;
+
+/** The cars on these laps, by number. Lap 0 is the grid. */
+function lapsFor(snapshots: readonly Lap[], events: readonly string[], numbers: ReadonlyMap<string, number>, laps: readonly number[]): HighlightLap[] {
+  return laps.map((lap): HighlightLap => {
+    if (!lap) return { lap, seconds: Math.round(snapshots[0].entries.find(car => car.position === 1)?.lapSeconds ?? 90), cars: [...snapshots[0].entries].sort((a, b) => gridOf(a) - gridOf(b)).map((car, place) => [numbers.get(car.name)!, tenth(place * GRID_GAP)]) };
     const order = snapshots[lap - 1].entries.filter(car => !isOut(car)).sort((a, b) => a.position - b.position), lead = order[0], flag = flagOn(lap, events);
     return { lap, seconds: Math.round(lead?.lapSeconds ?? 90), cars: order.filter(car => numbers.has(car.name)).map(car => [numbers.get(car.name)!, tenth(Math.max(0, (car.elapsedSeconds ?? 0) - (lead.elapsedSeconds ?? 0)))]), ...(flag ? { flag } : {}) };
   });
-  return { circuit: race.circuit, totalLaps: total, cars, laps, moments, drivers };
 }
+
+/** One pass as a replay of its own, to keep after the other highlights of the race are gone. */
+export function passReplay(race: { circuit: string; laps: readonly Lap[]; events: readonly string[] }, pass: CloseFight, won: number): RaceHighlights {
+  const { laps: snapshots, events } = race, { lap, position } = pass, total = snapshots.length;
+  const cars = snapshots[0].entries.map(car => ({ name: car.name, team: car.team, own: car.fantasy })), numbers = new Map(cars.map((car, number) => [car.name, number]));
+  const moment: HighlightMoment = { label: `Lap ${lap}`, from: lap, to: lap, won, change: `P${position + won} to P${position}`, text: `${surname(pass.chaser)} passes ${surname(pass.target)}.`, fights: [fightRow(pass, numbers)] };
+  return { circuit: race.circuit, totalLaps: total, cars, laps: lapsFor(snapshots, events, numbers, replayLaps(moment, total)), moments: [moment], drivers: [] };
+}
+
+/** A pass by a hair still counts as past. */
+const fightRow = (fight: CloseFight, numbers: ReadonlyMap<string, number>): HighlightFight =>
+  [fight.lap, numbers.get(fight.chaser)!, numbers.get(fight.target)!, tenth(fight.from), fight.to < 0 ? Math.min(-0.1, tenth(fight.to)) : tenth(fight.to), fight.position];
 
 const tenth = (seconds: number) => Math.round(seconds * 10) / 10;
 
