@@ -4,9 +4,10 @@
       <div class="account-privacy">
         <h2>Without an account</h2><p>Your careers stay in this browser. Nothing about them is sent to us.</p>
         <h2>With an account</h2><p>We keep your email address, so you can sign in and set a new password, and the careers you save, so you can play them on another device. If you sign in with Google, Google also passes on your name and profile picture. The game does not use those.</p>
-        <h2>Where it is kept</h2><p>Accounts run on Firebase, a service of Google. Your careers are stored in the European Union. Your sign-in details are stored in the United States. To keep accounts safe, Firebase also keeps the internet address you sign in from for a few weeks.</p>
+        <h2>Draft with friends</h2><p>You do not need an account. Without one, we give this browser a hidden number, so the group knows you when you come back. We keep the names you fill in, your picks and your results. Players in the group see them, and so does anyone with the code. Leaving the group removes yours.</p>
+        <h2>Where it is kept</h2><p>Accounts run on Firebase, a service of Google. Your careers and draft groups are stored in the European Union. Your sign-in details, and that hidden number, are stored in the United States. To keep accounts safe, Firebase also keeps the internet address you sign in from for a few weeks.</p>
         <h2>What we do not do</h2><p>We do not sell your details, show advertising or send newsletters. Only you can open your careers in the game.</p>
-        <h2>Removing it</h2><p>Delete a career under Your careers, or everything under Your account. Firebase removes sign-in details from its backups within 180 days.</p>
+        <h2>Removing it</h2><p>Delete a career under Your careers, or everything under Your account, which also takes you out of its draft groups. Firebase removes sign-in details from its backups within 180 days.</p>
         <ng-container *ngIf="contact"><h2>Questions</h2><p>Write to {{ contact }}.</p></ng-container>
       </div>
     </div>
@@ -16,13 +17,13 @@
         <p>Signed in as {{ user.email }}</p>
         <section class="account-row"><div><h2>Careers</h2><p>{{ !account.loaded ? 'Your careers could not be loaded.' : account.careers.length === 1 ? '1 career is saved in your account.' : account.careers.length + ' careers are saved in your account.' }}</p></div><button type="button" class="ui-btn" (click)="home.page = 'careers'">Your careers</button></section>
         <section class="account-row"><div><h2>Sign out</h2><p>The careers in this browser stay here, also for the next person who uses it.</p></div><button type="button" class="ui-btn" [disabled]="account.busy" (click)="signOut()">Sign out</button></section>
-        <section class="account-row"><div><h2>Delete account</h2><p>Removes your account and the careers saved in it. The careers in this browser stay.</p></div><button type="button" class="ui-btn" (click)="askDelete(deleting)">Delete account</button></section>
+        <section class="account-row"><div><h2>Delete account</h2><p>Removes your account, the careers saved in it and your part in its draft groups. The careers in this browser stay.</p></div><button type="button" class="ui-btn" (click)="askDelete(deleting)">Delete account</button></section>
         <p class="account-problem" role="alert">{{ deleting.open ? '' : account.problem }}</p>
         <button type="button" class="ui-link" (click)="show('privacy')">Privacy: what we keep and why</button>
         <dialog #deleting class="home-screen-replace" aria-labelledby="account-delete-title">
           <form (ngSubmit)="deleteAccount(deleting)">
             <h2 id="account-delete-title">Delete your account?</h2>
-            <p>Your account and the careers saved in it are removed. You cannot undo this. The careers in this browser stay.</p>
+            <p>Your account, the careers saved in it and your part in its draft groups are removed. You cannot undo this. The careers in this browser stay.</p>
             <label *ngIf="!user.google; else askGoogle">Password<input type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required /></label>
             <ng-template #askGoogle><p>Google asks you to sign in once more first.</p></ng-template>
             <p class="account-problem" role="alert">{{ account.problem }}</p>

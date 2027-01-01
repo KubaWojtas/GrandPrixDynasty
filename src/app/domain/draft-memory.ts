@@ -1,0 +1,27 @@
+/** What the home screen shows of draft mode. Apart from the draft itself, so the start of the game stays small. */
+export const DRAFT_KEY = 'gpd-draft-season-v1';
+
+/** Some browsers refuse storage altogether; asking for it only on use keeps that inside the checks below. */
+export const browserStorage: Pick<Storage, 'getItem' | 'setItem'> = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+};
+
+export function storedDraft(storage: Pick<Storage, 'getItem'>): any {
+  try { return JSON.parse(storage.getItem(DRAFT_KEY) ?? 'null'); } catch { return null; }
+}
+/** The best score, also when the rest of the stored draft is damaged. */
+export function readBest(storage: Pick<Storage, 'getItem'>): number | null {
+  const best = storedDraft(storage)?.best;
+  return Number.isFinite(best) ? best : null;
+}
+
+/** Your draft groups as they were last seen, so they show without waiting for Firebase. */
+export type GroupCard = { name: string; round: number; turn: boolean };
+const KEY = 'gpd-draft-groups';
+export function readGroupCards(storage: Pick<Storage, 'getItem'>): GroupCard[] {
+  try { const cards = JSON.parse(storage.getItem(KEY) ?? '[]'); return Array.isArray(cards) ? cards.filter(card => typeof card?.name === 'string' && Number.isInteger(card.round)) : []; } catch { return []; }
+}
+export function writeGroupCards(storage: Pick<Storage, 'setItem'>, cards: GroupCard[]): void {
+  try { storage.setItem(KEY, JSON.stringify(cards)); } catch { /* Then the home screen offers to start or join one. */ }
+}

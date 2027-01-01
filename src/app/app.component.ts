@@ -245,7 +245,8 @@ import { RaceFlowComponent } from './pages/race-flow.component';
 import { HomeComponent } from './pages/home.component';
 import { SettingsDialogComponent } from './pages/settings-dialog.component';
 import { AccountDialogComponent } from './pages/account-dialog.component';
-import { DraftSeasonComponent } from './pages/draft-season.component';
+import { DraftSeasonComponent, type GroupDraft } from './pages/draft-season.component';
+import { DraftFriendsComponent } from './pages/draft-friends.component';
 import { ManagerMakerComponent } from './pages/manager-maker.component';
 import { TeamMakerComponent } from './pages/team-maker.component';
 import { TeamOverviewComponent } from './pages/team-overview.component';
@@ -289,7 +290,7 @@ export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
   selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, CareerStartComponent, DockComponent, DockFlyoutComponent, PageHeaderComponent, TeamTabsComponent, CarTabsComponent, BusinessTabsComponent, SeasonTabsComponent, RaceFlowComponent, HomeComponent,
-    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, AcademyPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, RivalPrincipalsComponent, RaceEveningComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
+    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, DraftFriendsComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, AcademyPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, RivalPrincipalsComponent, RaceEveningComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -317,6 +318,10 @@ export class AppComponent {
   homeScreenPage: '' | 'careers' = '';
   /** The draft lies over the home screen, which stays open below it, so the career and its shortcuts stay off. */
   draftOpen = false;
+  /** Draft with friends, which lies over the home screen in the same way. */
+  draftFriendsOpen = false;
+  /** The draft or season of a group that is open as the draft. */
+  groupDraft: GroupDraft | null = null;
   /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
   replacingCareer = false;
   /** Which career was put away before this team selection. */

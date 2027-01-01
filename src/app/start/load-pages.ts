@@ -3,6 +3,7 @@ export const loadPages = (): Promise<unknown> => Promise.all([
   import('../pages/settings-dialog.component'),
   import('../pages/account-dialog.component'),
   import('../pages/draft-season.component'),
+  import('../pages/draft-friends.component'),
   import('../pages/manager-maker.component'),
   import('../pages/team-maker.component'),
   import('../pages/team-overview.component'),

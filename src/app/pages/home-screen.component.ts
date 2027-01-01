@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
 import type { AppComponent } from '../app.component';
-import { browserStorage, readBest } from '../domain/draft-state';
+import { browserStorage, readBest, readGroupCards, type GroupCard } from '../domain/draft-memory';
 import type { HomeGridCar } from '../domain/home-grid';
 import { readHomeSummary, type HomeSummary } from '../domain/home-summary';
 import { accountState } from '../account/account-state';
@@ -45,15 +45,25 @@ export class HomeScreenComponent implements OnInit, OnChanges {
   waiting = '';
   /** The best score of draft mode, null before the first draft season. */
   draftBest: number | null = null;
+  /** Your draft groups as last seen, where it is your turn first. */
+  groups: GroupCard[] = [];
   account = accountState;
   readonly kerb = Array.from({ length: 80 }, (_, index) => index);
 
   readonly leave: Action = game => game.leaveHomeScreen();
   readonly openDraft: Action = game => { game.draftOpen = true; };
+  readonly openFriends: Action = game => { game.draftFriendsOpen = true; };
   readonly openSettings: Action = game => game.openSettingsPanel();
   readonly newCareer: Action = game => game.startNewCareer();
 
-  ngOnInit(): void { this.page = this.g?.homeScreenPage ?? ''; void this.account.start(); void this.refresh(); }
+  ngOnInit(): void { this.page = this.g?.homeScreenPage ?? ''; void this.account.start(); void this.refresh(); void this.refreshGroups(); }
+  /** Asks whose turn it is. Only for players with a group, so Firebase stays away from everyone else. */
+  async refreshGroups(): Promise<void> {
+    this.groups = readGroupCards(browserStorage);
+    if (!this.groups.length) return;
+    await import('../account/draft-group-state').then(file => file.draftGroups.refresh()).catch(() => {});
+    this.groups = readGroupCards(browserStorage);
+  }
   openAccount(): void { this.account.prepare(); this.page = 'account'; }
   /** Reads your careers again. Without a shelf there is only the current one. */
   async refresh(): Promise<void> {

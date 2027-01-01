@@ -1,16 +1,11 @@
 /**
  * A draft in progress. It has its own place in the browser storage, so it can never touch the career save.
  */
+import { DRAFT_KEY, readBest, storedDraft } from './draft-memory';
 import { DRAFT_ROLES, draftOptions, draftRandom, sameCard } from './draft-picks';
 import type { DraftCard, DraftCatalogue, DraftPicks, DraftRole } from './draft-picks';
 
-export const DRAFT_KEY = 'gpd-draft-season-v1';
-
-/** Some browsers refuse storage altogether; asking for it only on use keeps that inside the checks below. */
-export const browserStorage: Pick<Storage, 'getItem' | 'setItem'> = {
-  getItem: key => localStorage.getItem(key),
-  setItem: (key, value) => localStorage.setItem(key, value),
-};
+export { browserStorage, DRAFT_KEY, readBest } from './draft-memory';
 
 /** `round` of a season that was played race by race to its end. */
 export const SEASON_PLAYED = 25;
@@ -53,13 +48,9 @@ export function rerollCards(state: DraftState, catalogue: DraftCatalogue): Draft
 const isCard = (card: any): card is DraftCard => !!card && typeof card.name === 'string' && typeof card.team === 'string'
   && typeof card.color === 'string' && Number.isFinite(card.season) && Number.isFinite(card.rating);
 
-function parsed(storage: Pick<Storage, 'getItem'>): any {
-  try { return JSON.parse(storage.getItem(DRAFT_KEY) ?? 'null'); } catch { return null; }
-}
-
 /** The stored draft, or null when there is none or when it is damaged. */
 export function readDraft(storage: Pick<Storage, 'getItem'>): DraftState | null {
-  const saved = parsed(storage);
+  const saved = storedDraft(storage);
   if (!saved || typeof saved.seed !== 'string' || !saved.picks || typeof saved.picks !== 'object' || !Array.isArray(saved.options) || !saved.options.every(isCard)) return null;
   const made = DRAFT_ROLES.filter(role => saved.picks[role]);
   // Picks are made in order, and there are cards on offer until the last one is made.
@@ -70,12 +61,6 @@ export function readDraft(storage: Pick<Storage, 'getItem'>): DraftState | null 
     seed: saved.seed, picks: Object.fromEntries(made.map(role => [role, saved.picks[role]])), options: saved.options, rerolled: saved.rerolled === true,
     teamName: typeof saved.teamName === 'string' ? saved.teamName : '', seasons: whole(saved.seasons), round: Math.min(SEASON_PLAYED, whole(saved.round)), best: readBest(storage),
   };
-}
-
-/** The best score, also when the rest of the stored draft is damaged. */
-export function readBest(storage: Pick<Storage, 'getItem'>): number | null {
-  const best = parsed(storage)?.best;
-  return Number.isFinite(best) ? best : null;
 }
 
 /** False when the browser refuses to store it: the draft goes on, but a reload loses it. */
