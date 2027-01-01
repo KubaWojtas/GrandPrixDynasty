@@ -59,7 +59,7 @@ export function moralePace(morale: number): number {
 }
 
 /** State of mind of one driver for one race. */
-export type DriverMind = { personality: string; morale: number; /** Of the title fight. */ pressure: number; /** Of the crowd, in his home race only. */ home?: number; style?: OnTrackStyle };
+export type DriverMind = { personality: string; morale: number; /** Of the title fight. */ pressure: number; /** Of the crowd, in his home race only. */ home?: number; /** Extra mistakes from his form and your choice in that race, as a share. */ homeMistakes?: number; style?: OnTrackStyle };
 /** Everything that weighs on a driver in one race, from 0 to 1. */
 export const totalPressure = (title: number, home = 0): number => Math.min(1, title + home);
 
@@ -74,7 +74,7 @@ export function contactFactor(mind: DriverMind): number {
 /** Multiplies the chance of a mistake: character, mood and the pressure of a title fight or a home race. */
 export function mistakeFactor(mind: DriverMind): number {
   const style = styleOf(mind);
-  return style.mistakes * Math.max(0.75, 1 + (SETTLED_MORALE - mind.morale) * 0.006) * (1 + totalPressure(mind.pressure, mind.home) * style.pressureMistakes);
+  return style.mistakes * Math.max(0.75, 1 + (SETTLED_MORALE - mind.morale) * 0.006) * (1 + totalPressure(mind.pressure, mind.home) * style.pressureMistakes) * (1 + (mind.homeMistakes ?? 0));
 }
 
 export function pressurePace(personality: string, composure: number, pressure: number, style: OnTrackStyle = drivingStyle(personality)): number {

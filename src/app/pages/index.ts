@@ -38,6 +38,7 @@ import { InboxPageComponent } from './inbox-page.component';
 import { RaceSummaryComponent } from './race-summary.component';
 import { SeasonSummaryComponent } from './season-summary.component';
 import { AwardsEveningComponent } from './awards-evening.component';
+import { HomeRaceComponent } from './home-race.component';
 import { FacilityTalkComponent } from './facility-talk.component';
 import { PartChoiceComponent } from './part-choice.component';
 import { NegotiationComponent } from './negotiation.component';
@@ -86,6 +87,7 @@ export const APP_PAGES = [
   RaceSummaryComponent,
   SeasonSummaryComponent,
   AwardsEveningComponent,
+  HomeRaceComponent,
   FacilityTalkComponent,
   PartChoiceComponent,
   NegotiationComponent,

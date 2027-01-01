@@ -102,8 +102,9 @@ export class PitWallFeature {
     if (this.liveRaceActive || this.pendingRace || this.showRaceSummary) return true;
     return this.calendarDaysUntilRaceWeekend <= 0;
   }
-  /** The one way out during the weekend: a driver contract that must be settled before the final race. */
+  /** The ways out during the weekend: his home race until qualifying starts, and a driver contract that must be settled before the final race. */
   weekendDetourAllowed(this: AppComponent): boolean {
+    if (this.homeRaceOpen() && !this.homeChoiceLocked()) return true;
     return this.activeTab === 'team' && this.qualifyingStage === 0 && this.undecidedDriverContracts().length > 0
       && contractDecisionStage(this.racesLeftThisSeason()) === 'must-decide';
   }
@@ -118,6 +119,7 @@ export class PitWallFeature {
   /** Which panel the header shows on its right. */
   heroSideKind(this: AppComponent): string {
     if (this.leagueView()) return this.leagueView() === 'home' ? 'league' : this.leagueView() === 'offer' ? 'offer' : 'default';
+    if (this.homeRaceOpen()) return 'grandstand';
     if (this.activeTab === 'career' && this.careerHqTab === 'overview') return this.seasonComplete ? 'default' : 'circuit';
     if (this.activeTab === 'staff') return 'default';
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
@@ -303,6 +305,7 @@ export class PitWallFeature {
         list.push({ key: 'finish', label: 'Simulate to the flag' });
       }
       if (stage === 'qualifying' && !this.qualifyingStage && !this.weekendMode()) list.push({ key: 'setup', label: 'Wing & engines' });
+      if ((stage === 'practice' || stage === 'qualifying') && !this.homeChoiceLocked() && this.homeDrivers().length) list.push({ key: 'home-race', label: this.homeRaceHero().title });
       if (stage === 'grid') list.push({ key: 'fullgrid', label: this.pwFullGrid ? 'Hide full grid' : 'Full grid' });
       if (stage === 'plan') list.push({ key: 'grid', label: 'Back to the grid' });
       if (stage === 'sprint') list.push({ key: 'sprint-result', label: 'Show result only' });
@@ -327,6 +330,7 @@ export class PitWallFeature {
     else if (key === 'finish') { if (!this.pendingRaceDecision) this.finishRace(); }
     else if (key === 'setup') document.querySelector('.race-circuit')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (key === 'league-winter') this.openLeaguePage('winter');
+    else if (key === 'home-race') this.openHomeRace();
     else if (key === 'compare') this.navigateDock('car', 'development');
     else if (key === 'market') this.navigateDock('team', 'market');
     else if (key === 'drivers') this.navigateDock('team', 'drivers');

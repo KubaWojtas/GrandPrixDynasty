@@ -35,9 +35,9 @@ test('everybody on the grid and every invented name has a home', () => {
 
 test('the crowd weighs on a driver only in his own country, and only in F1', () => {
   const game = before('Williams', 'Madrid');
-  assert.equal(game.driverHomePressure('Carlos Sainz'), 0.5);
-  assert.equal(game.driverHomePressure('Fernando Alonso'), 0.5, 'rivals too');
-  assert.equal(game.driverHomePressure('Alex Albon'), 0);
+  assert.ok(game.driverCrowd('Carlos Sainz').pressure >= 0.5);
+  assert.ok(game.driverCrowd('Fernando Alonso').pressure >= 0.5, 'rivals too');
+  assert.equal(game.driverCrowd('Alex Albon'), null);
   assert.notEqual(game.driverPressurePace('Carlos Sainz'), 0);
   assert.equal(game.driverPressurePace('Alex Albon'), 0);
   assert.match(game.homeRaceLine(), /^Home race for Carlos Sainz\. The crowd /);
@@ -50,12 +50,14 @@ test('the crowd weighs on a driver only in his own country, and only in F1', () 
 
 test('character decides between lift and pressure, and the title fight and the crowd together have a limit', () => {
   const style = name => mindset.drivingStyle(name);
-  const line = (name, composure) => crowd.homeLine('X', name, composure, 0.5, style(name));
+  const at = (name, composure, more = {}) => ({ personality: name, composure, style: style(name), title: 0, form: 0, expected: false, ...more });
+  const line = (name, composure) => crowd.homeLine('X', crowd.crowdTotal(at(name, composure)));
   assert.match(line('The Future Champion', 92), /The crowd lifts him\.$/);
   assert.match(line('The Hothead', 70), /puts extra pressure on him\.$/);
   assert.match(line('The Ambitious Star', 90), /faster, but also more likely to make a mistake\.$/);
   assert.match(line('The Team Player', 84), /does not change how he drives\.$/);
   assert.equal(mindset.totalPressure(0.8, 0.5), 1);
+  assert.ok(Math.abs(crowd.crowdEffect(at('The Hothead', 70, { title: 0.8 })).pressure - 0.2) < 1e-9);
   const mind = { personality: 'The Hothead', morale: 60, pressure: 0 };
   assert.ok(Math.abs(mindset.mistakeFactor({ ...mind, home: 0.5 }) / mindset.mistakeFactor(mind) - 1.3) < 1e-9, '30% more mistakes');
 });
@@ -76,7 +78,7 @@ test('the race keeps who is at home, team orders do not take the crowd for a tit
   const game = before('Williams', 'Madrid');
   startNextRace(game, false);
   const minds = game.pendingRace.driverMinds;
-  assert.equal(minds['Carlos Sainz'].home, 0.5);
+  assert.ok(minds['Carlos Sainz'].home >= 0.5);
   assert.equal(minds['Alex Albon'].home, undefined);
   assert.equal(minds['Fernando Alonso'].pressure, 0);
   assert.equal(game.teammateOrder({ name: 'Lance Stroll', fantasy: false }, { name: 'Fernando Alonso', fantasy: false }), 'none');
