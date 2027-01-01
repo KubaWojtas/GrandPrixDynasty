@@ -3203,3 +3203,13 @@ gpd-race-highlights{display:block}
 .home-race-choice{grid-template-columns:minmax(0,1fr);margin-bottom:12px}.home-race-choice button{min-height:64px;padding:12px 16px;border-radius:12px}.home-race-choice button b{font-size:16px}.home-race-choice button small{font-size:14px}.home-race-choice button:focus-visible{outline:2px solid var(--ui-text);outline-offset:2px}
 @media(max-width:900px){.home-race-driver{grid-template-columns:minmax(0,1fr)}.page-hero-side.side-grandstand{width:100%;margin-top:18px}}
 @media(prefers-reduced-motion:reduce){.home-race-scale i{transition:none}}
+
+/* Fans: what moves the fan base, and whom they come for */
+.fans-page{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:20px;align-items:start}.fans-side{display:grid;gap:20px}
+.fans-page .ui-row strong{flex:none;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}.fans-page .tone-good{color:var(--ui-good)}.fans-page .tone-accent{color:var(--pw-kicker)}
+.fans-more{margin-top:12px}.fans-campaign{margin-top:16px}
+.ui-card.fans-goodbye{border-color:rgba(245,59,69,.35);background:#1a1216}.fans-goodbye p{margin-top:14px;font-size:17px}
+.page-hero-side.side-fans{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:min(592px,42vw);padding:22px;border:1px solid #2a303c;border-radius:16px;background:#11151d}
+.side-fans>div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:16px;align-items:center}.side-fans b{font-size:16px;font-weight:600}.side-fans strong{font:800 28px/1 'Barlow Condensed',sans-serif;text-align:right}.side-fans .ui-bar{margin:0}.side-fans div:not(.own) .ui-bar>span{background:#64b5f6}.side-fans .own .ui-bar>span{background:var(--ui-accent)}
+.side-grandstand small{display:block;margin-top:6px;color:var(--ui-soft);font-size:15px}
+@media(max-width:900px){.fans-page{grid-template-columns:minmax(0,1fr)}.page-hero-side.side-fans{grid-template-columns:minmax(0,1fr);width:100%;margin-top:18px}.page-hero-side.side-fans .ui-bar{display:block}.side-fans>div{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2.6em;gap:10px}}

@@ -125,7 +125,7 @@ export class PitWallFeature {
     if (this.activeTab === 'inbox') return this.inboxDesk().length ? 'desk' : 'default';
     if (this.activeTab === 'development' && this.carViewTab === 'spec') return 'car';
     if (this.activeTab === 'development' && this.carViewTab === 'development') return 'cap';
-    if (this.activeTab === 'history' && this.activeDockSection === 'business') return this.careerHqTab === 'sponsors' ? 'sponsors' : this.careerHqTab === 'transactions' ? 'ledger' : 'funds';
+    if (this.activeTab === 'history' && this.activeDockSection === 'business') return this.careerHqTab === 'sponsors' ? 'sponsors' : this.careerHqTab === 'fans' ? 'fans' : this.careerHqTab === 'transactions' ? 'ledger' : 'funds';
     if (this.activeTab === 'calendar') return this.seasonComplete ? 'default' : 'season-track';
     if (this.activeTab === 'standings') return this.completedRaces.length ? 'points' : 'default';
     if (this.activeTab !== 'race') return 'default';

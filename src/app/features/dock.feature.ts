@@ -82,6 +82,7 @@ export class DockFeature {
       return [
         page('finances', 'Overview', '€', 0, `Budget ${Math.round(this.careerBudget / 1e6)}M`, this.careerHqTab === 'finances'),
         page('sponsors', 'Sponsors', '◎', sponsorAlerts, sponsorAlerts ? `${sponsorAlerts} sponsor${sponsorAlerts === 1 ? '' : 's'} need attention` : `${this.sponsorContracts.length} active deal${this.sponsorContracts.length === 1 ? '' : 's'}`, this.careerHqTab === 'sponsors'),
+        page('fans', 'Fans', '♥', 0, `${this.commercialFanPopularity} out of 100`, this.careerHqTab === 'fans'),
         page('transactions', 'Transactions', '▤', 0, 'Every payment in and out', this.careerHqTab === 'transactions'),
       ];
     }

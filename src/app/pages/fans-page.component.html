@@ -1,0 +1,18 @@
+<section class="ui-card" aria-label="What moved it this season" *ngIf="g.fanSeason() as season"><div class="ui-head"><h2>What moved it this season</h2><small>{{ season.start }} at the start, {{ g.commercialFanPopularity }} now</small></div>
+  <div class="ui-row" *ngFor="let move of all ? season.moves : season.moves.slice(0, 7)"><div><b>{{ move.title }}</b><small *ngIf="move.detail || move.count">{{ move.detail }}<ng-container *ngIf="move.count">{{ move.detail ? ', ' : '' }}{{ move.count }} times</ng-container></small></div><strong [class]="move.change > 0 ? 'tone-good' : 'tone-accent'">{{ move.change > 0 ? '+' : '−' }}{{ move.change < 0 ? -move.change : move.change }}</strong></div>
+  <p class="ui-soft" *ngIf="!season.moves.length">Nothing yet. Wins, podiums, longer contracts and campaigns bring fans.</p>
+  <button type="button" class="ui-link fans-more" *ngIf="season.moves.length > 7" (click)="all = !all">{{ all ? 'Show less' : 'Show all ' + season.moves.length }}</button>
+</section>
+<div class="fans-side">
+  <section class="ui-card fans-goodbye" *ngIf="g.fanGoodbye() as goodbye" [attr.aria-label]="'If you let ' + goodbye.name + ' go now'"><div class="ui-head"><h2>If you let {{ surname(goodbye.name) }} go now</h2></div>
+    <div class="ui-row"><div><b>Fan base</b></div><strong class="tone-accent">{{ goodbye.before }} to {{ goodbye.after }}</strong></div>
+    <div class="ui-row"><div><b>Merchandise per race</b></div><strong class="tone-accent">−{{ g.shortMoney(goodbye.money) }}</strong></div>
+    <div class="ui-row" *ngIf="goodbye.sponsors"><div><b>Satisfaction of every sponsor</b></div><strong class="tone-accent">−5</strong></div>
+    <p>“Not him!” Expect an angry letter<ng-container *ngIf="goodbye.sponsors"> and questions from your sponsors</ng-container>.</p>
+  </section>
+  <section class="ui-card" aria-label="What fans bring you"><div class="ui-head"><h2>What fans bring you</h2></div>
+    <div class="ui-row"><div><b>Merchandise per race</b><small>More fans buy more</small></div><strong>{{ g.shortMoney(g.projectedNextRaceMerchandiseRevenue) }}</strong></div>
+    <div class="ui-row"><div><b>Better sponsor offers</b><small>Every new offer looks at your fans. 50 is the usual</small></div></div>
+    <button type="button" class="ui-btn fans-campaign" (click)="g.planFanCampaign()">Plan a fan campaign</button>
+  </section>
+</div>

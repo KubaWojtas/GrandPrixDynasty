@@ -45,6 +45,7 @@ export class PageHeroFeature {
     }
     if (tab === 'history') {
       if (hq === 'sponsors') { const { title, sub } = this.sponsorHeadline(); return hero('Finances', '', title, sub); }
+      if (hq === 'fans') { const { title, sub } = this.fansHeadline(); return hero('Finances', 'Fans', title, sub); }
       if (hq === 'transactions') return hero('Finances', '', 'In and out', 'What was paid at each race');
       if (hq === 'seasonFinance') return hero('Season', 'Career & season history', 'Career', 'Every season you have run this team');
       const { title, sub } = this.financeHeadline();

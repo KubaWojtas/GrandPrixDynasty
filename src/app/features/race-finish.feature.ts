@@ -489,6 +489,7 @@ export class RaceFinishFeature {
     this.completedRaces = [...this.completedRaces, archivedRace];
     this.updateScoutingFromRace(completed);
     this.generateDynamicDriverDemands(completed.round);
+    this.fansAfterRace(archivedRace);
     if (this.careerStarted) this.deliverRivalUpgrades(this.completedRaces.length);
     this.reviewManagerMidseason();
     this.progressAcademyAfterRace(completed.round);

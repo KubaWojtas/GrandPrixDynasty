@@ -57,6 +57,7 @@ export class SeasonRolloverFeature {
     if (this.pendingManagerTakeover) this.careerDismissed = false;
     if (this.pendingManagerTakeover?.league) { this.startJobBelowF1(this.pendingManagerTakeover, earlierMail); return; }
     for(const junior of this.academyRoster){if((junior.ageLastUpdatedYear||junior.recruitedYear)<this.seasonYear){junior.age=Math.min(25,junior.age+1);junior.ageLastUpdatedYear=this.seasonYear;this.refreshAcademyPathway(junior);}}
+    this.checkFans();
     this.transferRulesSeasonEnd();
     this.processRivalAcademyEcosystem();
     this.processConstructorEvolution();
@@ -98,6 +99,7 @@ export class SeasonRolloverFeature {
     this.resetForNewSeason();
     this.careerCalendarNews.unshift({date:this.careerCalendarDateIso,title:`${this.seasonYear} season is underway`,detail:'The new championship season is ready. Follow the calendar day by day between race weekends.',kind:'event'}); this.ensureDriverContracts(); if(!this.selectedDriverRelationName)this.selectedDriverRelationName=this.fantasyDriverAssets[0]?.displayName||this.fantasyDriverAssets[0]?.name||''; this.refreshStaffOffers(); this.save(); this.toast = `Career continued into ${this.seasonYear}. Your new car keeps part of last season's upgrades. Budget, active R&D projects, driver contracts and the previous-season archive are preserved.`; setTimeout(() => this.toast = '', 4500); this.refreshSponsorOffers(); this.generateManagementInboxEvents(); this.spreadNewMail(earlierMail, 0); this.save();
     this.ensureSeasonRival();
+    this.checkFans();
   }
   /** Clears everything that belongs to the finished season. */
   resetForNewSeason(this: AppComponent): void {
