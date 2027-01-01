@@ -1,13 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { browserStorage, readBest } from '../domain/draft-state';
 import type { HomeGridCar } from '../domain/home-grid';
 import { readHomeSummary, type HomeSummary } from '../domain/home-summary';
 import { hasLocalBackend } from '../local-backend';
+import { browserShelf } from '../domain/career-shelf';
+import { otherCareers, readCurrent, type CareerInfo, type CareerShelf, type CurrentCareer } from '../domain/careers';
+import { CareerListComponent } from './career-list.component';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
-type Action = (game: AppComponent) => void;
+type Action = (game: AppComponent) => void | Promise<void>;
 
 /**
  * The first screen: continue a career, or start one.
@@ -17,10 +20,10 @@ type Action = (game: AppComponent) => void;
 @Component({
   selector: '[gpdHomeScreen]',
   standalone: true,
-  imports: [CommonModule, TopCarComponent],
+  imports: [CommonModule, TopCarComponent, CareerListComponent],
   templateUrl: './home-screen.component.html'
 })
-export class HomeScreenComponent implements OnChanges {
+export class HomeScreenComponent implements OnInit, OnChanges {
   /** The game, or null while it loads. */
   @Input({ required: true }) g!: AppComponent | null;
   /** The game did not load, so nothing is on its way. */
@@ -29,6 +32,13 @@ export class HomeScreenComponent implements OnChanges {
   @Output() ask = new EventEmitter<Action>();
   /** Worked out once: the career stands still while this screen is open. */
   summary: HomeSummary = readHomeSummary(browserStorage);
+  /** The career you played last. Null before the game has read a career from before there could be several. */
+  current: CurrentCareer | null = readCurrent(browserStorage);
+  /** Your other careers, last played first. */
+  others: CareerInfo[] = [];
+  /** "Your careers" is open in place of the poster. */
+  listOpen = false;
+  shelf: CareerShelf = browserShelf;
   ownCars: HomeGridCar[] = [];
   /** The button that waits for the game. */
   waiting = '';
@@ -41,11 +51,16 @@ export class HomeScreenComponent implements OnChanges {
   readonly openDraft: Action = game => { game.draftOpen = true; };
   readonly openSettings: Action = game => game.openSettingsPanel();
   readonly openAccount: Action = game => game.openProfilePanel();
-  readonly downloadBackup: Action = game => game.exportCareerSave();
-  readonly replaceCareer: Action = game => game.pickReplacementCareer();
+  readonly newCareer: Action = game => game.startNewCareer();
 
+  ngOnInit(): void { void this.refresh(); }
+  /** Reads your careers again. Without a shelf there is only the current one. */
+  async refresh(): Promise<void> {
+    this.current = readCurrent(browserStorage);
+    this.others = await otherCareers(this.shelf, this.current?.id ?? '').catch(() => []);
+  }
   ngOnChanges(): void {
-    if (this.g) { this.summary = this.g.homeSummary(); this.waiting = ''; }
+    if (this.g) { this.summary = this.g.homeSummary(); this.current = readCurrent(browserStorage); this.waiting = ''; }
     this.draftBest = readBest(browserStorage);
     // Your cars are named once there is a championship to show.
     this.ownCars = this.summary.place ? this.summary.cars.filter(car => car.own) : [];
@@ -53,12 +68,16 @@ export class HomeScreenComponent implements OnChanges {
 
   /** Does it now, or as soon as the game has loaded. Of several presses the last one counts. */
   run(button: string, action: Action): void {
-    if (this.g) { action(this.g); return; }
+    if (this.g) {
+      const work = action(this.g);
+      if (work) { this.waiting = button; void work.finally(() => this.waiting = ''); }
+      return;
+    }
     this.waiting = button;
     this.ask.emit(action);
   }
   label(button: string, text: string): string { return this.waiting === button && !this.failed ? 'Loading…' : text; }
-  importSave(event: Event): void { this.run('import', game => void game.importCareerSave(event)); }
+  importSave(event: Event): void { this.run('import', game => game.importCareerSave(event)); }
   carName(_: number, car: HomeGridCar): string { return car.name; }
 
   /** A name stands beside the track, level with its car. High up, the right side of the track is off the screen. */

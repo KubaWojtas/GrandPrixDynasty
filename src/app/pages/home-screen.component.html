@@ -1,3 +1,4 @@
+    <ng-container *ngIf="!listOpen; else careers">
     <svg class="home-screen-track" [style.--slide-wide]="slide(6)" [style.--slide-short]="slide(4)" [style.--slide-tall]="slide(2)" viewBox="-170 -180 340 3600" aria-hidden="true">
       <rect x="-156" y="-180" width="312" height="3600" fill="#151a23" />
       <path d="M-151.5 -180V3420M148.5 -180V3420" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="3" />
@@ -19,13 +20,13 @@
       <ng-container *ngIf="summary.started; else newPlayer">
         <h2>{{ summary.seasonYear === null ? 'Your career' : (summary.freeAgent ? 'No team yet' : summary.teamName) + ', ' + summary.seasonYear + ' season' }}</h2>
         <p>{{ summary.status }}<br *ngIf="summary.place">{{ summary.place }}</p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Continue career') }}</button><button type="button" class="ui-btn" (click)="replace.showModal()">New career</button></div>
-        <small *ngIf="!g?.saveFailing">Your career is saved in this browser.</small>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Continue career') }}</button><button type="button" class="ui-btn" (click)="run('new', newCareer)">{{ label('new', 'New career') }}</button><button type="button" class="ui-btn" (click)="listOpen = true">Your careers ({{ others.length + 1 }})</button></div>
+        <small *ngIf="!g?.saveFailing">{{ others.length ? 'Your careers are' : 'Your career is' }} saved in this browser.</small>
       </ng-container>
       <ng-template #newPlayer>
         <h2>Run a Grand Prix team, season after season.</h2>
         <p>Sign the drivers, develop the car and call the race from the pit wall.</p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Start your career') }}</button><button type="button" class="ui-btn" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button></div>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Start your career') }}</button><button type="button" class="ui-btn" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button><button type="button" class="ui-btn" *ngIf="others.length" (click)="listOpen = true">Your careers ({{ others.length }})</button></div>
         <small>Play in your browser. You do not need an account.</small>
       </ng-template>
       <div class="home-screen-draft">
@@ -35,12 +36,6 @@
       </div>
     </div>
     <footer class="home-screen-foot"><div><button type="button" (click)="run('settings', openSettings)">{{ label('settings', 'Settings') }}</button><button type="button" *ngIf="summary.started" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button></div><span>Unofficial fan game. Not connected to Formula 1 or its teams.</span></footer>
+    </ng-container>
+    <ng-template #careers><div class="careers" (importSave)="saveFile.click()" gpdCareerList [g]="g" [home]="this"></div></ng-template>
     <input #saveFile type="file" accept="application/json,.json" hidden aria-label="Save file" (change)="importSave($event)" />
-
-    <dialog #replace class="home-screen-replace" aria-labelledby="home-screen-replace-title">
-      <h2 id="home-screen-replace-title">Replace your career?</h2>
-      <p>This browser keeps one career. A new one replaces your {{ summary.freeAgent || !summary.teamName ? '' : summary.teamName + ' ' }}career{{ summary.seasonYear === null ? '' : ' in the ' + summary.seasonYear + ' season' }} as soon as you pick a team.</p>
-      <p>Download a backup first if you want to play it again later.</p>
-      <div><button type="button" class="ui-btn" (click)="run('backup', downloadBackup)">{{ label('backup', 'Download backup') }}</button><button type="button" class="ui-btn" autofocus (click)="replace.close()">Keep my career</button><button type="button" class="ui-btn ui-btn-main" (click)="run('replace', replaceCareer)">{{ label('replace', 'Replace career') }}</button></div>
-      <p role="status">{{ g?.toast }}</p>
-    </dialog>

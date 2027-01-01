@@ -37,12 +37,9 @@ test('cloud upload is an explicit separate-copy action', () => {
   assert.match(ui, /Cloud copy created/);
   assert.match(ui, /never silently overwrites your browser save/);
 });
-test('loading cloud save makes a verified local backup before replacing current save', () => {
-  assert.match(ui, /saveLoad\.replaceSave\(localStorage, payload, 'The loaded career could not be verified/);
-  const saveModule = fs.readFileSync(path.join(root, 'src/app/domain/save-load.ts'), 'utf8');
-  assert.match(saveModule, /storage\.setItem\(SAVE_BACKUP_KEY, current\)/);
-  assert.match(saveModule, /storage\.setItem\(SAVE_KEY, payload\)/);
-  assert.match(ui, /window\.location\.reload\(\)/);
+test('loading a cloud save adds a career and keeps the one you were playing', () => {
+  assert.match(ui, /void this\.addCareer\(payload, /);
+  assert.match(ui, /await this\.putCurrentAway\(\);\s+this\.placeCareer\(/);
 });
 test('cloud account UI provides login/register and multiple career operations', () => {
   for (const marker of ['CREATE ACCOUNT', 'SIGN IN', 'refreshCloudSaves()', 'saveCareerToCloud()', 'loadSelectedCloudSave()', 'deleteSelectedCloudSave()']) assert.ok(ui.includes(marker), `missing ${marker}`);

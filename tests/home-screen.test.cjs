@@ -6,6 +6,7 @@ const { homeGrid } = loadTs('src/app/domain/home-grid.ts');
 
 const session = new Map();
 globalThis.sessionStorage = { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) };
+const { memoryShelf } = require('./helpers/memory-shelf.cjs');
 const save = game => Object.getPrototypeOf(game).save.call(game);
 const pick = (game, name) => game.startCareer(game.constructors.find(team => team.name === name));
 
@@ -20,26 +21,28 @@ test('the game opens on the home screen, and starting a career leaves it', () =>
   assert.deepEqual([game.homeScreenOpen, game.careerStarted], [false, true]);
 });
 
-test('the stored career survives team selection until a new team is picked', () => {
+test('the stored career survives team selection until a new team is picked', async () => {
+  const shelf = memoryShelf(), opened = game => Object.assign(reopen(game), { careerShelf: shelf });
   const old = newCareer('Williams', 11, 2027);
   saveForReal(old);
-  reopen(old).pickReplacementCareer();
+  await opened(old).startNewCareer();
 
-  const picking = reopen(old);
+  const picking = opened(old);
   assert.deepEqual([picking.replacingCareer, picking.careerStarted, picking.homeScreenOpen], [true, false, false]);
   picking.chooseStartSeason(2026);
   save(picking);
   assert.equal(JSON.parse(picking.currentSaveText()).teamName, 'Williams', 'a backup is still the old career');
 
-  const back = reopen(old);
+  const back = opened(old);
   assert.deepEqual([back.teamName, back.careerStarted, back.homeScreenOpen], ['Williams', true, true], 'going back or refreshing opens the old career');
 
-  back.pickReplacementCareer();
-  const fresh = reopen(old);
+  await back.startNewCareer();
+  const fresh = opened(old);
   pick(fresh, 'Haas');
   save(fresh);
   assert.equal(fresh.replacingCareer, false);
   assert.equal(reopen(old).teamName, 'Haas');
+  assert.deepEqual((await shelf.list()).map(career => career.summary.teamName), ['Williams']);
 });
 
 test('Space and shortcuts do nothing to the career behind the home screen', () => {

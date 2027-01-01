@@ -213,7 +213,7 @@ test('a new search replaces the career in this browser only when it starts', () 
   const old = searching(50);
   saveForReal(old);
   const game = freshGame();
-  game.replacingCareer = true; game.careerResetInProgress = true;
+  game.replacingCareer = true; game.careerResetInProgress = true; game.careerPutAway = 'none';
   game.managerDraft = { ...game.managerDraft, name: 'Kim Noor' };
   game.finishManager();
   game.startWithoutTeam();

@@ -1,3 +1,4 @@
+import { CAREER_NAME_LENGTH } from '../domain/careers';
 import * as saveLoad from '../domain/save-load';
 import type { AppComponent } from '../app.component';
 
@@ -85,8 +86,8 @@ export class CloudSaveFeature {
         try {
           const payload = JSON.stringify(result?.payload);
           if (!saveLoad.isValidCareerSaveText(payload)) throw new Error('The selected cloud career has an unsupported or invalid save format.');
-          saveLoad.replaceSave(localStorage, payload, 'The loaded career could not be verified in browser storage.');
-          this.cloudRevision = result.revision; this.cloudSaveName = result.name; this.cloudMessage = 'Cloud career loaded. Reloading the game…'; window.location.reload();
+          this.cloudMessage = ''; this.cloudBusy = false;
+          void this.addCareer(payload, String(result.name ?? '').slice(0, CAREER_NAME_LENGTH));
         } catch (error:any) { this.cloudMessage = error?.message || 'Could not load cloud career.'; this.cloudBusy = false; }
       }, error: error => { this.handleCloudError(error, 'Could not load selected cloud career.'); this.cloudBusy = false; }
     });

@@ -152,6 +152,9 @@ import { QualifyingAndDraftFeature } from './features/qualifying-and-draft.featu
 import { SeasonRolloverFeature } from './features/season-rollover.feature';
 import { BoardAndOwnershipFeature } from './features/board-and-ownership.feature';
 import { PersistenceFeature } from './features/persistence.feature';
+import { CareersFeature } from './features/careers.feature';
+import { browserShelf } from './domain/career-shelf';
+import type { CareerShelf } from './domain/careers';
 import { CircuitSetupFeature } from './features/circuit-setup.feature';
 import { CarSeasonFeature } from './features/car-season.feature';
 import * as carDesign from './domain/car-design';
@@ -312,6 +315,14 @@ export class AppComponent {
   draftOpen = false;
   /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
   replacingCareer = false;
+  /** Which career was put away before this team selection. */
+  careerPutAway = '';
+  /** The place of this career among your careers, empty before its first save. */
+  careerSlotId = '';
+  /** Another tab has a different career open, so this one is no longer saved. */
+  careerElsewhere = false;
+  changingCareer = false;
+  careerShelf: CareerShelf = browserShelf;
   notificationSnoozes: Record<string,{untilYear:number;untilRound:number}> = {};
   notificationSnoozedHistory: {id:string;title:string;detail:string;category:string;icon:string;priority:'urgent'|'warning'|'info';tab:string;mailId?:string;dateLabel:string;historyType:'snoozed'}[] = [];
   commandPaletteQuery = '';
@@ -1200,6 +1211,7 @@ export interface AppComponent extends
   SeasonRolloverFeature,
   BoardAndOwnershipFeature,
   PersistenceFeature,
+  CareersFeature,
   CircuitSetupFeature,
   CarSeasonFeature,
   ContractTalksFeature,
@@ -1286,6 +1298,7 @@ applyFeatures(AppComponent, [
   SeasonRolloverFeature,
   BoardAndOwnershipFeature,
   PersistenceFeature,
+  CareersFeature,
   CircuitSetupFeature,
   CarSeasonFeature,
   ContractTalksFeature,

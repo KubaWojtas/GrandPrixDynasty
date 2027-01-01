@@ -2844,6 +2844,16 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .home-screen-replace h2{margin:0 0 12px;font:800 44px/1 'Barlow Condensed',sans-serif}.home-screen-replace p{margin:0 0 10px;color:#c3cad6;font-size:17px;line-height:1.5}.home-screen-replace p[role=status]{margin:12px 0 0;font-size:14px}.home-screen-replace p[role=status]:empty{display:none}
 .home-screen-replace div{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.home-screen-replace .ui-btn{min-height:48px;border-radius:10px;font-size:16px}.home-screen-replace .ui-btn:first-child{grid-column:1/-1}
 
+.careers{display:contents}.careers-main{align-self:start;width:100%;max-width:1328px;margin-top:24px}
+.careers-main h1{margin:0 0 10px -3px;font:800 clamp(62px,7.2vw,104px)/.95 'Barlow Condensed',sans-serif;text-transform:uppercase;outline:0}.careers-main>p{margin:0;color:#c3cad6;font-size:18px;line-height:1.5}.careers-main>small{color:var(--ui-soft);font-size:15px}
+.careers-main ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:16px;margin:28px 0 0;padding:0;list-style:none}
+.careers-card{display:flex;flex-direction:column;min-width:0;padding:24px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-surface)}
+.careers-card h2{display:flex;align-items:center;gap:12px;margin:0 0 12px;font:800 42px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;overflow-wrap:anywhere}.careers-card i{flex:none;width:14px;height:14px;border-radius:50%}
+.careers-card b{font-size:16px}.careers-card p{margin:4px 0 8px;color:#c3cad6;font-size:15px;line-height:1.5}.careers-card small{color:var(--ui-soft);font-size:13px}
+.careers-card>div{position:relative;display:flex;gap:12px;margin-top:auto;padding-top:24px}.careers-card .ui-btn{min-height:46px;border-radius:10px;background-color:#0b0e14;font-size:15px}.careers-card .ui-btn:first-child{min-width:150px}.careers-card .ui-btn-main{background-color:var(--ui-accent)}
+.careers-menu{position:absolute;z-index:2;top:calc(100% + 6px);left:162px;display:grid;min-width:180px;padding:6px;border:1px solid #394254;border-radius:10px;background:#171b24;box-shadow:0 16px 40px #00000080}.careers-menu button{min-height:42px;padding:8px 12px;border:0;border-radius:6px;background:none;color:var(--ui-text);font:600 15px/1.4 Inter,Arial,sans-serif;text-align:left;cursor:pointer}.careers-menu button:hover{background:#262d39}.careers-menu .careers-delete{color:#ff6b73}
+.home-screen-replace label{display:grid;gap:6px;margin-bottom:10px;font-size:15px;font-weight:600}.home-screen-replace input{min-height:46px;padding:8px 12px;border:1px solid #394254;border-radius:10px;background:#0b0e14;color:var(--ui-text);font:400 16px/1.4 Inter,Arial,sans-serif}.home-screen-replace form .ui-btn:first-child{grid-column:auto}
+
 @media(max-width:1280px),(max-height:760px){.home-screen-names{display:none}}
 @media(max-height:760px){.home-screen .home-screen-track{--slide:var(--slide-short,0)}}
 @media(max-width:900px){
@@ -2853,6 +2863,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
   .home-screen-main{align-self:end;width:100%;max-width:none;padding-top:232px}
   .home-screen-main h1{margin:0 0 16px -2px;font-size:clamp(66px,21vw,128px)}.home-screen-main h2{font-size:16px}.home-screen-main p{font-size:15px}.home-screen-main small{font-size:14px}
   .home-screen-actions{display:grid;gap:12px;margin:18px 0 14px}.home-screen-actions .ui-btn{min-height:50px}
+  .careers-main{margin-top:12px}.careers-main>p{font-size:15px}.careers-main>small{font-size:13px}.careers-main ul{margin-top:20px}.careers-card{padding:18px}.careers-card h2{font-size:34px}.careers-card>div{padding-top:14px}
   .home-screen-replace{padding:22px 20px}.home-screen-replace div{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:no-preference){.home-screen-car{animation:home-screen-roll-up 1s cubic-bezier(.16,1,.3,1)}@keyframes home-screen-roll-up{from{transform:translateY(46px)}}}

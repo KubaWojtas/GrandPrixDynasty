@@ -1,0 +1,38 @@
+    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" (click)="home.listOpen = false">Back</button></header>
+    <div class="careers-main">
+      <h1 #heading tabindex="-1">Your careers</h1>
+      <p>Pick the career you want to play. The others stay as you left them.</p>
+      <ul>
+        <li class="careers-card" *ngFor="let card of cards; trackBy: cardId">
+          <h2><i [style.background]="card.color" aria-hidden="true"></i>{{ card.title }}</h2>
+          <b>{{ card.line }}</b>
+          <p>{{ card.summary?.status }}<br *ngIf="card.summary?.place">{{ card.summary?.place }}</p>
+          <small>{{ card.played }}</small>
+          <div>
+            <button type="button" class="ui-btn" [class.ui-btn-main]="card.current" (click)="open(card)" [attr.aria-label]="'Continue ' + card.title">{{ home.label('open ' + card.id, 'Continue') }}</button>
+            <button type="button" class="ui-btn" *ngIf="card.id" (click)="toggleMenu(card, $event)" [attr.aria-expanded]="menu === card.id" [attr.aria-label]="'More for ' + card.title">More</button>
+            <div class="careers-menu" *ngIf="card.id && menu === card.id"><button type="button" (click)="choose(card, renaming)">Rename</button><button type="button" (click)="export(card)">Export a backup</button><button type="button" class="careers-delete" (click)="choose(card, deleting)">Delete</button></div>
+          </div>
+        </li>
+      </ul>
+      <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="home.run('new', home.newCareer)">{{ home.label('new', 'New career') }}</button><button type="button" class="ui-btn" (click)="importSave.emit()">{{ home.label('import', 'Import a save') }}</button></div>
+      <small>Your careers are saved in this browser. Export one under More to keep a copy somewhere safe.</small>
+    </div>
+
+    <dialog #renaming class="home-screen-replace" aria-labelledby="careers-rename-title">
+      <form (ngSubmit)="rename(renaming)">
+        <h2 id="careers-rename-title">Rename this career</h2>
+        <label>Name<input type="text" name="name" [(ngModel)]="newName" [maxlength]="nameLength" autocomplete="off" /></label>
+        <p>Leave it empty to use the name of the team.</p>
+        <div><button type="button" class="ui-btn" (click)="renaming.close()">Cancel</button><button type="submit" class="ui-btn ui-btn-main">{{ home.label('rename', 'Save name') }}</button></div>
+      </form>
+    </dialog>
+    <dialog #deleting class="home-screen-replace" aria-labelledby="careers-delete-title">
+      <ng-container *ngIf="chosen as card">
+        <h2 id="careers-delete-title">Delete {{ card.title }}?</h2>
+        <p>{{ card.summary?.seasonYear ? 'The ' + card.summary?.seasonYear + ' season and everything before it are' : 'This career is' }} removed from this browser. You cannot undo this.</p>
+        <p>Export a backup first if you might want it again.</p>
+        <div><button type="button" class="ui-btn" (click)="export(card)">{{ home.label('export ' + card.id, 'Export a backup') }}</button><button type="button" class="ui-btn" autofocus (click)="deleting.close()">Keep career</button><button type="button" class="ui-btn ui-btn-main" (click)="remove(deleting)">{{ home.label('delete', 'Delete career') }}</button></div>
+        <p role="status">{{ g?.toast }}</p>
+      </ng-container>
+    </dialog>
