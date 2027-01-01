@@ -38,7 +38,7 @@ export class RaceSoundFeature {
     const own = snapshot.entries.filter(entry => entry.fantasy), running = own.filter(entry => entry.status !== 'DNF');
     const before = new Set(race.liveSnapshots?.[this.liveRaceLap - 2]?.events ?? []);
     const news = snapshot.events.filter(event => !before.has(event) && own.some(car => event.includes(car.name)));
-    const atHome = snapshot.entries.filter(entry => entry.status !== 'DNF' && race.driverMinds?.[entry.name]?.home);
+    const atHome = snapshot.entries.filter(entry => entry.status !== 'DNF' && race.driverMinds?.[entry.name]?.home !== undefined);
     const decision = this.pendingRaceDecision;
     return {
       race: `${this.seasonYear}-${race.round}-${race.name}`, lap: this.liveRaceLap, lights: this.startLights, over: this.liveRaceOver, speed: this.racePlaybackSpeed,

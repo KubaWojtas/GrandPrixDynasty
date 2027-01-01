@@ -12,6 +12,7 @@ import type { DriverAttributeKey } from '../app.models';
 import { classifyCareerMail } from './career-inbox';
 import { restoreAgentTalks } from './agent-talks';
 import { restoreAwardsEvening } from './awards-evening';
+import { restoreHomeChoices } from './home-crowd';
 import { restoreStorylines } from './storylines';
 import { restoreTransferRules } from './transfer-rules';
 import { restoreFridayPractice } from './friday-practice';
@@ -326,6 +327,7 @@ export const restoreSaved = {
   contractTalkCooldowns(parsed: any) { return restoreContractTalkCooldowns(parsed?.contractTalkCooldowns); },
   agentTalks(parsed: any) { return restoreAgentTalks(parsed?.agentTalks); },
   awardsEvening(parsed: any) { return restoreAwardsEvening(parsed?.awardsEvening); },
+  homeRaceChoices(parsed: any) { return restoreHomeChoices(parsed?.homeRaceChoices); },
   storylines(parsed: any) { return restoreStorylines(parsed?.storylines); },
   transferRules(parsed: any) { return restoreTransferRules(parsed?.transferRules); },
   fridayPractice(parsed: any) { return restoreFridayPractice(parsed?.fridayPractice); },

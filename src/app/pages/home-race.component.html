@@ -1,0 +1,13 @@
+<button type="button" class="ui-btn home-race-back" (click)="g.leaveHomeRace()">{{ g.weekendMode() ? 'Back to the weekend' : 'Back to Home' }}</button>
+<div class="home-race-driver" *ngFor="let card of g.homeRaceCards()">
+  <section class="ui-card" [attr.aria-label]="'What the crowd does to ' + card.name"><div class="ui-head"><h2>What it does to him</h2><small>{{ card.name }}</small></div>
+    <strong class="home-race-title">{{ card.title }}</strong><p class="ui-soft">{{ card.numbers }}</p>
+    <div class="home-race-scale" aria-hidden="true"><i [class.weighs]="card.at < 50" [style.left.%]="card.at < 50 ? card.at : 50" [style.width.%]="card.at < 50 ? 50 - card.at : card.at - 50"></i></div>
+    <div class="home-race-ends" aria-hidden="true"><small>Weighs on him</small><small>Lifts him</small></div>
+    <div class="ui-row" *ngFor="let row of card.rows"><div><b>{{ row.title }}</b><small>{{ row.detail }}</small></div><strong [class]="'tone-' + row.tone">{{ row.tag }}</strong></div>
+  </section>
+  <section class="ui-card" [attr.aria-label]="'How do you handle ' + card.name + '?'"><div class="ui-head"><h2>How do you handle it?</h2><small>{{ g.homeChoiceLocked() ? 'Closed since qualifying' : 'Until qualifying starts' }}</small></div>
+    <div class="race-wings home-race-choice"><button type="button" *ngFor="let choice of choices" [attr.aria-pressed]="card.choice === choice.key" [disabled]="g.homeChoiceLocked()" (click)="g.chooseHomeRace(card.name, choice.key)"><b>{{ choice.label }}</b><small>{{ choice.detail }}</small></button></div>
+    <p class="ui-soft">{{ card.choice ? 'Press it again to take it back.' : 'Without a choice the crowd has its normal effect.' }} The effect is small: about as much as one trait.</p>
+  </section>
+</div>
