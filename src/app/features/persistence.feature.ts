@@ -23,6 +23,7 @@ import { partCategory } from '../domain/car-parts';
 import { oldCarWork, oldPartsRefund, oldRivalWork } from '../domain/old-car-development';
 import type { DevelopmentProject } from '../app.models';
 import { restoreFreeAgent } from '../domain/free-agent';
+import { CURRENT_CAREER_KEY, readCurrent } from '../domain/careers';
 import { homeGrid } from '../domain/home-grid';
 import { REPLACE_CAREER_KEY, writeHomeSummary, type HomeSummary } from '../domain/home-summary';
 import type { AppComponent } from '../app.component';
@@ -37,53 +38,25 @@ import { addMissingLeagues, restoreLeague } from '../domain/league-seasons';
 export class PersistenceFeature {
   leaveHomeScreen(this: AppComponent): void { this.homeScreenOpen = false; if (typeof window !== 'undefined') window.scrollTo?.(0, 0); }
 
-  /** Home screen → New career: reloads into team selection. The stored career is replaced only when a team is picked. */
-  pickReplacementCareer(this: AppComponent): void {
-    try { sessionStorage.setItem(REPLACE_CAREER_KEY, '1'); }
-    catch { this.toast = 'Team selection could not be opened. Check that this site may use storage, then try again.'; return; }
-    this.careerResetInProgress = true;
-    window.location.reload();
-  }
-
-  /** Back from team selection. A career that was about to be replaced is loaded again. */
+  /** Back from team selection. The career you came from is loaded again. */
   backToHomeScreen(this: AppComponent): void { if (this.replacingCareer) window.location.reload(); else this.homeScreenOpen = true; }
 
-  /** True when this load follows `pickReplacementCareer`. The request counts once, so a refresh opens the stored career. */
-  openedToReplaceCareer(this: AppComponent): boolean {
+  /** Which career was put away when this load follows `startNewCareer`, else null. The request counts once, so a refresh opens the stored career. */
+  openedToReplaceCareer(this: AppComponent): string | null {
     try {
-      if (!sessionStorage.getItem(REPLACE_CAREER_KEY)) return false;
+      const putAway = sessionStorage.getItem(REPLACE_CAREER_KEY);
       sessionStorage.removeItem(REPLACE_CAREER_KEY);
-      return true;
-    } catch { return false; }
+      return putAway;
+    } catch { return null; }
   }
 
-  /** Clears the stored career once its replacement is chosen. Returns false when the browser refuses. */
-  clearReplacedCareer(this: AppComponent): boolean {
-    try { saveLoad.clearCareerForNewStart(localStorage); }
-    catch { this.toast = 'The browser save could not be cleared. Check that this site may use storage, then try again.'; setTimeout(() => this.toast = '', 5000); return false; }
-    this.replacingCareer = false; this.careerResetInProgress = false;
-    return true;
-  }
-
-  /**
-   * Settings → Start over: closes the current career and reloads into team selection with a fresh state.
-   * Reloading (rather than resetting fields one by one) guarantees every system starts from its defaults.
-   */
-  startNewCareer(this: AppComponent): void {
-    if (!window.confirm('Start a new career?\n\nYour current career will be closed and you will go back to the home screen. A copy is kept in this browser when there is room, but to keep a file you can restore later, press Cancel and use EXPORT SAVE in Account & save options first.')) return;
-    this.stopAutoRace();
-    try {
-      saveLoad.clearCareerForNewStart(localStorage);
-    } catch {
-      this.toast = 'The browser save could not be cleared. Check that this site may use storage, then try again.';
-      setTimeout(() => this.toast = '', 5000);
-      return;
-    }
-    this.careerResetInProgress = true;
-    window.location.reload();
-  }
   persistSavePayload(this: AppComponent, payload: string): void {
+    this.careerElsewhere = this.openElsewhere();
+    if (this.careerElsewhere) { this.saveStatus = 'Not saved · another career is open'; return; }
+    // Opening a career can fill in missing parts, but behind the home screen nothing is played.
+    const changed = !this.homeScreenOpen && localStorage.getItem(saveLoad.SAVE_KEY) !== payload;
     saveLoad.writeSave(localStorage, payload);
+    this.noteCurrentCareer(changed);
     this.saveStatus = 'Autosaved locally';
     this.saveFailing = false;
     writeHomeSummary(localStorage, payload, this.homeSummary());
@@ -102,9 +75,9 @@ export class PersistenceFeature {
   /** The career as it is right now, so an export or upload is never older than what the player sees. */
   currentSaveText(this: AppComponent): string | null { return this.careerStarted || this.freeAgent ? saveLoad.buildSavePayload(this) : localStorage.getItem(saveLoad.SAVE_KEY); }
 
-  exportCareerSave(this: AppComponent): void {
+  exportCareerSave(this: AppComponent): void { this.downloadCareer(this.currentSaveText()); }
+  downloadCareer(this: AppComponent, raw: string | null): void {
     try {
-      const raw = this.currentSaveText();
       if (!raw || !saveLoad.isValidCareerSaveText(raw)) { this.toast = 'No valid career save is available to export.'; return; }
       const parsed = JSON.parse(raw);
       const year = Number.isInteger(parsed?.seasonYear) ? parsed.seasonYear : this.seasonYear;
@@ -125,16 +98,9 @@ export class PersistenceFeature {
     if (!file) return;
     try {
       if (file.size > 25 * 1024 * 1024) throw new Error('The backup is larger than 25 MB.');
-      const raw = await file.text();
-      const outer = JSON.parse(raw);
-      const candidate = outer?.format === 'f1-career-manager-save' ? outer.save : outer;
-      const payload = JSON.stringify(candidate);
-      if (!saveLoad.isValidCareerSaveText(payload)) throw new Error('This file is not a supported Grand Prix Dynasty save.');
-      saveLoad.replaceSave(localStorage, payload, 'The imported save could not be verified in browser storage.');
-      this.saveStatus = 'Backup imported'; this.toast = 'Backup imported. Reloading your career…';
-      window.location.reload();
+      await this.addCareer(this.careerInFile(await file.text()));
     } catch (error) {
-      this.toast = error instanceof Error ? `Import failed: ${error.message}` : 'Import failed. The existing career was not replaced.';
+      this.toast = error instanceof Error ? `Import failed: ${error.message}` : 'Import failed. Your careers were not changed.';
       setTimeout(() => this.toast = '', 6000);
     } finally { input.value = ''; }
   }
@@ -156,9 +122,13 @@ export class PersistenceFeature {
   }
   load(this: AppComponent): void {
     // Saving stays off until a team is picked, so nothing touches the stored career.
-    if (this.openedToReplaceCareer()) { this.replacingCareer = true; this.careerResetInProgress = true; this.homeScreenOpen = false; return; }
+    const putAway = this.openedToReplaceCareer();
+    if (putAway) { this.careerPutAway = putAway; this.replacingCareer = true; this.careerResetInProgress = true; this.homeScreenOpen = false; return; }
     try {
       const recovered = saveLoad.recoverSave(localStorage);
+      // Without a readable career its place is free, so an older copy on the shelf is listed again and never overwritten.
+      if (!recovered.value) localStorage.removeItem(CURRENT_CAREER_KEY);
+      this.careerSlotId = readCurrent(localStorage)?.id ?? '';
       const value = recovered.value;
       if (recovered.status) this.saveStatus = recovered.status;
       if (recovered.status === 'Save needs recovery') throw new Error('The current save is invalid and no valid backup was found.');

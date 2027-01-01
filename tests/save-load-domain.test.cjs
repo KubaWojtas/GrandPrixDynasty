@@ -12,7 +12,7 @@ const goldenFields = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/s
 /** In-memory stand-in for localStorage; `dropWrites` simulates a full or blocked store. */
 function memoryStorage(initial = {}, { dropWrites = false } = {}) {
   const data = new Map(Object.entries(initial));
-  return { data, getItem: key => (data.has(key) ? data.get(key) : null), setItem: (key, value) => { if (!dropWrites) data.set(key, String(value)); } };
+  return { data, getItem: key => (data.has(key) ? data.get(key) : null), setItem: (key, value) => { if (!dropWrites) data.set(key, String(value)); }, removeItem: key => void data.delete(key) };
 }
 const validSave = extra => JSON.stringify({ careerStarted: true, completedRaces: [], ...extra });
 
@@ -75,19 +75,15 @@ test('writeSave refuses invalid payloads and does not back up an invalid current
   assert.equal(storage.data.has(save.SAVE_BACKUP_KEY), false);
 });
 
-test('writeSave and replaceSave report a write that cannot be read back', () => {
+test('writeSave and placeCareer report a write that cannot be read back', () => {
   assert.throws(() => save.writeSave(memoryStorage({}, { dropWrites: true }), validSave()), /Save verification failed/);
-  assert.throws(() => save.replaceSave(memoryStorage({}, { dropWrites: true }), validSave(), 'cannot verify'), /cannot verify/);
+  assert.throws(() => save.placeCareer(memoryStorage({}, { dropWrites: true }), validSave()), /could not be read back/);
 });
 
-test('replaceSave backs up the current valid save before replacing it', () => {
-  const storage = memoryStorage({ [save.SAVE_KEY]: validSave({ n: 1 }) });
-  save.replaceSave(storage, validSave({ n: 2 }), 'x');
-  assert.equal(storage.getItem(save.SAVE_BACKUP_KEY), validSave({ n: 1 }));
-  assert.equal(storage.getItem(save.SAVE_KEY), validSave({ n: 2 }));
-  const broken = memoryStorage({ [save.SAVE_KEY]: 'garbage' });
-  save.replaceSave(broken, validSave(), 'x');
-  assert.equal(broken.data.has(save.SAVE_BACKUP_KEY), false);
+test('placeCareer leaves no backup of the career that was there', () => {
+  const storage = memoryStorage({ [save.SAVE_KEY]: validSave({ n: 2 }), [save.SAVE_BACKUP_KEY]: validSave({ n: 1 }), [save.SAVE_PREVIOUS_BACKUP_KEY]: validSave({ n: 1 }), [save.SAVE_CORRUPT_KEY]: 'garbage' });
+  save.placeCareer(storage, validSave({ n: 9 }));
+  assert.deepEqual([...storage.data], [[save.SAVE_KEY, validSave({ n: 9 })]]);
 });
 
 test('recoverSave returns a valid or missing save untouched', () => {
@@ -115,7 +111,7 @@ test('the component delegates saving, validation, backups and recovery to the do
   assert.match(component, /saveLoad\.buildSavePayload\(this\)/);
   assert.match(component, /saveLoad\.writeSave\(localStorage, payload\)/);
   assert.match(component, /saveLoad\.recoverSave\(localStorage\)/);
-  assert.equal((component.match(/saveLoad\.replaceSave\(localStorage/g) ?? []).length, 2);
+  assert.match(component, /placeCareer\(localStorage, save\)/);
   assert.doesNotMatch(component, /localStorage\.setItem\('f1-draft-race-v2(?:-backup)?'/);
   assert.doesNotMatch(component, /localStorage\.getItem\('f1-draft-race-v2'\)/);
   assert.doesNotMatch(component, /private isValidCareerSaveText/);

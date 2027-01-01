@@ -17,7 +17,7 @@ export type HomeSummary = {
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 const KEY = 'gpd-home-summary-v1';
-/** Set for one reload: the game then opens on team selection without loading the stored career. */
+/** Set for one reload: the game then opens on team selection without loading the stored career. Holds which career was put away. */
 export const REPLACE_CAREER_KEY = 'gpd-replace-career';
 
 /** Written after each save. Its length ties it to that save, so an imported or restored career never shows old lines. */

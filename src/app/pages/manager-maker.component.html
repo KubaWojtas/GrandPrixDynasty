@@ -1,5 +1,5 @@
     <form class="manager-form" (ngSubmit)="finish()" novalidate>
-      <button type="button" class="ui-btn" (click)="g.leaveManagerMaker()">{{ g.replacingCareer ? 'Back, keep my career' : 'Back' }}</button>
+      <button type="button" class="ui-btn" (click)="g.leaveManagerMaker()">{{ g.replacingCareer ? 'Back to my career' : 'Back' }}</button>
       <h1>Who are you?</h1>
       <div class="manager-who">
         <label for="manager-name">Your name<input id="manager-name" name="name" type="text" maxlength="40" autocomplete="off" [(ngModel)]="g.managerDraft.name" (ngModelChange)="g.managerProblem = ''" [attr.aria-invalid]="!!g.managerProblem" aria-describedby="manager-problem"></label>

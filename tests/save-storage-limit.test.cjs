@@ -84,14 +84,13 @@ test('the only valid career is never dropped to make room', () => {
   assert.equal(storage.getItem(save.SAVE_BACKUP_KEY), backup);
 });
 
-test('importing a career keeps the replaced one as backup, or refuses', () => {
+test('another career takes the place of the stored one, or that one stays', () => {
   const full = { [save.SAVE_PREVIOUS_BACKUP_KEY]: career(1, 1_700_000), [save.SAVE_BACKUP_KEY]: career(2, 1_700_000), [save.SAVE_KEY]: career(3, 1_700_000) };
   const storage = limitedStorage(full);
-  save.replaceSave(storage, career(50, 2_500_000), 'x');
+  save.placeCareer(storage, career(50, 4_500_000));
   assert.equal(roundOf(storage.getItem(save.SAVE_KEY)), 50);
-  assert.equal(roundOf(storage.getItem(save.SAVE_BACKUP_KEY)), 3);
   const tooBig = limitedStorage(full);
-  assert.throws(() => save.replaceSave(tooBig, career(50, 4_500_000), 'x'));
+  assert.throws(() => save.placeCareer(tooBig, career(50, 5_500_000)));
   assert.equal(roundOf(tooBig.getItem(save.SAVE_KEY)), 3);
 });
 

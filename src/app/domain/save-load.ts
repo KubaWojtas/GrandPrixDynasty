@@ -5,7 +5,7 @@ export const SAVE_KEY = 'f1-draft-race-v2';
 export const SAVE_BACKUP_KEY = 'f1-draft-race-v2-backup';
 export const SAVE_PREVIOUS_BACKUP_KEY = 'f1-draft-race-v2-previous-backup';
 export const SAVE_CORRUPT_KEY = 'f1-draft-race-v2-corrupt';
-/** Where the replaced career is kept when the player starts over from Settings. */
+/** Where older versions kept the career you started over from. It only makes room now. */
 export const SAVE_BEFORE_RESET_KEY = 'f1-draft-race-v2-before-reset';
 export const SAVE_SCHEMA_VERSION = 4;
 export const SAVE_FORMAT_VERSION = 5;
@@ -201,16 +201,27 @@ export function writeSave(storage: SaveStorage, payload: string): void {
   if (!written || written !== payload || !isValidCareerSaveText(written)) throw new Error('Save verification failed.');
 }
 
-/** Replaces the stored save with an imported or downloaded one, backing up the current valid save first. Throws `unverifiedMessage` if the write cannot be read back. */
-export function replaceSave(storage: SaveStorage, payload: string, unverifiedMessage: string): void {
-  const current = storage.getItem(SAVE_KEY);
-  // The career being replaced is kept as the backup, so if both do not fit, the replacement is refused.
-  if (current && isValidCareerSaveText(current) && !trySet(storage, SAVE_BACKUP_KEY, current)) {
-    storage.removeItem?.(SAVE_PREVIOUS_BACKUP_KEY);
-    storage.setItem(SAVE_BACKUP_KEY, current);
+/** Removes the backups and the damaged save. */
+export function dropCopies(storage: { removeItem(key: string): void }): void { for (const key of [SAVE_BACKUP_KEY, SAVE_PREVIOUS_BACKUP_KEY, SAVE_CORRUPT_KEY]) storage.removeItem(key); }
+
+/** Empties the place of the career, backups included: otherwise a damaged save would be "recovered" to the career that was there before. */
+export function clearCareer(storage: SaveStorage & { removeItem(key: string): void }): void {
+  dropCopies(storage);
+  storage.removeItem(SAVE_KEY);
+  if (storage.getItem(SAVE_KEY) !== null) throw new Error('The browser did not allow the career save to be cleared.');
+}
+
+/** Puts another career in the place of the stored one. When it does not fit, the stored career comes back and this throws. */
+export function placeCareer(storage: SaveStorage & { removeItem(key: string): void }, payload: string): void {
+  const before = storage.getItem(SAVE_KEY);
+  clearCareer(storage);
+  try {
+    storeCareer(storage, payload, false);
+    if (storage.getItem(SAVE_KEY) !== payload) throw new Error('The career could not be read back.');
+  } catch (error) {
+    if (before !== null) storage.setItem(SAVE_KEY, before); else storage.removeItem(SAVE_KEY);
+    throw error;
   }
-  storeCareer(storage, payload, true);
-  if (storage.getItem(SAVE_KEY) !== payload) throw new Error(unverifiedMessage);
 }
 
 export type RecoveredSave = { value: string | null; status?: 'Recovered from backup' | 'Save needs recovery' };
@@ -227,26 +238,4 @@ export function recoverSave(storage: SaveStorage): RecoveredSave {
   trySet(storage, SAVE_CORRUPT_KEY, value);
   storeCareer(storage, backup, true);
   return { value: backup, status: 'Recovered from backup' };
-}
-
-/**
- * Clears the career save and its backups, so the next load starts a fresh career. The backups must go too:
- * otherwise a later invalid save would be "recovered" to the career the player chose to leave.
- *
- * The current save (or, if it is unreadable, its newest valid backup) is kept under SAVE_BEFORE_RESET_KEY when
- * there is room. Browsers allow only a few megabytes per site, and a long career is stored three times (save and
- * two backups), so every save key is removed before the copy is written. If the copy still does not fit, the
- * reset goes ahead without it: a full storage must not stop the player from starting over.
- * Returns whether a previous career was kept.
- */
-export function clearCareerForNewStart(storage: SaveStorage & { removeItem(key: string): void }): boolean {
-  const candidates = [SAVE_KEY, SAVE_BACKUP_KEY, SAVE_PREVIOUS_BACKUP_KEY].map(key => storage.getItem(key));
-  const previous = candidates.find((value): value is string => !!value && isValidCareerSaveText(value)) ?? null;
-  for (const key of [SAVE_KEY, SAVE_BACKUP_KEY, SAVE_PREVIOUS_BACKUP_KEY, SAVE_CORRUPT_KEY, SAVE_BEFORE_RESET_KEY]) storage.removeItem(key);
-  if (storage.getItem(SAVE_KEY) !== null) throw new Error('The browser did not allow the career save to be cleared.');
-  if (!previous) return false;
-  try { storage.setItem(SAVE_BEFORE_RESET_KEY, previous); } catch { /* No room for the copy: start over without it. */ }
-  if (storage.getItem(SAVE_BEFORE_RESET_KEY) === previous) return true;
-  storage.removeItem(SAVE_BEFORE_RESET_KEY);
-  return false;
 }
