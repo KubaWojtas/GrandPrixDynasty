@@ -2,6 +2,7 @@
 
   @defer (on immediate) { <section class="profile-overlay" *ngIf="profilePanelOpen" (click)="closeProfilePanel()" aria-label="Player account and save options" gpdAccountDialog [g]="this"></section> }
   @defer (on immediate) { <section class="draft" *ngIf="draftOpen" aria-label="Draft season" gpdDraftSeason [g]="this"></section> }
+  @defer (on immediate) { <section class="draft friends" *ngIf="draftFriendsOpen" [hidden]="draftOpen" aria-label="Draft with friends" gpdDraftFriends [g]="this"></section> }
   @defer (on immediate) { <section class="team-picker manager-maker" *ngIf="makingManager()" aria-label="Your manager" gpdManagerMaker [g]="this"></section> }
   <section class="team-picker" *ngIf="!homeScreenOpen && !careerStarted && !freeAgent && managerReady && !teamMakerOpen" gpdCareerStart [g]="this"></section>
   @defer (on immediate) { <section class="team-picker team-maker" *ngIf="makingTeam()" aria-label="Your team" gpdTeamMaker [g]="this"></section> }

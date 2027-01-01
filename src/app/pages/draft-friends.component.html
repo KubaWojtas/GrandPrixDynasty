@@ -1,0 +1,67 @@
+    <ng-container *ngIf="group as open">
+      <header class="draft-top friends-top"><button type="button" class="ui-btn" (click)="back()">Back</button><p>{{ open.name }}</p>
+        <div><span><small>Invite code</small><b>{{ showCode(open.code) }}</b></span><button type="button" class="ui-btn" (click)="copy()">{{ copied ? 'Copied' : 'Copy' }}</button><button type="button" class="ui-btn" [disabled]="state.busy" (click)="refresh()">Refresh</button></div></header>
+      <div class="friends-round">
+        <h1 tabindex="-1">{{ heading.title }}</h1>
+        <p>{{ heading.note }}</p>
+        <div class="friends-labels" aria-hidden="true" *ngIf="done"><span>Drivers</span><span>Reserve</span><span>Engine and principal</span><span>Points</span></div>
+        <ol class="friends-table">
+          <li *ngFor="let row of rows" [class.own]="row.own" [style.--team]="row.color">
+            <span class="friends-place" *ngIf="done">{{ row.place ?? '–' }}</span><i></i>
+            <b class="friends-name"><button type="button" *ngIf="row.picks; else plain" (click)="watch(row)" [attr.aria-label]="'See the season of ' + row.name">{{ row.name }}</button><ng-template #plain>{{ row.name }}</ng-template><small>{{ winsText(row.wins) }}</small></b>
+            <ng-container *ngIf="row.picks as picks; else far">
+              <span class="friends-picks"><b>{{ driverPicks(picks)[0].name }} {{ driverPicks(picks)[0].season }}</b><b>{{ driverPicks(picks)[1].name }} {{ driverPicks(picks)[1].season }}</b></span>
+              <span class="friends-picks friends-reserve">{{ driverPicks(picks)[2].name }} {{ driverPicks(picks)[2].season }}</span>
+              <span class="friends-picks"><span>{{ picks.engine?.name }} {{ picks.engine?.season }}</span><span>{{ picks.principal?.name }} {{ picks.principal?.season }}</span></span>
+              <strong>{{ row.points }}<em> points</em></strong>
+            </ng-container>
+            <ng-template #far><span class="friends-status" [class.done]="row.done">{{ row.status }}</span></ng-template>
+          </li>
+        </ol>
+        <p class="friends-problem" role="alert">{{ leaving.open ? '' : state.problem }}</p>
+        <div class="friends-actions">
+          <button type="button" class="ui-btn ui-btn-main" *ngIf="!done" (click)="play(round)">{{ started ? 'Go on with your draft' : 'Start your draft' }}</button>
+          <ng-container *ngIf="done && round === roundNow(open)"><button type="button" class="ui-btn ui-btn-main" *ngIf="first.own" [disabled]="state.busy" (click)="newRound()">Start a new round</button><small>{{ first.own ? 'You start the rounds in this group. Whoever is not done can still finish this one.' : first.name + ' starts the next round.' }}</small></ng-container>
+          <small *ngIf="!done">Five picks, and one season that counts.</small>
+        </div>
+        <div class="friends-more">
+          <button type="button" class="ui-btn" *ngIf="round > 1" (click)="see(round - 1)">See round {{ round - 1 }}</button>
+          <button type="button" class="ui-btn" *ngIf="round < roundNow(open)" (click)="see(round + 1)">See round {{ round + 1 }}</button>
+          <button type="button" class="ui-link" (click)="state.problem = ''; leaving.showModal()">Leave group</button>
+        </div>
+        <p class="friends-waiting" *ngIf="waiting.length">{{ waiting.length === 1 ? 'Round ' + waiting[0] + ' still waits' : 'Rounds ' + waiting.join(', ') + ' still wait' }} for your draft. Until then the rounds won leave {{ waiting.length === 1 ? 'it' : 'them' }} out.</p>
+      </div>
+      <dialog #leaving class="home-screen-replace" aria-labelledby="friends-leave-title">
+        <h2 id="friends-leave-title">Leave {{ open.name }}?</h2>
+        <p>{{ open.order.length === 1 ? 'You are the only player, so the group is deleted.' : 'Your picks and points are removed from the group.' }} You cannot undo this.</p>
+        <p class="friends-problem" role="alert">{{ state.problem }}</p>
+        <div><button type="button" class="ui-btn" (click)="leaving.close()">Stay</button><button type="button" class="ui-btn ui-btn-main" [disabled]="state.busy" (click)="leave(leaving)">{{ state.busy ? 'Leaving…' : 'Leave group' }}</button></div>
+      </dialog>
+    </ng-container>
+
+    <div class="friends-start" *ngIf="!group">
+      <div>
+        <button type="button" class="ui-btn" (click)="back()">Back</button>
+        <h1 tabindex="-1">Draft with friends</h1>
+        <p>Everyone drafts from the same cards. The best season wins.</p>
+        <p class="friends-problem" role="alert">{{ missing || state.problem }}</p>
+        <section class="friends-panel" aria-labelledby="friends-groups" *ngIf="state.groups.length">
+          <h2 id="friends-groups">Your groups</h2>
+          <ul><li *ngFor="let mine of state.groups"><span><b>{{ mine.name }}</b><small>Round {{ roundNow(mine) }}. {{ yourTurn(mine) ? 'It is your turn.' : 'You are done.' }}</small></span><button type="button" class="ui-btn" [disabled]="state.busy" (click)="open(mine)" [attr.aria-label]="'Open ' + mine.name">Open</button></li></ul>
+        </section>
+        <p role="status" *ngIf="state.busy && !state.loaded">Looking for your groups.</p>
+        <label class="friends-field">Your name in the group<input type="text" name="player" [maxlength]="maxName" autocomplete="nickname" [(ngModel)]="playerName" /></label>
+        <form class="friends-panel" (ngSubmit)="create()"><h2>Start a group</h2>
+          <div><label class="friends-field">Group name<input type="text" name="group" [maxlength]="maxName" autocomplete="off" [(ngModel)]="groupName" /></label><button type="submit" class="ui-btn ui-btn-main" [disabled]="state.busy">Create group</button></div>
+          <small>You get a code to share. 2 to 8 players.</small></form>
+        <form class="friends-panel" (ngSubmit)="join()"><h2>Join a group</h2>
+          <div><label class="friends-field">Code from your friend<input type="text" name="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" [(ngModel)]="code" /></label><button type="submit" class="ui-btn" [disabled]="state.busy">Join group</button></div>
+          <small>You join the round that is being played now.</small></form>
+        <p class="friends-note">{{ account.user ? 'New groups go to your account, so you can open them on another device.' : 'You do not need an account. Without one, your groups can only be opened in this browser.' }} The group sees your name, your picks and your points, never an email address. They are kept online until you leave the group.</p>
+      </div>
+      <svg viewBox="0 0 720 1000" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g transform="translate(420 110) rotate(24)">
+        <path d="M-180 -500H180V1400H-180z" fill="#151a23" /><path d="M-172 -500V1400M172 -500V1400" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="3" />
+        <rect *ngFor="let block of kerb" x="-194" width="14" height="48" [attr.y]="block * 48 - 500" [attr.fill]="block % 2 ? '#f4f5f7' : '#f53b45'" [attr.opacity]="block % 2 ? 0.55 : 0.8" />
+        <g *ngFor="let color of colors; index as index" [attr.transform]="'translate(' + (index % 2 ? 78 : -78) + ' ' + (index * 98) + ') scale(1.25)'"><path d="M-32 -46V-64H32V-46" fill="none" stroke="#f4f5f7" stroke-opacity=".75" stroke-width="3" /><g gpdTopCar [color]="color"></g></g>
+      </g></svg>
+    </div>

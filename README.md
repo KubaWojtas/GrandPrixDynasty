@@ -25,8 +25,9 @@ Players can play without an account. With one (Google, or an email address and p
 
 - `src/app/account/`: the sign-in and the storage. `firebase-config.ts` holds the web app of the Firebase project and the address for privacy questions. While that address is empty, accounts are hidden on the public site.
 - `firestore.rules`: each player reaches only their own careers, and two devices cannot overwrite each other unseen. Publish them with `firebase deploy --only firestore:rules`.
+- `src/app/account/firebase-groups.ts` and `draft-group-state.ts`: draft groups with friends. They need no account: a player without one gets an anonymous sign-in, apart from any account. The project needs "Anonymous" switched on under the sign-in methods.
 - On your own computer the game always uses the Firebase emulators, never real accounts. Start them with `npm run accounts` (needs Java 21) next to `npm start`. Everything in them is gone when they stop.
-- `npm run test:accounts` checks the accounts and the rules against the emulators.
+- `npm run test:accounts` checks the accounts, the draft groups and the rules against the emulators.
 
 ## Backend (optional: historical data)
 
@@ -81,7 +82,7 @@ Every car has an engine, an aero and a chassis strength. Together they make the 
 | `npm run audit:balance` | 100-seed, 10-season rival and balance diagnostics |
 | `npm run audit:release` | Release-readiness checks |
 | `npm run audit:cloud-save`, `audit:security`, `audit:cloud-sync` | Backend checks |
-| `npm run test:accounts` | Accounts and their security rules, in the Firebase emulators |
+| `npm run test:accounts` | Accounts, draft groups and their security rules, in the Firebase emulators |
 | `npm run check:release` | All of the above in sequence |
 
 On Windows, if `npm test` reports that it cannot find `tests/*.test.cjs`, run `node --test tests/*.test.cjs` from Git Bash instead.

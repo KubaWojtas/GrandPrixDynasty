@@ -1,17 +1,17 @@
-import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { Bytes, collection, connectFirestoreEmulator, doc, getDocs, getFirestore, runTransaction, serverTimestamp, writeBatch, type DocumentData } from 'firebase/firestore/lite';
+import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { Bytes, collection, doc, getDocs, runTransaction, serverTimestamp, writeBatch, type DocumentData } from 'firebase/firestore/lite';
 import type { AccountCareer } from '../domain/account-careers';
 import type { AccountUser, CareerAccount } from '../domain/account-save';
-import { firebaseConfig, useEmulators } from './firebase-config';
+import { connect, gameConfig } from './firebase-connect';
+import { useEmulators } from './firebase-config';
+import { leaveAllGroups } from './firebase-groups';
 
 /**
  * Accounts with Firebase. Loaded only for players who sign in, so nobody else waits for it.
  * `users/{uid}/careers/{id}` holds what a card shows, `users/{uid}/saves/{id}` the compressed career.
  */
-export function firebaseAccount(config = useEmulators() ? { apiKey: 'demo', projectId: 'demo-grand-prix-dynasty', authDomain: 'demo-grand-prix-dynasty.firebaseapp.com' } : firebaseConfig, emulators = useEmulators()): CareerAccount {
-  const app = initializeApp(config), auth = getAuth(app), db = getFirestore(app);
-  if (emulators) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085); }
+export function firebaseAccount(config = gameConfig(), emulators = useEmulators()): CareerAccount {
+  const { auth, db } = connect('account', config, emulators);
 
   const asUser = (user: User): AccountUser => ({ id: user.uid, email: user.email ?? '', google: !user.providerData.some(provider => provider.providerId === 'password') });
   const me = (): User => { if (!auth.currentUser) throw Object.assign(new Error('Signed out.'), { code: 'permission-denied' }); return auth.currentUser; };
@@ -53,6 +53,7 @@ export function firebaseAccount(config = useEmulators() ? { apiKey: 'demo', proj
       if (asUser(user).google) await reauthenticateWithPopup(user, new GoogleAuthProvider());
       else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
       for (const card of (await getDocs(cards())).docs) await this.remove(card.id);
+      await leaveAllGroups(db, user.uid);
       await deleteUser(user);
     },
   };

@@ -14,7 +14,7 @@
     "audit:release": "node scripts/release-readiness-audit.cjs",
     "check:release": "npm test && npm run test:career && npm run audit:integration && npm run audit:balance && npm run audit:release && npm run audit:cloud-save && npm run audit:security && npm run audit:cloud-sync",
     "accounts": "npx --yes firebase-tools@15 emulators:start --project demo-grand-prix-dynasty --only auth,firestore",
-    "test:accounts": "npx --yes firebase-tools@15 emulators:exec --project demo-grand-prix-dynasty --only auth,firestore \"node --test tests/emulators/accounts.test.cjs\"",
+    "test:accounts": "npx --yes firebase-tools@15 emulators:exec --project demo-grand-prix-dynasty --only auth,firestore \"node --test --test-concurrency=1 tests/emulators/accounts.test.cjs tests/emulators/groups.test.cjs\"",
     "audit:cloud-save": "node scripts/cloud-save-architecture-audit.cjs",
     "audit:security": "node scripts/account-security-audit.cjs",
     "audit:cloud-sync": "node scripts/cloud-sync-audit.cjs"

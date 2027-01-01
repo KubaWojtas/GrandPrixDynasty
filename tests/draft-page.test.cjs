@@ -152,7 +152,7 @@ test('the same team can run a new season, and a new draft starts with five empty
   page.startOver();
   assert.deepEqual([page.result, page.state.best, page.lights().filter(light => light.card).length], [null, kept, 0]);
   const html = read('pages/draft-season.component.html');
-  assert.match(html, /\(click\)="startOver\(\)"[^>]*><span><small>Next step<\/small><b>Draft again</);
+  assert.match(html, /\(click\)="group \? close\(\) : startOver\(\)"[^>]*><span><small>Next step<\/small><b>\{\{ group \? 'Back to the group' : 'Draft again' \}\}</);
   assert.match(html, /\(click\)="again\(\)">Same team, new season</);
 });
 
@@ -233,7 +233,7 @@ test('the race and result screens look like the career: its header, the track, a
   const bars = html.match(/<button type="button" class="draft-next"[\s\S]*?<\/button>/g);
   assert.equal(bars.length, 2);
   assert.match(bars[0], /\(click\)="nextRace\(\)"/);
-  assert.match(bars[1], /\(click\)="startOver\(\)"[\s\S]*Draft again/);
+  assert.match(bars[1], /\(click\)="group \? close\(\) : startOver\(\)"[\s\S]*Draft again/);
 });
 
 test('the next step names the race that comes next, and the season result after the last race', async () => {

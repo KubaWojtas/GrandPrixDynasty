@@ -156,7 +156,7 @@ test('a password needs 12 characters with a capital, a small letter, a number an
 test('accounts go online only with a privacy address, and never from a developer computer', () => {
   assert.equal(config.accountsAvailable(), !!config.PRIVACY_CONTACT, 'players must be able to ask about their data');
   assert.ok(!('measurementId' in config.firebaseConfig));
-  const source = fs.readFileSync(path.join(__dirname, '../src/app/account/firebase-account.ts'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '../src/app/account/firebase-connect.ts'), 'utf8');
   assert.match(source, /useEmulators\(\) \? \{ apiKey: 'demo'/);
 });
 
