@@ -31,6 +31,8 @@ export type PendingTalk = {
   /** The rival team he is waiting for, when no answer-by date stops him. */
   waitingFor?: string;
   waitedWeek?: boolean;
+  /** Races of the season already run when this wait began: only later results change his price. */
+  racesAtSend?: number;
   mailId?: string;
 };
 
@@ -80,6 +82,28 @@ export function replyDelayDays(input: { kind: TalkKind; generous: boolean; hardB
   if (input.kind === 'staff' || input.unattached) return 1 + (seed % 2);
   if (input.hardBargain || input.star) return 3 + (seed % 3);
   return 2 + (seed % 2);
+}
+
+/** A result that changes what a driver asks: a collision or a crash put him out of the race. */
+export type WaitResult = { race: string; kind: 'win' | 'podium' | 'crash' | 'collision' };
+const FORM_SHIFT: Record<WaitResult['kind'], number> = { win: 0.1, podium: 0.06, crash: -0.06, collision: -0.06 };
+/** The most his results can move his price, up or down. */
+export const FORM_LIMIT = 0.15;
+
+export const limitForm = (shift: number): number => Math.max(-FORM_LIMIT, Math.min(FORM_LIMIT, shift));
+
+/** What the results while you waited add to his price: 0.06 is 6% more. */
+export function formShift(results: readonly WaitResult[]): number {
+  return limitForm(results.reduce((sum, result) => sum + FORM_SHIFT[result.kind], 0));
+}
+
+/** "His podium at the Monaco Grand Prix has raised his price.", or '' without such results. */
+export function formLine(results: readonly WaitResult[]): string {
+  if (!results.length) return '';
+  const shift = formShift(results), many = results.length > 1;
+  const story = results.map(result => `his ${result.kind} at the ${result.race}`).join(' and ');
+  const effect = Math.abs(shift) < 0.001 ? 'balance each other out' : `${many ? 'have' : 'has'} ${shift > 0 ? 'raised' : 'lowered'} his price`;
+  return `H${story.slice(1)} ${effect}.`;
 }
 
 /** Days a driver waits to see whether a bigger team makes its move. */
@@ -188,6 +212,7 @@ export function restoreAgentTalks(raw: unknown): AgentTalksState {
         rumour: rumour && text(rumour['team']) ? { team: text(rumour['team']), real: rumour['real'] === true } : undefined,
         waitingFor: text(talk['waitingFor']) || undefined,
         waitedWeek: talk['waitedWeek'] === true || undefined,
+        racesAtSend: Number.isInteger(talk['racesAtSend']) ? talk['racesAtSend'] as number : undefined,
         mailId: text(talk['mailId']) || undefined,
       });
     }

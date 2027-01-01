@@ -222,7 +222,7 @@ export class AgentTalksFeature {
     const talk: PendingTalk = {
       id: this.nextTalkId(), kind: 'market', target: target.name, team: target.currentTeam,
       sentIso: this.careerCalendarDateIso, replyIso: talks.addDays(this.careerCalendarDateIso, days), status: 'waiting',
-      snapshot: this.captureTalkState(), answerBy: this.talkAnswerBy, rumour, waitingFor,
+      snapshot: this.captureTalkState(), answerBy: this.talkAnswerBy, rumour, waitingFor, racesAtSend: this.completedRaces.length,
     };
     this.agentTalks.pending = [...this.agentTalks.pending, talk];
     this.revealDriverWish(target.name);
@@ -270,7 +270,7 @@ export class AgentTalksFeature {
     });
     const pending: PendingTalk = {
       id: this.nextTalkId(), kind, target: flow.target, sentIso: this.careerCalendarDateIso,
-      replyIso: talks.addDays(this.careerCalendarDateIso, days), status: 'waiting', snapshot: this.captureTalkState(), answerBy: 'none',
+      replyIso: talks.addDays(this.careerCalendarDateIso, days), status: 'waiting', snapshot: this.captureTalkState(), answerBy: 'none', racesAtSend: this.completedRaces.length,
     };
     this.agentTalks.pending = [...this.agentTalks.pending, pending];
     this.closeNegotiation();

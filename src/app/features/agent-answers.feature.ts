@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import * as talks from '../domain/agent-talks';
-import type { PendingTalk } from '../domain/agent-talks';
+import { roundSalary } from '../domain/contract-negotiation';
+import { retirementOf } from '../domain/retirement';
+import type { PendingTalk, WaitResult } from '../domain/agent-talks';
 import type { AppComponent } from '../app.component';
 import type { CareerMarketDriver, MarketCompetingOffer } from '../app.models';
 
@@ -22,6 +24,57 @@ export class AgentAnswersFeature {
     else this.contractAgentAnswers(talk);
   }
 
+  /** His wins, podiums and accidents since the wait began. A car that breaks down is not his fault and does not count. */
+  resultsWhileWaiting(this: AppComponent, talk: PendingTalk): WaitResult[] {
+    if (talk.racesAtSend === undefined) return [];
+    // Fewer races than when the wait began: a new season has started.
+    const races = this.completedRaces.slice(this.completedRaces.length < talk.racesAtSend ? 0 : talk.racesAtSend);
+    return races.flatMap((race): WaitResult[] => {
+      const result = [...(race.results ?? []), ...(race.fantasyResults ?? [])].find(item => item.name === talk.target);
+      if (!result) return [];
+      if (result.status !== 'DNF') return result.position === 1 ? [{ race: race.name, kind: 'win' }] : result.position === 2 || result.position === 3 ? [{ race: race.name, kind: 'podium' }] : [];
+      const cause = retirementOf(talk.target, race.raceEvents ?? [])?.cause;
+      return !cause || /(failure|trouble)$/.test(cause) ? [] : [{ race: race.name, kind: cause === 'Crash' ? 'crash' : 'collision' }];
+    });
+  }
+
+  /** What his results while you waited add to the price in the talk that is open now. */
+  talkForm(this: AppComponent, name: string): number {
+    if (this.marketNegotiationDriver?.name === name) return this.marketNegotiationTalk?.form ?? 0;
+    return this.negotiationFlow?.kind === 'driver-contract' && this.negotiationFlow.target === name ? this.contractTalk?.form ?? 0 : 0;
+  }
+
+  /** After the week you asked for, his results in that week move the agreed salary: he comes back with a new figure. Returns the line for the mail. */
+  formAfterWaitWeek(this: AppComponent, talk: PendingTalk): string {
+    const results = talk.kind === 'market' || talk.kind === 'renewal' ? this.resultsWhileWaiting(talk) : [];
+    if (!results.length) return '';
+    talk.snapshot = this.withSavedTalk(talk.snapshot, () => {
+      const open = talk.kind === 'market' ? this.marketNegotiationTalk : this.contractTalk;
+      if (!open) return;
+      const before = open.form ?? 0;
+      open.form = talks.limitForm(before + talks.formShift(results));
+      const move = (salary: number) => roundSalary(salary * (1 + open.form!) / (1 + before));
+      if (talk.kind === 'market') {
+        const salary = move(this.marketNegotiationOfferAnnual);
+        if (open.form === before || salary === this.marketNegotiationOfferAnnual) return;
+        this.marketNegotiationCounterAnnual = salary;
+        this.marketNegotiationTalk!.counterYears = this.marketNegotiationYears;
+        this.marketNegotiationStep = 'counter';
+        talk.status = 'counter';
+      } else {
+        const contract = this.contractTalk!, agreed = contract.agreed;
+        if (!agreed) return;
+        const salary = Math.max(move(agreed.salary), Math.min(agreed.salary, roundSalary(this.driverNoCutSalary(talk.target), true)));
+        if (open.form === before || salary === agreed.salary) return;
+        contract.counter = { salary, years: agreed.years, final: false };
+        contract.agreed = undefined;
+        contract.tone = 'close';
+        talk.status = 'counter';
+      }
+    });
+    return talks.formLine(results);
+  }
+
   /** The market driver's answer, against the world as it is today. */
   marketAgentAnswers(this: AppComponent, talk: PendingTalk): void {
     const target = this.careerDriverMarket.find(driver => driver.name === talk.target);
@@ -41,9 +94,11 @@ export class AgentAnswersFeature {
     const snapshot = clone(talk.snapshot);
     // An answer-by date means he cannot wait for the rival: their bid has not come yet.
     if (talk.answerBy !== 'none') snapshot['marketNegotiationCompetingOffers'] = offers.filter(offer => offer.source !== 'rival-bid');
+    const results = this.resultsWhileWaiting(talk), form = talks.formLine(results);
     let walked = false, step: string | null = null, message = '';
     const after = this.withSavedTalk(snapshot, () => {
       const agentTalk = this.ensureMarketNegotiationTalk(target);
+      if (results.length) agentTalk.form = talks.limitForm((agentTalk.form ?? 0) + talks.formShift(results));
       if (talk.pushed) agentTalk.patience = Math.max(1, agentTalk.patience - 1);
       const offered = this.marketNegotiationOfferAnnual;
       const premium = talks.rushPremium(talk.answerBy, target.rating >= 85);
@@ -66,9 +121,9 @@ export class AgentAnswersFeature {
     const wish = this.driverWishText(talk.target);
     const rumour = talk.rumour ? ` ${this.agentRumourLine(talk)}` : '';
     if (talk.status === 'ready') {
-      this.talkMail(talk, `${talk.target} is ready to sign`, `${talk.target}'s agent says he is ready to sign for ${this.selectedCareerConstructorName}. ${message}${rumour} ${wish} Accept to sign him, decline, or ask him to wait a week. The offer stays open for a week.`.replace(/\s+/g, ' ').trim());
+      this.talkMail(talk, `${talk.target} is ready to sign`, `${talk.target}'s agent says he is ready to sign for ${this.selectedCareerConstructorName}. ${message} ${form}${rumour} ${wish} Accept to sign him, decline, or ask him to wait a week. The offer stays open for a week.`.replace(/\s+/g, ' ').trim());
     } else {
-      this.talkMail(talk, `${talk.target}: a counter-offer`, `${message}${rumour} ${wish} Accept the counter-offer, make a new offer, or decline. It stays open for a week.`.replace(/\s+/g, ' ').trim());
+      this.talkMail(talk, `${talk.target}: a counter-offer`, `${message} ${form}${rumour} ${wish} Accept the counter-offer, make a new offer, or decline. It stays open for a week.`.replace(/\s+/g, ' ').trim());
     }
   }
 
@@ -147,9 +202,11 @@ export class AgentAnswersFeature {
         return;
       }
     }
+    const results = talk.kind === 'renewal' ? this.resultsWhileWaiting(talk) : [], form = results.length ? ` ${talks.formLine(results)}` : '';
     let tone = '', reply = '';
     const after = this.withSavedTalk(talk.snapshot, () => {
       if (talk.pushed && this.contractTalk) this.contractTalk.patience = Math.max(1, this.contractTalk.patience - 1);
+      if (results.length && this.contractTalk) this.contractTalk.form = talks.limitForm((this.contractTalk.form ?? 0) + talks.formShift(results));
       this.submitContractOffer();
       tone = this.contractTalk?.tone ?? '';
       if (this.negotiationFlow) reply = this.contractReplyLine(this.negotiationFlow);
@@ -163,8 +220,8 @@ export class AgentAnswersFeature {
     talk.status = tone === 'accepted' ? 'ready' : 'counter';
     talk.replyIso = talks.addDays(this.careerCalendarDateIso, talks.OFFER_OPEN_DAYS);
     const who = talk.kind === 'staff' ? talk.target : `${talk.target}'s agent`;
-    if (talk.status === 'ready') this.talkMail(talk, `${talk.target} is ready to sign`, `${who} answered: ${reply} Accept to sign, decline, or ask for a week to think. The offer stays open for a week.`);
-    else this.talkMail(talk, `${talk.target}: a counter-offer`, `${who} answered: ${reply} Accept the counter-offer, make a new offer, or decline. It stays open for a week.`);
+    if (talk.status === 'ready') this.talkMail(talk, `${talk.target} is ready to sign`, `${who} answered: ${reply}${form} Accept to sign, decline, or ask for a week to think. The offer stays open for a week.`);
+    else this.talkMail(talk, `${talk.target}: a counter-offer`, `${who} answered: ${reply}${form} Accept the counter-offer, make a new offer, or decline. It stays open for a week.`);
   }
 
   contractTalkStillPossible(this: AppComponent, talk: PendingTalk): boolean {
@@ -194,7 +251,12 @@ export class AgentAnswersFeature {
     }
     talk.status = 'ready';
     talk.replyIso = talks.addDays(this.careerCalendarDateIso, 3);
-    this.talkMail(talk, `${talk.target} wants your answer`, `${talk.target} waited a week, as you asked. He wants your answer now: accept or decline. The offer lapses in 3 days.`);
+    const form = this.formAfterWaitWeek(talk);
+    if (talk.status as string === 'counter') {
+      this.talkMail(talk, `${talk.target} has a new price`, `${talk.target} waited a week, as you asked. ${form} He now wants ${this.agentReplyTerms(talk)}. Accept, make a new offer, or decline. The offer lapses in 3 days.`);
+      return;
+    }
+    this.talkMail(talk, `${talk.target} wants your answer`, `${talk.target} waited a week, as you asked.${form ? ` ${form}` : ''} He wants your answer now: accept or decline. The offer lapses in 3 days.`);
   }
 
   agentOfferLapses(this: AppComponent, talk: PendingTalk): void {
@@ -281,6 +343,7 @@ export class AgentAnswersFeature {
     if (!talk || talk.status !== 'ready' || talk.waitedWeek) return;
     talk.waitedWeek = true;
     talk.status = 'waiting-week';
+    talk.racesAtSend = this.completedRaces.length;
     talk.replyIso = talks.addDays(this.careerCalendarDateIso, 7);
     const agentTalk = talk.snapshot['marketNegotiationTalk'] as { patience: number } | null | undefined;
     if (agentTalk) agentTalk.patience = Math.max(1, agentTalk.patience - 1);
