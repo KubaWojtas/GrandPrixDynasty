@@ -33,7 +33,7 @@ else add('blocker', 'REL-005', 'Backend authentication/security not implemented'
 if (/f1draft_dev_password/.test(properties) || /f1draft_dev_password/.test(compose)) add('blocker', 'REL-006', 'Development database credentials remain in defaults', 'The local compose/application defaults contain a known development password. Override credentials through environment variables and do not expose this compose setup to the public internet.');
 else add('pass', 'REL-006', 'No known development database password in defaults', 'No known development password string was found in the checked configuration.');
 
-if (/localStorage\.setItem\('f1-draft-race-v2'/.test(require('../tests/helpers/component-source.cjs').readComponentSource(path.join(root, 'src/app/app.component.ts'))) && exists('backend/src/main/java/com/f1draft/career/CareerSaveController.java') && /saveCareerToCloud\(\)/.test(require('../tests/helpers/component-source.cjs').readComponentSource(path.join(root, 'src/app/app.component.ts')))) add('warning', 'REL-007', 'Local autosave with explicit authenticated cloud sync', 'Browser autosave remains the immediate working copy. Signed-in users can explicitly create, update, list, load and delete PostgreSQL cloud snapshots; seamless automatic cloud autosave and production API integration testing remain future work.');
+if (/localStorage\.setItem\('f1-draft-race-v2'/.test(require('../tests/helpers/component-source.cjs').readComponentSource(path.join(root, 'src/app/app.component.ts'))) && exists('firestore.rules') && exists('src/app/account/firebase-account.ts')) add('warning', 'REL-007', 'Local autosave with careers saved to an account by hand', 'Browser autosave remains the immediate working copy. Signed-in players save a career to their account (Firebase) and open it on another device; automatic sync remains future work.');
 else if (/localStorage\.setItem\('f1-draft-race-v2'/.test(require('../tests/helpers/component-source.cjs').readComponentSource(path.join(root, 'src/app/app.component.ts')))) add('blocker', 'REL-007', 'Career saves remain browser-local', 'Cross-device cloud persistence and authenticated career storage are not implemented; do not describe this build as an online persistent service.');
 else add('warning', 'REL-007', 'Local career persistence pattern not detected', 'Confirm the persistence architecture manually before release.');
 
@@ -54,7 +54,7 @@ const report = {
     'Generate and commit package-lock.json from a supported Node/npm environment.',
     'Complete Java/PostgreSQL integration tests, abuse/rate limiting, account recovery and email verification before public deployment.',
     'Replace development database credentials with deployment secrets.',
-    'Finish Java/PostgreSQL integration tests and browser testing for authenticated cloud saves; automatic cloud autosave remains future work.',
+    'Run npm run test:accounts for the account rules; automatic sync between devices remains future work.',
     'Run npm ci, npm run build, API integration tests and real-browser smoke tests in CI.',
   ],
 };

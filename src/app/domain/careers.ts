@@ -13,14 +13,19 @@ export type CareerInfo = {
   playedAt: string;
   /** What its card shows. Null until the game has read the career once. */
   summary: HomeSummary | null;
+  /** The version in an account that this one came from or went to. */
+  cloud?: CareerLink;
 };
+/** Your account, and how the career was there: the same `playedAt` and name here mean nothing changed since. */
+export type CareerLink = { account: string; revision: number; playedAt: string; name: string };
 export type CurrentCareer = Omit<CareerInfo, 'summary'>;
 
 export interface CareerShelf {
   list(): Promise<CareerInfo[]>;
   read(id: string): Promise<string | null>;
   put(info: CareerInfo, save: string): Promise<void>;
-  rename(id: string, name: string): Promise<void>;
+  /** Changes what the card knows. The career itself stays as it is. */
+  note(id: string, changes: Partial<Pick<CareerInfo, 'name' | 'cloud'>>): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
@@ -33,11 +38,11 @@ export function newSlotId(): string { return Array.from(crypto.getRandomValues(n
 /** Which career is in `localStorage`. Null without a career, and for one from before there could be several. */
 export function readCurrent(store: Pick<SaveStorage, 'getItem'>): CurrentCareer | null {
   try {
-    const { id, name, playedAt } = JSON.parse(store.getItem(CURRENT_CAREER_KEY) ?? 'null') ?? {};
-    return typeof id === 'string' && id ? { id, name: typeof name === 'string' ? name : '', playedAt: typeof playedAt === 'string' ? playedAt : '' } : null;
+    const { id, name, playedAt, cloud } = JSON.parse(store.getItem(CURRENT_CAREER_KEY) ?? 'null') ?? {};
+    return typeof id === 'string' && id ? { id, name: typeof name === 'string' ? name : '', playedAt: typeof playedAt === 'string' ? playedAt : '', ...(cloud ? { cloud } : {}) } : null;
   } catch { return null; }
 }
-export function writeCurrent(store: Pick<SaveStorage, 'setItem'>, { id, name, playedAt }: CurrentCareer): void { store.setItem(CURRENT_CAREER_KEY, JSON.stringify({ id, name, playedAt })); }
+export function writeCurrent(store: Pick<SaveStorage, 'setItem'>, { id, name, playedAt, cloud }: CurrentCareer): void { store.setItem(CURRENT_CAREER_KEY, JSON.stringify({ id, name, playedAt, cloud })); }
 
 /** True when there is something to keep: a career, or a manager without a team. The start screen also saves, before either. */
 export function holdsCareer(save: string | null): save is string {

@@ -36,7 +36,7 @@ import { addMissingLeagues, restoreLeague } from '../domain/league-seasons';
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class PersistenceFeature {
-  leaveHomeScreen(this: AppComponent): void { this.homeScreenOpen = false; if (typeof window !== 'undefined') window.scrollTo?.(0, 0); }
+  leaveHomeScreen(this: AppComponent): void { this.homeScreenOpen = false; this.homeScreenPage = ''; if (typeof window !== 'undefined') window.scrollTo?.(0, 0); }
 
   /** Back from team selection. The career you came from is loaded again. */
   backToHomeScreen(this: AppComponent): void { if (this.replacingCareer) window.location.reload(); else this.homeScreenOpen = true; }

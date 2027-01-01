@@ -6,7 +6,7 @@ import { DriverNameLinksDirective, type DriverNameLinks } from './driver-name-li
 import * as lapPace from './domain/lap-pace';
 import { STAFF_JOBS } from './domain/staff-roles';
 import { carSeconds, signedSeconds } from './domain/car-seconds';
-import { LOCAL_BACKEND, hasLocalBackend } from './local-backend';
+import { LOCAL_BACKEND } from './local-backend';
 import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import type {
@@ -134,7 +134,6 @@ import { StaffFeature } from './features/staff.feature';
 import { ContractsAndFinanceFeature } from './features/contracts-and-finance.feature';
 import { AcademyAndReservesFeature } from './features/academy-and-reserves.feature';
 import { GameSetupFeature } from './features/game-setup.feature';
-import { CloudSaveFeature } from './features/cloud-save.feature';
 import { HistoricalDataFeature } from './features/historical-data.feature';
 import { WeekendAndStatsFeature } from './features/weekend-and-stats.feature';
 import { PowerUnitsFeature } from './features/power-units.feature';
@@ -311,6 +310,8 @@ export class AppComponent {
   careerResetInProgress = false;
   /** The home screen covers the game until the player continues or starts a career. */
   homeScreenOpen = true;
+  /** Which page the home screen opens on: the poster, or Your careers. */
+  homeScreenPage: '' | 'careers' = '';
   /** The draft lies over the home screen, which stays open below it, so the career and its shortcuts stay off. */
   draftOpen = false;
   /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
@@ -1140,27 +1141,12 @@ export class AppComponent {
   originalConstructorLineups: Record<string,[Driver,Driver]> = {};
   readonly http = inject(HttpClient);
   readonly historicalApi = `${LOCAL_BACKEND}/api/historical`;
-  readonly cloudApi = `${LOCAL_BACKEND}/api`;
-  /** Accounts and cloud saves are hidden on the public site, which has no backend yet. */
-  readonly accountsAvailable = hasLocalBackend(globalThis.location?.hostname ?? '');
-  cloudAuthMode: 'login' | 'register' = 'login';
-  cloudEmail = '';
-  cloudPassword = '';
-  cloudDisplayName = '';
-  cloudToken = '';
-  cloudAccount: {id:string;email:string;displayName:string;role:string} | null = null;
-  cloudSaves: {id:string;name:string;seasonYear:number|null;currentRound:number|null;revision:number;updatedAt:string}[] = [];
-  cloudSelectedSaveId = '';
-  cloudSaveName = '';
-  cloudBusy = false;
-  cloudMessage = '';
-  cloudRevision = 0;
   /** Angular calls this on every check: during a race weekend the app stays on the weekend screen. */
   ngDoCheck(): void { this.holdWeekendScreen(); }
   constructor() {
     // Outside Angular: a refresh between pressing and letting go can rebuild the button, and then the click is lost.
     inject(NgZone).runOutsideAngular(() => window.addEventListener('pointerdown', event => this.rememberMousePress(event)));
-    this.restoreCloudSession(); this.applyStartSeason(this.startSeason); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions();
+    this.applyStartSeason(this.startSeason); this.load(); this.syncHistoricalDataFromApi(); if (this.draftStep < 2 && !this.currentDriverOffer) this.generateRandomDriverOffer(); if (this.draftStep === 2 && !this.principalDraftOptions.length) this.generatePrincipalOptions(); if (this.draftStep === 3 && !this.engineDraftOptions.length) this.generateEngineOptions();
   }
   get showWeekendOverview(): boolean { return !this.liveRaceActive && this.qualifyingStage === 0; }
 
@@ -1194,7 +1180,6 @@ export interface AppComponent extends
   ContractsAndFinanceFeature,
   AcademyAndReservesFeature,
   GameSetupFeature,
-  CloudSaveFeature,
   HistoricalDataFeature,
   WeekendAndStatsFeature,
   PowerUnitsFeature,
@@ -1281,7 +1266,6 @@ applyFeatures(AppComponent, [
   ContractsAndFinanceFeature,
   AcademyAndReservesFeature,
   GameSetupFeature,
-  CloudSaveFeature,
   HistoricalDataFeature,
   WeekendAndStatsFeature,
   PowerUnitsFeature,

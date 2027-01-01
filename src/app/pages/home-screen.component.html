@@ -1,4 +1,4 @@
-    <ng-container *ngIf="!listOpen; else careers">
+    <ng-container *ngIf="!page">
     <svg class="home-screen-track" [style.--slide-wide]="slide(6)" [style.--slide-short]="slide(4)" [style.--slide-tall]="slide(2)" viewBox="-170 -180 340 3600" aria-hidden="true">
       <rect x="-156" y="-180" width="312" height="3600" fill="#151a23" />
       <path d="M-151.5 -180V3420M148.5 -180V3420" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="3" />
@@ -14,19 +14,19 @@
       <text *ngFor="let car of ownCars" [attr.text-anchor]="nameOnRight(car) ? 'start' : 'end'" [attr.transform]="nameTransform(car)" [attr.fill]="car.color">P{{ car.place }}&nbsp; {{ car.name }}</text>
     </svg>
 
-    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" *ngIf="accountsAvailable" (click)="run('account', openAccount)">{{ label('account', 'Sign in') }}</button></header>
+    <header class="home-screen-top"><span class="page-hero-mark">GPD</span><button type="button" class="ui-btn" *ngIf="account.available" (click)="openAccount()">{{ account.user ? 'Your account' : 'Sign in' }}</button></header>
     <div class="home-screen-main">
       <h1>Grand Prix Dynasty</h1>
       <ng-container *ngIf="summary.started; else newPlayer">
         <h2>{{ summary.seasonYear === null ? 'Your career' : (summary.freeAgent ? 'No team yet' : summary.teamName) + ', ' + summary.seasonYear + ' season' }}</h2>
         <p>{{ summary.status }}<br *ngIf="summary.place">{{ summary.place }}</p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Continue career') }}</button><button type="button" class="ui-btn" (click)="run('new', newCareer)">{{ label('new', 'New career') }}</button><button type="button" class="ui-btn" (click)="listOpen = true">Your careers ({{ others.length + 1 }})</button></div>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Continue career') }}</button><button type="button" class="ui-btn" (click)="run('new', newCareer)">{{ label('new', 'New career') }}</button><button type="button" class="ui-btn" (click)="page = 'careers'">Your careers ({{ others.length + 1 }})</button></div>
         <small *ngIf="!g?.saveFailing">{{ others.length ? 'Your careers are' : 'Your career is' }} saved in this browser.</small>
       </ng-container>
       <ng-template #newPlayer>
         <h2>Run a Grand Prix team, season after season.</h2>
         <p>Sign the drivers, develop the car and call the race from the pit wall.</p>
-        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Start your career') }}</button><button type="button" class="ui-btn" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button><button type="button" class="ui-btn" *ngIf="others.length" (click)="listOpen = true">Your careers ({{ others.length }})</button></div>
+        <div class="home-screen-actions"><button type="button" class="ui-btn ui-btn-main" (click)="run('career', leave)">{{ label('career', 'Start your career') }}</button><button type="button" class="ui-btn" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button><button type="button" class="ui-btn" *ngIf="others.length" (click)="page = 'careers'">Your careers ({{ others.length }})</button></div>
         <small>Play in your browser. You do not need an account.</small>
       </ng-template>
       <div class="home-screen-draft">
@@ -37,5 +37,6 @@
     </div>
     <footer class="home-screen-foot"><div><button type="button" (click)="run('settings', openSettings)">{{ label('settings', 'Settings') }}</button><button type="button" *ngIf="summary.started" (click)="saveFile.click()">{{ label('import', 'Import a save') }}</button></div><span>Unofficial fan game. Not connected to Formula 1 or its teams.</span></footer>
     </ng-container>
-    <ng-template #careers><div class="careers" (importSave)="saveFile.click()" gpdCareerList [g]="g" [home]="this"></div></ng-template>
+    <div class="careers" *ngIf="page === 'careers'" (importSave)="saveFile.click()" gpdCareerList [g]="g" [home]="this"></div>
+    <div class="careers" *ngIf="page === 'account'" gpdAccountPage [g]="g" [home]="this"></div>
     <input #saveFile type="file" accept="application/json,.json" hidden aria-label="Save file" (change)="importSave($event)" />

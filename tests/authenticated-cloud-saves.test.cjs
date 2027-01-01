@@ -1,12 +1,10 @@
-const { appTemplate } = require('./helpers/app-template.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const read = (p) => p === 'src/app/app.component.ts' ? require('./helpers/component-source.cjs').readComponentSource(path.join(root, p)) + '\n' + fs.readFileSync(path.join(root, 'src/app/app.models.ts'), 'utf8') + '\n' + appTemplate() : fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const api = read('backend/src/main/java/com/f1draft/career/CareerSaveController.java');
-const ui = read('src/app/app.component.ts');
 
 test('cloud save CRUD routes are exposed only through authenticated controller paths', () => {
   for (const route of ['@GetMapping', '@GetMapping("/{id}")', '@PostMapping', '@PutMapping("/{id}")', '@DeleteMapping("/{id}")']) assert.ok(api.includes(route), `missing ${route}`);
@@ -26,23 +24,6 @@ test('save metadata list does not include full JSON payload', () => {
   assert.match(api, /record SaveSummary\(UUID id, String name/);
   const summary = api.match(/record SaveSummary\(([^)]*)\)/)?.[1] || '';
   assert.doesNotMatch(summary, /payload/);
-});
-test('Angular auth token is session-scoped, not stored as a localStorage credential', () => {
-  assert.match(ui, /sessionStorage\.setItem\('f1cm-access-token'/);
-  assert.match(ui, /sessionStorage\.removeItem\('f1cm-access-token'/);
-  assert.doesNotMatch(ui, /localStorage\.setItem\('f1cm-access-token'/);
-});
-test('cloud upload is an explicit separate-copy action', () => {
-  assert.match(ui, /UPLOAD LOCAL CAREER AS NEW SAVE/);
-  assert.match(ui, /Cloud copy created/);
-  assert.match(ui, /never silently overwrites your browser save/);
-});
-test('loading a cloud save adds a career and keeps the one you were playing', () => {
-  assert.match(ui, /void this\.addCareer\(payload, /);
-  assert.match(ui, /await this\.putCurrentAway\(\);\s+this\.placeCareer\(/);
-});
-test('cloud account UI provides login/register and multiple career operations', () => {
-  for (const marker of ['CREATE ACCOUNT', 'SIGN IN', 'refreshCloudSaves()', 'saveCareerToCloud()', 'loadSelectedCloudSave()', 'deleteSelectedCloudSave()']) assert.ok(ui.includes(marker), `missing ${marker}`);
 });
 test('cloud sync audit is included in release checks', () => {
   const pkg = JSON.parse(read('package.json'));

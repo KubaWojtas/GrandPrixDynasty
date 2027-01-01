@@ -4,9 +4,10 @@ import type { AppComponent } from '../app.component';
 import { browserStorage, readBest } from '../domain/draft-state';
 import type { HomeGridCar } from '../domain/home-grid';
 import { readHomeSummary, type HomeSummary } from '../domain/home-summary';
-import { hasLocalBackend } from '../local-backend';
+import { accountState } from '../account/account-state';
 import { browserShelf } from '../domain/career-shelf';
 import { otherCareers, readCurrent, type CareerInfo, type CareerShelf, type CurrentCareer } from '../domain/careers';
+import { AccountPageComponent } from './account-page.component';
 import { CareerListComponent } from './career-list.component';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
@@ -20,7 +21,7 @@ type Action = (game: AppComponent) => void | Promise<void>;
 @Component({
   selector: '[gpdHomeScreen]',
   standalone: true,
-  imports: [CommonModule, TopCarComponent, CareerListComponent],
+  imports: [CommonModule, TopCarComponent, CareerListComponent, AccountPageComponent],
   templateUrl: './home-screen.component.html'
 })
 export class HomeScreenComponent implements OnInit, OnChanges {
@@ -36,24 +37,24 @@ export class HomeScreenComponent implements OnInit, OnChanges {
   current: CurrentCareer | null = readCurrent(browserStorage);
   /** Your other careers, last played first. */
   others: CareerInfo[] = [];
-  /** "Your careers" is open in place of the poster. */
-  listOpen = false;
+  /** What is open in place of the poster: your careers, or your account. */
+  page: '' | 'careers' | 'account' = '';
   shelf: CareerShelf = browserShelf;
   ownCars: HomeGridCar[] = [];
   /** The button that waits for the game. */
   waiting = '';
   /** The best score of draft mode, null before the first draft season. */
   draftBest: number | null = null;
-  readonly accountsAvailable = hasLocalBackend(globalThis.location?.hostname ?? '');
+  account = accountState;
   readonly kerb = Array.from({ length: 80 }, (_, index) => index);
 
   readonly leave: Action = game => game.leaveHomeScreen();
   readonly openDraft: Action = game => { game.draftOpen = true; };
   readonly openSettings: Action = game => game.openSettingsPanel();
-  readonly openAccount: Action = game => game.openProfilePanel();
   readonly newCareer: Action = game => game.startNewCareer();
 
-  ngOnInit(): void { void this.refresh(); }
+  ngOnInit(): void { this.page = this.g?.homeScreenPage ?? ''; void this.account.start(); void this.refresh(); }
+  openAccount(): void { this.account.prepare(); this.page = 'account'; }
   /** Reads your careers again. Without a shelf there is only the current one. */
   async refresh(): Promise<void> {
     this.current = readCurrent(browserStorage);

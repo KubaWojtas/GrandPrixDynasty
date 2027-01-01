@@ -19,18 +19,24 @@ Open the local URL printed by the Angular CLI (by default `http://localhost:4200
 
 The public site runs on Firebase Hosting (project `grandprixdynasty`). `firebase deploy --only hosting` makes a new production build and publishes it. In PowerShell, use `firebase.cmd`.
 
-Accounts and cloud saves are hidden on the public site, because they need the local backend below.
+## Accounts
 
-## Backend (optional: accounts and cloud saves)
+Players can play without an account. With one (Google, or an email address and password) they save a career to their account and open it on another device. Saving is a button on the career card: the game does not sync by itself. Firebase is only loaded for players who sign in.
 
-The game runs entirely in the browser and autosaves to local storage. The Spring Boot backend in `backend/` adds accounts and cloud saves.
+- `src/app/account/`: the sign-in and the storage. `firebase-config.ts` holds the web app of the Firebase project and the address for privacy questions. While the web app is not filled in, accounts are hidden on the public site.
+- `firestore.rules`: each player reaches only their own careers, and two devices cannot overwrite each other unseen. Publish them with `firebase deploy --only firestore:rules`.
+- On your own computer the game always uses the Firebase emulators, never real accounts. Start them with `npm run accounts` (needs Java 21) next to `npm start`. Everything in them is gone when they stop.
+- `npm run test:accounts` checks the accounts and the rules against the emulators.
+
+## Backend (optional: historical data)
+
+The game runs entirely in the browser and autosaves to local storage. The Spring Boot backend in `backend/` serves historical data to a developer's own game. It also holds an older form of accounts and cloud saves that the game no longer uses.
 
 1. Start PostgreSQL, for example with `docker compose up -d`.
 2. Set these environment variables for the backend process: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` and `JWT_SECRET` (at least 32 bytes; generate one with `openssl rand -base64 48` and never commit it). Optionally set `JWT_ISSUER`, `JWT_TTL_SECONDS` and `CORS_ALLOWED_ORIGIN=http://localhost:4200`.
 3. Start the backend from `backend/` with Maven on Java 21. Flyway applies the database migrations. The backend refuses to start without a valid `JWT_SECRET`.
-4. With the frontend running, register or sign in from the account panel. The frontend expects the backend at `http://localhost:8080`.
 
-Uploading a career to the cloud is always an explicit action. Loading a cloud save first backs up the current browser save.
+The frontend expects the backend at `http://localhost:8080`.
 
 ## Cars, cost cap and rule changes
 
@@ -73,7 +79,8 @@ Every car has an engine, an aero and a chassis strength. Together they make the 
 | `npm run audit:integration` | Cross-system checks: finance, ownership, season archive, persistence |
 | `npm run audit:balance` | 100-seed, 10-season rival and balance diagnostics |
 | `npm run audit:release` | Release-readiness checks |
-| `npm run audit:cloud-save`, `audit:security`, `audit:cloud-sync` | Backend and cloud-save checks |
+| `npm run audit:cloud-save`, `audit:security`, `audit:cloud-sync` | Backend checks |
+| `npm run test:accounts` | Accounts and their security rules, in the Firebase emulators |
 | `npm run check:release` | All of the above in sequence |
 
 On Windows, if `npm test` reports that it cannot find `tests/*.test.cjs`, run `node --test tests/*.test.cjs` from Git Bash instead.
@@ -87,7 +94,7 @@ On Windows, if `npm test` reports that it cannot find `tests/*.test.cjs`, run `n
 - `src/app/dock/`: the navigation dock components.
 - `src/app/app.models.ts`: shared types.
 - `scripts/`: simulation labs and audits.
-- `backend/`: Spring Boot API for accounts and cloud saves.
+- `backend/`: Spring Boot API for historical data.
 
 ## Ideas and next features
 
@@ -95,6 +102,6 @@ Ideas, open tickets and the current brainstorm are in [docs/BRAINSTORM.md](docs/
 
 ## Known limitations
 
-- Career data lives in the browser's local storage, so clearing browser storage removes the local career. Use export or cloud saves as a backup.
-- Accounts have no email verification, password reset or rate limiting yet, so the backend is not ready for public hosting.
+- Career data lives in the browser's local storage, so clearing browser storage removes the local career. Export a backup, or save the career to an account.
+- Accounts have no email verification, and a career does not sync between devices by itself.
 - Much of the test suite checks source text rather than behaviour. New logic should go in `src/app/domain/` with behavioural tests.

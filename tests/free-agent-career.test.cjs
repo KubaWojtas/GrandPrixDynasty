@@ -81,21 +81,14 @@ for (const [league, team, rounds] of [['F4', 'Trident', 7], ['F3', 'DAMS', 10], 
   });
 }
 
-test('a backup, a cloud save and the search key work without a team', () => {
-  const game = searching(50), uploads = [];
+test('a backup and the search key work without a team', () => {
+  const game = searching(50);
   // The browser holds an older save: with a full storage it stays behind.
   saveForReal(game);
   game.waitWithoutTeam();
   const backup = JSON.parse(game.currentSaveText());
   assert.equal(backup.careerCalendarDateIso, '2027-02-02');
   assert.ok(backup.freeAgent);
-
-  game.cloudToken = 'token'; game.cloudBusy = false;
-  game.http = { post: (url, body) => { uploads.push(body); return { subscribe() {} }; } };
-  game.saveCareerToCloud();
-  assert.equal(uploads.length, 1, game.cloudMessage);
-  assert.ok(uploads[0].payload.freeAgent);
-  assert.equal(uploads[0].name, 'No team');
 
   const page = fs.readFileSync(path.join(__dirname, '../src/app/pages/account-dialog.component.html'), 'utf8');
   assert.match(page, /exportCareerSave\(\)" \[disabled\]="!g\.careerStarted && !g\.freeAgent"/);
