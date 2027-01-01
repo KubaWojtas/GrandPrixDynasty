@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PRIVACY_CONTACT } from '../account/firebase-config';
-import { PASSWORD_LENGTH } from '../domain/account-careers';
+import { goodPassword, PASSWORD_RULE } from '../domain/account-careers';
 import type { AccountUser, CareerAccount } from '../domain/account-save';
 import type { AppComponent } from '../app.component';
 import type { HomeScreenComponent } from './home-screen.component';
@@ -23,7 +23,7 @@ export class AccountPageComponent implements AfterViewInit {
   mode: Mode = 'sign-in';
   email = '';
   password = '';
-  readonly passwordLength = PASSWORD_LENGTH;
+  readonly passwordRule = PASSWORD_RULE;
   readonly contact = PRIVACY_CONTACT;
 
   get account() { return this.home.account; }
@@ -36,7 +36,7 @@ export class AccountPageComponent implements AfterViewInit {
     const email = this.email.trim(), { password } = this;
     if (!email) { this.account.problem = 'Enter your email address.'; return; }
     if (this.mode === 'reset') { await this.account.sendReset(email); return; }
-    if (this.mode === 'create' && password.length < PASSWORD_LENGTH) { this.account.problem = `Use a password of at least ${PASSWORD_LENGTH} characters.`; return; }
+    if (this.mode === 'create' && !goodPassword(password)) { this.account.problem = PASSWORD_RULE; return; }
     await this.enter(account => this.mode === 'create' ? account.create(email, password) : account.signIn(email, password));
   }
   private async enter(how: (account: CareerAccount) => Promise<AccountUser>): Promise<void> {

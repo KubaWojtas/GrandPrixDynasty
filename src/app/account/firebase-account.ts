@@ -9,7 +9,7 @@ import { firebaseConfig, useEmulators } from './firebase-config';
  * Accounts with Firebase. Loaded only for players who sign in, so nobody else waits for it.
  * `users/{uid}/careers/{id}` holds what a card shows, `users/{uid}/saves/{id}` the compressed career.
  */
-export function firebaseAccount(config = useEmulators() ? { apiKey: 'demo', projectId: 'demo-grand-prix-dynasty', authDomain: 'demo-grand-prix-dynasty.firebaseapp.com' } : firebaseConfig!, emulators = useEmulators()): CareerAccount {
+export function firebaseAccount(config = useEmulators() ? { apiKey: 'demo', projectId: 'demo-grand-prix-dynasty', authDomain: 'demo-grand-prix-dynasty.firebaseapp.com' } : firebaseConfig, emulators = useEmulators()): CareerAccount {
   const app = initializeApp(config), auth = getAuth(app), db = getFirestore(app);
   if (emulators) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085); }
 
