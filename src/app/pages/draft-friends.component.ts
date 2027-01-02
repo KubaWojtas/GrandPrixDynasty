@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { accountState } from '../account/account-state';
 import { draftGroups } from '../account/draft-group-state';
 import type { AppComponent } from '../app.component';
-import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonDone, seasonTitle, seatOfPick, seatsOf, showCode, tableOrder, winsText,
+import { allPicked, bestLeft, cleanName, draftTable, EARLIER_DRAFT, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, playable, readCode, resultTitle, seasonDone, seasonTitle, seatOfPick, seatsOf, showCode, tableOrder, winsText,
   type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
 import { benchChoice, DRAFT_DRIVER_ROLES, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
 import type { DraftSeasonResult } from '../domain/draft-season';
@@ -156,11 +156,11 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
       this.tick();
       return;
     }
-    const seen = !this.latest || seasonDone(draft);
-    if (seen) this.season = groupSeason(catalogue, group, draft);
+    const known = playable(draft), seen = !this.latest || seasonDone(draft) || !known;
+    if (seen && known) this.season = groupSeason(catalogue, group, draft);
     this.rows = groupRows(catalogue, group, draft, this.season);
     this.phase = seen ? 'result' : 'season';
-    this.heading = seen ? resultTitle(catalogue, group, this.rows, this.drafts.slice(0, this.number)) : seasonTitle(group, draft);
+    this.heading = !known ? EARLIER_DRAFT : seen ? resultTitle(catalogue, group, this.rows, this.drafts.slice(0, this.number)) : seasonTitle(group, draft);
   }
   see(number: number): void { this.number = Math.max(1, number); this.look(); this.focusTitle(); }
 

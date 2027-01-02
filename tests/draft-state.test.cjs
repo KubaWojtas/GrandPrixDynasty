@@ -82,3 +82,14 @@ test('a better reserve can take a seat before the season, and the choice stays i
   const store = memory(); draft.writeDraft(store, { ...state, picks: swapped });
   assert.deepEqual(draft.readDraft({ getItem: () => store.text }).picks, swapped, 'a reload keeps it');
 });
+
+test('a draft from before the new ratings keeps its picks, and goes back to before its season', () => {
+  let state = { ...fresh(531), teamName: 'Night Shift' };
+  while (draft.nextRole(state)) state = pickFirst(state);
+  assert.equal(draft.renewDraft(state, catalogue), state, 'a draft of now stays as it is');
+  const { version, ...old } = { ...state, seasons: 3, round: 7 }, better = { ...catalogue, drivers: catalogue.drivers.map(card => ({ ...card, rating: card.rating + 3 })) };
+  const renewed = draft.renewDraft(draft.readDraft({ getItem: () => JSON.stringify(old) }), better);
+  assert.deepEqual([renewed.seasons, renewed.round, renewed.best, renewed.teamName, renewed.version], [0, 0, 531, 'Night Shift', version]);
+  for (const role of ['driver1', 'driver2', 'reserve']) assert.deepEqual(renewed.picks[role], { ...state.picks[role], rating: state.picks[role].rating + 3 });
+  assert.deepEqual(renewed.picks.engine, state.picks.engine);
+});

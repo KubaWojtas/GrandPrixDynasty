@@ -8,7 +8,8 @@ export const DRAFT_ROLES: readonly DraftRole[] = ['driver1', 'driver2', 'reserve
 export const DRAFT_DRIVER_ROLES = ['driver1', 'driver2', 'reserve'] as const;
 export type DraftDriverRole = typeof DRAFT_DRIVER_ROLES[number];
 
-export type DraftCard = { name: string; team: string; season: number; rating: number; color: string };
+/** `before` is the rating of a driver in the first drafts, when it was another one. */
+export type DraftCard = { name: string; team: string; season: number; rating: number; color: string; before?: number };
 export type DraftCatalogue = { drivers: DraftCard[]; engines: DraftCard[]; principals: DraftCard[] };
 export type DraftPicks = Partial<Record<DraftRole, DraftCard>>;
 

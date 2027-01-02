@@ -2,6 +2,7 @@ import { deleteUser, signInAnonymously } from 'firebase/auth';
 import { arrayRemove, arrayUnion, collection, deleteField, doc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, type DocumentData, type Firestore } from 'firebase/firestore/lite';
 import { AccountProblem } from '../domain/account-save';
 import { GROUP_SIZE, newCode, type DraftGroup, type GroupDraft } from '../domain/draft-groups';
+import { DRAFT_VERSION } from '../domain/draft-memory';
 import type { DraftDriverRole } from '../domain/draft-picks';
 import { connect, gameConfig, type Session } from './firebase-connect';
 import { useEmulators } from './firebase-config';
@@ -87,7 +88,7 @@ export function firebaseGroups(config = gameConfig(), emulators = useEmulators()
     },
     /** Starts a draft with everyone in the group, in an order drawn by lot. */
     async start(group: DraftGroup): Promise<void> {
-      const draft: GroupDraft = { seed: crypto.randomUUID(), seats: drawLots(group.order), picks: [] };
+      const draft: GroupDraft = { seed: crypto.randomUUID(), seats: drawLots(group.order), picks: [], version: DRAFT_VERSION };
       await updateDoc(place(dbOf(group), group.code), { draft, past: group.draft ? [...group.past, group.draft] : group.past, at: serverTimestamp() });
     },
     /** The rules only take it as the next pick after the ones you know of. */

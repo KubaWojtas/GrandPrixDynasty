@@ -66,6 +66,31 @@ test('an injured driver never misses more than three races in a row', () => {
   }
 });
 
+test('the better driver is clearly ahead in the same car, but not always', () => {
+  const ahead = (star, other) => {
+    let races = 0, won = 0;
+    for (const seed of seasons) {
+      const { rounds } = simulateDraftSeason({ name: 'Draft Racing', picks: { ...team(90).picks, driver1: card('Star', star), driver2: card('Other', other) } }, seed);
+      for (const { cars } of rounds) {
+        const [first, second] = ['Star', 'Other'].map(name => cars.find(car => car.name === name)?.place);
+        if (first && second) { races++; if (second < first) won++; }
+      }
+    }
+    return won / races;
+  };
+  const shares = [92, 85, 70].map(other => ahead(99, other)), found = shares.join(', ');
+  assert.ok(shares[0] > 0.28 && shares[0] < 0.38, found);
+  assert.ok(shares[1] > 0.14 && shares[1] < 0.24, found);
+  assert.ok(shares[2] < 0.08, found);
+});
+
+test('the lower leagues keep their own balance', () => {
+  const { draftPace, quickRace } = domain('draft-season.ts');
+  assert.equal(draftPace(90, 80, 70), 90 * 0.36 + 80 * 0.58 + 70 * 0.06);
+  const seats = [80, 82, 84].map(pace => ({ pace, reliability: 90 })), none = () => 0.5;
+  assert.deepEqual(quickRace(seats, () => 0, none).grid.map(row => row.score), [84, 82, 80], 'without a pace for one lap, the one of the race counts');
+});
+
 test('a team with the name of a real team is still one own team of twelve', () => {
   const { constructors } = simulateDraftSeason(team(85, 'Ferrari'), 'a');
   assert.deepEqual([constructors.length, constructors.filter(row => row.name === 'Ferrari').length, constructors.filter(row => row.own).length], [12, 2, 1]);

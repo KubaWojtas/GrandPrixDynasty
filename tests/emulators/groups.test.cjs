@@ -26,7 +26,7 @@ async function outsider() {
     me, db, group, look,
     async join(code, over = {}) { const { order, players } = await look(code); await updateDoc(group(code), { order: [...order, me], players: { ...players, [me]: { name: `P${order.length}`, ...over } } }); },
     async pick(code, card, over = {}) { await updateDoc(group(code), { 'draft.picks': [...(await look(code)).draft.picks, card], at: serverTimestamp(), ...over }); },
-    async start(code, over = {}, rest = {}) { const { order, draft, past } = await look(code); await updateDoc(group(code), { draft: { seed: 's', seats: order, picks: [], ...over }, past: draft ? [...past, draft] : past, at: serverTimestamp(), ...rest }); },
+    async start(code, over = {}, rest = {}) { const { order, draft, past } = await look(code); await updateDoc(group(code), { draft: { seed: 's', seats: order, picks: [], version: 2, ...over }, past: draft ? [...past, draft] : past, at: serverTimestamp(), ...rest }); },
   };
 }
 /** Puts a group in the database past the rules, for a turn that began long ago. */
@@ -135,7 +135,7 @@ test('a draft starts with everyone in the group, and with two players at least',
   await setDoc(sam.group(code), { name: 'Lots', order: [sam.me], players: { [sam.me]: { name: 'Sam' } }, past: [], draft: null, created: serverTimestamp(), at: serverTimestamp() });
   await assert.rejects(sam.start(code), denied, 'alone');
   await lise.join(code);
-  for (const over of [{ seats: [sam.me] }, { seats: [sam.me, sam.me] }, { seats: [sam.me, 'x'] }, { seats: [sam.me, lise.me, 'x'] }, { picks: [0] }, { seed: '' }, { extra: 1 }]) await assert.rejects(sam.start(code, over), denied, JSON.stringify(over));
+  for (const over of [{ seats: [sam.me] }, { seats: [sam.me, sam.me] }, { seats: [sam.me, 'x'] }, { seats: [sam.me, lise.me, 'x'] }, { picks: [0] }, { seed: '' }, { extra: 1 }, { version: 1 }, { version: null }]) await assert.rejects(sam.start(code, over), denied, JSON.stringify(over));
   await assert.rejects(sam.start(code, {}, { past: [{ seed: 'x' }] }), denied, 'a draft that never was');
   await sam.start(code, { seats: [lise.me, sam.me] });
 });

@@ -1,7 +1,7 @@
 /**
  * A draft in progress. It has its own place in the browser storage, so it can never touch the career save.
  */
-import { DRAFT_KEY, readBest, storedDraft } from './draft-memory';
+import { DRAFT_KEY, DRAFT_VERSION, readBest, storedDraft } from './draft-memory';
 import { DRAFT_ROLES, draftOptions, draftRandom, sameCard } from './draft-picks';
 import type { DraftCard, DraftCatalogue, DraftPicks, DraftRole } from './draft-picks';
 
@@ -14,7 +14,7 @@ export const SEASON_PLAYED = 25;
  * `options` are the cards on offer now, `seasons` counts the seasons run with these picks, `best` is the best score ever.
  * `round` is the race on screen when the season is played race by race, and 0 when it ran in one go.
  */
-export type DraftState = { seed: string; picks: DraftPicks; options: DraftCard[]; rerolled: boolean; teamName: string; seasons: number; round: number; best: number | null };
+export type DraftState = { seed: string; picks: DraftPicks; options: DraftCard[]; rerolled: boolean; teamName: string; seasons: number; round: number; best: number | null; version: number };
 
 /** The pick the player makes now, or null when all five are made. */
 export function nextRole(state: Pick<DraftState, 'picks'>): DraftRole | null {
@@ -27,7 +27,7 @@ function offer(state: DraftState, catalogue: DraftCatalogue, not?: readonly Draf
 }
 
 export function newDraft(catalogue: DraftCatalogue, seed: string, best: number | null): DraftState {
-  const state: DraftState = { seed, picks: {}, options: [], rerolled: false, teamName: '', seasons: 0, round: 0, best };
+  const state: DraftState = { seed, picks: {}, options: [], rerolled: false, teamName: '', seasons: 0, round: 0, best, version: DRAFT_VERSION };
   return { ...state, options: offer(state, catalogue) };
 }
 
@@ -59,8 +59,15 @@ export function readDraft(storage: Pick<Storage, 'getItem'>): DraftState | null 
   const whole = (value: unknown): number => Math.max(0, Math.floor(Number(value) || 0));
   return {
     seed: saved.seed, picks: Object.fromEntries(made.map(role => [role, saved.picks[role]])), options: saved.options, rerolled: saved.rerolled === true,
-    teamName: typeof saved.teamName === 'string' ? saved.teamName : '', seasons: whole(saved.seasons), round: Math.min(SEASON_PLAYED, whole(saved.round)), best: readBest(storage),
+    teamName: typeof saved.teamName === 'string' ? saved.teamName : '', seasons: whole(saved.seasons), round: Math.min(SEASON_PLAYED, whole(saved.round)), best: readBest(storage), version: whole(saved.version),
   };
+}
+
+/** A draft from before the cards or races changed: the same picks with the ratings of now, and back to before its season. */
+export function renewDraft(state: DraftState, catalogue: DraftCatalogue): DraftState {
+  if (state.version === DRAFT_VERSION) return state;
+  const all = [...catalogue.drivers, ...catalogue.engines, ...catalogue.principals], now = (card: DraftCard): DraftCard => all.find(other => sameCard(other, card)) ?? card;
+  return { ...state, picks: Object.fromEntries(Object.entries(state.picks).map(([role, card]) => [role, now(card)])), options: state.options.map(now), seasons: 0, round: 0, version: DRAFT_VERSION };
 }
 
 /** False when the browser refuses to store it: the draft goes on, but a reload loses it. */

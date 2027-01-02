@@ -3,7 +3,8 @@ import { Component, DoCheck, ElementRef, inject, Input, OnInit } from '@angular/
 import type { AppComponent } from '../app.component';
 import { benchChoice, benchDriver, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftDriverRole, type DraftPicks, type DraftRole } from '../domain/draft-picks';
 import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
-import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
+import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, renewDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
+import { DRAFT_VERSION } from '../domain/draft-memory';
 import { FRIEND_COLORS } from '../domain/draft-groups';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 import { TrackMapComponent } from '../pit-wall/track-map.component';
@@ -92,11 +93,11 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   async load(): Promise<void> {
     this.loadFailed = false;
     this.group = this.g?.groupSeason ?? null;
-    if (this.group) { const { name, picks, round } = this.group; this.keep({ seed: '', picks, options: [], rerolled: false, teamName: name, seasons: 1, round, best: null }); return; }
+    if (this.group) { const { name, picks, round } = this.group; this.keep({ seed: '', picks, options: [], rerolled: false, teamName: name, seasons: 1, round, best: null, version: DRAFT_VERSION }); return; }
     try { this.catalogue = await this.readCards(); } catch { this.loadFailed = true; return; }
     // Stored at once, so opening the page again does not give other cards.
     const stored = readDraft(browserStorage);
-    this.keep(stored ?? this.fresh(readBest(browserStorage)));
+    this.keep(stored ? renewDraft(stored, this.catalogue) : this.fresh(readBest(browserStorage)));
     if (!stored) this.deal();
   }
 

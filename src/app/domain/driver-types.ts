@@ -5,6 +5,8 @@
 export const DRIVER_SKILLS = ['qualifying', 'racePace', 'consistency', 'racecraft', 'tyreManagement', 'wetWeather', 'starts', 'defending', 'feedback', 'composure'] as const;
 export type DriverSkill = (typeof DRIVER_SKILLS)[number];
 export type DriverSkills = Record<DriverSkill, number>;
+/** How much every skill counts for the overall rating. */
+export const DRIVER_SKILL_WEIGHTS: DriverSkills = { qualifying: 0.15, racePace: 0.20, consistency: 0.12, racecraft: 0.12, tyreManagement: 0.10, wetWeather: 0.07, starts: 0.06, defending: 0.07, feedback: 0.05, composure: 0.06 };
 export type DriverType = 'qualifier' | 'tyre-whisperer' | 'rain-master' | 'street-fighter' | 'wall' | 'professor' | 'raw-talent' | 'complete';
 
 /** `skills` are points above or below the driver's rating for somebody rated 90 or lower. */

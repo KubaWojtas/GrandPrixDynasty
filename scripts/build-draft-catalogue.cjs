@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Builds src/app/domain/draft-catalogue.ts, the cards of draft mode, from Jolpica F1 (the season openers and the
- * constructors' standings of 2000 to 2026). Run it again only when a season has to be added or a card is wrong.
+ * Builds src/app/domain/draft-catalogue.ts, the cards of draft mode, from Jolpica F1 (the constructors' standings and every
+ * grid and race result of 2000 to 2026). Run it again only when a season has to be added or a card is wrong. The site allows
+ * few requests, so the first run takes about 20 minutes. The results are kept in a temporary folder, and a stopped run goes on there.
  */
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { loadTs } = require('../tests/helpers/load-ts.cjs');
+const { seasonRating } = require('./season-rating.cjs');
 
 const FIRST = 2000, LAST = 2026;
 const API = 'https://api.jolpi.ca/ergast/f1';
@@ -50,9 +53,27 @@ async function get(url) {
   for (let attempt = 1; ; attempt++) {
     const response = await fetch(url, { headers: { 'User-Agent': 'draft-catalogue-script/1.0' } });
     if (response.ok) return (await response.json()).MRData;
-    if (attempt === 4) throw new Error(`${url}: ${response.status}`);
+    if (attempt === 7) throw new Error(`${url}: ${response.status}`);
     await wait(attempt * 5000);
   }
+}
+
+/** Every result of a season: `kind` is "results" or "qualifying". */
+async function rounds(year, kind) {
+  const folder = path.join(os.tmpdir(), 'draft-catalogue'), file = path.join(folder, `${year}-${kind}.json`);
+  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const rows = [];
+  for (let offset = 0, total = 1; offset < total; offset += 100) {
+    const data = await get(`${API}/${year}/${kind}.json?limit=100&offset=${offset}`);
+    total = Number(data.total);
+    for (const race of data.RaceTable.Races) for (const row of race.Results ?? race.QualifyingResults) {
+      rows.push({ round: Number(race.round), name: `${row.Driver.givenName} ${row.Driver.familyName}`, team: row.Constructor.constructorId, pos: Number(row.position), grid: Number(row.grid), status: row.status, points: Number(row.points) });
+    }
+    await wait(400);
+  }
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(rows));
+  return rows;
 }
 
 async function season(year) {
@@ -102,6 +123,28 @@ function driverRating(name, year) {
   return history.historicalDriverRating(name, year);
 }
 
+/** What these drivers were worth in this season, from their duels with team-mates and their points. */
+async function seasonRatings(cards, year, levelOf) {
+  const named = rows => rows.map(row => ({ ...row, name: DRIVER_NAMES[row.name] ?? row.name }));
+  const races = named(await rounds(year, 'results')), points = new Map();
+  // The qualifying results of the first years are not complete: the grid fills them in, where 0 is the pit lane.
+  const qualified = new Map(named(await rounds(year, 'qualifying')).map(row => [`${row.round}|${row.name}`, row.pos]));
+  const start = row => qualified.get(`${row.round}|${row.name}`) ?? (row.grid || 99), finished = row => /^Finished$|^\+|^Lapped$/.test(row.status);
+  for (const row of races) points.set(row.name, (points.get(row.name) ?? 0) + row.points);
+  const top = Math.max(...points.values());
+  return cards.map(card => {
+    const duels = new Map();
+    for (const own of races.filter(row => row.name === card.name)) for (const mate of races.filter(row => row.round === own.round && row.team === own.team && row.name !== own.name)) {
+      if (!duels.has(mate.name)) duels.set(mate.name, { level: levelOf(mate.name), grid: [0, 0], race: [0, 0] });
+      const duel = duels.get(mate.name);
+      if (start(own) !== start(mate)) duel.grid[start(own) < start(mate) ? 0 : 1]++;
+      if (finished(own) && finished(mate)) duel.race[own.pos < mate.pos ? 0 : 1]++;
+    }
+    const rating = seasonRating({ level: card.rating, duels: [...duels.values()], points: points.get(card.name) ?? 0, top });
+    return rating === card.rating ? card : { ...card, rating, before: card.rating };
+  });
+}
+
 (async () => {
   const drivers = [], engines = [], principals = [];
   for (let year = FIRST; year <= LAST; year++) {
@@ -115,12 +158,23 @@ function driverRating(name, year) {
       console.log(`${year} | ${team} | ${rating} | ${engine} | ${principal} | ${names.join(', ')}`);
     }
   }
+  // A team-mate without a card that year counts for what he is on his other cards, or for a modest driver.
+  const levels = new Map();
+  for (const { name, season: at, rating } of drivers) levels.set(name, (levels.get(name) ?? new Map()).set(at, rating));
+  const levelIn = year => name => {
+    const known = levels.get(name), all = [...known?.values() ?? []];
+    return known?.get(year) ?? (all.length ? all.reduce((sum, rating) => sum + rating, 0) / all.length : 78);
+  };
+  const rated = [];
+  // The ratings of 2026 are those of the start grid of 2027, which follows the results already.
+  for (let year = FIRST; year <= LAST; year++) { const cards = drivers.filter(card => card.season === year); rated.push(...year === 2026 ? cards : await seasonRatings(cards, year, levelIn(year))); }
+  for (const card of rated.filter(card => Math.abs(card.rating - (card.before ?? card.rating)) >= 5)) console.log(`${card.season} ${card.name}: ${card.before} to ${card.rating}`);
   const list = cards => `[\n${cards.map(card => `    ${JSON.stringify(card)},`).join('\n')}\n  ]`;
   fs.writeFileSync(OUT, `import type { DraftCatalogue } from './draft-picks';
 
 /** The cards of draft mode. Made by scripts/build-draft-catalogue.cjs: change that script, not this file. */
 export const DRAFT_CATALOGUE: DraftCatalogue = {
-  drivers: ${list(drivers)},
+  drivers: ${list(rated)},
   engines: ${list(engines)},
   principals: ${list(principals)},
 };

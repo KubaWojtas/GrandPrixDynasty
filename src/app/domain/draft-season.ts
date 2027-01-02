@@ -6,6 +6,7 @@
 import { pointsForPosition } from './classification';
 import { draftRandom } from './draft-picks';
 import type { DraftPicks } from './draft-picks';
+import { draftForm } from './draft-skills';
 import { startSeason } from './start-seasons';
 
 export const DRAFT_TEAM_COLOR = '#e5b053';
@@ -44,12 +45,15 @@ const RETIREMENT_PER_POINT = 0.003;
 const INJURY_CHANCE = 0.015;
 const LONGEST_INJURY = 3;
 
-/** A draft season has its own balance: the car counts less than in the career. */
+/** The balance of the races without laps in the lower leagues: the car counts less than in the career. */
 export const draftPace = (driver: number, car: number, reliability: number): number => driver * 0.36 + car * 0.58 + reliability * 0.06;
 
-/** Works out one race without laps: qualifying, then the race from that grid. `luck` rolls around zero within a spread. */
-export function quickRace<T extends { pace: number; reliability: number }>(seats: readonly T[], luck: (spread: number) => number, random: () => number) {
-  const grid = seats.map(entry => ({ entry, score: entry.pace + luck(QUALIFYING_LUCK) })).sort((a, b) => b.score - a.score);
+/** In a draft the driver counts for more, so a weak one seldom beats a star in the same car. */
+export const draftSeasonPace = (driver: number, car: number, reliability: number): number => driver * 0.65 + car * 0.58 + reliability * 0.06;
+
+/** Works out one race without laps: qualifying, then the race from that grid. `luck` rolls around zero within a spread. `oneLap` is the pace in qualifying when it is not the one of the race. */
+export function quickRace<T extends { pace: number; oneLap?: number; reliability: number }>(seats: readonly T[], luck: (spread: number) => number, random: () => number) {
+  const grid = seats.map(entry => ({ entry, score: (entry.oneLap ?? entry.pace) + luck(QUALIFYING_LUCK) })).sort((a, b) => b.score - a.score);
   return { grid, ...raceFromGrid(grid.map(({ entry }) => entry), luck, random) };
 }
 /** Only the race, from a grid that is already known. */
@@ -61,7 +65,7 @@ export function raceFromGrid<T extends { pace: number; reliability: number }>(gr
   return { results, finish: results.filter(result => !result.out).sort((a, b) => b.score - a.score) };
 }
 
-type Seat = { driver: DraftDriverResult; standing: DraftStanding; pace: number; reliability: number };
+type Seat = { driver: DraftDriverResult; standing: DraftStanding; pace: number; oneLap: number; reliability: number };
 
 export function draftCar(picks: Required<DraftPicks>): { rating: number; reliability: number } {
   return { rating: Math.round(picks.engine.rating * 7 + picks.principal.rating * 3) / 10, reliability: picks.principal.rating };
@@ -72,7 +76,7 @@ const byPoints = (a: { points: number; wins: number }, b: { points: number; wins
 export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonResult { return simulateSharedSeason([{ ...team, color: DRAFT_TEAM_COLOR }], 0, seed); }
 
 const strength = ({ rating, reliability, drivers }: { rating: number; reliability: number; drivers: { rating: number }[] }): number =>
-  draftPace(drivers.reduce((sum, driver) => sum + driver.rating, 0) / drivers.length, rating, reliability);
+  draftSeasonPace(drivers.reduce((sum, driver) => sum + driver.rating, 0) / drivers.length, rating, reliability);
 /** The real teams that race against so many drafted ones. */
 export function realTeams(drafted: number) {
   const { teams } = startSeason(2027), weakest = [...teams].sort((a, b) => strength(a) - strength(b)).slice(0, Math.max(0, drafted - EXTRA_TEAMS));
@@ -87,8 +91,10 @@ export function simulateSharedSeason(drafted: (DraftTeam & { color: string })[],
   const season = startSeason(2027), random = draftRandom(seed);
   // Three even rolls together are bell-shaped, like the getaways in a career race.
   const luck = (spread: number): number => (random() + random() + random() - 1.5) * 2 * spread;
-  const seat = (name: string, rating: number, car: { rating: number; reliability: number }, form: number, standing: DraftStanding): Seat =>
-    ({ driver: { name, points: 0, wins: 0, races: 0, missed: [], place: 0 }, standing, pace: draftPace(rating, car.rating, car.reliability) + form, reliability: car.reliability });
+  const seat = (name: string, rating: number, car: { rating: number; reliability: number }, form: number, standing: DraftStanding): Seat => {
+    const skill = draftForm(name, rating), pace = (driver: number): number => draftSeasonPace(driver, car.rating, car.reliability) + form;
+    return { driver: { name, points: 0, wins: 0, races: 0, missed: [], place: 0 }, standing, pace: pace(skill.race), oneLap: pace(skill.oneLap), reliability: car.reliability };
+  };
 
   const rivals = realTeams(drafted.length).map(rival => ({ rival, standing: { name: rival.name, color: rival.color, points: 0, wins: 0, own: false } }));
   const rivalSeats = rivals.flatMap(({ rival, standing }) => {
