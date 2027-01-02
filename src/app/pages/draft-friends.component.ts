@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { accountState } from '../account/account-state';
 import { draftGroups } from '../account/draft-group-state';
 import type { AppComponent } from '../app.component';
-import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonSeen, seatOfPick, seatsOf, showCode, winsText,
+import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonDone, seasonTitle, seatOfPick, seatsOf, showCode, winsText,
   type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
 import { DRAFT_ROLES, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
 import type { DraftSeasonResult } from '../domain/draft-season';
@@ -40,7 +40,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   /** What is missing in the form. */
   missing = '';
   group: DraftGroup | null = null;
-  /** What is on screen: the players before the first draft, the picking, all teams before you have seen the season, or how it ended. */
+  /** What is on screen: the players before the first draft, the picking, all teams until the season is finished, or how it ended. */
   phase: 'lobby' | 'picking' | 'season' | 'result' = 'lobby';
   /** The draft on screen, counted from 1. */
   number = 1;
@@ -54,7 +54,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   chosen: number | null = null;
   secondsLeft = PICK_SECONDS;
   rows: GroupRow[] = [];
-  /** The season of the draft on screen, once you may know how it ends. */
+  /** The season of the draft on screen, once it is finished. */
   season: DraftSeasonResult | null = null;
   copied = '';
   private catalogue: DraftCatalogue | null = null;
@@ -99,6 +99,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     this.stop();
     this.group = group;
     this.see(this.drafts.length);
+    if (this.racing) this.watchSeason();
     this.stop = this.state.watch(group, now => this.show(now));
   }
   private show(group: DraftGroup): void {
@@ -108,7 +109,9 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     if (before?.seed !== group.draft?.seed) this.number = this.drafts.length;
     if (before?.seed !== group.draft?.seed || before?.picks.length !== group.draft?.picks.length) { this.chosen = null; this.state.problem = ''; }
     this.look();
-    if (phase !== this.phase) this.focusTitle();
+    // The host went on to a race: everyone with a team goes along, also from this page.
+    if (this.racing && before?.round !== group.draft?.round && !this.g.groupSeason) this.watchSeason();
+    else if (phase !== this.phase && !this.g.groupSeason) this.focusTitle();
   }
   /** All drafts of this group, the last one included. */
   get drafts(): GroupDraft[] { const { past, draft } = this.group!; return draft ? [...past, draft] : past; }
@@ -132,12 +135,11 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
       this.tick();
       return;
     }
-    const seen = !this.latest || seasonSeen(group, draft, this.state.season(group.code));
+    const seen = !this.latest || seasonDone(draft);
     if (seen) this.season = groupSeason(catalogue, group, draft);
     this.rows = groupRows(catalogue, group, draft, this.season);
     this.phase = seen ? 'result' : 'season';
-    // The last draft only counts once you know how it ended.
-    this.heading = seen ? resultTitle(catalogue, group, this.rows, this.drafts.slice(0, this.number)) : { title: 'All teams are picked', note: `${fieldText(draft.seats.length)} It is the same season for everyone, and you watch it at your own speed.` };
+    this.heading = seen ? resultTitle(catalogue, group, this.rows, this.drafts.slice(0, this.number)) : seasonTitle(group, draft);
   }
   see(number: number): void { this.number = Math.max(1, number); this.look(); this.focusTitle(); }
 
@@ -156,6 +158,8 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   get time(): string { return `${Math.floor(this.secondsLeft / 60)}:${`${this.secondsLeft % 60}`.padStart(2, '0')}`; }
   choose(place: number): void { if (this.yourTurn && this.table!.cards[place].seat === null) this.chosen = place; }
   async confirm(): Promise<void> { if (this.chosen !== null) await this.state.pick(this.group!, this.chosen); }
+  /** The host takes the whole group to this round. */
+  async race(round: number): Promise<void> { await this.state.race(this.group!, round); }
   async start(): Promise<void> { await this.state.start(this.group!); }
   /** Which picks of a team still have to come, for the list of teams. */
   toCome(picks: DraftPicks): string {
@@ -165,17 +169,21 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
 
   seeTeams(): void { this.host.nativeElement.querySelector('.friends-teams')?.scrollIntoView(); }
 
-  get startedSeason(): boolean { const { draft, code } = this.group!; return this.state.season(code)?.seed === draft?.seed; }
-  /** Opens the season over this page. Without a round it goes on from the race you were at. */
-  watchSeason(round?: number): void {
-    const group = this.group!, state = this.state, draft = this.drafts[this.number - 1], seat = draft.seats.indexOf(group.me), last = this.latest, friends = this, stored = state.season(group.code);
+  /** The races of the last draft are being run, and you have a team in them. */
+  get racing(): boolean { return this.phase === 'season' && !!this.group!.draft!.round && this.seated; }
+  /** Opens the season over this page: at the race the group is at, or the end of one that is finished. */
+  watchSeason(): void {
+    const group = this.group!, state = this.state, draft = this.drafts[this.number - 1], seat = draft.seats.indexOf(group.me), last = this.latest, friends = this;
+    let round = last ? draft.round! : SEASON_PLAYED;
     state.problem = '';
     this.g.groupSeason = {
       title: group.name, name: this.seats[seat].name, picks: draftTable(this.catalogue!, draft).teams[seat], result: this.season ?? groupSeason(this.catalogue!, group, draft),
-      round: round ?? (this.season ? SEASON_PLAYED : stored?.seed === draft.seed ? stored.round : 1),
+      get round() { const now = friends.group?.draft; return round = last && now?.seed === draft.seed ? now.round! : round; },
       get called() { return last && friends.group?.draft?.seed !== draft.seed; },
-      // An old season you look back at does not change where you are in the last one.
-      save: now => { if (last && !this.season) state.watched(group.code, { seed: draft.seed, round: now }); },
+      get host() { const first = friends.first; return first.own ? null : first.name; },
+      get busy() { return state.busy; },
+      get problem() { return state.problem; },
+      race: next => void friends.race(next),
       back: () => { this.g.groupSeason = null; this.g.draftOpen = false; if (this.group) this.look(); this.focusTitle(); },
     };
     this.g.draftOpen = true;

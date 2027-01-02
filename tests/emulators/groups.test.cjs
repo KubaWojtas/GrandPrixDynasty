@@ -62,6 +62,25 @@ test('friends draft in turn without an account, and everyone sees every pick at 
   assert.deepEqual([now.past.length, now.past[0].picks.length, now.draft.picks, [...now.draft.seats].sort()], [1, 10, [], [...now.order].sort()]);
 });
 
+test('only the first player runs the season, for everyone, and never back', async () => {
+  const { game, group, lise, code, seats } = await twoPlayers('Season');
+  const go = (round, over = {}) => updateDoc(lise.group(code), { 'draft.round': round, ...over });
+  await assert.rejects(game.race(await known(game, code), 1), denied, 'before all teams are picked');
+  for (let pick = 0; pick < 10; pick++) await (order(seats, pick) === lise ? lise.pick(code, pick % 2) : order(seats, pick).pick(pick % 2));
+  await assert.rejects(go(1), denied, 'not the first player');
+  const seen = [], stop = await game.watch(group, now => seen.push(now.draft.round), error => assert.fail(error));
+  await game.race(await known(game, code), 1);
+  await game.race(await known(game, code), 2);
+  for (const round of [2, 1, 0, 26, 2.5, '3', null]) await assert.rejects(game.race(await known(game, code), round), denied, `${round}`);
+  for (let wait = 0; wait < 50 && seen.at(-1) !== 2; wait++) await new Promise(resolve => setTimeout(resolve, 50));
+  stop();
+  assert.equal(seen.at(-1), 2);
+  await game.leave(await known(game, code));
+  for (const over of [{ 'draft.seed': 'x' }, { 'draft.picks': [] }, { name: 'x' }]) await assert.rejects(go(3, over), denied, JSON.stringify(over));
+  await go(3);
+  await go(25);
+});
+
 test('no pick can be made up, taken back or made twice', async () => {
   const { code, lise, seats, sam, game } = await twoPlayers('Strict');
   if (seats[0] === sam) { await sam.pick(0); }
