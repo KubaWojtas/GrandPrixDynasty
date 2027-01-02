@@ -1,8 +1,12 @@
+@if (scenes.length) {
+<div class="film-scenes" role="group" aria-label="Scenes">@for (scene of scenes; track scene.name) {<button type="button" [attr.aria-current]="$index === sceneNow ? 'step' : null" [style.--done]="doneOf(scene)" (click)="goTo(scene.from)"><i></i>{{ scene.name }}</button>}</div>
+}
 <svg #art class="film-art" viewBox="0 0 700 640" aria-hidden="true"></svg>
 <div class="flight-words">
   <p class="flight-round">{{ now?.kick }}</p>
-  <h1 id="filmTitle" [style.text-transform]="film.kind === 'stop' ? 'none' : null" [class]="now?.tone">{{ now?.head }}</h1>
+  <h1 id="filmTitle" [style.text-transform]="film.kind === 'stop' || now?.head?.startsWith('€') ? 'none' : null" [class]="now?.tone">{{ now?.head }}</h1>
   <p aria-live="polite">{{ now?.sub }}</p>
   <dl>@for (fact of now?.facts; track $index) {<div><dt>{{ fact.label }}</dt><dd [class]="fact.tone">{{ fact.value }}</dd></div>}</dl>
 </div>
-<button #next type="button" class="flight-next" [class.landed]="over" (click)="press()"><span><small>{{ over ? 'Next step' : 'Playing' }}</small><b>{{ button }}</b></span><i aria-hidden="true">›</i></button>
+@if (scenes.length && !last) {<button type="button" class="film-skip" (click)="goTo(seconds)">Skip all</button>}
+<button #next type="button" class="flight-next" [class.landed]="over" (click)="press()"><span><small>{{ over ? 'Next step' : scenes.length ? 'Next' : 'Playing' }}</small><b>{{ button }}</b></span><i aria-hidden="true">›</i></button>

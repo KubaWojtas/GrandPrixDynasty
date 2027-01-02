@@ -1,5 +1,6 @@
 import type { AppComponent } from '../app.component';
 import type { Race, RaceLapSnapshot } from '../app.models';
+import { BOARD_GOALS } from '../domain/board-goals';
 import type { BuildingFilm } from '../domain/building-film';
 import { BUILDING_KEYS, HIGHEST_LEVEL, buildingInfo } from '../domain/buildings';
 import type { CarFilm } from '../domain/car-film';
@@ -7,13 +8,15 @@ import { announcedTimePenalties } from '../domain/classification';
 import type { FinishFilm } from '../domain/finish-film';
 import { lapToShow, type LapFilm } from '../domain/lap-film';
 import { seatsOf } from '../domain/league-seasons';
+import { racePlace } from '../domain/leagues';
+import { standingsByRace, type ReviewFilm } from '../domain/review-film';
 import type { SigningFilm } from '../domain/signing-film';
 import type { StopFilm } from '../domain/stop-film';
 import type { TableFilm } from '../domain/table-film';
 import { trackOutlineFor } from '../domain/track-outlines';
 import { TYRE_RING } from './pit-wall.feature';
 
-export type Film = FinishFilm | StopFilm | TableFilm | LapFilm | CarFilm | SigningFilm | BuildingFilm;
+export type Film = FinishFilm | StopFilm | TableFilm | LapFilm | CarFilm | SigningFilm | BuildingFilm | ReviewFilm;
 
 /**
  * The short full-screen films of a race weekend and of the days between. They show what the game already decided and change nothing in it.
@@ -89,6 +92,37 @@ export class FilmsFeature {
       const { name, inText } = buildingInfo(key), days = Math.round((Date.parse(this.careerCalendarDateIso) - Date.parse(work.startedOn)) / 86_400_000);
       this.films = [...this.films, { kind: 'building', name, inText, level, highest: HIGHEST_LEVEL, days, color: this.carColor(), effect: this.facilityEffect(key) }];
     }
+  }
+  /** The year in numbers, before the awards evening and as long as that evening is still to come. */
+  showReview(this: AppComponent): void {
+    if (!this.careerStarted || !this.seasonComplete || this.thisEvening().seen || this.films.some(film => film.kind === 'review')) return;
+    this.films = [...this.films, this.reviewFilm()];
+  }
+  reviewFilm(this: AppComponent): ReviewFilm {
+    const all = this.completedRaces, own = this.championshipStandings.find(row => row.fantasy)!.name, place = this.finalFantasyStanding!.position, state = this.leagueState;
+    const standing = standingsByRace(all.map(race => race.results.reduce<Record<string, number>>((points, row) => ({ ...points, [row.team]: (points[row.team] ?? 0) + row.points }), { [own]: race.fantasyPoints })), this.championshipStandings.map(row => row.name), own);
+    const finish = (row?: { position: number; status: string }) => row && row.status !== 'DNF' ? row.position : 0, podium = (row: { position: number; status: string }) => finish(row) > 0 && finish(row) <= 3;
+    const races = all.map((race, i) => ({ place: racePlace(race.name.replace(/ Grand Prix$/, '')), points: race.fantasyPoints, standing: standing[i], cars: race.fantasyResults.map(row => ({ name: row.name, place: finish(row) })) }));
+    // The two drivers who raced most for you. Whoever stood in for a weekend is not one of them.
+    const mine = all.filter(race => !race.beforeYou), starts = new Map<string, number>();
+    for (const row of mine.flatMap(race => race.fantasyResults)) starts.set(row.name, (starts.get(row.name) ?? 0) + 1);
+    const pair = [...starts].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([name]) => name);
+    const side = (name: string, other: string) => {
+      const rows = all.map(race => race.beforeYou ? undefined : race.fantasyResults.find(row => row.name === name)), places = rows.map(finish).filter(Boolean);
+      return { name, points: rows.map(row => row?.points ?? 0), podiums: places.filter(at => at <= 3).length, wins: places.filter(at => at === 1).length, best: places.length ? Math.min(...places) : 0,
+        ahead: mine.filter(race => { const at = finish(race.fantasyResults.find(row => row.name === name)), his = finish(race.fantasyResults.find(row => row.name === other)); return at > 0 && (!his || at < his); }).length };
+    };
+    const record = this.careerSeasonHistory.find(season => season.year === this.seasonYear - 1 && season.year >= (state?.since ?? this.managerEmployerStartYear) && season.league === state?.id);
+    const last = record?.finalPosition ? { place: record.finalPosition, points: record.teamPoints, podiums: (record.raceResults ?? []).reduce((sum, race) => sum + race.driverResults.filter(row => (race.own ?? record.driverLineup ?? []).includes(row.name) && podium(row)).length, 0) } : null;
+    return {
+      kind: 'review', year: this.seasonYear, team: this.selectedCareerConstructorName, color: this.carColor(), teams: this.championshipStandings.length, races,
+      drivers: pair.length === 2 ? [side(pair[0], pair[1]), side(pair[1], pair[0])] : null,
+      // shortcut: a bill the bank could not pay in full counts in full, so the start can come out too high; keep the opening balance if that ever matters.
+      money: { start: state ? 0 : Math.max(0, this.careerBudget - this.seasonNetChange), income: this.seasonIncome, expenses: this.seasonExpenses, left: this.careerBudget,
+        from: state ? 'The owner, the sponsors and drivers who pay.' : 'Prize money, sponsors and everything else.', to: state ? 'Engineers, drivers, travel and repairs.' : 'Salaries, the car and everything else.' },
+      last, goal: state?.goals.find(goal => goal.key === 'place')?.place ?? BOARD_GOALS[this.boardSeasonGoal].last,
+      now: { place, points: this.fantasyTotal, podiums: all.reduce((sum, race) => sum + race.fantasyResults.filter(podium).length, 0) }, next: this.careerDismissed ? '' : 'After 28 days',
+    };
   }
   /** The film on screen is over. A race goes on at once when its next lap was waiting for it. */
   leaveFilm(this: AppComponent): void {

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTs } = require('./helpers/load-ts.cjs');
-const { newCareer, startNextRace, tick } = require('./helpers/real-game.cjs');
+const { newCareer, newLeagueCareer, startNextRace, tick } = require('./helpers/real-game.cjs');
 const { finishFrame, crossingTimes, listedPlaces, FINISH_SECONDS } = loadTs('src/app/domain/finish-film.ts');
 
 /** Drives the race up to the flag, with the engineer making every decision. */
@@ -216,4 +216,57 @@ test('a typed name cannot break the drawing of a film', () => {
   const end = signingFrame({ kind: 'signing', name: 'A <b>"x"</b>', team: 'T', color: '#fff', until: 2030, salary: '', replaces: '' }, SIGNING_SECONDS);
   assert.doesNotMatch(end.art, /<b>/i);
   assert.equal(end.facts.length, 1);
+});
+
+const { reviewFrame, reviewScenes, sceneAt, standingsByRace } = loadTs('src/app/domain/review-film.ts');
+const ends = film => reviewScenes(film).map(scene => reviewFrame(film, scene.to - .001));
+const value = (frame, label) => frame.facts.find(fact => fact.label === label)?.value;
+test('the season review tells the real year, and the next one compares with it', () => {
+  const game = newCareer('Williams', 5, 2027);
+  while (!game.seasonComplete) { startNextRace(game, true); game.films = []; }
+  game.dismissRaceSummary(); game.openSeasonAwardsBeforeRollover();
+  assert.deepEqual(game.films.map(film => film.kind), ['review'], 'once');
+  const [film] = game.films, [season, weekends, duel, money, year] = ends(film), place = game.finalFantasyStanding.position;
+  assert.equal(film.races.at(-1).standing, place, 'the line ends where the table ends');
+  assert.equal(film.races.reduce((sum, race) => sum + race.points, 0), game.fantasyTotal);
+  assert.deepEqual([value(season, 'Races'), value(season, 'Points')], [String(game.completedRaces.length), String(game.fantasyTotal)]);
+  assert.ok(weekends.sub);
+  const race = (points, ...places) => ({ place: `R${places}`, points, standing: 1, cars: places.map(place => ({ name: 'A B', place })) });
+  assert.equal(ends({ ...film, races: [race(0, 12, 15), race(0, 0, 18), race(4, 8, 11), race(0, 14, 16)] })[1].head, 'R0,18', 'the worst of the weekends without points');
+  for (const side of game.teammateDuel()) assert.equal(film.drivers.find(one => one.name === side.name).ahead, side.ahead);
+  assert.equal(film.drivers.reduce((sum, side) => sum + side.points.reduce((a, b) => a + b, 0), 0), game.fantasyTotal);
+  assert.equal(duel.facts.length, 2);
+  assert.deepEqual([value(money, 'Came in'), value(money, 'Went out'), money.head], [game.shortMoney(game.seasonIncome), game.shortMoney(game.seasonExpenses), game.shortMoney(game.careerBudget)]);
+  assert.equal(film.last, null, 'the first year has the goal instead');
+  assert.match(year.sub, /asked for/);
+  game.films = [];
+  game.leaveAwardsEvening(); game.openSeasonAwardsBeforeRollover();
+  assert.equal(game.films.length, 0, 'not after the evening');
+  game.careerBudget = 200_000_000; game.boardConfidence = 90;
+  const podiums = film.now.podiums, points = game.fantasyTotal;
+  game.startNewYear(); startNextRace(game, true);
+  assert.deepEqual(game.reviewFilm().last, { place, points, podiums });
+});
+
+test('a season in a lower league has a review too', () => {
+  const game = newLeagueCareer('Trident', 3);
+  while (!game.seasonComplete) { startNextRace(game, true); game.films = []; }
+  game.openSeasonAwardsBeforeRollover();
+  const [film] = game.films, { start, income, expenses, left } = film.money;
+  assert.equal(film.races.at(-1).standing, game.leaguePlace());
+  if (!game.leagueState.broke) assert.equal(start + income - expenses, left);
+  for (const frame of ends(film)) assert.doesNotMatch(JSON.stringify(frame), /NaN|undefined|Infinity/);
+});
+
+test('the review copes with a title, a year without points and a typed name', () => {
+  const side = name => ({ name, points: [0, 0], ahead: 1, podiums: 0, wins: 0, best: 0 });
+  const film = { kind: 'review', year: 2028, team: '<b>T', color: '#fff', teams: 11, drivers: [side('<b>A'), side('B')], races: [1, 2].map(() => ({ place: 'Japan', points: 0, standing: 11, cars: [{ name: '<b>A', place: 0 }] })),
+    money: { start: 0, income: 0, expenses: 0, left: 0, from: '', to: '' }, last: { place: 11, points: 0, podiums: 0 }, goal: 10, now: { place: 11, points: 0, podiums: 0 }, next: '' };
+  const frames = ends(film);
+  assert.doesNotMatch(frames.map(frame => frame.art).join(''), /<b>|NaN|Infinity/);
+  assert.deepEqual([frames[1].sub, frames[2].head, frames[4].head], ['This year brought no points.', 'Level', 'P11 again']);
+  assert.equal(ends({ ...film, now: { ...film.now, place: 1 } })[4].head, 'Champions!');
+  assert.equal(ends({ ...film, last: null })[4].head, 'Goal missed');
+  assert.deepEqual([0, 5, 999].map(t => sceneAt(film, t)), [0, 1, 4]);
+  assert.deepEqual(standingsByRace([{ A: 1, B: 1 }, { B: 2 }, { A: 9 }], ['A', 'B'], 'B'), [2, 1, 2]);
 });
