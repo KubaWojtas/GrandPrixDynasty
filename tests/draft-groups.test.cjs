@@ -10,6 +10,7 @@ const { startSeason } = loadDomain('start-seasons');
 const { DraftGroupState } = loadPage('../account/draft-group-state.ts');
 const { DraftSeasonComponent } = loadPage('draft-season.component.ts');
 const { DraftFriendsComponent } = loadPage('draft-friends.component.ts');
+const { isOutdated } = loadDomain('page-version');
 const KEY = 'gpd-draft-season-v1';
 
 const NAMES = ['Sam', 'Lise', 'Noor', 'Daan', 'Eva', 'Tom', 'Ada', 'Bo'];
@@ -130,10 +131,11 @@ function fakeStore(start) {
   return store;
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
-async function openFriends(start) {
+async function openFriends(start, checkVersion = async () => false) {
   const store = fakeStore(start), page = new DraftFriendsComponent(), state = new DraftGroupState();
   state.connect = async () => store;
   Object.defineProperty(page, 'state', { value: state });
+  page.checkVersion = checkVersion;
   page.g = { draftOpen: false, draftFriendsOpen: true, groupSeason: null };
   await page.load(); await settle();
   return { store, page, state, g: page.g };
@@ -261,6 +263,29 @@ test('someone without a team sees the result once the season is finished', async
   store.tell({ draft: { ...draft, round: 25 } });
   assert.equal(page.phase, 'result');
   assert.match(page.heading.note, /^You had no team in this draft\./);
+});
+
+test('an older page is told apart by its main script, and never when it is not sure', () => {
+  const page = name => `<script src="https://game.example/${name}" type="module"></script>`;
+  assert.equal(isOutdated(page('main-AAAA1111.js'), page('main-BBBB2222.js')), true);
+  assert.equal(isOutdated(page('main-AAAA1111.js'), page('main-AAAA1111.js')), false);
+  for (const [own, online] of [['main.js', 'main.js'], ['main-AAAA1111.js', 'login.html'], ['', 'main-AAAA1111.js']]) assert.equal(isOutdated(page(own), page(online)), false);
+});
+
+test('a page that became too old during the season stops, and does not follow the races any more', async () => {
+  browserStore.clear();
+  let old = false;
+  const { store, page, g } = await openFriends(group(2, drafted(2), [], 'lise'), async () => old);
+  const to = round => store.tell({ at: store.data.at, draft: { ...store.data.draft, round } });
+  to(1); await settle();
+  assert.deepEqual([page.outdated, g.draftOpen], [false, true]);
+  old = true; to(2); await settle();
+  assert.deepEqual([page.outdated, g.draftOpen, g.groupSeason], [true, false, null]);
+  to(3); await settle();
+  assert.equal(g.draftOpen, false, 'the next race does not open either');
+  await page.open(store.data);
+  assert.equal(g.draftOpen, false, 'nor does opening the group again');
+  page.ngOnDestroy();
 });
 
 test('closing the page ends what it follows', async () => {
