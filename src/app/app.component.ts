@@ -741,7 +741,7 @@ export class AppComponent {
   /** Why the calendar last stopped: what the Continue button opens. */
   /** The flight on screen, or null. It is not saved. */
   flight: Flight | null = null;
-  /** The films of the race that still have to play, the one on screen first. They are not saved. */
+  /** The films that still have to play, the one on screen first. They are not saved. */
   films: Film[] = [];
   /** The next lap was due while a film played. */
   lapWaitsForFilm = false;

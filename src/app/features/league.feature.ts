@@ -295,7 +295,9 @@ export class LeagueFeature {
       state.promoted = [...state.promoted, { name: driver.name, team: facts.f1Team, year: this.seasonYear, league: 'F1' }];
       state.f1.reserves = [...state.f1.reserves, { name: driver.name, rating: driver.rating, potential: driver.potential, age: driver.age, team: facts.f1Team, since: this.seasonYear }];
       this.applyLeague();
+      const before = this.seatNames();
       this.seatLeagueDrivers();
+      this.showSignings(before);
       return ` ${next.name} takes his seat until the end of the season.`;
     }
     return '';
@@ -350,7 +352,9 @@ export class LeagueFeature {
       state.salary = Math.max(state.salary, seasons.managerSalary(this.leagueTeamRating(), state.id));
     }
     this.applyLeague();
+    const before = this.seatNames();
     this.seatLeagueDrivers();
+    if (!signed) this.showSignings(before);
     this.payLeagueBudget(signed ? 0 : left);
     this.activeDockSection = 'hq';
     this.careerHqTab = 'winter';

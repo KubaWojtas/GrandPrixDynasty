@@ -1,8 +1,11 @@
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import type { AppComponent } from '../app.component';
+import { BUILDING_SECONDS, buildingFrame } from '../domain/building-film';
+import { CAR_SECONDS, carFrame } from '../domain/car-film';
 import type { FilmFrame } from '../domain/film';
 import { FINISH_SECONDS, finishFrame } from '../domain/finish-film';
 import { LAP_SECONDS, lapFrame } from '../domain/lap-film';
+import { SIGNING_SECONDS, signingFrame } from '../domain/signing-film';
 import { stopFrame, stopSeconds } from '../domain/stop-film';
 import { TABLE_SECONDS, tableFrame } from '../domain/table-film';
 import type { Film } from '../features/films.feature';
@@ -40,7 +43,9 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
 
   get button(): string {
     if (this.film.kind === 'stop') return 'Back to the race';
-    if (!this.over) return 'Skip to the result';
+    const between = ['car', 'signing', 'building'].includes(this.film.kind);
+    if (!this.over) return between ? 'Skip to the end' : 'Skip to the result';
+    if (between) return this.g.films.length > 1 || this.g.flight ? 'Continue' : 'Back to the game';
     return this.film.kind === 'finish' && !this.film.sprint ? 'See the championship' : 'See the results';
   }
   /** The results wait behind the film, and the same key would close them too. */
@@ -56,10 +61,12 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
   }
 
   private get seconds(): number {
-    switch (this.film.kind) { case 'stop': return stopSeconds(this.film); case 'table': return TABLE_SECONDS; case 'lap': return LAP_SECONDS; case 'finish': return FINISH_SECONDS; }
+    switch (this.film.kind) { case 'stop': return stopSeconds(this.film); case 'table': return TABLE_SECONDS; case 'lap': return LAP_SECONDS; case 'finish': return FINISH_SECONDS;
+      case 'car': return CAR_SECONDS; case 'signing': return SIGNING_SECONDS; case 'building': return BUILDING_SECONDS; }
   }
   private picture(): FilmFrame {
-    switch (this.film.kind) { case 'stop': return stopFrame(this.film, this.t); case 'table': return tableFrame(this.film, this.t); case 'lap': return lapFrame(this.film, this.t); case 'finish': return finishFrame(this.film, this.t); }
+    switch (this.film.kind) { case 'stop': return stopFrame(this.film, this.t); case 'table': return tableFrame(this.film, this.t); case 'lap': return lapFrame(this.film, this.t); case 'finish': return finishFrame(this.film, this.t);
+      case 'car': return carFrame(this.film, this.t); case 'signing': return signingFrame(this.film, this.t); case 'building': return buildingFrame(this.film, this.t); }
   }
   private play(): void {
     // A quick race gets quicker stops, but never so quick that the screen only flashes.

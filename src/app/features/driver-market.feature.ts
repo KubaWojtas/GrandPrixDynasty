@@ -516,6 +516,7 @@ export class DriverMarketFeature {
       this.careerDriverMarket.push({id:`market-free-${oldName.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${this.seasonYear}-${this.nextRound}`,name:oldName,rating:currentAsset.rating,potential:Math.min(99,currentAsset.rating + 4),currentTeam:'Free Agent',annualSalary:oldContract.annualSalary,signingBonus:Math.round(oldContract.annualSalary * 0.12),racesRemaining:0});
     }
     this.matchDriverMarketToSeats();
+    this.showSignings([oldName, ...this.seatNames().filter(name => name !== target.name)]);
     this.driverMarketNews = [`${target.name} signed for ${selectedTeam.name}, replacing ${oldName}. ${sourceTeam ? `${oldName} moves to ${sourceTeam.name}.` : `${oldName} enters free agency.`}`,...this.driverMarketNews].slice(0,10);
     this.save();
     this.toast = `${target.name} signed for Driver ${seat + 1}. Total transfer cost: ${(buyout + signingBonus).toLocaleString('en-GB')} EUR.`;

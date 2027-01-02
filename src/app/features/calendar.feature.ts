@@ -40,7 +40,9 @@ export class CalendarFeature {
       const known=new Set(stopForDecisions?this.inboxMail.map(mail=>mail.id):[]);
       const projects=this.developmentProjects.length+Object.keys(this.facilityConstruction).length;
       const date=new Date(`${this.careerCalendarDateIso}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+1);this.careerCalendarDateIso=date.toISOString().slice(0,10);
+      const building={...this.facilityConstruction};
       this.processCareerCalendarDay(date);
+      this.showBuildings(building);
       const decision=stopForDecisions?openDecisions().find(mail=>!known.has(mail.id)):undefined;
       if(this.pendingDepartmentDispute){this.calendarAdvanceNotice='Your senior team needs a decision. Resolve the department disagreement before advancing time.';this.calendarStop={kind:'dispute'};}
       else if(decision){this.calendarAdvanceNotice=`A decision is waiting in your inbox: ${decision.subject}.`;this.calendarStop={kind:'mail',mailId:decision.id};}
@@ -62,7 +64,7 @@ export class CalendarFeature {
       if(!this.seasonComplete){
         const completedDate=this.calendarDateIsoForRound(this.nextRound);
         const raceStart=this.nextCalendarRaceStartIso;
-        if(this.careerCalendarDateIso>=raceStart){this.calendarStop={kind:'arrived'};this.flight=this.flightToNextRace();}
+        if(this.careerCalendarDateIso>=raceStart){this.calendarStop={kind:'arrived'};if(this.nextRound===1)this.showCar();this.flight=this.flightToNextRace();}
         // Compare with >= rather than ===, so no jump can carry the calendar past the race weekend.
         if(completedDate&&this.careerCalendarDateIso>=completedDate){this.calendarAdvanceNotice=`Race day: ${this.nextRace.name}. Open the race weekend to begin the Grand Prix.`;break;}
         if(this.careerCalendarDateIso>=raceStart){this.calendarAdvanceNotice=`Race week has arrived: ${this.nextRace.name}. Practice is now available.`;break;}
