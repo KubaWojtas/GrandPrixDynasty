@@ -102,11 +102,12 @@ test('the result ranks the friends, and counts the drafts they won', () => {
 });
 
 test('the home screen says what waits for you', () => {
-  const card = (draft, season = null) => groupCards([group(2, draft)], () => season)[0];
+  const card = (draft, round) => groupCards([group(2, draft && { ...draft, round })])[0];
   assert.deepEqual(card(null), { name: 'Friday', turn: false, status: 'Waiting for the next draft.' });
   assert.deepEqual(card(drafted(2, 3)), { name: 'Friday', turn: true, status: 'A draft is going on.' });
-  assert.deepEqual(card(drafted(2), { seed: 'one', round: 4 }), { name: 'Friday', turn: true, status: 'Your season is ready.' });
-  assert.equal(card(drafted(2), { seed: 'one', round: 25 }).turn, false);
+  assert.deepEqual(card(drafted(2)), { name: 'Friday', turn: true, status: 'The season can start.' });
+  assert.deepEqual(card(drafted(2), 4), { name: 'Friday', turn: true, status: 'The season is going on.' });
+  assert.equal(card(drafted(2), 25).turn, false);
 });
 
 test('a problem is told in words', () => {
@@ -116,12 +117,13 @@ test('a problem is told in words', () => {
 /** A store that keeps one group in memory, and tells whoever watches. */
 function fakeStore(start) {
   const store = {
-    fail: false, data: start, picked: [], watching: null,
+    fail: false, data: start, picked: [], races: [], watching: null,
     tell(data) { this.data = { ...this.data, at: Date.now(), ...data }; this.watching?.(this.data); },
     list: async () => [store.data], create: async () => store.data, join: async () => store.data,
     async watch(_, next) { this.watching = next; next(this.data); return () => { this.watching = null; }; },
     async start() { this.tell({ past: this.data.draft ? [...this.data.past, this.data.draft] : [], draft: { seed: `draft ${this.data.past.length + 2}`, seats: this.data.order, picks: [] } }); },
     async pick(known, card) { if (this.fail) throw { code: 'unavailable' }; this.picked.push(card); this.tell({ draft: { ...known.draft, picks: [...known.draft.picks, card] } }); },
+    async race(_, round) { if (this.fail) throw { code: 'unavailable' }; this.races.push(round); this.tell({ at: this.data.at, draft: { ...this.data.draft, round } }); },
     async leave() {},
   };
   return store;
@@ -152,28 +154,58 @@ test('a draft goes from the lobby to the picks, the season and the result, witho
   assert.equal(page.chosen, null, 'not your turn');
   while (!allPicked(store.data.draft)) store.tell({ draft: { ...store.data.draft, picks: [...store.data.draft.picks, bestLeft(draftTable(DRAFT_CATALOGUE, store.data.draft))] } });
   assert.deepEqual([page.phase, page.season, page.rows.every(row => row.place === null)], ['season', null, true]);
-  page.watchSeason(1);
-  let season = await openSeason(g);
-  assert.deepEqual([g.draftOpen, season.race.round, season.teamName, season.race.cars.length], [true, 1, 'Sam', 26]);
-  season.nextRace(); season.close();
-  assert.deepEqual([g.draftOpen, g.groupSeason, page.phase, page.startedSeason], [false, null, 'season', true]);
-  page.watchSeason(); season = await openSeason(g);
-  assert.equal(season.race.round, 2, 'it goes on where you were');
-  season.finishSeason(); season.close();
+  assert.equal(page.racing, false, 'nobody races before the host starts');
+  await page.race(1);
+  const season = await openSeason(g);
+  assert.deepEqual([g.draftOpen, season.race.round, season.teamName, season.race.cars.length, season.group.host], [true, 1, 'Sam', 26, null]);
+  store.fail = true; season.nextRace(); await settle(); season.ngDoCheck();
+  assert.deepEqual([season.race.round, season.group.problem], [1, 'The group could not be reached. Check your connection and try again.']);
+  store.fail = false; season.nextRace(); await settle(); season.ngDoCheck();
+  assert.deepEqual([season.race.round, season.group.problem], [2, '']);
+  season.close();
+  assert.deepEqual([g.draftOpen, g.groupSeason, page.phase, page.racing, page.heading.note], [false, null, 'season', true, 'Round 2 of 24. Everyone sees the same race.']);
+  page.watchSeason(); const again = await openSeason(g);
+  assert.equal(again.race.round, 2);
+  again.finishSeason(); await settle(); again.ngDoCheck();
+  assert.deepEqual([again.race, store.races], [null, [1, 2, 25]]);
+  again.close();
   assert.equal(page.phase, 'result');
-  assert.equal(page.rows.find(row => row.own).points, season.result.points);
+  assert.equal(page.rows.find(row => row.own).points, again.result.points);
   assert.equal(browserStore.get(KEY), '{"best":531}');
   assert.deepEqual(JSON.parse(browserStore.get('gpd-draft-groups')), [{ name: 'Friday', turn: false, status: 'Waiting for the next draft.' }]);
 });
 
+test('the others go along with the host, race by race', async () => {
+  browserStore.clear();
+  const { store, page, g } = await openFriends(group(2, drafted(2), [], 'lise'));
+  const to = round => store.tell({ at: store.data.at, draft: { ...store.data.draft, round } });
+  assert.deepEqual([page.phase, g.draftOpen], ['season', false]);
+  to(1);
+  assert.equal(g.draftOpen, true, 'the race opens by itself');
+  const season = await openSeason(g);
+  assert.deepEqual([season.race.round, season.teamName, season.group.host], [1, 'Lise', 'Sam']);
+  to(2); season.ngDoCheck();
+  assert.equal(season.race.round, 2);
+  season.close();
+  assert.equal(g.draftOpen, false, 'the page of the group stays open until the next race');
+  store.tell({ at: store.data.at }); assert.equal(g.draftOpen, false);
+  to(3); assert.equal(g.draftOpen, true);
+  const last = await openSeason(g); to(25); last.ngDoCheck();
+  assert.deepEqual([last.race, last.result.constructors.length], [null, 13]);
+  const late = await openFriends(group(2, { ...drafted(2), round: 7 }, [], 'lise'));
+  assert.equal((await openSeason(late.g)).race.round, 7, 'someone who opens the group later comes in at the same race');
+  store.tell({ order: ['lise'], players: { lise: group(2).players.lise } });
+  assert.equal(last.group.host, null, 'when the host leaves, the next player takes over');
+});
+
 test('the next draft calls you back from the season, and the old one can still be seen', async () => {
   browserStore.clear();
-  const { store, page, g } = await openFriends(group(2, drafted(2)));
-  page.watchSeason(1);
+  const { store, page, g } = await openFriends(group(2, { ...drafted(2), round: 24 }));
   const season = await openSeason(g);
+  await page.race(25); season.ngDoCheck();
   assert.equal(season.group.called, false);
-  await store.start();
-  assert.equal(season.group.called, true);
+  await store.start(); season.ngDoCheck();
+  assert.deepEqual([season.group.called, season.race], [true, null]);
   season.close();
   assert.deepEqual([page.phase, page.number], ['picking', 2]);
   page.see(1);
@@ -207,10 +239,13 @@ test('the clock follows the server when this device is off', async () => {
   }
 });
 
-test('someone who joins during a draft watches it, and has no season of their own', async () => {
-  const watching = await openFriends({ ...group(3, { ...drafted(2), seats: ['lise', 'noor'] }) });
-  assert.deepEqual([watching.page.phase, watching.page.seated], ['result', false]);
-  assert.match(watching.page.heading.note, /^You had no team in this draft\./);
+test('someone without a team sees the result once the season is finished', async () => {
+  const draft = { ...drafted(2), seats: ['lise', 'noor'], round: 3 }, { page, g, store } = await openFriends(group(3, draft));
+  assert.deepEqual([page.phase, page.seated, g.draftOpen], ['season', false, false]);
+  assert.match(page.heading.note, /^Round 3 of 24\. You had no team in this draft\./);
+  store.tell({ draft: { ...draft, round: 25 } });
+  assert.equal(page.phase, 'result');
+  assert.match(page.heading.note, /^You had no team in this draft\./);
 });
 
 test('closing the page ends what it follows', async () => {

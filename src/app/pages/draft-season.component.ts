@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
+import { Component, DoCheck, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
 import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
@@ -23,12 +23,14 @@ const ROLE_TEXT: Record<DraftRole, RoleText> = {
 
 /**
  * The one season of a draft with friends, told for your team. The picks were made on the page of the group.
- * `round` is where you are in it, and `called` turns true when the next draft has started without you.
+ * `round` is the race the whole group is at, and changes when the host goes on. `host` is the name of that player, or null when it is you.
+ * `called` turns true when the next draft has started without you.
  */
 export interface GroupSeasonView {
   readonly title: string; readonly name: string; readonly picks: DraftPicks; readonly result: DraftSeasonResult; readonly round: number;
-  readonly called: boolean;
-  save(round: number): void;
+  readonly called: boolean; readonly host: string | null; readonly busy: boolean; readonly problem: string;
+  /** Takes everyone to this round. Only for the host. */
+  race(round: number): void;
   back(): void;
 }
 
@@ -42,7 +44,7 @@ export interface GroupSeasonView {
   imports: [CommonModule, TopCarComponent, TrackMapComponent],
   templateUrl: './draft-season.component.html'
 })
-export class DraftSeasonComponent implements OnInit {
+export class DraftSeasonComponent implements OnInit, DoCheck {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** The game, only to go back to the home screen. */
   @Input({ required: true }) g!: AppComponent;
@@ -79,6 +81,12 @@ export class DraftSeasonComponent implements OnInit {
   private catalogue!: DraftCatalogue;
 
   ngOnInit(): void { void this.load(); }
+  /** The host went on to another race: this screen goes along. */
+  ngDoCheck(): void {
+    if (!this.group || !this.state || this.group.round === this.state.round) return;
+    this.show({ ...this.state, round: this.group.round });
+    this.focusTitle();
+  }
 
   async load(): Promise<void> {
     this.loadFailed = false;
@@ -157,11 +165,13 @@ export class DraftSeasonComponent implements OnInit {
   }
   nextRace(): void {
     if (!this.state || !this.race || !this.result) return;
+    if (this.group) { this.group.race(this.race.round + 1); return; }
     if (this.race.round === this.result.rounds.length) this.finishSeason(); else this.keep({ ...this.state, round: this.race.round + 1 });
     this.focusTitle();
   }
   finishSeason(): void {
     if (!this.state || !this.race) return;
+    if (this.group) { this.group.race(SEASON_PLAYED); return; }
     this.keep({ ...this.state, round: SEASON_PLAYED });
     this.countScore();
     this.focusTitle();
@@ -175,7 +185,7 @@ export class DraftSeasonComponent implements OnInit {
   close(): void { if (this.group) this.group.back(); else this.g.draftOpen = false; }
 
   private fresh(best: number | null): DraftState { return newDraft(this.catalogue, `${Date.now()}-${Math.random()}`, best); }
-  private countScore(): void { if (this.state && this.result && !this.group) this.keep({ ...this.state, best: Math.max(this.state.best ?? 0, this.result.points) }); }
+  private countScore(): void { if (this.state && this.result) this.keep({ ...this.state, best: Math.max(this.state.best ?? 0, this.result.points) }); }
   private show(state: DraftState): void {
     this.state = state;
     this.chosen = state.options[0] ?? null;
@@ -188,7 +198,7 @@ export class DraftSeasonComponent implements OnInit {
   /** Shows a draft and stores it, so a reload gives the same cards. */
   private keep(state: DraftState): void { this.show(state); this.store(state); }
   /** The season of a group never touches your own draft. */
-  private store(state: DraftState): void { if (this.group) this.group.save(state.round); else writeDraft(browserStorage, state); }
+  private store(state: DraftState): void { if (!this.group) writeDraft(browserStorage, state); }
   /** The pressed button makes place for the next pick, so the title takes the focus and is read out. */
   private focusTitle(): void { setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus()); }
 }

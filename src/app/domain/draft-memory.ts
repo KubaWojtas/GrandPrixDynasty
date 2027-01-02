@@ -25,17 +25,3 @@ export function readGroupCards(storage: Pick<Storage, 'getItem'>): GroupCard[] {
 export function writeGroupCards(storage: Pick<Storage, 'setItem'>, cards: GroupCard[]): void {
   try { storage.setItem(KEY, JSON.stringify(cards)); } catch { /* Then the home screen offers to start or join one. */ }
 }
-
-/** How far you have watched the season of the last draft in a group. Everyone goes at their own speed, so it stays in this browser. */
-export type GroupSeason = { seed: string; round: number };
-const SEASONS_KEY = 'gpd-draft-group-seasons';
-function storedSeasons(storage: Pick<Storage, 'getItem'>): Record<string, GroupSeason> {
-  try { const seasons = JSON.parse(storage.getItem(SEASONS_KEY) ?? '{}'); return seasons && typeof seasons === 'object' ? seasons : {}; } catch { return {}; }
-}
-export function readGroupSeason(storage: Pick<Storage, 'getItem'>, code: string): GroupSeason | null {
-  const season = storedSeasons(storage)[code];
-  return typeof season?.seed === 'string' && Number.isInteger(season.round) ? season : null;
-}
-export function writeGroupSeason(storage: Pick<Storage, 'getItem' | 'setItem'>, code: string, season: GroupSeason): void {
-  try { storage.setItem(SEASONS_KEY, JSON.stringify({ ...storedSeasons(storage), [code]: season })); } catch { /* Then a reload starts the season again. */ }
-}

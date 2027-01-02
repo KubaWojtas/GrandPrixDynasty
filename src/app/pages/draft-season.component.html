@@ -26,6 +26,7 @@
     </ng-template>
 
     <div class="draft-called" role="status" *ngIf="group?.called"><p>The next draft has started, and your clock runs.</p><button type="button" class="ui-btn ui-btn-main" (click)="close()">Go to the draft</button></div>
+    <p class="draft-called" role="alert" *ngIf="group?.problem">{{ group?.problem }}</p>
 
     <header class="draft-top" *ngIf="!result"><button type="button" class="ui-btn" (click)="close()">Back</button><p>Draft season</p><small *ngIf="state && state.best !== null">Best draft so far: {{ state.best }} points</small></header>
 
@@ -41,7 +42,7 @@
             <h1 tabindex="-1">{{ race.race.replace('Grand Prix', 'GP') }}</h1>
             <p class="page-hero-sub">{{ raceSummary(race) }}</p>
             <div class="page-hero-chips"><span *ngFor="let chip of raceChips(race)"><small>{{ chip.label }}</small><b [class]="'tone-' + (chip.tone || 'none')">{{ chip.value }}</b></span></div>
-            <div class="page-hero-actions"><button type="button" class="page-hero-ghost" *ngIf="race.round !== result?.rounds?.length" (click)="finishSeason()">Finish the season</button><button type="button" class="page-hero-ghost draft-home" (click)="close()">{{ group ? 'Group' : 'Home' }}</button></div></div>
+            <div class="page-hero-actions"><button type="button" class="page-hero-ghost" *ngIf="race.round !== result?.rounds?.length && !group?.host" [disabled]="group?.busy" (click)="finishSeason()">Finish the season</button><button type="button" class="page-hero-ghost draft-home" (click)="close()">{{ group ? 'Group' : 'Home' }}</button></div></div>
           <gpd-track-map class="draft-track" [circuit]="race.circuit" [lying]="true"></gpd-track-map>
         </div>
       </header>
@@ -71,7 +72,10 @@
           </section>
         </div>
       </div>
-      <button type="button" class="draft-next" (click)="nextRace()" *ngIf="nextStep(race) as step"><span><small>Next step</small><b>{{ step.label }}</b><em>{{ step.hint }}</em></span><i aria-hidden="true">›</i></button>
+      <ng-container *ngIf="nextStep(race) as step">
+        <button type="button" class="draft-next" [disabled]="group?.busy" (click)="nextRace()" *ngIf="!group?.host"><span><small>{{ group ? 'Next step for everyone' : 'Next step' }}</small><b>{{ step.label }}</b><em>{{ step.hint }}</em></span><i aria-hidden="true">›</i></button>
+        <p class="draft-next draft-waits" *ngIf="group?.host as host"><span><small>Next step</small><b>Waiting for {{ host }}</b><em>{{ step.hint }}</em></span></p>
+      </ng-container>
     </ng-container>
 
     <ng-container *ngIf="!race && result as season">

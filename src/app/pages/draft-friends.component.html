@@ -13,7 +13,7 @@
             <div><dt>Take turns</dt><dd>Everyone sees every pick. A picked card is gone.</dd></div>
             <div><dt>A fair order</dt><dd>It is drawn by lot, and turns around each round.</dd></div>
             <div><dt>60 seconds per pick</dt><dd>After that the best card left is picked for you.</dd></div>
-            <div><dt>One season together</dt><dd>{{ fieldText(seats.length) }}</dd></div>
+            <div><dt>One season together</dt><dd>{{ fieldText(seats.length) }} {{ first.own ? 'You start' : first.name + ' starts' }} each race for everyone.</dd></div>
           </dl></section>
         </div>
 
@@ -51,9 +51,11 @@
             <button type="button" class="ui-btn ui-btn-main" *ngIf="yourTurn" [disabled]="chosen === null || state.busy" (click)="confirm()">{{ chosen === null ? 'Choose a card' : 'Pick ' + table!.cards[chosen].card.name }}</button>
             <button type="button" class="ui-btn friends-see" (click)="seeTeams()" *ngIf="!yourTurn">See all teams</button><small>{{ after }}</small></ng-container>
           <ng-container *ngSwitchCase="'season'">
-            <ng-container *ngIf="startedSeason; else notStarted"><button type="button" class="ui-btn ui-btn-main" (click)="watchSeason()">Go on with the season</button></ng-container>
-            <ng-template #notStarted><button type="button" class="ui-btn ui-btn-main" (click)="watchSeason(1)">Lights out: race by race</button></ng-template>
-            <button type="button" class="ui-btn" (click)="watchSeason(seasonEnd)">{{ startedSeason ? 'Finish the season' : 'Run the whole season' }}</button></ng-container>
+            <button type="button" class="ui-btn ui-btn-main" *ngIf="racing" (click)="watchSeason()">Go to the race</button>
+            <ng-container *ngIf="!open.draft?.round"><ng-container *ngIf="first.own; else waiting">
+              <button type="button" class="ui-btn ui-btn-main" [disabled]="state.busy" (click)="race(1)">Lights out: race by race</button>
+              <button type="button" class="ui-btn" [disabled]="state.busy" (click)="race(seasonEnd)">Run the whole season</button><small>You start each race for everyone.</small></ng-container>
+              <ng-template #waiting><small>{{ first.name }} starts the season. The race then opens by itself.</small></ng-template></ng-container></ng-container>
           <ng-container *ngSwitchDefault>
             <button type="button" class="ui-btn ui-btn-main" *ngIf="first.own && latest" [disabled]="state.busy || open.order.length < 2" (click)="start()">{{ phase === 'lobby' ? 'Start the draft' : 'Start another draft' }}</button>
             <button type="button" class="ui-btn" *ngIf="phase === 'result' && seated" (click)="watchSeason()">See your season</button>

@@ -7,7 +7,7 @@ import { DRAFT_ROLES, draftRandom, openCards } from './draft-picks';
 import type { DraftCard, DraftCatalogue, DraftPicks, DraftRole } from './draft-picks';
 import { DRAFT_TEAM_COLOR, placeWord, realTeams, simulateSharedSeason, type DraftSeasonResult } from './draft-season';
 import { SEASON_PLAYED } from './draft-state';
-import type { GroupCard, GroupSeason } from './draft-memory';
+import type { GroupCard } from './draft-memory';
 
 export const GROUP_SIZE = 8;
 export const NAME_LENGTH = 24;
@@ -15,8 +15,8 @@ export const PICK_SECONDS = 60;
 /** So many cards more than players are open in a round, so the last one still has a choice. `firestore.rules` counts on it too. */
 export const SPARE_CARDS = 4;
 
-/** `seats` are the players in the order of the first round, which turns around every round. `picks` are the places of the picked cards on the table. */
-export type GroupDraft = { seed: string; seats: string[]; picks: number[] };
+/** `seats` are the players in the order of the first round, which turns around every round. `picks` are the places of the picked cards on the table. `round` is the race the whole group is at, and not there before the first one. */
+export type GroupDraft = { seed: string; seats: string[]; picks: number[]; round?: number };
 /** `order` holds the players as they joined: the first one starts the drafts. `at` is when the turn began, by the clock of the server. `me` is your own id in this group. */
 export type DraftGroup = { code: string; name: string; order: string[]; players: Record<string, { name: string }>; past: GroupDraft[]; draft: GroupDraft | null; at: number; me: string };
 
@@ -77,8 +77,12 @@ export function groupSeason(catalogue: DraftCatalogue, group: DraftGroup, draft:
   const { teams } = draftTable(catalogue, draft), seats = seatsOf(group, draft.seats);
   return simulateSharedSeason(seats.map(({ name, color }, index) => ({ name, color, picks: teams[index] as Required<DraftPicks> })), draft.seats.indexOf(group.me), `${draft.seed}|season`);
 }
-/** You have seen how the season of this draft ends, or had no team in it. */
-export const seasonSeen = ({ me }: DraftGroup, { seed, seats }: GroupDraft, season: GroupSeason | null): boolean => !seats.includes(me) || (season?.seed === seed && season.round === SEASON_PLAYED);
+export const seasonDone = ({ round }: GroupDraft): boolean => round === SEASON_PLAYED;
+/** The words above the teams until the season is finished. */
+export function seasonTitle(group: DraftGroup, { seats, round }: GroupDraft): { title: string; note: string } {
+  if (round) return { title: 'The season is going on', note: `Round ${round} of ${SEASON_PLAYED - 1}. ${seats.includes(group.me) ? 'Everyone sees the same race.' : 'You had no team in this draft. The result shows here when the season is finished.'}` };
+  return { title: 'All teams are picked', note: `${fieldText(seats.length)} Everyone sees the same race at the same time.` };
+}
 
 /** `place` is the one in the championship, and null while the season is not to be told yet. */
 export type GroupRow = GroupSeat & { picks: DraftPicks; place: number | null; points: number; wins: number };
@@ -136,9 +140,9 @@ export function resultTitle(catalogue: DraftCatalogue, group: DraftGroup, rows: 
 export const winsText = (wins: number): string => wins ? `${wins} ${wins === 1 ? 'win' : 'wins'}` : 'No wins';
 
 /** What the home screen shows of your groups: first where something waits for you. */
-export const groupCards = (groups: DraftGroup[], seasonOf: (code: string) => GroupSeason | null): GroupCard[] => groups.map((group): GroupCard => {
-  const { name, code, draft } = group, going = !!draft && !allPicked(draft), ready = !!draft && !going && !seasonSeen(group, draft, seasonOf(code));
-  return { name, turn: going || ready, status: going ? 'A draft is going on.' : ready ? 'Your season is ready.' : 'Waiting for the next draft.' };
+export const groupCards = (groups: DraftGroup[]): GroupCard[] => groups.map((group): GroupCard => {
+  const { name, draft } = group, going = !!draft && !allPicked(draft), season = !!draft && !going && !seasonDone(draft);
+  return { name, turn: going || season, status: going ? 'A draft is going on.' : season ? draft.round ? 'The season is going on.' : 'The season can start.' : 'Waiting for the next draft.' };
 }).sort((a, b) => Number(b.turn) - Number(a.turn));
 
 const PROBLEMS: Readonly<Record<string, string>> = {

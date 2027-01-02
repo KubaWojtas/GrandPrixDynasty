@@ -1,5 +1,5 @@
 import { groupCards, groupProblem, type DraftGroup } from '../domain/draft-groups';
-import { browserStorage, readGroupSeason, writeGroupCards, writeGroupSeason, type GroupSeason } from '../domain/draft-memory';
+import { browserStorage, writeGroupCards } from '../domain/draft-memory';
 import type { GroupStore } from './firebase-groups';
 
 /** Your draft groups. There is one for the whole page. Firebase only comes along once you play with friends. */
@@ -27,7 +27,7 @@ export class DraftGroupState {
     finally { this.busy = false; }
   }
   private know(groups: DraftGroup[]): void { this.groups = groups; this.remember(); }
-  private remember(): void { writeGroupCards(browserStorage, groupCards(this.groups, code => this.season(code))); }
+  private remember(): void { writeGroupCards(browserStorage, groupCards(this.groups)); }
   private put(group: DraftGroup): DraftGroup {
     const same = (other: DraftGroup): boolean => other.code === group.code && other.me === group.me;
     this.know(this.groups.some(same) ? this.groups.map(other => same(other) ? group : other) : [...this.groups, group]);
@@ -61,13 +61,12 @@ export class DraftGroupState {
 
   async start(group: DraftGroup): Promise<boolean> { return !!await this.run(async store => { await store.start(group); return true; }); }
   async pick(group: DraftGroup, card: number): Promise<boolean> { return !!await this.run(async store => { await store.pick(group, card); return true; }); }
+  /** Takes the whole group to a round of the season. */
+  async race(group: DraftGroup, round: number): Promise<boolean> { return !!await this.run(async store => { await store.race(group, round); return true; }); }
   /** Picks for someone whose time is up. Everyone who watches tries it, so it is fine when someone else was first. */
   async pickFor(group: DraftGroup, card: number): Promise<void> { await this.connected().then(store => store.pick(group, card)).catch(() => {}); }
   async leave(group: DraftGroup): Promise<boolean> {
     return !!await this.run(async store => { await store.leave(group); this.know(this.groups.filter(other => other.code !== group.code || other.me !== group.me)); return true; });
   }
-
-  season(code: string): GroupSeason | null { return readGroupSeason(browserStorage, code); }
-  watched(code: string, season: GroupSeason): void { writeGroupSeason(browserStorage, code, season); this.remember(); }
 }
 export const draftGroups = new DraftGroupState();

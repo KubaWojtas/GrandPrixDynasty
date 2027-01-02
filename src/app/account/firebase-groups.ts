@@ -93,6 +93,8 @@ export function firebaseGroups(config = gameConfig(), emulators = useEmulators()
     async pick(group: DraftGroup, card: number): Promise<void> {
       await updateDoc(place(dbOf(group), group.code), { 'draft.picks': [...group.draft!.picks, card], at: serverTimestamp() });
     },
+    /** Takes everyone in the group to this round of the season. The rules only let the first player do it. */
+    async race(group: DraftGroup, round: number): Promise<void> { await updateDoc(place(dbOf(group), group.code), { 'draft.round': round }); },
     /** A guest without groups is removed as well. */
     async leave(group: DraftGroup): Promise<void> {
       await leaveGroup(dbOf(group), group);
