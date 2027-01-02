@@ -1,7 +1,11 @@
     <ng-container *ngIf="group as open">
       <header class="draft-top friends-top"><button type="button" class="ui-btn" (click)="back()">Back</button><p>{{ open.name }}</p>
         <div *ngIf="phase !== 'picking'"><span><small>Invite code</small><b>{{ showCode(open.code) }}</b></span><button type="button" class="ui-btn" (click)="copy('code')">{{ copied === 'code' ? 'Copied' : 'Copy code' }}</button><button type="button" class="ui-btn" (click)="copy('link')">{{ copied === 'link' ? 'Copied' : 'Copy link' }}</button></div></header>
-      <div class="friends-round">
+      <div class="friends-round" *ngIf="outdated">
+        <div class="friends-head"><div><h1 tabindex="-1">Reload the game</h1><p>There is a new version. Reload, so you see the same races as your friends.</p></div></div>
+        <div class="friends-actions"><button type="button" class="ui-btn ui-btn-main" (click)="reload()">Reload</button></div>
+      </div>
+      <div class="friends-round" *ngIf="!outdated">
         <div class="friends-head">
           <div aria-live="polite"><h1 tabindex="-1">{{ heading.title }}</h1><p>{{ heading.note }}</p></div>
           <p class="friends-clock" role="timer" *ngIf="table as now" [class.own]="yourTurn" [class.late]="yourTurn && secondsLeft <= 10"><strong>{{ time }}</strong><small>{{ yourTurn ? 'left to pick' : 'left for ' + seats[now.seat].name }}</small></p>

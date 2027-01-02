@@ -8,6 +8,7 @@ import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, g
   type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
 import { benchChoice, DRAFT_DRIVER_ROLES, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
 import type { DraftSeasonResult } from '../domain/draft-season';
+import { pageOutdated } from '../domain/page-version';
 import { SEASON_PLAYED } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
@@ -34,6 +35,9 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   readonly winsText = winsText;
   readonly fieldText = fieldText;
   readCards = (): Promise<DraftCatalogue> => import('../domain/draft-catalogue').then(file => file.DRAFT_CATALOGUE);
+  /** An older page works out other races than the friends see, so it stops until it is reloaded. */
+  outdated = false;
+  checkVersion = pageOutdated;
   playerName = '';
   groupName = '';
   code = '';
@@ -98,13 +102,16 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     try { this.catalogue ??= await this.readCards(); } catch { this.state.problem = 'The cards could not load. Check your connection and try again.'; return; }
     this.stop();
     this.group = group;
+    void this.check();
     this.see(this.drafts.length);
-    if (this.racing) this.watchSeason();
+    if (this.racing && !this.outdated) this.watchSeason();
     this.stop = this.state.watch(group, now => this.show(now));
   }
   private show(group: DraftGroup): void {
     const before = this.group?.draft, phase = this.phase;
     this.group = group;
+    if (this.outdated) return;
+    if (before !== group.draft) void this.check();
     // A new draft takes the place of an old one you were looking at.
     if (before?.seed !== group.draft?.seed) this.number = this.drafts.length;
     if (before?.seed !== group.draft?.seed || before?.picks.length !== group.draft?.picks.length) { this.chosen = null; this.state.problem = ''; }
@@ -113,6 +120,15 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     if (this.racing && before?.round !== group.draft?.round && !this.g.groupSeason) this.watchSeason();
     else if (phase !== this.phase && !this.g.groupSeason) this.focusTitle();
   }
+  /** A new version can go online during a draft, so this is asked again after every change. */
+  private async check(): Promise<void> {
+    if (this.outdated || !await this.checkVersion() || !this.group) return;
+    this.outdated = true;
+    this.g.groupSeason = null; this.g.draftOpen = false;
+    this.focusTitle();
+  }
+  /** Comes back in this group. */
+  reload(): void { window.location.hash = `draft=${this.group!.code}`; window.location.reload(); }
   /** All drafts of this group, the last one included. */
   get drafts(): GroupDraft[] { const { past, draft } = this.group!; return draft ? [...past, draft] : past; }
   get latest(): boolean { return this.number >= this.drafts.length; }
@@ -146,7 +162,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   /** The clock. When it has run out, the best card left is picked: by the player, and otherwise by whoever else is watching. */
   private tick(): void {
     const { group, table } = this;
-    if (!group || !table) return;
+    if (!group || !table || this.outdated) return;
     const since = this.state.since(group), now = this.seats[table.seat], gone = !group.players[now.id];
     this.secondsLeft = gone ? 0 : Math.min(PICK_SECONDS, Math.max(0, Math.ceil(PICK_SECONDS - since / 1000)));
     if (this.secondsLeft || this.state.busy || Date.now() < this.waitUntil) return;

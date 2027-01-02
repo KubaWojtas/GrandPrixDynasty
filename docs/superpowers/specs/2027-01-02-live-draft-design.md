@@ -19,6 +19,7 @@ Replaces the separate drafts of GPD-73. The screens follow the Penpot boards "GP
 - Cards, turns, teams and the season all follow from the seed and the picks (`src/app/domain/draft-groups.ts`), so no results are stored online.
 - `firestore.rules` lets a player pick only in turn, one card at a time, and never a taken one. After 60 seconds, or for someone who left, any other player may pick, but only the best card left. `at` is the time of the server. Only the first player in the group can raise `round`.
 - There is no server code: a turn that runs out is finished by the page of a player who is watching. With nobody watching, the draft waits.
+- A page that is older than the site works out other races. So a page in a group compares its main script with the one online after every change, and asks the player to reload when they differ (GPD-154).
 
 ## Known limits
 
