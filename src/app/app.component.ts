@@ -1,3 +1,4 @@
+import { DRIVER_SKILL_WEIGHTS } from './domain/driver-types';
 import { BUILDINGS, newConditions, noBuildings, type BuildingKey } from './domain/buildings';
 import { INBOX_CATEGORIES } from './domain/career-inbox';
 import { CommonModule } from '@angular/common';
@@ -828,7 +829,7 @@ export class AppComponent {
   selectedComparisonDriverA = '';
   selectedComparisonDriverB = '';
   readonly driverAttributeDefinitions: {key:DriverAttributeKey;label:string}[] = [{key:'qualifying',label:'Qualifying'},{key:'racePace',label:'Race pace'},{key:'consistency',label:'Consistency'},{key:'racecraft',label:'Racecraft'},{key:'tyreManagement',label:'Tyre management'},{key:'wetWeather',label:'Wet-weather skill'},{key:'starts',label:'Starts'},{key:'defending',label:'Defending'},{key:'feedback',label:'Feedback'},{key:'composure',label:'Composure'}];
-  readonly driverAttributeWeights: Record<DriverAttributeKey,number> = {qualifying:0.15,racePace:0.20,consistency:0.12,racecraft:0.12,tyreManagement:0.10,wetWeather:0.07,starts:0.06,defending:0.07,feedback:0.05,composure:0.06};
+  readonly driverAttributeWeights: Record<DriverAttributeKey,number> = DRIVER_SKILL_WEIGHTS;
   driverDevelopmentNews: string[] = [];
   driverCareerLastProcessedYear = 0;
   driverMoraleNews: string[] = [];

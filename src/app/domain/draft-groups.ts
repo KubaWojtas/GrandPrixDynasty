@@ -7,6 +7,7 @@ import { benchDriver, DRAFT_ROLES, draftRandom, openCards } from './draft-picks'
 import type { DraftCard, DraftCatalogue, DraftDriverRole, DraftPicks, DraftRole } from './draft-picks';
 import { DRAFT_TEAM_COLOR, placeWord, realTeams, simulateSharedSeason, type DraftSeasonResult } from './draft-season';
 import { SEASON_PLAYED } from './draft-state';
+import { DRAFT_VERSION } from './draft-memory';
 import type { GroupCard } from './draft-memory';
 
 export const GROUP_SIZE = 8;
@@ -16,8 +17,8 @@ export const PICK_SECONDS = 60;
 export const SPARE_CARDS = 4;
 
 /** `seats` are the players in the order of the first round, which turns around every round. `picks` are the places of the picked cards on the table. `round` is the race the whole group is at, and not there before the first one.
- * `bench` says for players who changed it which of their three picks is the reserve. */
-export type GroupDraft = { seed: string; seats: string[]; picks: number[]; round?: number; bench?: Record<string, DraftDriverRole> };
+ * `bench` says for players who changed it which of their three picks is the reserve. `version` is the one of the cards and races, and not there in the first drafts. */
+export type GroupDraft = { seed: string; seats: string[]; picks: number[]; round?: number; bench?: Record<string, DraftDriverRole>; version?: number };
 /** `order` holds the players as they joined: the first one starts the drafts. `at` is when the turn began, by the clock of the server. `me` is your own id in this group. */
 export type DraftGroup = { code: string; name: string; order: string[]; players: Record<string, { name: string }>; past: GroupDraft[]; draft: GroupDraft | null; at: number; me: string };
 
@@ -41,12 +42,18 @@ export const cleanName = (name: string): string => name.trim().replace(/\s+/g, '
 export const seatOfPick = (seats: number, pick: number): number => Math.floor(pick / seats) % 2 ? seats - 1 - pick % seats : pick % seats;
 export const allPicked = ({ seats, picks }: GroupDraft): boolean => picks.length >= seats.length * DRAFT_ROLES.length;
 
+/** False for a draft from before the cards or races changed: its teams are known, its season is not. */
+export const playable = ({ version }: GroupDraft): boolean => version === DRAFT_VERSION;
+/** The drivers as they were rated in the first drafts, because the picks are places in the order of those ratings. */
+const firstCards = (catalogue: DraftCatalogue): DraftCatalogue => ({ ...catalogue, drivers: catalogue.drivers.map(card => ({ ...card, rating: card.before ?? card.rating })) });
+
 export type TableCard = { card: DraftCard; seat: number | null };
 /** `round` counts from 0. `cards` are the open cards of this round, and `seat` whose turn it is, both of the last round when the draft is done. */
 export type DraftTable = { teams: DraftPicks[]; round: number; role: DraftRole; cards: TableCard[]; seat: number; last: { seat: number; card: DraftCard } | null; done: boolean };
 
 /** The draft as it lies on the table after these picks. */
 export function draftTable(catalogue: DraftCatalogue, draft: GroupDraft): DraftTable {
+  if (!draft.version) catalogue = firstCards(catalogue);
   const { seed, seats, picks } = draft, teams: DraftPicks[] = seats.map(() => ({})), drivers: string[] = [];
   let cards: TableCard[] = [], last: DraftTable['last'] = null;
   const round = Math.min(Math.floor(picks.length / seats.length), DRAFT_ROLES.length - 1);
@@ -85,6 +92,8 @@ export function groupSeason(catalogue: DraftCatalogue, group: DraftGroup, draft:
   return simulateSharedSeason(seats.map(({ name, color }, index) => ({ name, color, picks: teams[index] as Required<DraftPicks> })), draft.seats.indexOf(group.me), `${draft.seed}|season`);
 }
 export const seasonDone = ({ round }: GroupDraft): boolean => round === SEASON_PLAYED;
+/** The words above the teams of a draft that cannot be raced any more. */
+export const EARLIER_DRAFT = { title: 'From an earlier version', note: 'The ratings have changed since, so this draft has no result.' };
 /** The words above the teams until the season is finished. */
 export function seasonTitle(group: DraftGroup, { seats, round }: GroupDraft): { title: string; note: string } {
   if (round) return { title: 'The season is going on', note: `Round ${round} of ${SEASON_PLAYED - 1}. ${seats.includes(group.me) ? 'Everyone sees the same race.' : 'You had no team in this draft. The result shows here when the season is finished.'}` };
@@ -138,7 +147,7 @@ export function pickTitle(seats: GroupSeat[], { seat, round, role, last }: Draft
 
 /** What the season of a draft brought. `drafts` are the ones you know the end of. */
 export function resultTitle(catalogue: DraftCatalogue, group: DraftGroup, rows: GroupRow[], drafts: GroupDraft[]): { title: string; note: string } {
-  const [best] = rows, own = rows.findIndex(row => row.own), won = (id: string): number => drafts.filter(draft => winner(catalogue, group, draft) === id).length;
+  const [best] = rows, own = rows.findIndex(row => row.own), won = (id: string): number => drafts.filter(draft => playable(draft) && winner(catalogue, group, draft) === id).length;
   const drafted = (number: number): string => `${number} ${number === 1 ? 'draft' : 'drafts'}`;
   const mine = own < 0 ? 'You had no team in this draft.' : `You finish ${placeWord(rows[own].place!)}${own ? `, ${placeWord(own + 1)} of the ${count(rows.length)} of you` : ''}.`;
   const total = best.own ? `You have won ${drafted(won(best.id))}.` : `${best.name} has won ${drafted(won(best.id))}, you ${won(group.me) || 'none'}.`;
@@ -148,7 +157,7 @@ export const winsText = (wins: number): string => wins ? `${wins} ${wins === 1 ?
 
 /** What the home screen shows of your groups: first where something waits for you. */
 export const groupCards = (groups: DraftGroup[]): GroupCard[] => groups.map((group): GroupCard => {
-  const { name, draft } = group, going = !!draft && !allPicked(draft), season = !!draft && !going && !seasonDone(draft);
+  const { name, draft } = group, going = !!draft && !allPicked(draft), season = !!draft && !going && !seasonDone(draft) && playable(draft);
   return { name, turn: going || season, status: going ? 'A draft is going on.' : season ? draft.round ? 'The season is going on.' : 'The season can start.' : 'Waiting for the next draft.' };
 }).sort((a, b) => Number(b.turn) - Number(a.turn));
 

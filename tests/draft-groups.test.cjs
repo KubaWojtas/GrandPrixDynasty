@@ -11,6 +11,7 @@ const { DraftGroupState } = loadPage('../account/draft-group-state.ts');
 const { DraftSeasonComponent } = loadPage('draft-season.component.ts');
 const { DraftFriendsComponent } = loadPage('draft-friends.component.ts');
 const { isOutdated } = loadDomain('page-version');
+const { DRAFT_VERSION } = loadDomain('draft-memory');
 const KEY = 'gpd-draft-season-v1';
 
 const NAMES = ['Sam', 'Lise', 'Noor', 'Daan', 'Eva', 'Tom', 'Ada', 'Bo'];
@@ -18,7 +19,7 @@ const ids = count => NAMES.slice(0, count).map(name => name.toLowerCase());
 const group = (count, draft = null, past = [], me = 'sam') => ({ code: 'K7RB4XQ2', name: 'Friday', order: ids(count), players: Object.fromEntries(ids(count).map((id, index) => [id, { name: NAMES[index] }])), past, draft, at: 0, me });
 /** A draft in which so many cards are picked, always the best one left. */
 function drafted(count, picks = count * 5, seed = 'one') {
-  const draft = { seed, seats: ids(count), picks: [] };
+  const draft = { seed, seats: ids(count), picks: [], version: DRAFT_VERSION };
   while (draft.picks.length < picks) draft.picks.push(bestLeft(draftTable(DRAFT_CATALOGUE, draft)));
   return draft;
 }
@@ -134,7 +135,7 @@ function fakeStore(start) {
     tell(data) { this.data = { ...this.data, at: Date.now(), ...data }; this.watching?.(this.data); },
     list: async () => [store.data], create: async () => store.data, join: async () => store.data,
     async watch(_, next) { this.watching = next; next(this.data); return () => { this.watching = null; }; },
-    async start() { this.tell({ past: this.data.draft ? [...this.data.past, this.data.draft] : [], draft: { seed: `draft ${this.data.past.length + 2}`, seats: this.data.order, picks: [] } }); },
+    async start() { this.tell({ past: this.data.draft ? [...this.data.past, this.data.draft] : [], draft: { seed: `draft ${this.data.past.length + 2}`, seats: this.data.order, picks: [], version: DRAFT_VERSION } }); },
     async pick(known, card) { if (this.fail) throw { code: 'unavailable' }; this.picked.push(card); this.tell({ draft: { ...known.draft, picks: [...known.draft.picks, card] } }); },
     async bench(known, role) { this.tell({ at: this.data.at, draft: { ...this.data.draft, bench: { ...this.data.draft.bench, [known.me]: role } } }); },
     async race(_, round) { if (this.fail) throw { code: 'unavailable' }; this.races.push(round); this.tell({ at: this.data.at, draft: { ...this.data.draft, round } }); },
@@ -298,6 +299,22 @@ test('a page that became too old during the season stops, and does not follow th
   await page.open(store.data);
   assert.equal(g.draftOpen, false, 'nor does opening the group again');
   page.ngOnDestroy();
+});
+
+test('a draft from before the new ratings keeps its teams, without a result, and the next one can start', async () => {
+  browserStore.clear();
+  const { version, ...first } = drafted(2), old = { ...first, round: 7 };
+  const drivers = DRAFT_CATALOGUE.drivers.map(({ before, ...card }) => ({ ...card, rating: before ?? card.rating }));
+  const teams = draftTable({ ...DRAFT_CATALOGUE, drivers }, { ...old, version }).teams;
+  const { store, page, g } = await openFriends(group(2, old));
+  assert.deepEqual([page.phase, page.season, page.racing, g.draftOpen], ['result', null, false, false]);
+  assert.deepEqual(page.heading, { title: 'From an earlier version', note: 'The ratings have changed since, so this draft has no result.' });
+  assert.deepEqual(page.rows.map(row => [row.place, ...Object.values(row.picks).map(card => `${card.name} ${card.season}`)]), teams.map(team => [null, ...Object.values(team).map(card => `${card.name} ${card.season}`)]));
+  assert.equal(groupCards([store.data])[0].status, 'Waiting for the next draft.');
+  await page.start();
+  assert.equal(page.phase, 'picking');
+  const now = drafted(2, 10, 'later'), rows = groupRows(DRAFT_CATALOGUE, store.data, now, groupSeason(DRAFT_CATALOGUE, store.data, now));
+  assert.match(resultTitle(DRAFT_CATALOGUE, store.data, rows, [old, now]).note, /won 1 draft/, 'only drafts with a result count');
 });
 
 test('closing the page ends what it follows', async () => {

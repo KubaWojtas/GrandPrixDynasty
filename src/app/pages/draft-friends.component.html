@@ -66,7 +66,7 @@
               <ng-template #waiting><small>{{ first.name }} starts the season. The race then opens by itself.</small></ng-template></ng-container></ng-container>
           <ng-container *ngSwitchDefault>
             <button type="button" class="ui-btn ui-btn-main" *ngIf="first.own && latest" [disabled]="state.busy || open.order.length < 2" (click)="start()">{{ phase === 'lobby' ? 'Start the draft' : 'Start another draft' }}</button>
-            <button type="button" class="ui-btn" *ngIf="phase === 'result' && seated" (click)="watchSeason()">See your season</button>
+            <button type="button" class="ui-btn" *ngIf="season && seated" (click)="watchSeason()">See your season</button>
             <small *ngIf="latest">{{ first.own ? open.order.length < 2 ? 'You need at least one friend to draft with.' : 'Everyone in the group gets a turn, so start when you are all here.' : first.name + ' starts the ' + (phase === 'lobby' ? '' : 'next ') + 'draft.' }}</small></ng-container>
         </div>
         <div class="friends-more" *ngIf="phase !== 'picking'">

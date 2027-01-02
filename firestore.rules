@@ -45,13 +45,14 @@ service cloud.firestore {
         return changes(['order', 'players']) && onlyMe() && me() in old().order && !(me() in next().players) && next().order == old().order.removeAll([me()]);
       }
 
+      // `version` is DRAFT_VERSION in the game: it goes up when the cards or races change, so an older page cannot start a draft.
       // The first player starts a draft with everyone in the group, once the one before it is done. Groups from before the live draft have no draft yet.
       function starts() {
         let before = old().get('draft', null);
         let draft = next().draft;
         return changes(['draft', 'past', 'at']) && old().order[0] == me() && next().at == request.time
           && (before == null || before.picks.size() == before.seats.size() * 5) && next().past == (before == null ? [] : old().past.concat([before]))
-          && draft.keys().hasOnly(['seed', 'seats', 'picks']) && draft.picks == [] && draft.seed is string && draft.seed.size() > 0 && draft.seed.size() <= 40
+          && draft.keys().hasOnly(['seed', 'seats', 'picks', 'version']) && draft.version == 2 && draft.picks == [] && draft.seed is string && draft.seed.size() > 0 && draft.seed.size() <= 40
           && draft.seats.size() >= 2 && draft.seats.size() == old().order.size() && draft.seats.hasAll(old().order);
       }
 
