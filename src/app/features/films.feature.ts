@@ -2,17 +2,27 @@ import type { AppComponent } from '../app.component';
 import type { Race, RaceLapSnapshot } from '../app.models';
 import { announcedTimePenalties } from '../domain/classification';
 import type { FinishFilm } from '../domain/finish-film';
+import { lapToShow, type LapFilm } from '../domain/lap-film';
 import type { StopFilm } from '../domain/stop-film';
 import type { TableFilm } from '../domain/table-film';
+import { trackOutlineFor } from '../domain/track-outlines';
 import { TYRE_RING } from './pit-wall.feature';
 
-export type Film = FinishFilm | StopFilm | TableFilm;
+export type Film = FinishFilm | StopFilm | TableFilm | LapFilm;
 
 /**
- * The short full-screen films of a race. They show what the game already decided and change nothing in it.
+ * The short full-screen films of a race weekend. They show what the game already decided and change nothing in it.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class FilmsFeature {
+  /** The lap that matters in the qualifying session that was just run: a place in the next one, or the start of the race. */
+  showLap(this: AppComponent, session: string, next: string): void {
+    const rows = this.qualifyingSessionResults.map(row => ({ name: row.name, position: row.position, status: row.status, fantasy: !!row.fantasy, seconds: this.lapTimeSeconds(row.gap) }));
+    const lap = lapToShow(rows, !next), race = this.nextRace;
+    if (!lap || !trackOutlineFor(race.circuit)) return;
+    this.films = [{ kind: 'lap', session, race: this.lowerLeague ? this.raceLabel() : `${race.name} Grand Prix`, circuit: race.circuit, color: this.carColor(),
+      own: { name: lap.own.name, seconds: lap.own.seconds, place: lap.own.position }, rival: { name: lap.rival.name, seconds: lap.rival.seconds }, decides: next ? { through: lap.through, next } : null }];
+  }
   /** The finish, once per race: when the last lap is driven and nothing waits for an answer. */
   showFinish(this: AppComponent): void {
     if (!this.liveRaceOver || this.pendingRaceDecision || this.raceFastForwarding || this.films.some(film => film.kind === 'finish')) return;
