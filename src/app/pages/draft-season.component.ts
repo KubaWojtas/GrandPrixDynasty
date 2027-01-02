@@ -7,6 +7,7 @@ import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, 
 import { FRIEND_COLORS } from '../domain/draft-groups';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 import { TrackMapComponent } from '../pit-wall/track-map.component';
+import { dealCards } from './deal-cards';
 
 const DEFAULT_TEAM_NAME = 'Draft Racing';
 /** How long the five lights take to go out before the result shows. */
@@ -94,7 +95,9 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
     if (this.group) { const { name, picks, round } = this.group; this.keep({ seed: '', picks, options: [], rerolled: false, teamName: name, seasons: 1, round, best: null }); return; }
     try { this.catalogue = await this.readCards(); } catch { this.loadFailed = true; return; }
     // Stored at once, so opening the page again does not give other cards.
-    this.keep(readDraft(browserStorage) ?? this.fresh(readBest(browserStorage)));
+    const stored = readDraft(browserStorage);
+    this.keep(stored ?? this.fresh(readBest(browserStorage)));
+    if (!stored) this.deal();
   }
 
   get role(): DraftRole | null { return this.state && nextRole(this.state); }
@@ -125,13 +128,16 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   confirm(): void {
     if (!this.state || !this.chosen) return;
     this.keep(pickCard(this.state, this.catalogue, this.chosen));
+    this.deal();
     this.focusTitle();
   }
+  /** New cards come on the table. What tells about the marked card waits until they are open. */
+  private deal(): void { setTimeout(() => { const page = this.host.nativeElement; dealCards(page.querySelector('.draft-cards'), page.querySelectorAll<HTMLElement>('.draft-show, .draft-average, .draft-cards > .ui-btn-main')); }); }
   readonly benchChoice = benchChoice;
   byName(_: number, { card }: { card: DraftCard }): string { return card.name; }
   /** Before the season: this driver becomes the reserve, and the reserve races. */
   bench(role: DraftDriverRole): void { if (this.state && !this.role && !this.lightsGoingOut) this.keep({ ...this.state, picks: benchDriver(this.state.picks, role) }); }
-  reroll(): void { if (this.state) this.keep(rerollCards(this.state, this.catalogue)); }
+  reroll(): void { if (this.state) { this.keep(rerollCards(this.state, this.catalogue)); this.deal(); } }
   rename(name: string): void { if (this.state) { this.state = { ...this.state, teamName: name }; this.store(this.state); } }
   /** What the bar at the bottom does after this race. */
   nextStep(race: DraftRound): { label: string; hint: string } {
@@ -185,7 +191,7 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
     if (this.state?.round) this.raceByRace(); else this.run();
     this.focusTitle();
   }
-  startOver(): void { this.keep(this.fresh(this.state?.best ?? null)); this.focusTitle(); }
+  startOver(): void { this.keep(this.fresh(this.state?.best ?? null)); this.deal(); this.focusTitle(); }
   close(): void { if (this.group) this.group.back(); else this.g.draftOpen = false; }
 
   private fresh(best: number | null): DraftState { return newDraft(this.catalogue, `${Date.now()}-${Math.random()}`, best); }

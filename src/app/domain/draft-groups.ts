@@ -64,6 +64,11 @@ export function draftTable(catalogue: DraftCatalogue, draft: GroupDraft): DraftT
   const done = allPicked(draft);
   return { teams: done ? teams.map((team, index) => benchDriver(team, draft.bench?.[seats[index]] ?? 'reserve')) : teams, round, role: DRAFT_ROLES[round], cards, seat: seatOfPick(seats.length, Math.min(picks.length, seats.length * DRAFT_ROLES.length - 1)), last, done };
 }
+/** How the cards of a round lie on the screen: in a random order that is the same for everyone. The places themselves stay from best to worst, because `firestore.rules` counts on that. */
+export function tableOrder({ seed }: GroupDraft, { role, cards }: DraftTable): number[] {
+  const random = draftRandom(`${seed}|${role}|order`);
+  return cards.map((_, place) => ({ place, lot: random() })).sort((a, b) => a.lot - b.lot).map(({ place }) => place);
+}
 /** The best card that is left. The cards lie from best to worst. */
 export const bestLeft = ({ cards }: DraftTable): number => cards.findIndex(({ seat }) => seat === null);
 

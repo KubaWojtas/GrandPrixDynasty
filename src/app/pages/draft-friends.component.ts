@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { accountState } from '../account/account-state';
 import { draftGroups } from '../account/draft-group-state';
 import type { AppComponent } from '../app.component';
-import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonDone, seasonTitle, seatOfPick, seatsOf, showCode, winsText,
+import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonDone, seasonTitle, seatOfPick, seatsOf, showCode, tableOrder, winsText,
   type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
 import { benchChoice, DRAFT_DRIVER_ROLES, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
 import type { DraftSeasonResult } from '../domain/draft-season';
 import { pageOutdated } from '../domain/page-version';
 import { SEASON_PLAYED } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
+import { dealCards } from './deal-cards';
 
 /** How long the others wait for each other before they pick for someone whose time is up, so they do not all do it at once. */
 const PICK_FOR_MS = 1500;
@@ -52,6 +53,8 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   after = '';
   seats: GroupSeat[] = [];
   table: DraftTable | null = null;
+  /** The places on the table in the order they show. */
+  order: number[] = [];
   /** The players in the order of this round. */
   turns: { seat: GroupSeat; status: string; now: boolean }[] = [];
   /** The place of the marked card on the table. */
@@ -108,7 +111,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     this.stop = this.state.watch(group, now => this.show(now));
   }
   private show(group: DraftGroup): void {
-    const before = this.group?.draft, phase = this.phase;
+    const before = this.group?.draft, phase = this.phase, role = this.table?.role;
     this.group = group;
     if (this.outdated) return;
     if (before !== group.draft) void this.check();
@@ -116,6 +119,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     if (before?.seed !== group.draft?.seed) this.number = this.drafts.length;
     if (before?.seed !== group.draft?.seed || before?.picks.length !== group.draft?.picks.length) { this.chosen = null; this.state.problem = ''; }
     this.look();
+    if (this.table && (before?.seed !== group.draft?.seed || this.table.role !== role)) this.deal();
     // The host went on to a race: everyone with a team goes along, also from this page.
     if (this.racing && before?.round !== group.draft?.round && !this.g.groupSeason) this.watchSeason();
     else if (phase !== this.phase && !this.g.groupSeason) this.focusTitle();
@@ -143,6 +147,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     this.seats = seatsOf(group, draft.seats);
     if (!allPicked(draft)) {
       const table = this.table = draftTable(catalogue, draft), count = draft.seats.length, { title, note, after } = pickTitle(this.seats, table);
+      this.order = tableOrder(draft, table);
       this.phase = 'picking'; this.heading = { title, note }; this.after = after;
       this.turns = draft.seats.map((_, index) => {
         const pick = table.round * count + index, seat = this.seats[seatOfPick(count, pick)];
@@ -228,5 +233,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   }
   back(): void { this.state.problem = this.missing = ''; if (this.group) this.close(); else this.g.draftFriendsOpen = false; }
   private close(): void { this.stop(); this.stop = () => {}; this.group = this.table = null; this.focusTitle(); }
+  /** New cards come on the table. The page shows them first. */
+  private deal(): void { setTimeout(() => dealCards(this.host.nativeElement.querySelector('.friends-cards'))); }
   private focusTitle(): void { setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus()); }
 }

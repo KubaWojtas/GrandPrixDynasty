@@ -24,11 +24,11 @@
         <div class="friends-draft" *ngIf="table as now">
           <div>
             <ol class="friends-turns" aria-label="The order of this round"><li *ngFor="let turn of turns" [class.now]="turn.now" [class.done]="turn.status === 'Picked'" [attr.aria-current]="turn.now ? 'step' : null" [style.--team]="turn.seat.color"><i></i><b>{{ turn.seat.name }}</b><small>{{ turn.status }}</small></li></ol>
-            <ul class="friends-cards" [class.many]="now.cards.length > 8" aria-label="Open cards"><li *ngFor="let open of now.cards; index as place">
+            <ul class="friends-cards" [class.many]="now.cards.length > 8" aria-label="Open cards"><li *ngFor="let place of order"><ng-container *ngIf="now.cards[place] as open">
               <button type="button" [class.taken]="open.seat !== null" [attr.aria-pressed]="yourTurn && open.seat === null ? chosen === place : null" [disabled]="!yourTurn || open.seat !== null" (click)="choose(place)">
                 <strong>{{ open.card.rating }}</strong><span><b>{{ open.card.name }}</b><small>{{ open.card.team }} {{ open.card.season }}</small></span>
                 <em *ngIf="open.seat !== null" [style.--team]="seats[open.seat].color"><i></i>{{ seats[open.seat].own ? 'You' : seats[open.seat].name }}</em><em class="chosen" *ngIf="chosen === place">Chosen</em>
-              </button></li></ul>
+              </button></ng-container></li></ul>
           </div>
           <section class="friends-teams" aria-labelledby="friends-teams"><h2 id="friends-teams">The teams</h2>
             <ul><li *ngFor="let seat of seats; index as index" [style.--team]="seat.color"><i></i><b>{{ seat.name }}<small *ngIf="seat.own">You</small></b>
