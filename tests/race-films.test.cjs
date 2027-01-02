@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTs } = require('./helpers/load-ts.cjs');
-const { newCareer, startNextRace } = require('./helpers/real-game.cjs');
+const { newCareer, startNextRace, tick } = require('./helpers/real-game.cjs');
 const { finishFrame, crossingTimes, listedPlaces, FINISH_SECONDS } = loadTs('src/app/domain/finish-film.ts');
 
 /** Drives the race up to the flag, with the engineer making every decision. */
@@ -58,4 +58,52 @@ test('names a player typed are drawn as text', () => {
   const typed = film([1, 2]);
   typed.cars[0].name = typed.own[0].name = '<img/src=x>';
   assert.doesNotMatch(finishFrame(typed, FINISH_SECONDS).art, /<img/);
+});
+
+const { stopFrame, stopSeconds } = loadTs('src/app/domain/stop-film.ts');
+test('every stop of your own cars gets a film with the real tyres, cost and place', () => {
+  let stops = 0;
+  for (const seed of [11, 12, 13]) {
+    const game = newCareer('Williams', seed, 2027);
+    startNextRace(game, false);
+    const race = game.pendingRace, made = () => race.liveSnapshots[game.liveRaceLap - 1]?.entries.filter(car => car.fantasy).reduce((sum, car) => sum + car.pitStops, 0) ?? 0;
+    while (game.liveRaceLap < race.totalLaps) {
+      if (game.pendingRaceDecision) { game.letEngineerDecide(); continue; }
+      const before = made(), films = game.films.length;
+      game.nextRaceLap();
+      assert.equal(game.films.length - films, made() - before, `seed ${seed}, lap ${game.liveRaceLap}`);
+    }
+    for (const film of game.films.filter(one => one.kind === 'stop')) {
+      const entry = race.liveSnapshots[film.lap - 1].entries.find(car => car.name === film.car.name), end = stopFrame(film, stopSeconds(film));
+      assert.deepEqual([film.to.tyre, film.car.position], [entry.tyre, entry.position]);
+      assert.equal(end.head, `${(film.seconds + (film.trouble?.seconds ?? 0)).toFixed(1)} s`);
+      assert.equal(end.facts.at(-1).value, `P${entry.position}`);
+      stops++;
+    }
+  }
+  assert.ok(stops >= 6);
+});
+
+test('a stop that goes wrong takes longer and says why', () => {
+  const stop = { kind: 'stop', lap: 24, color: '#64c4ff', car: { name: 'Alex Albon', position: 9 }, from: { tyre: 'Medium', color: '#e5b053' }, to: { tyre: 'Hard', color: '#d9dee7' }, seconds: 22.8, trouble: null, served: 0 };
+  const slow = { ...stop, trouble: { seconds: 6.6, cause: 'a wheel gun that fails' } };
+  assert.ok(stopSeconds(slow) > stopSeconds(stop) + 4);
+  assert.match(stopFrame(slow, 3).art, />Wheel gun fails</);
+  assert.deepEqual(stopFrame(slow, stopSeconds(slow)).facts.map(fact => fact.value), ['+6.6 s', 'P9']);
+  assert.match(stopFrame(stop, 1).sub, /^Alex Albon goes from medium to hard tyres\./);
+});
+
+test('the race waits for a film and then goes on with the lap that was due', () => {
+  const game = newCareer('Williams', 11, 2027);
+  startNextRace(game, false);
+  game.stopAutoRace();
+  game.nextRaceLap(); game.pendingRaceDecision = null;
+  game.autoRace(); game.pendingRaceDecision = null;
+  const lap = game.liveRaceLap;
+  game.films = [{ kind: 'stop' }];
+  tick();
+  assert.equal(game.liveRaceLap, lap);
+  game.leaveFilm();
+  assert.deepEqual([game.liveRaceLap, game.films.length, game.lapWaitsForFilm], [lap + 1, 0, false]);
+  game.stopAutoRace();
 });

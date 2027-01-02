@@ -68,6 +68,7 @@ test('in real races the driver on the radio is yours and still driving, and the 
     assert.equal(game.driverRadio(), null);
     game.autoRace();
     while (!game.liveRaceOver) {
+      game.films = []; // No screen here to play them.
       if (game.pendingRaceDecision) { game.handledRaceDecisionKeys.push(`${game.pendingRaceDecision.kind}:${game.pendingRaceDecision.lap}`); game.pendingRaceDecision = null; }
       if (game.autoRaceHandle) tick(); else game.autoRace();
       const radio = listen && game.driverRadio();

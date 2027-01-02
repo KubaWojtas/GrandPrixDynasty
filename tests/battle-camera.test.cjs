@@ -60,6 +60,7 @@ test('a real race shows fights of your cars under the map, and the legend at oth
   assert.equal(game.closeUp(), null);
   game.autoRace();
   while (!game.liveRaceOver) {
+    game.films = []; // No screen here to play them.
     if (game.pendingRaceDecision) { game.handledRaceDecisionKeys.push(`${game.pendingRaceDecision.kind}:${game.pendingRaceDecision.lap}`); game.pendingRaceDecision = null; }
     if (!game.autoRaceHandle) game.autoRace();
     tick();

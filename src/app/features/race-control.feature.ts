@@ -44,7 +44,10 @@ export class RaceControlFeature {
     }
     const before = new Map(previous?.entries.map(car => [car.name, car]) ?? []);
     const stopped = running.filter(car => before.has(car.name) && car.pitStops > before.get(car.name)!.pitStops);
-    for (const car of stopped) this.watchPitStop(snapshot, race, car, stopped.filter(other => other !== car));
+    for (const car of stopped) {
+      this.watchPitStop(snapshot, race, car, stopped.filter(other => other !== car));
+      this.showStop(snapshot, race, car, this.pitStopSeconds(before.get(car.name)!, this.neutralisationOnLap(race, lap)));
+    }
     if (stopped.length) this.reorderLiveLap(snapshot);
 
     let pass: [Car, Car] | undefined;
