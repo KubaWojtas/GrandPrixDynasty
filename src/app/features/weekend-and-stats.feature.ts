@@ -170,7 +170,7 @@ export class WeekendAndStatsFeature {
   openRaceDebrief(this: AppComponent): void { this.raceSummaryView = 'debrief'; this.save(); }
   openRaceHighlights(this: AppComponent): void { this.raceSummaryView = 'highlights'; this.save(); }
   backToRaceResults(this: AppComponent): void { this.raceSummaryView = 'results'; this.save(); }
-  dismissRaceSummary(this: AppComponent): void { if (this.showRaceSummary) this.showTable(); this.showRaceSummary = false; this.raceSummaryView = 'results'; this.selectedHistoryRace = null; this.activeTab = 'career'; if (this.seasonComplete) this.showSeasonSummary = true; this.save(); }
+  dismissRaceSummary(this: AppComponent): void { this.showRaceSummary = false; this.raceSummaryView = 'results'; this.selectedHistoryRace = null; this.activeTab = 'career'; if (this.seasonComplete) this.showSeasonSummary = true; this.save(); }
   dismissSeasonSummary(this: AppComponent): void { this.showSeasonSummary = false; this.activeTab = 'standings'; this.save(); }
   openSeasonAwardsBeforeRollover(this: AppComponent): void { if (!this.seasonComplete || !this.careerStarted) return; this.activeTab = 'career'; this.showSeasonSummary = true; this.save(); }
   continueAfterSeasonAwards(this: AppComponent): void { if (!this.seasonComplete || !this.careerStarted) return; if(this.careerDismissed){this.showSeasonSummary=false;this.save();this.continueSeasonFromCareerHq();return;} this.beginCareerOffseason(); }

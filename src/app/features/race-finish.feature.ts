@@ -274,6 +274,7 @@ export class RaceFinishFeature {
     this.raceSummaryView = 'results';
     // The podium opens over the results page, where the debrief stays available afterwards. Simulated races skip it.
     this.showRaceSummary = true;
+    this.showTable();
     this.showSeasonSummary = false;
     if (this.latestRace) this.openRace(this.latestRace);
     this.save();

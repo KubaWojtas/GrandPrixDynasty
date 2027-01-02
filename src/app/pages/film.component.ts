@@ -39,10 +39,13 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
 
   get button(): string {
     if (this.film.kind === 'stop') return 'Back to the race';
-    return !this.over ? 'Skip to the result' : this.film.kind === 'table' ? 'Back to the game' : 'See the results';
+    if (!this.over) return 'Skip to the result';
+    return this.film.kind === 'finish' && !this.film.sprint ? 'See the championship' : 'See the results';
   }
+  /** The results wait behind the film, and the same key would close them too. */
+  @HostListener('keydown.escape', ['$event'])
+  escape(event: Event): void { event.stopPropagation(); this.press(); }
   /** While the finish or the table plays one press shows its end; after that it goes on. A pit stop closes at once. */
-  @HostListener('keydown.escape')
   press(): void {
     if (this.over || this.film.kind === 'stop') return this.g.leaveFilm();
     cancelAnimationFrame(this.frame);
