@@ -3,7 +3,7 @@ import { surname } from './storylines';
 
 type OwnCar = { name: string; team: string; /** The place on the road, 0 when the car is out. */ place: number; /** The place with the penalties added. */ official: number; points: number };
 export type FinishFilm = {
-  kind: 'finish'; race: string; color: string;
+  kind: 'finish'; race: string; sprint: boolean; color: string;
   /** Everybody who finished, in the order on the road. The gap is in seconds behind the winner. */
   cars: { name: string; color: string; own: boolean; gap: number }[];
   own: OwnCar[];

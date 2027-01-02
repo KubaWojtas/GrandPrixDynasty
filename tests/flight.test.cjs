@@ -23,13 +23,18 @@ test('the distance is the shortest way, and short or unknown trips have no fligh
 });
 
 const later = (iso, days) => { const date = new Date(`${iso}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+test('every real team has a town to fly from', () => {
+  const { realTeamRecord } = loadTs('src/app/domain/team-history.ts');
+  for (const team of startSeason(2027).teams) assert.ok(flightBetween(realTeamRecord(team.name, 2027).base.split(',')[0], 'australia'), team.name);
+});
 test('the flight starts when race week arrives, and leaves for the race weekend', () => {
   const game = newCareer('Williams', 11);
   for (const task of ['processAgentReplies', 'processTransferRules', 'maybeGenerateDepartmentDispute']) game[task] = () => {};
   const arrive = () => { game.careerCalendarDateIso = later(game.nextCalendarRaceStartIso, -2); game.advanceToNextCalendarEvent(); };
   arrive();
   assert.equal(game.calendarDaysUntilRaceWeekend, 0);
-  assert.equal(game.flight, null, 'the first race has no race before it');
+  assert.deepEqual([game.flight.from.city, game.flight.to.city, game.flight.round], ['Grove', 'Melbourne', 1], 'the season starts at the factory');
+  game.leaveFlight();
   game.completedRaces = [{ round: 1, name: game.nextRace.name, fantasyResults: [] }];
   arrive();
   assert.deepEqual([game.flight.from.city, game.flight.to.city, game.flight.race, game.flight.round, game.flight.dates], ['Melbourne', 'Shanghai', 'Chinese Grand Prix', 2, '13–15 Mar']);

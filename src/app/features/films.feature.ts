@@ -26,7 +26,7 @@ export class FilmsFeature {
     const home = last.entries.filter(car => car.status !== 'DNF').sort((a, b) => time(a) - time(b) || a.position - b.position);
     const official = [...home].sort((a, b) => time(a) + (penalties.get(a.name) ?? 0) - time(b) - (penalties.get(b.name) ?? 0) || a.position - b.position);
     return {
-      kind: 'finish', race: race.sprintRace ? race.name.replace('Grand Prix', 'sprint') : race.name, color: this.carColor(),
+      kind: 'finish', race: race.sprintRace ? race.name.replace('Grand Prix', 'sprint') : race.name, sprint: !!race.sprintRace, color: this.carColor(),
       cars: home.map(car => ({ name: car.name, color: car.fantasy ? this.carColor() : this.teamColor(car.team), own: car.fantasy, gap: time(car) - time(home[0]) })),
       own: own.map(car => {
         const place = home.indexOf(car) + 1, officialPlace = official.indexOf(car) + 1;
@@ -43,7 +43,7 @@ export class FilmsFeature {
     this.films = [...this.films, { kind: 'stop', lap: snapshot.lap, color: this.carColor(), car, from: before ? tyre(before.tyre) : null, to: tyre(car.tyre), seconds,
       trouble: slow ? { seconds: Number(slow[2]), cause: slow[4] } : null, served: Number(served?.[2] ?? 0) }];
   }
-  /** The team championship after the race you just raced, when you leave its results. */
+  /** The team championship after the race you just raced. Its results open after it. */
   showTable(this: AppComponent): void {
     const race = this.latestRace, rows = this.teamStandingRows();
     if (!race || !rows.some(row => row.fantasy)) return;

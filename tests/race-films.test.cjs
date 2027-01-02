@@ -23,7 +23,7 @@ test('the finish film shows the places and points of the official result', () =>
     assert.equal(game.films.length, 1, 'one finish per race');
     const film = game.films[0], end = finishFrame(film, FINISH_SECONDS);
     game.leaveFilm();
-    assert.deepEqual([game.films.length, game.pendingRace, game.showRaceSummary], [0, null, true], 'the button opens the results');
+    assert.deepEqual([game.films.map(one => one.kind), game.pendingRace, game.showRaceSummary], [['table'], null, true], 'the championship, and then the results');
     for (const car of film.own) {
       const result = race.fantasyResults.find(row => row.name === car.name);
       assert.deepEqual([car.place ? car.official : 0, car.points], [result.status === 'DNF' ? 0 : result.position, result.points], `seed ${seed}: ${car.name}`);
@@ -109,15 +109,15 @@ test('the race waits for a film and then goes on with the lap that was due', () 
 });
 
 const { tableFrame, TABLE_SECONDS } = loadTs('src/app/domain/table-film.ts');
-test('leaving the results shows how the race changed the team championship', () => {
+test('the championship comes after the finish and before the results', () => {
   const game = toTheFlag(11);
   game.finishRace();
-  game.dismissRaceSummary();
   const [film] = game.films, table = game.championshipStandings;
   assert.deepEqual(film.teams.map(team => [team.name, team.points]), table.map(row => [row.name, row.points]));
   assert.ok(film.teams.every(team => team.gained === team.points), 'the first race brought every point');
   assert.equal(tableFrame(film, TABLE_SECONDS).head, `P${table.findIndex(row => row.fantasy) + 1}`);
   game.leaveFilm();
+  assert.deepEqual([game.films.length, game.showRaceSummary], [0, true]);
   game.dismissRaceSummary();
   assert.deepEqual([game.films.length, game.activeTab], [0, 'career'], 'once per race');
 });

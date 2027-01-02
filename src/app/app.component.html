@@ -74,7 +74,7 @@
       <section class="paddock-wire" *ngIf="!weekendMode() && homeNews().length" aria-label="Paddock wire" title="Rumours are made up by the paddock press. They never change a contract or a team."><span class="paddock-wire-label">Paddock wire</span><button type="button" *ngFor="let item of homeNews().slice(0, 3); trackBy: trackHomeKey" (click)="navigateDock('inbox','inbox')"><small>{{ item.when }}</small>{{ item.title }}</button></section>
       <footer><span>GRAND PRIX DYNASTY</span><span>Career simulation · sample ratings · saved in this browser</span></footer>
     </main>
-    @defer (on immediate) { <div class="race-summary-overlay" *ngIf="showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div> }
+    @defer (on immediate) { <div class="race-summary-overlay" *ngIf="!films.length && showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div> }
     @defer (on immediate) { <div class="awards-evening" *ngIf="awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="awardsEveningTitle" gpdAwardsEvening [g]="this"></div> }
     @defer (on immediate) { <div class="flight film" *ngFor="let film of films.slice(0, 1)" role="dialog" aria-modal="true" aria-labelledby="filmTitle" gpdFilm [g]="this" [film]="film"></div> }
     @defer (on immediate) { <div class="flight" *ngIf="flight as way" role="dialog" aria-modal="true" aria-labelledby="flightTitle" (keydown.escape)="leaveFlight()" gpdFlight [g]="this" [flight]="way"></div> }
