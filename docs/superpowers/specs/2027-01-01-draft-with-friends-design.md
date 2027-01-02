@@ -1,5 +1,7 @@
 # Draft with friends (GPD-73)
 
+Replaced by the live draft of GPD-137: see `2027-01-02-live-draft-design.md`.
+
 **Why.** The first small step of multiplayer: compare draft seasons with friends. Source: the GPD-73 boards on the Penpot page "GPD-72 Multiplayer". Signing in is an option, never a requirement.
 
 ## How it works

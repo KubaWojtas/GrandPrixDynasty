@@ -245,7 +245,7 @@ import { RaceFlowComponent } from './pages/race-flow.component';
 import { HomeComponent } from './pages/home.component';
 import { SettingsDialogComponent } from './pages/settings-dialog.component';
 import { AccountDialogComponent } from './pages/account-dialog.component';
-import { DraftSeasonComponent, type GroupDraft } from './pages/draft-season.component';
+import { DraftSeasonComponent, type GroupSeasonView } from './pages/draft-season.component';
 import { DraftFriendsComponent } from './pages/draft-friends.component';
 import { ManagerMakerComponent } from './pages/manager-maker.component';
 import { TeamMakerComponent } from './pages/team-maker.component';
@@ -320,8 +320,8 @@ export class AppComponent {
   draftOpen = false;
   /** Draft with friends, which lies over the home screen in the same way. */
   draftFriendsOpen = false;
-  /** The draft or season of a group that is open as the draft. */
-  groupDraft: GroupDraft | null = null;
+  /** The season of a group that is open as the draft. */
+  groupSeason: GroupSeasonView | null = null;
   /** Picking a team for a career that will replace the stored one, which stays untouched until then. */
   replacingCareer = false;
   /** Which career was put away before this team selection. */

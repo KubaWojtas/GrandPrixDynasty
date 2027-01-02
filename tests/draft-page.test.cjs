@@ -159,7 +159,7 @@ test('the same team can run a new season, and a new draft starts with five empty
 test('a small screen shows the five teams around your own until all are asked for', async () => {
   browserStore.clear();
   const page = await openDraft();
-  const near = place => { return Array.from({ length: 12 }, (_, index) => index).filter(index => !page.farAway(index, place)).map(index => index + 1); };
+  const near = place => { return Array.from({ length: 12 }, (_, index) => index).filter(index => !page.farAway(index, place, 12)).map(index => index + 1); };
   assert.deepEqual(near(1), [1, 2, 3, 4, 5]);
   assert.deepEqual(near(6), [4, 5, 6, 7, 8]);
   assert.deepEqual(near(12), [8, 9, 10, 11, 12]);

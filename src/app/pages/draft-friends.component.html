@@ -1,39 +1,73 @@
     <ng-container *ngIf="group as open">
       <header class="draft-top friends-top"><button type="button" class="ui-btn" (click)="back()">Back</button><p>{{ open.name }}</p>
-        <div><span><small>Invite code</small><b>{{ showCode(open.code) }}</b></span><button type="button" class="ui-btn" (click)="copy()">{{ copied ? 'Copied' : 'Copy' }}</button><button type="button" class="ui-btn" [disabled]="state.busy" (click)="refresh()">Refresh</button></div></header>
+        <div *ngIf="phase !== 'picking'"><span><small>Invite code</small><b>{{ showCode(open.code) }}</b></span><button type="button" class="ui-btn" (click)="copy('code')">{{ copied === 'code' ? 'Copied' : 'Copy code' }}</button><button type="button" class="ui-btn" (click)="copy('link')">{{ copied === 'link' ? 'Copied' : 'Copy link' }}</button></div></header>
       <div class="friends-round">
-        <h1 tabindex="-1">{{ heading.title }}</h1>
-        <p>{{ heading.note }}</p>
-        <div class="friends-labels" aria-hidden="true" *ngIf="done"><span>Drivers</span><span>Reserve</span><span>Engine and principal</span><span>Points</span></div>
-        <ol class="friends-table">
-          <li *ngFor="let row of rows" [class.own]="row.own" [style.--team]="row.color">
-            <span class="friends-place" *ngIf="done">{{ row.place ?? '–' }}</span><i></i>
-            <b class="friends-name"><button type="button" *ngIf="row.picks; else plain" (click)="watch(row)" [attr.aria-label]="'See the season of ' + row.name">{{ row.name }}</button><ng-template #plain>{{ row.name }}</ng-template><small>{{ winsText(row.wins) }}</small></b>
-            <ng-container *ngIf="row.picks as picks; else far">
-              <span class="friends-picks"><b>{{ driverPicks(picks)[0].name }} {{ driverPicks(picks)[0].season }}</b><b>{{ driverPicks(picks)[1].name }} {{ driverPicks(picks)[1].season }}</b></span>
-              <span class="friends-picks friends-reserve">{{ driverPicks(picks)[2].name }} {{ driverPicks(picks)[2].season }}</span>
-              <span class="friends-picks"><span>{{ picks.engine?.name }} {{ picks.engine?.season }}</span><span>{{ picks.principal?.name }} {{ picks.principal?.season }}</span></span>
-              <strong>{{ row.points }}<em> points</em></strong>
-            </ng-container>
-            <ng-template #far><span class="friends-status" [class.done]="row.done">{{ row.status }}</span></ng-template>
-          </li>
-        </ol>
-        <p class="friends-problem" role="alert">{{ leaving.open ? '' : state.problem }}</p>
-        <div class="friends-actions">
-          <button type="button" class="ui-btn ui-btn-main" *ngIf="!done" (click)="play(round)">{{ started ? 'Go on with your draft' : 'Start your draft' }}</button>
-          <ng-container *ngIf="done && round === roundNow(open)"><button type="button" class="ui-btn ui-btn-main" *ngIf="first.own" [disabled]="state.busy" (click)="newRound()">Start a new round</button><small>{{ first.own ? 'You start the rounds in this group. Whoever is not done can still finish this one.' : first.name + ' starts the next round.' }}</small></ng-container>
-          <small *ngIf="!done">Five picks, and one season that counts.</small>
+        <div class="friends-head">
+          <div aria-live="polite"><h1 tabindex="-1">{{ heading.title }}</h1><p>{{ heading.note }}</p></div>
+          <p class="friends-clock" role="timer" *ngIf="table as now" [class.own]="yourTurn" [class.late]="yourTurn && secondsLeft <= 10"><strong>{{ time }}</strong><small>{{ yourTurn ? 'left to pick' : 'left for ' + seats[now.seat].name }}</small></p>
         </div>
-        <div class="friends-more">
-          <button type="button" class="ui-btn" *ngIf="round > 1" (click)="see(round - 1)">See round {{ round - 1 }}</button>
-          <button type="button" class="ui-btn" *ngIf="round < roundNow(open)" (click)="see(round + 1)">See round {{ round + 1 }}</button>
+
+        <div class="friends-lobby" *ngIf="phase === 'lobby'">
+          <ol><li *ngFor="let seat of seats; index as index" [class.own]="seat.own" [style.--team]="seat.color"><i></i><b>{{ seat.name }}</b><span>{{ seat.own ? 'You' : index ? 'Joined' : 'Starts the draft' }}</span></li></ol>
+          <section class="friends-rules" aria-labelledby="friends-rules"><h2 id="friends-rules">How it works</h2><dl>
+            <div><dt>Take turns</dt><dd>Everyone sees every pick. A picked card is gone.</dd></div>
+            <div><dt>A fair order</dt><dd>It is drawn by lot, and turns around each round.</dd></div>
+            <div><dt>60 seconds per pick</dt><dd>After that the best card left is picked for you.</dd></div>
+            <div><dt>One season together</dt><dd>{{ fieldText(seats.length) }}</dd></div>
+          </dl></section>
+        </div>
+
+        <div class="friends-draft" *ngIf="table as now">
+          <div>
+            <ol class="friends-turns" aria-label="The order of this round"><li *ngFor="let turn of turns" [class.now]="turn.now" [class.done]="turn.status === 'Picked'" [attr.aria-current]="turn.now ? 'step' : null" [style.--team]="turn.seat.color"><i></i><b>{{ turn.seat.name }}</b><small>{{ turn.status }}</small></li></ol>
+            <ul class="friends-cards" [class.many]="now.cards.length > 8" aria-label="Open cards"><li *ngFor="let open of now.cards; index as place">
+              <button type="button" [class.taken]="open.seat !== null" [attr.aria-pressed]="yourTurn && open.seat === null ? chosen === place : null" [disabled]="!yourTurn || open.seat !== null" (click)="choose(place)">
+                <strong>{{ open.card.rating }}</strong><span><b>{{ open.card.name }}</b><small>{{ open.card.team }} {{ open.card.season }}</small></span>
+                <em *ngIf="open.seat !== null" [style.--team]="seats[open.seat].color"><i></i>{{ seats[open.seat].own ? 'You' : seats[open.seat].name }}</em><em class="chosen" *ngIf="chosen === place">Chosen</em>
+              </button></li></ul>
+          </div>
+          <section class="friends-teams" aria-labelledby="friends-teams"><h2 id="friends-teams">The teams</h2>
+            <ul><li *ngFor="let seat of seats; index as index" [style.--team]="seat.color"><i></i><b>{{ seat.name }}<small *ngIf="seat.own">You</small></b>
+              <p><ng-container *ngFor="let role of roles"><span *ngIf="now.teams[index][role] as card">{{ card.name }} {{ card.season }}</span></ng-container><small *ngIf="toCome(now.teams[index]) as left">{{ left }}</small></p></li></ul></section>
+        </div>
+
+        <div class="friends-end" *ngIf="phase === 'season' || phase === 'result'" [class.told]="season">
+          <ol class="friends-table">
+            <li *ngFor="let row of rows; index as index" [class.own]="row.own" [style.--team]="row.color">
+              <span class="friends-place" *ngIf="season">{{ index + 1 }}</span><i></i>
+              <b class="friends-name">{{ row.name }}<small *ngIf="season">P{{ row.place }} of {{ season.constructors.length }}</small></b>
+              <span class="friends-picks"><b>{{ row.picks.driver1?.name }} {{ row.picks.driver1?.season }}</b><b>{{ row.picks.driver2?.name }} {{ row.picks.driver2?.season }}</b><span>Reserve: {{ row.picks.reserve?.name }} {{ row.picks.reserve?.season }}</span></span>
+              <span class="friends-picks"><span>{{ row.picks.engine?.name }} {{ row.picks.engine?.season }}</span><span>{{ row.picks.principal?.name }} {{ row.picks.principal?.season }}</span></span>
+              <strong *ngIf="season">{{ row.points }}<em> points</em><small>{{ winsText(row.wins) }}</small></strong>
+            </li>
+          </ol>
+          <section class="draft-panel" aria-labelledby="friends-championship" *ngIf="season as season"><h2 id="friends-championship">The championship</h2>
+            <ol class="draft-table"><li *ngFor="let row of season.constructors; index as index" [class.own]="row.own" [class.friend]="!row.own && season.drafted.includes(row)" [style.--team]="row.color"><span>{{ index + 1 }}</span><i></i><b>{{ row.name }}</b><strong>{{ row.points }}</strong></li></ol></section>
+        </div>
+
+        <p class="friends-problem" role="alert">{{ leaving.open ? '' : state.problem }}</p>
+        <div class="friends-actions" [class.friends-bar]="phase === 'picking'" [ngSwitch]="phase">
+          <ng-container *ngSwitchCase="'picking'">
+            <button type="button" class="ui-btn ui-btn-main" *ngIf="yourTurn" [disabled]="chosen === null || state.busy" (click)="confirm()">{{ chosen === null ? 'Choose a card' : 'Pick ' + table!.cards[chosen].card.name }}</button>
+            <button type="button" class="ui-btn friends-see" (click)="seeTeams()" *ngIf="!yourTurn">See all teams</button><small>{{ after }}</small></ng-container>
+          <ng-container *ngSwitchCase="'season'">
+            <ng-container *ngIf="startedSeason; else notStarted"><button type="button" class="ui-btn ui-btn-main" (click)="watchSeason()">Go on with the season</button></ng-container>
+            <ng-template #notStarted><button type="button" class="ui-btn ui-btn-main" (click)="watchSeason(1)">Lights out: race by race</button></ng-template>
+            <button type="button" class="ui-btn" (click)="watchSeason(seasonEnd)">{{ startedSeason ? 'Finish the season' : 'Run the whole season' }}</button></ng-container>
+          <ng-container *ngSwitchDefault>
+            <button type="button" class="ui-btn ui-btn-main" *ngIf="first.own && latest" [disabled]="state.busy || open.order.length < 2" (click)="start()">{{ phase === 'lobby' ? 'Start the draft' : 'Start another draft' }}</button>
+            <button type="button" class="ui-btn" *ngIf="phase === 'result' && seated" (click)="watchSeason()">See your season</button>
+            <small *ngIf="latest">{{ first.own ? open.order.length < 2 ? 'You need at least one friend to draft with.' : 'Everyone in the group gets a turn, so start when you are all here.' : first.name + ' starts the ' + (phase === 'lobby' ? '' : 'next ') + 'draft.' }}</small></ng-container>
+        </div>
+        <div class="friends-more" *ngIf="phase !== 'picking'">
+          <button type="button" class="ui-btn" *ngIf="number > 1" (click)="see(number - 1)">See draft {{ number - 1 }}</button>
+          <button type="button" class="ui-btn" *ngIf="!latest" (click)="see(number + 1)">See draft {{ number + 1 }}</button>
           <button type="button" class="ui-link" (click)="state.problem = ''; leaving.showModal()">Leave group</button>
         </div>
-        <p class="friends-waiting" *ngIf="waiting.length">{{ waiting.length === 1 ? 'Round ' + waiting[0] + ' still waits' : 'Rounds ' + waiting.join(', ') + ' still wait' }} for your draft. Until then the rounds won leave {{ waiting.length === 1 ? 'it' : 'them' }} out.</p>
       </div>
       <dialog #leaving class="home-screen-replace" aria-labelledby="friends-leave-title">
         <h2 id="friends-leave-title">Leave {{ open.name }}?</h2>
-        <p>{{ open.order.length === 1 ? 'You are the only player, so the group is deleted.' : 'Your picks and points are removed from the group.' }} You cannot undo this.</p>
+        <p>{{ open.order.length === 1 ? 'You are the only player, so the group is deleted.' : 'Your name is removed from the group. Your teams stay in the drafts you played.' }} You cannot undo this.</p>
         <p class="friends-problem" role="alert">{{ state.problem }}</p>
         <div><button type="button" class="ui-btn" (click)="leaving.close()">Stay</button><button type="button" class="ui-btn ui-btn-main" [disabled]="state.busy" (click)="leave(leaving)">{{ state.busy ? 'Leaving…' : 'Leave group' }}</button></div>
       </dialog>
@@ -43,21 +77,21 @@
       <div>
         <button type="button" class="ui-btn" (click)="back()">Back</button>
         <h1 tabindex="-1">Draft with friends</h1>
-        <p>Everyone drafts from the same cards. The best season wins.</p>
+        <p>Pick in turn from the same open cards. Then your teams race each other in one season.</p>
         <p class="friends-problem" role="alert">{{ missing || state.problem }}</p>
         <section class="friends-panel" aria-labelledby="friends-groups" *ngIf="state.groups.length">
           <h2 id="friends-groups">Your groups</h2>
-          <ul><li *ngFor="let mine of state.groups"><span><b>{{ mine.name }}</b><small>Round {{ roundNow(mine) }}. {{ yourTurn(mine) ? 'It is your turn.' : 'You are done.' }}</small></span><button type="button" class="ui-btn" [disabled]="state.busy" (click)="open(mine)" [attr.aria-label]="'Open ' + mine.name">Open</button></li></ul>
+          <ul><li *ngFor="let mine of state.groups"><span><b>{{ mine.name }}</b><small>{{ mine.order.length }} {{ mine.order.length === 1 ? 'player' : 'players' }}</small></span><button type="button" class="ui-btn" [disabled]="state.busy" (click)="open(mine)" [attr.aria-label]="'Open ' + mine.name">Open</button></li></ul>
         </section>
         <p role="status" *ngIf="state.busy && !state.loaded">Looking for your groups.</p>
         <label class="friends-field">Your name in the group<input type="text" name="player" [maxlength]="maxName" autocomplete="nickname" [(ngModel)]="playerName" /></label>
         <form class="friends-panel" (ngSubmit)="create()"><h2>Start a group</h2>
           <div><label class="friends-field">Group name<input type="text" name="group" [maxlength]="maxName" autocomplete="off" [(ngModel)]="groupName" /></label><button type="submit" class="ui-btn ui-btn-main" [disabled]="state.busy">Create group</button></div>
-          <small>You get a code to share. 2 to 8 players.</small></form>
+          <small>You get a link to share. 2 to 8 players, all online at the same time.</small></form>
         <form class="friends-panel" (ngSubmit)="join()"><h2>Join a group</h2>
           <div><label class="friends-field">Code from your friend<input type="text" name="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" [(ngModel)]="code" /></label><button type="submit" class="ui-btn" [disabled]="state.busy">Join group</button></div>
-          <small>You join the round that is being played now.</small></form>
-        <p class="friends-note">{{ account.user ? 'New groups go to your account, so you can open them on another device.' : 'You do not need an account. Without one, your groups can only be opened in this browser.' }} The group sees your name, your picks and your points, never an email address. They are kept online until you leave the group.</p>
+          <small>Has a draft started already? Then you take part in the next one.</small></form>
+        <p class="friends-note">{{ account.user ? 'New groups go to your account, so you can open them on another device.' : 'You do not need an account. Without one, your groups can only be opened in this browser.' }} The group sees your name and your picks, never an email address. Your name is kept online until you leave the group.</p>
       </div>
       <svg viewBox="0 0 720 1000" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g transform="translate(420 110) rotate(24)">
         <path d="M-180 -500H180V1400H-180z" fill="#151a23" /><path d="M-172 -500V1400M172 -500V1400" stroke="#f4f5f7" stroke-opacity=".6" stroke-width="3" />

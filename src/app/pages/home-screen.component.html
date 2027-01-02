@@ -35,7 +35,7 @@
         <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="run('draft', openDraft)">{{ label('draft', 'Start a draft') }}</button></div>
         <ng-container *ngIf="account.available">
           <h2>{{ groups.length ? groups[0].name : 'Draft with friends' }}</h2>
-          <p>{{ groups.length ? 'With friends, round ' + groups[0].round + '. ' + (groups[0].turn ? 'It is your turn.' : 'You are done.') : 'The same cards for everyone. No account needed.' }}</p>
+          <p>{{ groups.length ? 'With friends. ' + groups[0].status : 'Pick in turn, then race each other. No account needed.' }}</p>
           <div class="home-screen-actions"><button type="button" class="ui-btn" (click)="run('friends', openFriends)">{{ label('friends', groups.length > 1 ? 'Open your groups' : groups.length ? 'Open group' : 'Start or join') }}</button></div>
         </ng-container>
       </div>

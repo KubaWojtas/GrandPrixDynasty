@@ -1,33 +1,38 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, inject, Input, OnInit } from '@angular/core';
+import { Component, ElementRef, inject, Input, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { accountState } from '../account/account-state';
 import { draftGroups } from '../account/draft-group-state';
 import type { AppComponent } from '../app.component';
-import { cleanName, driverPicks, GROUP_COLORS, groupTable, groupTitle, NAME_LENGTH, openRounds, readCode, roundNow, showCode, winsText, yourTurn, type DraftGroup, type GroupResult, type GroupRow } from '../domain/draft-groups';
-import type { DraftCatalogue } from '../domain/draft-picks';
+import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonSeen, seatOfPick, seatsOf, showCode, winsText,
+  type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
+import { DRAFT_ROLES, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
+import type { DraftSeasonResult } from '../domain/draft-season';
+import { SEASON_PLAYED } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 
-/** Draft with friends: start or join a group, draft your part of a round and compare the seasons. An account is not needed. */
+/** How long the others wait for each other before they pick for someone whose time is up, so they do not all do it at once. */
+const PICK_FOR_MS = 1500;
+
+/** Draft with friends: start or join a group, pick in turn from the same open cards, and compare the teams. An account is not needed. */
 @Component({
   selector: '[gpdDraftFriends]',
   standalone: true,
   imports: [CommonModule, FormsModule, TopCarComponent],
   templateUrl: './draft-friends.component.html'
 })
-export class DraftFriendsComponent implements OnInit {
+export class DraftFriendsComponent implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   @Input({ required: true }) g!: AppComponent;
   readonly state = draftGroups;
   readonly account = accountState;
   readonly maxName = NAME_LENGTH;
-  readonly colors = GROUP_COLORS;
+  readonly colors = FRIEND_COLORS;
   readonly kerb = Array.from({ length: 40 }, (_, index) => index);
-  readonly yourTurn = yourTurn;
-  readonly roundNow = roundNow;
+  readonly roles = DRAFT_ROLES;
   readonly showCode = showCode;
   readonly winsText = winsText;
-  readonly driverPicks = driverPicks;
+  readonly fieldText = fieldText;
   readCards = (): Promise<DraftCatalogue> => import('../domain/draft-catalogue').then(file => file.DRAFT_CATALOGUE);
   playerName = '';
   groupName = '';
@@ -35,22 +40,43 @@ export class DraftFriendsComponent implements OnInit {
   /** What is missing in the form. */
   missing = '';
   group: DraftGroup | null = null;
-  /** The round on screen. */
-  round = 1;
-  rows: GroupRow[] = [];
-  /** Earlier rounds that still wait for you. */
-  waiting: number[] = [];
+  /** What is on screen: the players before the first draft, the picking, all teams before you have seen the season, or how it ended. */
+  phase: 'lobby' | 'picking' | 'season' | 'result' = 'lobby';
+  /** The draft on screen, counted from 1. */
+  number = 1;
   heading = { title: '', note: '' };
-  copied = false;
+  after = '';
+  seats: GroupSeat[] = [];
+  table: DraftTable | null = null;
+  /** The players in the order of this round. */
+  turns: { seat: GroupSeat; status: string; now: boolean }[] = [];
+  /** The place of the marked card on the table. */
+  chosen: number | null = null;
+  secondsLeft = PICK_SECONDS;
+  rows: GroupRow[] = [];
+  /** The season of the draft on screen, once you may know how it ends. */
+  season: DraftSeasonResult | null = null;
+  copied = '';
   private catalogue: DraftCatalogue | null = null;
+  private stop = (): void => {};
+  private clock = setInterval(() => this.tick(), 500);
+  /** Until then nobody is picked for from here, so a refusal is not repeated at once. */
+  private waitUntil = 0;
 
-  ngOnInit(): void { void this.load(); }
+  ngOnInit(): void {
+    const code = readCode(window.location.hash.replace('#draft=', ''));
+    // The link has done its work: a reload opens the home screen again.
+    if (code) { this.code = showCode(code); window.history.replaceState(null, '', window.location.pathname); }
+    void this.load();
+  }
+  ngOnDestroy(): void { this.stop(); clearInterval(this.clock); }
 
-  /** Your groups. With only one it opens at once. */
+  /** Your groups. With only one it opens at once, and so does the one a friend sent you. */
   async load(): Promise<void> {
     if (!await this.state.refresh()) return;
     this.playerName ||= this.state.groups.map(group => group.players[group.me].name)[0] ?? '';
-    if (this.state.groups.length === 1 && !this.group) await this.open(this.state.groups[0]);
+    const invited = readCode(this.code), known = invited ? this.state.groups.find(group => group.code === invited) : this.state.groups.length === 1 ? this.state.groups[0] : null;
+    if (known && !this.group) { this.code = ''; await this.open(known); }
   }
   async create(): Promise<void> {
     const player = this.player(), name = cleanName(this.groupName);
@@ -67,56 +93,107 @@ export class DraftFriendsComponent implements OnInit {
   private player(): string { const name = cleanName(this.playerName); this.missing = name ? '' : 'Fill in your name first.'; return name; }
   private async enter(made: Promise<DraftGroup | null>): Promise<void> { const group = await made; if (group) { this.groupName = this.code = ''; await this.open(group); } }
 
-  async open(group: DraftGroup): Promise<void> { this.state.rounds = {}; if (await this.show(this.state.open(group))) { this.round = roundNow(this.group!); this.look(); this.focusTitle(); } }
-  async refresh(): Promise<void> {
-    const last = this.group && this.round === roundNow(this.group);
-    if (this.group && await this.show(this.state.open(this.group)) && last) { this.round = roundNow(this.group); this.look(); }
-  }
-  private async show(read: Promise<DraftGroup | null>): Promise<boolean> {
-    const before = this.group, group = await read;
-    // You can have left this page while it was read.
-    if (!group || this.group !== before) return false;
-    try { this.catalogue ??= await this.readCards(); } catch { this.state.problem = 'The cards could not load. Check your connection and try again.'; return false; }
+  /** Opens a group and follows it: every pick and every new player shows by itself. */
+  async open(group: DraftGroup): Promise<void> {
+    try { this.catalogue ??= await this.readCards(); } catch { this.state.problem = 'The cards could not load. Check your connection and try again.'; return; }
+    this.stop();
     this.group = group;
+    this.see(this.drafts.length);
+    this.stop = this.state.watch(group, now => this.show(now));
+  }
+  private show(group: DraftGroup): void {
+    const before = this.group?.draft, phase = this.phase;
+    this.group = group;
+    // A new draft takes the place of an old one you were looking at.
+    if (before?.seed !== group.draft?.seed) this.number = this.drafts.length;
+    if (before?.seed !== group.draft?.seed || before?.picks.length !== group.draft?.picks.length) { this.chosen = null; this.state.problem = ''; }
     this.look();
-    return true;
+    if (phase !== this.phase) this.focusTitle();
   }
-  /** Works the table of the round on screen out again. */
-  private look(): void {
-    this.rows = groupTable(this.catalogue!, this.group!, this.round, this.state.rounds);
-    this.heading = groupTitle(this.group!, this.round, this.rows);
-    this.waiting = openRounds(this.group!, this.state.rounds);
-  }
-  see(round: number): void { this.round = round; this.look(); this.focusTitle(); }
-  get done(): boolean { return this.state.played(this.group!, this.round); }
-  get started(): boolean { return !!this.state.rounds[this.round]?.results[this.group!.me]; }
+  /** All drafts of this group, the last one included. */
+  get drafts(): GroupDraft[] { const { past, draft } = this.group!; return draft ? [...past, draft] : past; }
+  get latest(): boolean { return this.number >= this.drafts.length; }
   get first(): { own: boolean; name: string } { const id = this.group!.order[0]; return { own: id === this.group!.me, name: this.group!.players[id].name }; }
+  get yourTurn(): boolean { return this.phase === 'picking' && this.seats[this.table!.seat].own; }
 
-  /** Your own draft, from where you left it. The draft page opens over this one. */
-  play(round: number): void {
-    const group = this.group!, result = this.state.rounds[round]?.results[group.me] ?? { moves: [], done: false, team: '' };
-    this.round = round;
-    this.start(round, result, '');
+  /** Works out what is on screen. */
+  private look(): void {
+    const group = this.group!, catalogue = this.catalogue!, draft = this.drafts[this.number - 1];
+    this.season = this.table = null;
+    if (!draft) { this.phase = 'lobby'; this.seats = seatsOf(group, group.order); this.heading = lobbyTitle(group); return; }
+    this.seats = seatsOf(group, draft.seats);
+    if (!allPicked(draft)) {
+      const table = this.table = draftTable(catalogue, draft), count = draft.seats.length, { title, note, after } = pickTitle(this.seats, table);
+      this.phase = 'picking'; this.heading = { title, note }; this.after = after;
+      this.turns = draft.seats.map((_, index) => {
+        const pick = table.round * count + index, seat = this.seats[seatOfPick(count, pick)];
+        return { seat, now: pick === draft.picks.length, status: pick < draft.picks.length ? 'Picked' : pick === draft.picks.length ? 'Picking' : pick === draft.picks.length + 1 ? 'Next' : '' };
+      });
+      this.tick();
+      return;
+    }
+    const seen = !this.latest || seasonSeen(group, draft, this.state.season(group.code));
+    if (seen) this.season = groupSeason(catalogue, group, draft);
+    this.rows = groupRows(catalogue, group, draft, this.season);
+    this.phase = seen ? 'result' : 'season';
+    // The last draft only counts once you know how it ended.
+    this.heading = seen ? resultTitle(catalogue, group, this.rows, this.drafts.slice(0, this.number)) : { title: 'All teams are picked', note: `${fieldText(draft.seats.length)} It is the same season for everyone, and you watch it at your own speed.` };
   }
-  /** The season of someone who is done. */
-  watch(row: GroupRow): void { const result = this.state.rounds[this.round]?.results[row.id]; if (row.picks && result) this.start(this.round, result, row.own ? '' : row.name); }
-  private start(round: number, result: GroupResult, player: string): void {
-    const group = this.group!, state = this.state;
+  see(number: number): void { this.number = Math.max(1, number); this.look(); this.focusTitle(); }
+
+  /** The clock. When it has run out, the best card left is picked: by the player, and otherwise by whoever else is watching. */
+  private tick(): void {
+    const { group, table } = this;
+    if (!group || !table) return;
+    const since = this.state.since(group), now = this.seats[table.seat], gone = !group.players[now.id];
+    this.secondsLeft = gone ? 0 : Math.min(PICK_SECONDS, Math.max(0, Math.ceil(PICK_SECONDS - since / 1000)));
+    if (this.secondsLeft || this.state.busy || Date.now() < this.waitUntil) return;
+    const turn = now.own ? 0 : (group.order.indexOf(group.me) + 1) * PICK_FOR_MS;
+    if (since < (gone ? 0 : PICK_SECONDS * 1000) + turn) return;
+    this.waitUntil = Date.now() + 3000;
+    void this.state.pickFor(group, bestLeft(table));
+  }
+  get time(): string { return `${Math.floor(this.secondsLeft / 60)}:${`${this.secondsLeft % 60}`.padStart(2, '0')}`; }
+  choose(place: number): void { if (this.yourTurn && this.table!.cards[place].seat === null) this.chosen = place; }
+  async confirm(): Promise<void> { if (this.chosen !== null) await this.state.pick(this.group!, this.chosen); }
+  async start(): Promise<void> { await this.state.start(this.group!); }
+  /** Which picks of a team still have to come, for the list of teams. */
+  toCome(picks: DraftPicks): string {
+    const names = { driver1: 'first driver', driver2: 'second driver', reserve: 'reserve', engine: 'engine', principal: 'principal' }, left = DRAFT_ROLES.filter(role => !picks[role]).map(role => names[role]).join(', ');
+    return left && `${left[0].toUpperCase()}${left.slice(1)} to come`;
+  }
+
+  seeTeams(): void { this.host.nativeElement.querySelector('.friends-teams')?.scrollIntoView(); }
+
+  get startedSeason(): boolean { const { draft, code } = this.group!; return this.state.season(code)?.seed === draft?.seed; }
+  /** Opens the season over this page. Without a round it goes on from the race you were at. */
+  watchSeason(round?: number): void {
+    const group = this.group!, state = this.state, draft = this.drafts[this.number - 1], seat = draft.seats.indexOf(group.me), last = this.latest, friends = this, stored = state.season(group.code);
     state.problem = '';
-    this.g.groupDraft = {
-      title: `${group.name}, round ${round}`, seed: group.seeds[round - 1], result, player,
-      get busy() { return state.busy; }, get problem() { return state.problem; },
-      save: next => state.play(group, round, next),
-      back: () => { this.g.groupDraft = null; this.g.draftOpen = false; void this.refresh().then(() => this.focusTitle()); },
+    this.g.groupSeason = {
+      title: group.name, name: this.seats[seat].name, picks: draftTable(this.catalogue!, draft).teams[seat], result: this.season ?? groupSeason(this.catalogue!, group, draft),
+      round: round ?? (this.season ? SEASON_PLAYED : stored?.seed === draft.seed ? stored.round : 1),
+      get called() { return last && friends.group?.draft?.seed !== draft.seed; },
+      // An old season you look back at does not change where you are in the last one.
+      save: now => { if (last && !this.season) state.watched(group.code, { seed: draft.seed, round: now }); },
+      back: () => { this.g.groupSeason = null; this.g.draftOpen = false; if (this.group) this.look(); this.focusTitle(); },
     };
     this.g.draftOpen = true;
   }
-  async newRound(): Promise<void> { if (await this.show(this.state.newRound(this.group!))) this.see(roundNow(this.group!)); }
-  async copy(): Promise<void> {
-    try { await navigator.clipboard.writeText(showCode(this.group!.code)); this.copied = true; setTimeout(() => this.copied = false, 2000); }
+  readonly seasonEnd = SEASON_PLAYED;
+  get seated(): boolean { return this.seats.some(seat => seat.own); }
+
+  async copy(what: 'link' | 'code'): Promise<void> {
+    const code = this.group!.code;
+    try { await navigator.clipboard.writeText(what === 'code' ? showCode(code) : `${window.location.origin}${window.location.pathname}#draft=${code}`); this.copied = what; setTimeout(() => this.copied = '', 2000); }
     catch { this.state.problem = 'Your browser did not allow copying. Select the code and copy it yourself.'; }
   }
-  async leave(dialog: HTMLDialogElement): Promise<void> { if (await this.state.leave(this.group!)) { dialog.close(); this.group = null; this.focusTitle(); } }
-  back(): void { this.state.problem = this.missing = ''; if (this.group) { this.group = null; this.focusTitle(); } else this.g.draftFriendsOpen = false; }
+  async leave(dialog: HTMLDialogElement): Promise<void> {
+    // Stops first: a group you have left cannot be followed.
+    this.stop();
+    if (await this.state.leave(this.group!)) { dialog.close(); this.close(); } else this.stop = this.state.watch(this.group!, now => this.show(now));
+  }
+  back(): void { this.state.problem = this.missing = ''; if (this.group) this.close(); else this.g.draftFriendsOpen = false; }
+  private close(): void { this.stop(); this.stop = () => {}; this.group = this.table = null; this.focusTitle(); }
   private focusTitle(): void { setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus()); }
 }

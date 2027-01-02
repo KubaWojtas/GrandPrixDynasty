@@ -1,5 +1,6 @@
 /**
  * A draft season: the drafted team joins the 2027 grid as the twelfth team and all races run in one go.
+ * Friends who drafted together race each other in one season.
  * A race is a result, not laps: every car gets a score from the pace formula of the career plus some luck.
  */
 import { pointsForPosition } from './classification';
@@ -10,6 +11,8 @@ import { startSeason } from './start-seasons';
 export const DRAFT_TEAM_COLOR = '#e5b053';
 
 export type DraftTeam = { name: string; picks: Required<DraftPicks> };
+/** Drafted teams that join the 11 real ones. From the next one on, each takes the place of the weakest real team. */
+export const EXTRA_TEAMS = 4;
 export type DraftStanding = { name: string; color: string; points: number; wins: number; own: boolean };
 /** `missed` holds the rounds a driver was injured, `place` is his place in the drivers' championship. */
 export type DraftDriverResult = { name: string; points: number; wins: number; races: number; missed: number[]; place: number };
@@ -25,8 +28,8 @@ export type DraftDriverStanding = { place: number; name: string; team: string; c
  * `stillOut` counts the races the injured driver misses from this one on.
  */
 export type DraftRound = { round: number; race: string; circuit: string; best: number | null; grid: number; driver: string; reserveFor: string | null; reserveFinish: number | null; stillOut: number; cars: DraftCar[]; standings: DraftRoundStanding[]; drivers: DraftDriverStanding[] };
-/** `gap` is the distance to the champion, or for the champion the lead over second. `drivers` are both drivers, then the reserve. */
-export type DraftSeasonResult = { place: number; points: number; gap: number; constructors: DraftStanding[]; drivers: DraftDriverResult[]; rounds: DraftRound[] };
+/** `gap` is the distance to the champion, or for the champion the lead over second. `drivers` are both drivers, then the reserve. `drafted` are the drafted teams in the order they were given. */
+export type DraftSeasonResult = { place: number; points: number; gap: number; constructors: DraftStanding[]; drafted: DraftStanding[]; drivers: DraftDriverResult[]; rounds: DraftRound[] };
 
 /** Rating points a car can turn out better or worse than expected, for the whole season. Luck in a race evens out over 24 of them. */
 export const CAR_LUCK = 3;
@@ -66,38 +69,58 @@ export function draftCar(picks: Required<DraftPicks>): { rating: number; reliabi
 
 const byPoints = (a: { points: number; wins: number }, b: { points: number; wins: number }): number => b.points - a.points || b.wins - a.wins;
 
-export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonResult {
+export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonResult { return simulateSharedSeason([{ ...team, color: DRAFT_TEAM_COLOR }], 0, seed); }
+
+const strength = ({ rating, reliability, drivers }: { rating: number; reliability: number; drivers: { rating: number }[] }): number =>
+  draftPace(drivers.reduce((sum, driver) => sum + driver.rating, 0) / drivers.length, rating, reliability);
+/** The real teams that race against so many drafted ones. */
+export function realTeams(drafted: number) {
+  const { teams } = startSeason(2027), weakest = [...teams].sort((a, b) => strength(a) - strength(b)).slice(0, Math.max(0, drafted - EXTRA_TEAMS));
+  return teams.filter(team => !weakest.includes(team));
+}
+
+/**
+ * One season with several drafted teams. `view` is the team it is told for: the same seed gives every friend the same races.
+ * It is -1 for someone without a team, who then sees no team as their own.
+ */
+export function simulateSharedSeason(drafted: (DraftTeam & { color: string })[], view: number, seed: string): DraftSeasonResult {
   const season = startSeason(2027), random = draftRandom(seed);
   // Three even rolls together are bell-shaped, like the getaways in a career race.
   const luck = (spread: number): number => (random() + random() + random() - 1.5) * 2 * spread;
   const seat = (name: string, rating: number, car: { rating: number; reliability: number }, form: number, standing: DraftStanding): Seat =>
     ({ driver: { name, points: 0, wins: 0, races: 0, missed: [], place: 0 }, standing, pace: draftPace(rating, car.rating, car.reliability) + form, reliability: car.reliability });
 
-  const rivals = season.teams.map(rival => ({ rival, standing: { name: rival.name, color: rival.color, points: 0, wins: 0, own: false } }));
-  const own: DraftStanding = { name: team.name, color: DRAFT_TEAM_COLOR, points: 0, wins: 0, own: true };
+  const rivals = realTeams(drafted.length).map(rival => ({ rival, standing: { name: rival.name, color: rival.color, points: 0, wins: 0, own: false } }));
   const rivalSeats = rivals.flatMap(({ rival, standing }) => {
     const form = luck(CAR_LUCK);
     return rival.drivers.map(driver => seat(driver.name, driver.rating, rival, form, standing));
   });
-  const car = draftCar(team.picks), form = luck(CAR_LUCK);
-  const [first, second, reserve] = [team.picks.driver1, team.picks.driver2, team.picks.reserve].map(driver => seat(driver.name, driver.rating, car, form, own));
+  const crews = drafted.map(({ name, color, picks }, index) => {
+    const standing: DraftStanding = { name, color, points: 0, wins: 0, own: index === view }, car = draftCar(picks), form = luck(CAR_LUCK);
+    const [first, second, reserve] = [picks.driver1, picks.driver2, picks.reserve].map(driver => seat(driver.name, driver.rating, car, form, standing));
+    return { standing, first, second, reserve, injured: null as Seat | null, racesOut: 0 };
+  });
+  const told = crews[Math.max(view, 0)], own = told.standing;
 
-  const seats = [...rivalSeats, first, second, reserve];
-  const teams = [...rivals.map(({ standing }) => standing), own];
-  let injured: Seat | null = null, racesOut = 0, order: DraftStanding[] | null = null;
+  const seats = [...rivalSeats, ...crews.flatMap(({ first, second, reserve }) => [first, second, reserve])];
+  const teams = [...rivals.map(({ standing }) => standing), ...crews.map(({ standing }) => standing)];
+  let order: DraftStanding[] | null = null;
   const rounds = season.races.map((race, index): DraftRound => {
     const round = index + 1;
-    if (racesOut) racesOut--;
-    if (!racesOut) {
-      // A driver who just came back stays fit for a round, so no injury runs into the next one.
-      const back = injured;
-      injured = [first, second].find(driver => driver !== back && random() < INJURY_CHANCE) ?? null;
-      if (injured) racesOut = 1 + Math.floor(random() * LONGEST_INJURY);
+    for (const crew of crews) {
+      if (crew.racesOut) crew.racesOut--;
+      if (!crew.racesOut) {
+        // A driver who just came back stays fit for a round, so no injury runs into the next one.
+        const back = crew.injured;
+        crew.injured = [crew.first, crew.second].find(driver => driver !== back && random() < INJURY_CHANCE) ?? null;
+        if (crew.injured) crew.racesOut = 1 + Math.floor(random() * LONGEST_INJURY);
+      }
+      crew.injured?.driver.missed.push(round);
     }
-    injured?.driver.missed.push(round);
-    const ownSeats = [first, second].map(driver => driver === injured ? reserve : driver);
+    const draftedSeats = crews.flatMap(({ first, second, reserve, injured }) => [first, second].map(driver => driver === injured ? reserve : driver));
+    const { injured, racesOut, reserve } = told;
 
-    const { grid, results, finish } = quickRace([...rivalSeats, ...ownSeats], luck, random);
+    const { grid, results, finish } = quickRace([...rivalSeats, ...draftedSeats], luck, random);
 
     const before = new Map([...teams, ...seats.map(entry => entry.driver)].map(row => [row, row.points])), previous = order;
     for (const { entry } of grid) entry.driver.races++;
@@ -112,7 +135,7 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
       name: entry.driver.name, team: entry.standing.name, color: entry.standing.color, own: entry.standing.own,
       place: out ? null : index + 1, grid: start, points: out ? 0 : pointsForPosition(index + 1),
     }));
-    const best = finish.find(({ entry }) => entry.standing.own), reserveIndex = finish.findIndex(({ entry }) => entry === reserve);
+    const best = finish.find(({ entry }) => entry.standing === own), reserveIndex = finish.findIndex(({ entry }) => entry === reserve);
     return {
       round, race: race.title, circuit: race.circuit, best: best ? finish.indexOf(best) + 1 : null, grid: best?.grid ?? 0, driver: best?.entry.driver.name ?? '',
       reserveFor: injured?.driver.name ?? null, reserveFinish: reserveIndex < 0 ? null : reserveIndex + 1,
@@ -131,13 +154,13 @@ export function simulateDraftSeason(team: DraftTeam, seed: string): DraftSeasonR
   const place = constructors.indexOf(own) + 1;
   return {
     place, points: own.points, gap: place === 1 ? own.points - constructors[1].points : constructors[0].points - own.points,
-    constructors, drivers: [first, second, reserve].map(entry => entry.driver), rounds,
+    constructors, drafted: crews.map(({ standing }) => standing), drivers: [told.first, told.second, told.reserve].map(entry => entry.driver), rounds,
   };
 }
 
 const PLACE_WORDS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth',
-  'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', '21st', '22nd', '23rd', '24th', '25th'];
-export const placeWord = (place: number): string => PLACE_WORDS[place - 1];
+  'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];
+export const placeWord = (place: number): string => PLACE_WORDS[place - 1] ?? `${place}${['st', 'nd', 'rd'][place % 10 - 1] ?? 'th'}`;
 const capital = (text: string): string => text[0].toUpperCase() + text.slice(1);
 
 const pointsText = (points: number): string => `${points} ${points === 1 ? 'point' : 'points'}`;
