@@ -62,7 +62,7 @@ export class CalendarFeature {
       if(!this.seasonComplete){
         const completedDate=this.calendarDateIsoForRound(this.nextRound);
         const raceStart=this.nextCalendarRaceStartIso;
-        if(this.careerCalendarDateIso>=raceStart)this.calendarStop={kind:'arrived'};
+        if(this.careerCalendarDateIso>=raceStart){this.calendarStop={kind:'arrived'};this.flight=this.flightToNextRace();}
         // Compare with >= rather than ===, so no jump can carry the calendar past the race weekend.
         if(completedDate&&this.careerCalendarDateIso>=completedDate){this.calendarAdvanceNotice=`Race day: ${this.nextRace.name}. Open the race weekend to begin the Grand Prix.`;break;}
         if(this.careerCalendarDateIso>=raceStart){this.calendarAdvanceNotice=`Race week has arrived: ${this.nextRace.name}. Practice is now available.`;break;}
