@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, 
 import type { AppComponent } from '../app.component';
 import type { FilmFrame } from '../domain/film';
 import { FINISH_SECONDS, finishFrame } from '../domain/finish-film';
+import { stopFrame, stopSeconds } from '../domain/stop-film';
 import type { Film } from '../features/films.feature';
 
 /**
@@ -35,32 +36,35 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
   }
   ngOnDestroy(): void { cancelAnimationFrame(this.frame); }
 
-  get button(): string { return this.over ? 'See the results' : 'Skip to the result'; }
-  /** While the film plays one press shows its end; after that it goes on. */
+  get button(): string { return this.film.kind === 'stop' ? 'Back to the race' : this.over ? 'See the results' : 'Skip to the result'; }
+  /** While the finish plays one press shows its end; after that it goes on. A pit stop closes at once. */
   @HostListener('keydown.escape')
   press(): void {
-    if (this.over) return this.g.leaveFilm();
+    if (this.over || this.film.kind === 'stop') return this.g.leaveFilm();
     cancelAnimationFrame(this.frame);
     this.t = this.seconds;
     this.over = true;
     this.draw();
   }
 
-  private get seconds(): number { return FINISH_SECONDS; }
+  private get seconds(): number { return this.film.kind === 'stop' ? stopSeconds(this.film) : FINISH_SECONDS; }
   private play(): void {
+    // A quick race gets quicker stops, but never so quick that the screen only flashes.
+    const speed = this.film.kind === 'stop' ? Math.min(2, Math.max(1, this.g.racePlaybackSpeed)) : 1;
     let last = 0;
     const step = (now: number) => {
       // After a pause, such as another tab, the film goes on from where it was.
-      this.t = Math.min(this.seconds, this.t + (last ? Math.min(50, now - last) : 0) / 1000);
+      this.t = Math.min(this.seconds, this.t + (last ? Math.min(50, now - last) : 0) / 1000 * speed);
       last = now;
       this.over = this.t >= this.seconds;
       this.draw();
       if (!this.over) this.frame = requestAnimationFrame(step);
+      else if (this.film.kind === 'stop') this.zone.run(() => this.g.leaveFilm());
     };
     this.frame = requestAnimationFrame(step);
   }
   private draw(): void {
-    this.now = finishFrame(this.film, this.t);
+    this.now = this.film.kind === 'stop' ? stopFrame(this.film, this.t) : finishFrame(this.film, this.t);
     this.art.nativeElement.innerHTML = this.now.art;
     this.view.detectChanges();
   }

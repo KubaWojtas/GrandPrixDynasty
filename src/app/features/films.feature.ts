@@ -1,9 +1,11 @@
 import type { AppComponent } from '../app.component';
-import type { Race } from '../app.models';
+import type { Race, RaceLapSnapshot } from '../app.models';
 import { announcedTimePenalties } from '../domain/classification';
 import type { FinishFilm } from '../domain/finish-film';
+import type { StopFilm } from '../domain/stop-film';
+import { TYRE_RING } from './pit-wall.feature';
 
-export type Film = FinishFilm;
+export type Film = FinishFilm | StopFilm;
 
 /**
  * The short full-screen films of a race. They show what the game already decided and change nothing in it.
@@ -30,6 +32,15 @@ export class FilmsFeature {
         return { name: car.name, team: car.team, place, official: officialPlace, points: place ? this.pointsForPlace(race, officialPlace) : 0 };
       }),
     };
+  }
+  /** A stop of one of your cars. `seconds` is what it costs without trouble; the race log of this lap knows the rest. */
+  showStop(this: AppComponent, snapshot: RaceLapSnapshot, race: Race, car: RaceLapSnapshot['entries'][number], seconds: number): void {
+    if (!car.fantasy || this.raceFastForwarding) return;
+    const find = (pattern: RegExp) => snapshot.events.map(event => pattern.exec(event)).find(match => match?.[1] === car.name && Number(match[3]) === snapshot.lap);
+    const slow = find(/^SLOW STOP: (.+) loses ([\d.]+) s in the pits on lap (\d+) because of (.+)\.$/), served = find(/^PENALTY SERVED: (.+) serves (\d+) seconds at the stop on lap (\d+)/);
+    const tyre = (name: string) => ({ tyre: name, color: TYRE_RING[name] ?? '#d9dee7' }), before = race.liveSnapshots?.[snapshot.lap - 2]?.entries.find(other => other.name === car.name);
+    this.films = [...this.films, { kind: 'stop', lap: snapshot.lap, color: this.carColor(), car, from: before ? tyre(before.tyre) : null, to: tyre(car.tyre), seconds,
+      trouble: slow ? { seconds: Number(slow[2]), cause: slow[4] } : null, served: Number(served?.[2] ?? 0) }];
   }
   /** The film on screen is over. A race goes on at once when its next lap was waiting for it. */
   leaveFilm(this: AppComponent): void {

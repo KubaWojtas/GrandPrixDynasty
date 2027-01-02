@@ -63,6 +63,7 @@ test('real races show events of your cars', () => {
     assert.equal(game.eventCloseUp(), null);
     game.autoRace();
     while (!game.liveRaceOver) {
+      game.films = []; // No screen here to play them.
       if (game.pendingRaceDecision) { game.handledRaceDecisionKeys.push(`${game.pendingRaceDecision.kind}:${game.pendingRaceDecision.lap}`); game.pendingRaceDecision = null; }
       if (game.autoRaceHandle) tick(); else game.autoRace();
       const event = game.eventCloseUp();

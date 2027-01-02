@@ -406,7 +406,7 @@ export class LiveRaceFeature {
   boxOwnCar(this: AppComponent, car: RaceLapSnapshot['entries'][number], lap: number, chosenTyre?: string, neutralisation = ''): string {
     const race = this.pendingRace;
     if (!race) return car.tyre;
-    const stop = this.pitStopSeconds(car, neutralisation) + this.badStopSeconds(race.liveSnapshots![lap - 1], race, car);
+    const normal = this.pitStopSeconds(car, neutralisation), stop = normal + this.badStopSeconds(race.liveSnapshots![lap - 1], race, car);
     this.dropHiddenStops(race, car, lap, chosenTyre);
     const tyre = this.stopOutsidePlan(race, car, lap, chosenTyre);
     const rejoin = (car.elapsedSeconds ?? 0) + stop;
@@ -415,6 +415,7 @@ export class LiveRaceFeature {
     car.elapsedSeconds = rejoin + traffic;
     car.tyre = tyre; car.tyreAge = 0; car.tyreConditionPercent = 100; car.damage = carDamage.afterStop(car.damage); car.trouble = raceTrouble.afterStop(car.trouble);
     this.watchPitStop(race.liveSnapshots![lap - 1], race, car, []);
+    this.showStop(race.liveSnapshots![lap - 1], race, car, normal);
     return tyre;
   }
   /** Puts the cars of a lap back in order after a decision changed their times. */

@@ -14,7 +14,7 @@ const startedRace = seed => { const game = newCareer('Williams', seed); startNex
 const lightsOut = game => { for (let i = 0; i < 6; i++) tick(); return game; };
 const lapNow = game => game.pendingRace.liveSnapshots[game.liveRaceLap - 1];
 const ownCars = game => lapNow(game).entries.filter(entry => entry.fantasy && entry.status !== 'DNF').sort((a, b) => a.position - b.position);
-const playTo = (game, lap) => { game.stopAutoRace(); while (game.liveRaceLap < lap) { game.pendingRaceDecision = null; game.nextRaceLap(); } game.pendingRaceDecision = null; };
+const playTo = (game, lap) => { game.stopAutoRace(); while (game.liveRaceLap < lap) { game.pendingRaceDecision = null; game.nextRaceLap(); } game.pendingRaceDecision = null; game.films = []; };
 const ask = (game, kind, driverName) => { game.pendingRaceDecision = { kind, event: 'test', lap: game.liveRaceLap, title: '', description: '', driverName }; };
 
 test('the race starts by itself, plays on and can be paused', () => {
