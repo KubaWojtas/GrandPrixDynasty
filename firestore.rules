@@ -82,13 +82,22 @@ service cloud.firestore {
           && before.picks.size() == before.seats.size() * 5 && round is int && round > before.get('round', 0) && round <= 25;
       }
 
+      // Until the season starts, players choose for their own team which of the three drivers is the reserve.
+      function benches() {
+        let before = old().draft;
+        let bench = next().draft.bench;
+        return changes(['draft']) && next().draft.diff(before).affectedKeys().hasOnly(['bench']) && bench.diff(before.get('bench', {})).affectedKeys().hasOnly([me()])
+          && me() in before.seats && me() in old().players && before.picks.size() == before.seats.size() * 5 && before.get('round', 0) == 0
+          && bench[me()] in ['driver1', 'driver2', 'reserve'];
+      }
+
       allow get: if request.auth != null;
       allow list: if request.auth != null && me() in resource.data.order;
       allow create: if request.auth != null && code.matches('^[A-HJKMNP-Z2-9]{8}$')
         && next().keys().hasOnly(['name', 'order', 'players', 'past', 'draft', 'created', 'at']) && next().created == request.time && next().at == request.time
         && next().name is string && next().name.size() > 0 && next().name.size() <= 24
         && next().order == [me()] && next().players.keys().hasOnly([me()]) && newPlayer() && next().past == [] && next().draft == null;
-      allow update: if request.auth != null && (joins() || leaves() || starts() || picks() || races());
+      allow update: if request.auth != null && (joins() || leaves() || starts() || picks() || races() || benches());
       allow delete: if request.auth != null && old().order == [me()];
 
       // What players picked before the live draft. It can only be removed, by leaving the group.

@@ -6,7 +6,7 @@ import { draftGroups } from '../account/draft-group-state';
 import type { AppComponent } from '../app.component';
 import { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupRows, groupSeason, lobbyTitle, NAME_LENGTH, PICK_SECONDS, pickTitle, readCode, resultTitle, seasonDone, seasonTitle, seatOfPick, seatsOf, showCode, winsText,
   type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
-import { DRAFT_ROLES, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
+import { benchChoice, DRAFT_DRIVER_ROLES, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
 import type { DraftSeasonResult } from '../domain/draft-season';
 import { SEASON_PLAYED } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
@@ -158,6 +158,15 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   get time(): string { return `${Math.floor(this.secondsLeft / 60)}:${`${this.secondsLeft % 60}`.padStart(2, '0')}`; }
   choose(place: number): void { if (this.yourTurn && this.table!.cards[place].seat === null) this.chosen = place; }
   async confirm(): Promise<void> { if (this.chosen !== null) await this.state.pick(this.group!, this.chosen); }
+  readonly benchChoice = benchChoice;
+  byName(_: number, { card }: { card: DraftCard }): string { return card.name; }
+  /** Your team while you can still change who is the reserve. */
+  get ownPicks(): DraftPicks | null { return this.phase === 'season' && !this.group!.draft!.round ? this.rows.find(row => row.own)?.picks ?? null : null; }
+  /** This driver becomes your reserve. The group keeps it as the pick he came from. */
+  async bench(name: string): Promise<void> {
+    const group = this.group!, draft = group.draft!, picks = draftTable(this.catalogue!, { ...draft, bench: {} }).teams[draft.seats.indexOf(group.me)];
+    await this.state.bench(group, DRAFT_DRIVER_ROLES.find(role => picks[role]!.name === name)!);
+  }
   /** The host takes the whole group to this round. */
   async race(round: number): Promise<void> { await this.state.race(this.group!, round); }
   async start(): Promise<void> { await this.state.start(this.group!); }

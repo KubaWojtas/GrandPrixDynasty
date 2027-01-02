@@ -41,6 +41,10 @@
               <strong *ngIf="season">{{ row.points }}<em> points</em><small>{{ winsText(row.wins) }}</small></strong>
             </li>
           </ol>
+          <fieldset class="draft-bench" *ngIf="ownPicks as picks">
+            <legend>Who is your reserve?</legend><p>He only races when a driver is injured. You can change this until the season starts.</p>
+            <div><button type="button" *ngFor="let choice of benchChoice(picks); trackBy: byName" [attr.aria-pressed]="choice.role === 'reserve'" [disabled]="state.busy" (click)="bench(choice.card.name)"><strong>{{ choice.card.rating }}</strong><span><b>{{ choice.card.name }}</b><small>{{ choice.role === 'reserve' ? 'Reserve' : 'Races' }}</small></span></button></div>
+          </fieldset>
           <section class="draft-panel" aria-labelledby="friends-championship" *ngIf="season as season"><h2 id="friends-championship">The championship</h2>
             <ol class="draft-table"><li *ngFor="let row of season.constructors; index as index" [class.own]="row.own" [class.friend]="!row.own && season.drafted.includes(row)" [style.--team]="row.color"><span>{{ index + 1 }}</span><i></i><b>{{ row.name }}</b><strong>{{ row.points }}</strong></li></ol></section>
         </div>

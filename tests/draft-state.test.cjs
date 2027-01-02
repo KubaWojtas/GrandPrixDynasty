@@ -68,3 +68,17 @@ test('a stored round is a whole number the season has, and an older draft has no
   const read = round => { return draft.readDraft({ getItem: () => JSON.stringify({ ...fresh(), round }) }).round; };
   assert.deepEqual([undefined, 'x', -3, 7, 7.8, 900].map(read), [0, 0, 0, 7, 7, 25]);
 });
+
+test('a better reserve can take a seat before the season, and the choice stays in place', () => {
+  const { benchDriver, benchChoice } = loadTs('src/app/domain/draft-picks.ts');
+  let state = fresh();
+  while (draft.nextRole(state)) state = pickFirst(state);
+  const { driver1, driver2, reserve, engine } = state.picks, names = picks => benchChoice(picks).map(({ card }) => card.name);
+  const swapped = benchDriver(state.picks, 'driver1');
+  assert.deepEqual([swapped.driver1, swapped.driver2, swapped.reserve, swapped.engine], [reserve, driver2, driver1, engine]);
+  assert.deepEqual(names(swapped), names(state.picks));
+  assert.deepEqual(benchDriver(swapped, 'driver1'), state.picks, 'and back');
+  assert.deepEqual(benchDriver(state.picks, 'reserve'), state.picks);
+  const store = memory(); draft.writeDraft(store, { ...state, picks: swapped });
+  assert.deepEqual(draft.readDraft({ getItem: () => store.text }).picks, swapped, 'a reload keeps it');
+});

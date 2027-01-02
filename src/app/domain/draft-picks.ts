@@ -6,6 +6,7 @@ export type DraftRole = 'driver1' | 'driver2' | 'reserve' | 'engine' | 'principa
 /** The picks in the order the player makes them. */
 export const DRAFT_ROLES: readonly DraftRole[] = ['driver1', 'driver2', 'reserve', 'engine', 'principal'];
 export const DRAFT_DRIVER_ROLES = ['driver1', 'driver2', 'reserve'] as const;
+export type DraftDriverRole = typeof DRAFT_DRIVER_ROLES[number];
 
 export type DraftCard = { name: string; team: string; season: number; rating: number; color: string };
 export type DraftCatalogue = { drivers: DraftCard[]; engines: DraftCard[]; principals: DraftCard[] };
@@ -49,3 +50,9 @@ export function draftOptions(catalogue: DraftCatalogue, picks: DraftPicks, role:
   const taken = new Set(DRAFT_DRIVER_ROLES.map(driver => picks[driver]?.name));
   return drawCards(cardsFor(catalogue, role).filter(card => !taken.has(card.name) && !not.some(other => sameCard(card, other))), CARDS_PER_PICK, random);
 }
+
+/** The driver with this role becomes the reserve, and the reserve takes the seat. */
+export const benchDriver = (picks: DraftPicks, role: DraftDriverRole): DraftPicks => ({ ...picks, [role]: picks.reserve, reserve: picks[role] });
+/** Your three drivers from best to worst, so they stay in place when another one becomes the reserve. */
+export const benchChoice = (picks: DraftPicks): { role: DraftDriverRole; card: DraftCard }[] =>
+  DRAFT_DRIVER_ROLES.map(role => ({ role, card: picks[role]! })).sort((a, b) => b.card.rating - a.card.rating || a.card.name.localeCompare(b.card.name));

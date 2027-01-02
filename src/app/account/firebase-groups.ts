@@ -2,6 +2,7 @@ import { deleteUser, signInAnonymously } from 'firebase/auth';
 import { arrayRemove, arrayUnion, collection, deleteField, doc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, type DocumentData, type Firestore } from 'firebase/firestore/lite';
 import { AccountProblem } from '../domain/account-save';
 import { GROUP_SIZE, newCode, type DraftGroup, type GroupDraft } from '../domain/draft-groups';
+import type { DraftDriverRole } from '../domain/draft-picks';
 import { connect, gameConfig, type Session } from './firebase-connect';
 import { useEmulators } from './firebase-config';
 
@@ -93,6 +94,8 @@ export function firebaseGroups(config = gameConfig(), emulators = useEmulators()
     async pick(group: DraftGroup, card: number): Promise<void> {
       await updateDoc(place(dbOf(group), group.code), { 'draft.picks': [...group.draft!.picks, card], at: serverTimestamp() });
     },
+    /** Which of your three drivers is the reserve. The rules take it until the season starts. */
+    async bench(group: DraftGroup, role: DraftDriverRole): Promise<void> { await updateDoc(place(dbOf(group), group.code), { [`draft.bench.${group.me}`]: role }); },
     /** Takes everyone in the group to this round of the season. The rules only let the first player do it. */
     async race(group: DraftGroup, round: number): Promise<void> { await updateDoc(place(dbOf(group), group.code), { 'draft.round': round }); },
     /** A guest without groups is removed as well. */

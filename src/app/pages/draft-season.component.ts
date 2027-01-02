@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DoCheck, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
-import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
+import { benchChoice, benchDriver, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftDriverRole, type DraftPicks, type DraftRole } from '../domain/draft-picks';
 import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
 import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
 import { FRIEND_COLORS } from '../domain/draft-groups';
@@ -127,6 +127,10 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
     this.keep(pickCard(this.state, this.catalogue, this.chosen));
     this.focusTitle();
   }
+  readonly benchChoice = benchChoice;
+  byName(_: number, { card }: { card: DraftCard }): string { return card.name; }
+  /** Before the season: this driver becomes the reserve, and the reserve races. */
+  bench(role: DraftDriverRole): void { if (this.state && !this.role && !this.lightsGoingOut) this.keep({ ...this.state, picks: benchDriver(this.state.picks, role) }); }
   reroll(): void { if (this.state) this.keep(rerollCards(this.state, this.catalogue)); }
   rename(name: string): void { if (this.state) { this.state = { ...this.state, teamName: name }; this.store(this.state); } }
   /** What the bar at the bottom does after this race. */
