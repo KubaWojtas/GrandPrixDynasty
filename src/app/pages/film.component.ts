@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, 
 import type { AppComponent } from '../app.component';
 import type { FilmFrame } from '../domain/film';
 import { FINISH_SECONDS, finishFrame } from '../domain/finish-film';
+import { LAP_SECONDS, lapFrame } from '../domain/lap-film';
 import { stopFrame, stopSeconds } from '../domain/stop-film';
 import { TABLE_SECONDS, tableFrame } from '../domain/table-film';
 import type { Film } from '../features/films.feature';
@@ -45,7 +46,7 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
   /** The results wait behind the film, and the same key would close them too. */
   @HostListener('keydown.escape', ['$event'])
   escape(event: Event): void { event.stopPropagation(); this.press(); }
-  /** While the finish or the table plays one press shows its end; after that it goes on. A pit stop closes at once. */
+  /** While another film plays one press shows its end; after that it goes on. A pit stop closes at once. */
   press(): void {
     if (this.over || this.film.kind === 'stop') return this.g.leaveFilm();
     cancelAnimationFrame(this.frame);
@@ -54,7 +55,12 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
     this.draw();
   }
 
-  private get seconds(): number { return this.film.kind === 'stop' ? stopSeconds(this.film) : this.film.kind === 'table' ? TABLE_SECONDS : FINISH_SECONDS; }
+  private get seconds(): number {
+    switch (this.film.kind) { case 'stop': return stopSeconds(this.film); case 'table': return TABLE_SECONDS; case 'lap': return LAP_SECONDS; case 'finish': return FINISH_SECONDS; }
+  }
+  private picture(): FilmFrame {
+    switch (this.film.kind) { case 'stop': return stopFrame(this.film, this.t); case 'table': return tableFrame(this.film, this.t); case 'lap': return lapFrame(this.film, this.t); case 'finish': return finishFrame(this.film, this.t); }
+  }
   private play(): void {
     // A quick race gets quicker stops, but never so quick that the screen only flashes.
     const speed = this.film.kind === 'stop' ? Math.min(2, Math.max(1, this.g.racePlaybackSpeed)) : 1;
@@ -71,7 +77,7 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
     this.frame = requestAnimationFrame(step);
   }
   private draw(): void {
-    this.now = this.film.kind === 'stop' ? stopFrame(this.film, this.t) : this.film.kind === 'table' ? tableFrame(this.film, this.t) : finishFrame(this.film, this.t);
+    this.now = this.picture();
     this.art.nativeElement.innerHTML = this.now.art;
     this.view.detectChanges();
   }

@@ -129,3 +129,41 @@ test('the table starts in the old order and names the change', () => {
   assert.deepEqual([start.head, start.facts[0].value], ['P4', '18']);
   assert.deepEqual([end.head, end.tone, end.sub, end.facts.map(fact => fact.value)], ['P2', 'good', 'Williams goes up 2 places.', ['36', '14 points ahead']]);
 });
+
+const { lapFrame, lapToShow, LAP_SECONDS } = loadTs('src/app/domain/lap-film.ts');
+const row = (name, position, seconds, fantasy = false, out = false) => ({ name, position, seconds, fantasy, status: out ? 'Eliminated Q1' : 'Advanced' });
+test('a qualifying lap plays for the driver closest to the cut-off, and not when both are safe or far off', () => {
+  const rows = [row('A', 1, 80), row('B', 2, 80.2, true), row('C', 3, 80.3), row('D', 4, 80.35, true, true), row('E', 5, 81, false, true)];
+  const lap = lapToShow(rows, false);
+  assert.deepEqual([lap.own.name, lap.rival.name, lap.through], ['D', 'C', false]);
+  assert.equal(lapToShow([row('A', 1, 80, true), row('C', 2, 81), row('E', 3, 82, true, true)], false), null);
+  assert.deepEqual([lapToShow(rows, true).own.name, lapToShow(rows, true).rival.name], ['B', 'A'], 'the last session: your best car against pole');
+  assert.equal(lapToShow([row('A', 1, 80, true), row('C', 2, 81)], true).rival.name, 'C');
+  assert.equal(lapToShow([row('A', 1, 80), row('C', 2, 81)], true), null, 'none of your cars is there');
+});
+
+test('the lap film shows the real times and who goes through', () => {
+  let close = 0, last = 0;
+  for (const [team, seed] of [['Haas', 2], ['Haas', 9], ['Williams', 1], ['Williams', 7]]) {
+    const game = newCareer(team, seed, 2027);
+    game.simulateCalendarDaysTo(game.calendarDateIsoForRound(game.nextRound));
+    game.ensureFridayPractice();
+    while (game.qualifyingRound !== game.nextRound) {
+      game.films = [];
+      for (const asset of game.fantasyDriverAssets) game.powerUnitState(asset).engineBroken = false;
+      const stage = game.qualifyingStage || 1;
+      game.runQualifyingSession();
+      const rows = game.qualifyingSessionResults, [film] = game.films;
+      if (stage === 3 && rows.some(item => item.fantasy)) assert.ok(film, 'the last session always has a lap');
+      if (!film) continue;
+      const own = rows.find(item => item.name === film.own.name), end = lapFrame(film, LAP_SECONDS), out = own.status.startsWith('Eliminated');
+      assert.equal(end.head, stage === 3 ? own.position === 1 ? 'Pole' : `P${own.position}` : out ? 'Out' : 'Through');
+      assert.deepEqual([end.facts[1].value, end.facts[2].value], [own.gap, `P${own.position}`]);
+      assert.doesNotMatch(end.art, /<text/, 'both cars are home');
+      assert.equal(lapFrame(film, 2).facts[1].value, '–', 'the lap does not give the result away');
+      assert.equal(end.facts[0].value, rows.find(item => item.name === film.rival.name).gap);
+      if (stage === 3) last++; else close++;
+    }
+  }
+  assert.ok(close && last, `${close} close, ${last} in the last session`);
+});

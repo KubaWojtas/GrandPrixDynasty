@@ -94,6 +94,7 @@ export class QualifyingAndDraftFeature {
     if (!this.qualifyingReady()) return;
     const stage = this.qualifyingStage || 1, seed = this.lowerLeague ? '' : this.sprintSeed(), q = seed ? 'SQ' : 'Q', session = seed ? 'sprint qualifying' : 'qualifying';
     this.runQualifying();
+    this.showLap(this.lowerLeague ? 'Qualifying' : `${q}${stage}`, this.qualifyingRound === this.nextRound ? '' : `${q}${stage + 1}`);
     // A car still in qualifying can lose its engine on its last run: the next session waits for a new one.
     let failed = '';
     if (this.qualifyingRound !== this.nextRound) {
