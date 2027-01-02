@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadDomain, loadPage, browserStore } = require('./helpers/real-game.cjs');
 
-const { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupCards, groupProblem, groupRows, groupSeason, lobbyTitle, newCode, pickTitle, readCode, resultTitle, seatOfPick, seatsOf, showCode } = loadDomain('draft-groups');
+const { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupCards, groupProblem, groupRows, groupSeason, lobbyTitle, newCode, pickTitle, readCode, resultTitle, seatOfPick, seatsOf, showCode, tableOrder } = loadDomain('draft-groups');
 const { DRAFT_CATALOGUE } = loadDomain('draft-catalogue');
 const { DRAFT_TEAM_COLOR, placeWord, realTeams } = loadDomain('draft-season');
 const { startSeason } = loadDomain('start-seasons');
@@ -48,6 +48,18 @@ test('a round has four cards more than players, a picked card is gone, and so is
   }
   const { cards, seat, last } = draftTable(DRAFT_CATALOGUE, { seed: 'one', seats: ids(3), picks: [2, 0] });
   assert.deepEqual([cards[2].seat, cards[0].seat, cards[1].seat, seat, last.seat], [0, 1, null, 2, 1]);
+});
+
+test('the cards of a round lie in a random order, the same for everyone', () => {
+  const tops = new Set();
+  for (let count = 0; count < 40; count++) for (const picks of [0, 2]) {
+    const draft = drafted(2, picks, `seed ${count}`), table = draftTable(DRAFT_CATALOGUE, draft), order = tableOrder(draft, table);
+    assert.deepEqual([...order].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
+    const later = { ...draft, picks: [...draft.picks, 4] };
+    assert.deepEqual(tableOrder(later, draftTable(DRAFT_CATALOGUE, later)), order, 'a pick moves no card');
+    tops.add(order[0]);
+  }
+  assert.equal(tops.size, 6, 'any card can lie first');
 });
 
 test('up to four drafted teams join the real ones, and from the fifth on each replaces the weakest', () => {

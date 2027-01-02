@@ -6,7 +6,7 @@ Replaces the separate drafts of GPD-73. The screens follow the Penpot boards "GP
 
 - Two to eight players in a group, joined with a link or a code. Nobody needs an account. The player who has been in the group longest starts each draft; if that player leaves, the next one does.
 - The order is drawn by lot and turns around each round: 1-2-3, then 3-2-1. The rounds are first driver, second driver, reserve, engine and team principal.
-- Each round shows four cards more than there are players. Everyone sees the same cards, and a picked card is gone. "Show three others" does not exist here.
+- Each round shows four cards more than there are players. Everyone sees the same cards, and a picked card is gone. They lie in a random order that is the same for everyone, and are shuffled and dealt at the start of a round (GPD-155). "Show three others" does not exist here.
 - A turn lasts 60 seconds. After that the best card left is picked. For someone who left the group that happens at once.
 - Once all teams are picked and until the season starts, players choose which of their three drivers is the reserve (GPD-139). A draft on your own has the same choice.
 - All drafted teams race in one season. Up to four join the 11 real teams; from the fifth on each replaces the weakest real team, so there are never more than 15 teams.

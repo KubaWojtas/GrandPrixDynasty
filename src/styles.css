@@ -2997,7 +2997,7 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 
 /* Draft mode: five picks, the ready screen and the season result. The road drawing is the one of the team picker. */
 .home-screen-draft{margin-top:28px}.home-screen-draft .home-screen-actions{margin:18px 0 0}.home-screen-draft .ui-btn{min-width:216px}
-.draft{max-width:1680px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#090b10;color:#f4f5f7;font-size:16px;line-height:1.45}
+.draft{max-width:1680px;margin:0 auto;overflow-x:clip;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#090b10;color:#f4f5f7;font-size:16px;line-height:1.45}
 .draft p,.draft h1,.draft h2{margin:0}.draft small{color:#c3cad6;font-size:14px}
 .draft .ui-btn{min-height:48px;padding:8px 24px;border-radius:10px;background-color:#0b0e14;font-size:15px}
 .draft .ui-btn-main{min-height:60px;background-color:var(--ui-accent);font-size:18px;font-weight:700;white-space:normal}
@@ -3019,6 +3019,8 @@ body:has(.pw-livestage) .app-shell>.icon-dock,body:has(.pw-livestage) .paddock-w
 .draft-card{display:flex;align-items:center;gap:20px;width:100%;min-height:96px;padding:12px 22px;border:1px solid transparent;border-radius:12px;background:#121722;color:#f4f5f7;font-family:Inter,Arial,sans-serif;text-align:left;cursor:pointer}
 .draft-card i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--team)}.draft-card span{flex:1;min-width:0}
 .draft-card b,.draft-card small{display:block}.draft-card b{font:700 31px/1.15 'Barlow Condensed',sans-serif}.draft-card strong{font:700 42px/1 'Barlow Condensed',sans-serif}
+/* The back of a card, which only shows while the cards are dealt. */
+.draft-card,.friends-cards button{position:relative}.draft-card::after,.friends-cards button::after{content:'GPD';content:'GPD' / '';position:absolute;inset:-1px;display:grid;place-items:center;border:1px solid #394254;border-radius:inherit;background:linear-gradient(var(--ui-accent),var(--ui-accent)) center/62px 36px no-repeat,repeating-linear-gradient(115deg,#1a202c 0 22px,#151a24 22px 44px);color:#fff;font:800 27px/1 'Barlow Condensed',sans-serif;opacity:0;pointer-events:none}
 .draft-card:hover{background:#1a202c}.draft-card[aria-pressed=true]{border-color:color-mix(in srgb,var(--team) 65%,#fff);background:color-mix(in srgb,var(--team) 16%,#0b0e14)}
 .draft-cards>.ui-btn-main{margin-top:14px}.draft-others{display:flex;align-items:center;gap:20px}.draft-others .ui-btn{min-width:min(316px,50%)}
 .draft .draft-average{display:none}
