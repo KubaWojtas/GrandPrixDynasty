@@ -155,10 +155,10 @@ export class RaceFinishFeature {
   }
 
   autoRace(this: AppComponent): void {
-    if (this.autoRaceHandle) { this.stopAutoRace(); return; }
+    if (this.autoRaceHandle) { this.stopAutoRace(); this.showFinish(); return; }
     if (!this.pendingRace || this.pendingRaceDecision) return;
     if (this.liveRaceLap === 0) { this.runStartLights(); return; }
-    if (this.liveRaceOver) return;
+    if (this.liveRaceOver) { this.showFinish(); return; }
     // The cars finished their lap while the race stood still, so the next lap starts at once.
     this.startRaceClock();
     if (!this.racePlaybackHold) this.nextRaceLap();
@@ -166,10 +166,14 @@ export class RaceFinishFeature {
   /** Drives a lap every time the last one is over. After the last lap it stops, and the race is over. */
   startRaceClock(this: AppComponent): void {
     this.autoRaceHandle = setInterval(() => {
+      if (this.films.length) { this.lapWaitsForFilm = true; return; }
+      // The finish waits until you are back on the page.
+      if (this.onLastLap() && this.racePlaybackHold) return;
       // Never keep an auto-play timer running while a race-control
       // decision is waiting for the player; resume only after an explicit action.
       if (!this.liveRaceActive || !this.pendingRace || this.liveRaceLap >= (this.pendingRace.totalLaps ?? 0) || this.pendingRaceDecision) {
         this.stopAutoRace();
+        this.showFinish();
         return;
       }
       if (!this.racePlaybackHold) this.nextRaceLap();
@@ -190,6 +194,7 @@ export class RaceFinishFeature {
   }
   /** Carries on after a decision, if the race was playing when it stopped. */
   resumeRacePlayback(this: AppComponent): void {
+    this.showFinish();
     if (this.raceFastForwarding || this.autoRaceHandle || !this.racePlaybackResumes || !this.pendingRace || this.liveRaceLap >= (this.pendingRace.totalLaps ?? 0)) return;
     this.autoRace();
   }
@@ -209,6 +214,7 @@ export class RaceFinishFeature {
     this.stopAutoRace();
     this.fastForwardRace(() => !!this.pendingRaceDecision);
     this.racePlaybackResumes = wasPlaying;
+    this.showFinish();
     this.save();
   }
   /** Plays the laps that are left, with your engineer making every decision. */
@@ -257,6 +263,7 @@ export class RaceFinishFeature {
   finishRace(this: AppComponent): void {
     if (!this.pendingRace || this.pendingRaceDecision) return;
     this.stopAutoRace();
+    this.films = []; this.lapWaitsForFilm = false;
     // Laps that were not shown yet are still raced, from the positions on screen.
     this.playRestOfRace();
     const race = this.pendingRace; this.applyFinalSnapshotClassification(race); this.pendingRace = null; this.pendingRaceDecision = null; this.liveRaceActive = false;

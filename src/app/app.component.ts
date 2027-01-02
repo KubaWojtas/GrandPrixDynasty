@@ -164,6 +164,7 @@ import { ContractTalksFeature } from './features/contract-talks.feature';
 import { AgentTalksFeature } from './features/agent-talks.feature';
 import { AwardsEveningFeature } from './features/awards-evening.feature';
 import { FlightFeature, type Flight } from './features/flight.feature';
+import { FilmsFeature, type Film } from './features/films.feature';
 import { newAwardsEvening, type AwardsEvening } from './domain/awards-evening';
 import { HomeRaceFeature } from './features/home-race.feature';
 import { RaceEveningFeature } from './features/race-evening.feature';
@@ -274,6 +275,7 @@ import { RaceSummaryComponent } from './pages/race-summary.component';
 import { SeasonSummaryComponent } from './pages/season-summary.component';
 import { AwardsEveningComponent } from './pages/awards-evening.component';
 import { FlightComponent } from './pages/flight.component';
+import { FilmComponent } from './pages/film.component';
 import { HomeRaceComponent } from './pages/home-race.component';
 import { RaceEveningComponent } from './pages/race-evening.component';
 import { RivalPrincipalsComponent } from './pages/rival-principals.component';
@@ -292,7 +294,7 @@ export type RacePlaybackSpeed = 0.5 | 1 | 2 | 4 | 8;
 
 @Component({
   selector: 'app-root', standalone: true, imports: [CommonModule, DriverNameLinksDirective, DockGliderDirective, PitWallPanelsComponent, StaffProfileComponent, TeamProfileComponent, CareerStartComponent, DockComponent, DockFlyoutComponent, PageHeaderComponent, TeamTabsComponent, CarTabsComponent, BusinessTabsComponent, SeasonTabsComponent, RaceFlowComponent, HomeComponent,
-    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, DraftFriendsComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, AcademyPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, FlightComponent, RivalPrincipalsComponent, RaceEveningComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
+    SettingsDialogComponent, AccountDialogComponent, DraftSeasonComponent, DraftFriendsComponent, ManagerMakerComponent, TeamMakerComponent, TeamOverviewComponent, ContractsComponent, DriversPageComponent, StaffPageComponent, FacilitiesComponent, BoardPageComponent, ManagerPageComponent, HqPanelsComponent, MarketPageComponent, AcademyPageComponent, RaceHeroComponent, LiveRaceComponent, QualifyingSessionComponent, FinalGridComponent, StrategyScreenComponent, RaceArchiveComponent, RaceWeekComponent, StandingsPageComponent, CalendarPageComponent, InboxPageComponent, RaceSummaryComponent, SeasonSummaryComponent, AwardsEveningComponent, FlightComponent, FilmComponent, RivalPrincipalsComponent, RaceEveningComponent, HomeRaceComponent, FacilityTalkComponent, PartChoiceComponent, NegotiationComponent, CommandPaletteComponent, DriverProfileComponent, FreeAgentComponent, LeaguePageComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -739,6 +741,10 @@ export class AppComponent {
   /** Why the calendar last stopped: what the Continue button opens. */
   /** The flight on screen, or null. It is not saved. */
   flight: Flight | null = null;
+  /** The films of the race that still have to play, the one on screen first. They are not saved. */
+  films: Film[] = [];
+  /** The next lap was due while a film played. */
+  lapWaitsForFilm = false;
   calendarStop: { kind: 'dispute' } | { kind: 'mail'; mailId: string } | { kind: 'arrived' } | { kind: 'call' } | { kind: 'news'; note: string } | null = null;
   /** Gardening leave, announcements, rumours, choices by mail and the rookie rule (GPD-23). */
   transferRules: TransferRulesState = emptyTransferRules();
@@ -1217,6 +1223,7 @@ export interface AppComponent extends
   AgentTalksFeature,
   AwardsEveningFeature,
   FlightFeature,
+  FilmsFeature,
   HomeRaceFeature,
   RaceEveningFeature,
   FansFeature,
@@ -1305,6 +1312,7 @@ applyFeatures(AppComponent, [
   AgentTalksFeature,
   AwardsEveningFeature,
   FlightFeature,
+  FilmsFeature,
   HomeRaceFeature,
   RaceEveningFeature,
   FansFeature,

@@ -3309,3 +3309,7 @@ button.principals-row{padding:12px 10px;border-radius:8px}button.principals-row:
 .principals .fill-good{background:var(--ui-good)}.principals .fill-calm{background:#6cb2f7}.principals .fill-warn{background:var(--ui-warn)}.principals .fill-bad{background:var(--ui-accent)}
 @media(max-width:900px){.principals{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.principals-row .ui-bar{flex:0 0 64px}.principals-call blockquote{font-size:18px}}
+/* The films of a race: they share the words and the button of the flight */
+.film{background:radial-gradient(ellipse 60% 70% at 70% 45%,#171d29,#090b10 75%)}.film::after{z-index:0}.film-art{position:absolute;right:2%;top:2%;width:56%;height:84%;overflow:visible}.film-art text{font-family:Inter,Arial,sans-serif;font-weight:700}
+.film h1{font-variant-numeric:tabular-nums}.film dl{flex-wrap:wrap;gap:16px 36px}.film :is(h1,dd).good{color:#4cc38a}.film :is(h1,dd).bad{color:#e5b053}
+@media(max-width:800px){.film-art{left:0;right:0;top:12px;width:100%;height:48%}.film::after{background:linear-gradient(0deg,#090b10 40%,#090b1000 54%)}.film h1{margin-bottom:8px}.film dl{margin-top:14px;gap:8px 26px}}

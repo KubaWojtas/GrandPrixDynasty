@@ -11,7 +11,7 @@ test('Auto Race can be toggled off and will not start without an active race or 
   const end = source.indexOf('  stopAutoRace()', start);
   assert.notEqual(start, -1, 'autoRace method exists');
   const method = source.slice(start, end);
-  assert.match(method, /if \(this\.autoRaceHandle\) \{ this\.stopAutoRace\(\); return; \}/);
+  assert.match(method, /if \(this\.autoRaceHandle\) \{ this\.stopAutoRace\(\); this\.showFinish\(\); return; \}/);
   assert.match(method, /if \(!this\.pendingRace \|\| this\.pendingRaceDecision\) return;/);
 });
 
