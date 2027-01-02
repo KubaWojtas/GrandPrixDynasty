@@ -107,3 +107,25 @@ test('the race waits for a film and then goes on with the lap that was due', () 
   assert.deepEqual([game.liveRaceLap, game.films.length, game.lapWaitsForFilm], [lap + 1, 0, false]);
   game.stopAutoRace();
 });
+
+const { tableFrame, TABLE_SECONDS } = loadTs('src/app/domain/table-film.ts');
+test('leaving the results shows how the race changed the team championship', () => {
+  const game = toTheFlag(11);
+  game.finishRace();
+  game.dismissRaceSummary();
+  const [film] = game.films, table = game.championshipStandings;
+  assert.deepEqual(film.teams.map(team => [team.name, team.points]), table.map(row => [row.name, row.points]));
+  assert.ok(film.teams.every(team => team.gained === team.points), 'the first race brought every point');
+  assert.equal(tableFrame(film, TABLE_SECONDS).head, `P${table.findIndex(row => row.fantasy) + 1}`);
+  game.leaveFilm();
+  game.dismissRaceSummary();
+  assert.deepEqual([game.films.length, game.activeTab], [0, 'career'], 'once per race');
+});
+
+test('the table starts in the old order and names the change', () => {
+  const team = (name, points, gained, own = false) => ({ name, color: '#fff', own, points, gained });
+  const film = { kind: 'table', round: 8, rounds: 24, teams: [team('Ferrari', 50, 0), team('Williams', 36, 18, true), team('Racing Bulls', 31, 0), team('Alpine', 30, 1)] };
+  const start = tableFrame(film, 0), end = tableFrame(film, TABLE_SECONDS);
+  assert.deepEqual([start.head, start.facts[0].value], ['P4', '18']);
+  assert.deepEqual([end.head, end.tone, end.sub, end.facts.map(fact => fact.value)], ['P2', 'good', 'Williams goes up 2 places.', ['36', '14 points ahead']]);
+});

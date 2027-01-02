@@ -3,9 +3,10 @@ import type { Race, RaceLapSnapshot } from '../app.models';
 import { announcedTimePenalties } from '../domain/classification';
 import type { FinishFilm } from '../domain/finish-film';
 import type { StopFilm } from '../domain/stop-film';
+import type { TableFilm } from '../domain/table-film';
 import { TYRE_RING } from './pit-wall.feature';
 
-export type Film = FinishFilm | StopFilm;
+export type Film = FinishFilm | StopFilm | TableFilm;
 
 /**
  * The short full-screen films of a race. They show what the game already decided and change nothing in it.
@@ -41,6 +42,13 @@ export class FilmsFeature {
     const tyre = (name: string) => ({ tyre: name, color: TYRE_RING[name] ?? '#d9dee7' }), before = race.liveSnapshots?.[snapshot.lap - 2]?.entries.find(other => other.name === car.name);
     this.films = [...this.films, { kind: 'stop', lap: snapshot.lap, color: this.carColor(), car, from: before ? tyre(before.tyre) : null, to: tyre(car.tyre), seconds,
       trouble: slow ? { seconds: Number(slow[2]), cause: slow[4] } : null, served: Number(served?.[2] ?? 0) }];
+  }
+  /** The team championship after the race you just raced, when you leave its results. */
+  showTable(this: AppComponent): void {
+    const race = this.latestRace, rows = this.teamStandingRows();
+    if (!race || !rows.some(row => row.fantasy)) return;
+    this.films = [{ kind: 'table', round: race.round, rounds: this.seasonRaceCount, teams: rows.map(row => ({ name: row.name, color: row.color, own: row.fantasy, points: row.points,
+      gained: row.fantasy ? race.fantasyPoints : race.results.reduce((sum, result) => sum + (result.team === row.name ? result.points : 0), 0) })) }];
   }
   /** The film on screen is over. A race goes on at once when its next lap was waiting for it. */
   leaveFilm(this: AppComponent): void {
