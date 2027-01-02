@@ -1,0 +1,9 @@
+<canvas #map aria-hidden="true"></canvas>
+<p class="flight-season">{{ g.seasonYear }} season</p>
+<div class="flight-words">
+  <p class="flight-round">Round {{ flight.round }} of {{ g.seasonRaceCount }}</p>
+  <h1 id="flightTitle">{{ flight.to.city }}</h1>
+  <p>{{ flight.race }}, {{ flight.dates }}</p>
+  <dl><div><dt>From</dt><dd>{{ flight.from.city }}</dd></div><div><dt>Flown</dt><dd #flown>{{ kmText() }}</dd></div></dl>
+</div>
+<button #next type="button" class="flight-next" [class.landed]="landed" (click)="g.leaveFlight()"><span><small>{{ landed ? 'Next step' : 'On the way' }}</small><b>{{ landed ? 'Open the race week' : 'Skip the flight' }}</b><em>{{ landed ? flight.race : 'To ' + flight.to.city }}</em></span><i aria-hidden="true">›</i></button>

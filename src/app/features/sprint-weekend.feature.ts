@@ -11,7 +11,7 @@ import type { AppComponent } from '../app.component';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "12–14 Mar" or "30 Apr–2 May" for a race on this Sunday. */
-function weekendDates(sunday: string | null): string {
+export function weekendDates(sunday: string | null): string {
   if (!sunday) return '';
   const end = new Date(`${sunday}T12:00:00Z`), start = new Date(end.getTime() - 2 * 86_400_000);
   const month = (day: Date) => MONTHS[day.getUTCMonth()];
