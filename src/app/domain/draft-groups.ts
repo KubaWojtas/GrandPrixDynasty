@@ -3,6 +3,7 @@
  * The group keeps only the order and the picks. Every screen works the teams and the races out from that, so nobody can send in a score.
  */
 import { AccountProblem, problemText } from './account-save';
+import { chemistry } from './draft-chemistry';
 import { benchDriver, DRAFT_ROLES, draftRandom, openCards } from './draft-picks';
 import type { DraftCard, DraftCatalogue, DraftDriverRole, DraftPicks, DraftRole } from './draft-picks';
 import { DRAFT_TEAM_COLOR, placeWord, realTeams, simulateSharedSeason, type DraftSeasonResult } from './draft-season';
@@ -89,25 +90,25 @@ export const seatsOf = ({ players, me }: DraftGroup, ids: string[]): GroupSeat[]
 /** The season of a draft in which everyone has picked, told for your team. */
 export function groupSeason(catalogue: DraftCatalogue, group: DraftGroup, draft: GroupDraft): DraftSeasonResult {
   const { teams } = draftTable(catalogue, draft), seats = seatsOf(group, draft.seats);
-  return simulateSharedSeason(seats.map(({ name, color }, index) => ({ name, color, picks: teams[index] as Required<DraftPicks> })), draft.seats.indexOf(group.me), `${draft.seed}|season`);
+  return simulateSharedSeason(seats.map(({ name, color }, index) => ({ name, color, picks: teams[index] as Required<DraftPicks>, chemistry: chemistry(catalogue, teams[index]) })), draft.seats.indexOf(group.me), `${draft.seed}|season`);
 }
 export const seasonDone = ({ round }: GroupDraft): boolean => round === SEASON_PLAYED;
 /** The words above the teams of a draft that cannot be raced any more. */
-export const EARLIER_DRAFT = { title: 'From an earlier version', note: 'The ratings have changed since, so this draft has no result.' };
+export const EARLIER_DRAFT = { title: 'From an earlier version', note: 'The draft has changed since, so this one has no result.' };
 /** The words above the teams until the season is finished. */
 export function seasonTitle(group: DraftGroup, { seats, round }: GroupDraft): { title: string; note: string } {
   if (round) return { title: 'The season is going on', note: `Round ${round} of ${SEASON_PLAYED - 1}. ${seats.includes(group.me) ? 'Everyone sees the same race.' : 'You had no team in this draft. The result shows here when the season is finished.'}` };
   return { title: 'All teams are picked', note: `${fieldText(seats.length)} Everyone sees the same race at the same time.` };
 }
 
-/** `place` is the one in the championship, and null while the season is not to be told yet. */
-export type GroupRow = GroupSeat & { picks: DraftPicks; place: number | null; points: number; wins: number };
+/** `place` is the one in the championship, and null while the season is not to be told yet. `chemistry` is null for a draft from before there was any. */
+export type GroupRow = GroupSeat & { picks: DraftPicks; chemistry: number | null; place: number | null; points: number; wins: number };
 /** The players of a draft with their teams: from best to worst with a season, and otherwise as they sit. */
 export function groupRows(catalogue: DraftCatalogue, group: DraftGroup, draft: GroupDraft, season: DraftSeasonResult | null): GroupRow[] {
   const { teams } = draftTable(catalogue, draft);
   const rows = seatsOf(group, draft.seats).map((seat, index): GroupRow => {
     const standing = season?.drafted[index];
-    return { ...seat, picks: teams[index], place: standing ? season!.constructors.indexOf(standing) + 1 : null, points: standing?.points ?? 0, wins: standing?.wins ?? 0 };
+    return { ...seat, picks: teams[index], chemistry: playable(draft) ? chemistry(catalogue, teams[index]) : null, place: standing ? season!.constructors.indexOf(standing) + 1 : null, points: standing?.points ?? 0, wins: standing?.wins ?? 0 };
   });
   return season ? rows.sort((a, b) => a.place! - b.place!) : rows;
 }

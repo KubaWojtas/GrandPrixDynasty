@@ -2,7 +2,7 @@
 export const DRAFT_KEY = 'gpd-draft-season-v1';
 
 /** Goes up when the cards or the races of a draft change, because an older draft can then not be worked out again. `firestore.rules` takes new drafts only with this number. */
-export const DRAFT_VERSION = 2;
+export const DRAFT_VERSION = 3;
 
 /** Some browsers refuse storage altogether; asking for it only on use keeps that inside the checks below. */
 export const browserStorage: Pick<Storage, 'getItem' | 'setItem'> = {

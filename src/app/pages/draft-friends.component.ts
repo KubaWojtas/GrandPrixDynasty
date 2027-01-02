@@ -8,9 +8,11 @@ import { allPicked, bestLeft, cleanName, draftTable, EARLIER_DRAFT, fieldText, F
   type DraftGroup, type DraftTable, type GroupDraft, type GroupRow, type GroupSeat } from '../domain/draft-groups';
 import { benchChoice, DRAFT_DRIVER_ROLES, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks } from '../domain/draft-picks';
 import type { DraftSeasonResult } from '../domain/draft-season';
+import { cardLink, signed, type ChemistryLink } from '../domain/draft-chemistry';
 import { pageOutdated } from '../domain/page-version';
 import { SEASON_PLAYED } from '../domain/draft-state';
 import { TopCarComponent } from '../pit-wall/top-car.component';
+import { TeamBoardComponent } from '../pit-wall/team-board.component';
 import { dealCards } from './deal-cards';
 
 /** How long the others wait for each other before they pick for someone whose time is up, so they do not all do it at once. */
@@ -20,7 +22,7 @@ const PICK_FOR_MS = 1500;
 @Component({
   selector: '[gpdDraftFriends]',
   standalone: true,
-  imports: [CommonModule, FormsModule, TopCarComponent],
+  imports: [CommonModule, FormsModule, TeamBoardComponent, TopCarComponent],
   templateUrl: './draft-friends.component.html'
 })
 export class DraftFriendsComponent implements OnInit, OnDestroy {
@@ -39,6 +41,9 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   /** An older page works out other races than the friends see, so it stops until it is reloaded. */
   outdated = false;
   checkVersion = pageOutdated;
+  readonly signed = signed;
+  /** What every open card brings your own team, in the order of the table. Empty for someone without a team. */
+  links: (ChemistryLink | null)[] = [];
   playerName = '';
   groupName = '';
   code = '';
@@ -64,7 +69,7 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
   /** The season of the draft on screen, once it is finished. */
   season: DraftSeasonResult | null = null;
   copied = '';
-  private catalogue: DraftCatalogue | null = null;
+  catalogue: DraftCatalogue | null = null;
   private stop = (): void => {};
   private clock = setInterval(() => this.tick(), 500);
   /** Until then nobody is picked for from here, so a refusal is not repeated at once. */
@@ -148,6 +153,9 @@ export class DraftFriendsComponent implements OnInit, OnDestroy {
     if (!allPicked(draft)) {
       const table = this.table = draftTable(catalogue, draft), count = draft.seats.length, { title, note, after } = pickTitle(this.seats, table);
       this.order = tableOrder(draft, table);
+      this.rows = groupRows(catalogue, group, draft, null);
+      const own = this.rows.find(row => row.own)?.picks;
+      this.links = table.cards.map(({ card, seat }) => own && !own[table.role] && seat === null ? cardLink(catalogue, own, table.role, card) : null);
       this.phase = 'picking'; this.heading = { title, note }; this.after = after;
       this.turns = draft.seats.map((_, index) => {
         const pick = table.round * count + index, seat = this.seats[seatOfPick(count, pick)];

@@ -6,7 +6,7 @@ const ts = require('typescript');
 
 const root = path.join(__dirname, '..', '..');
 const stream = { subscribe: () => ({ unsubscribe() {} }), pipe: () => stream };
-const http = new Proxy({}, { get: () => () => stream });
+const http = new Proxy({}, { get: (_, name) => name === 'nativeElement' ? element : () => stream });
 const offline = () => { const failed = Promise.reject(new Error('offline')); failed.catch(() => {}); return failed; };
 const decorator = () => () => {};
 const angular = new Proxy({}, { get: (_, name) => name === '__esModule' ? true
@@ -16,7 +16,7 @@ const angular = new Proxy({}, { get: (_, name) => name === '__esModule' ? true
   : /^[a-z]/.test(String(name)) ? () => stream : class {} });
 
 const store = new Map();
-const element = { style: {}, classList: { add() {}, remove() {} } };
+const element = { style: {}, classList: { add() {}, remove() {} }, querySelector: () => null, querySelectorAll: () => [] };
 // Repeating timers only run when a test calls `tick`, so playback can be tested without waiting.
 const timers = new Map();
 let lastTimer = 0;

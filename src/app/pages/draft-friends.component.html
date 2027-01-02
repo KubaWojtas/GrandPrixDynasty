@@ -16,6 +16,7 @@
           <section class="friends-rules" aria-labelledby="friends-rules"><h2 id="friends-rules">How it works</h2><dl>
             <div><dt>Take turns</dt><dd>Everyone sees every pick. A picked card is gone.</dd></div>
             <div><dt>A fair order</dt><dd>It is drawn by lot, and turns around each round.</dd></div>
+            <div><dt>Chemistry</dt><dd>People who really worked together make your team stronger. Every card shows what it brings you.</dd></div>
             <div><dt>60 seconds per pick</dt><dd>After that the best card left is picked for you.</dd></div>
             <div><dt>One season together</dt><dd>{{ fieldText(seats.length) }} {{ first.own ? 'You start' : first.name + ' starts' }} each race for everyone.</dd></div>
           </dl></section>
@@ -26,20 +27,21 @@
             <ol class="friends-turns" aria-label="The order of this round"><li *ngFor="let turn of turns" [class.now]="turn.now" [class.done]="turn.status === 'Picked'" [attr.aria-current]="turn.now ? 'step' : null" [style.--team]="turn.seat.color"><i></i><b>{{ turn.seat.name }}</b><small>{{ turn.status }}</small></li></ol>
             <ul class="friends-cards" [class.many]="now.cards.length > 8" aria-label="Open cards"><li *ngFor="let place of order"><ng-container *ngIf="now.cards[place] as open">
               <button type="button" [class.taken]="open.seat !== null" [attr.aria-pressed]="yourTurn && open.seat === null ? chosen === place : null" [disabled]="!yourTurn || open.seat !== null" (click)="choose(place)">
-                <strong>{{ open.card.rating }}</strong><span><b>{{ open.card.name }}</b><small>{{ open.card.team }} {{ open.card.season }}</small></span>
+                <strong>{{ open.card.rating }}</strong><span><b>{{ open.card.name }}</b><small>{{ open.card.team }} {{ open.card.season }}</small><small class="draft-why" *ngIf="links[place] as link" [class.down]="link.points < 0"><b>{{ signed(link.points) }}</b> {{ link.text }}</small></span>
                 <em *ngIf="open.seat !== null" [style.--team]="seats[open.seat].color"><i></i>{{ seats[open.seat].own ? 'You' : seats[open.seat].name }}</em><em class="chosen" *ngIf="chosen === place">Chosen</em>
               </button></ng-container></li></ul>
           </div>
+          <div><ng-container *ngFor="let row of rows"><gpd-team-board *ngIf="row.own && row.chemistry !== null" [catalogue]="catalogue!" [picks]="row.picks" [maybe]="chosen === null ? null : now.cards[chosen].card" [role]="now.role"></gpd-team-board></ng-container>
           <section class="friends-teams" aria-labelledby="friends-teams"><h2 id="friends-teams">The teams</h2>
-            <ul><li *ngFor="let seat of seats; index as index" [style.--team]="seat.color"><i></i><b>{{ seat.name }}<small *ngIf="seat.own">You</small></b>
-              <p><ng-container *ngFor="let role of roles"><span *ngIf="now.teams[index][role] as card">{{ card.name }} {{ card.season }}</span></ng-container><small *ngIf="toCome(now.teams[index]) as left">{{ left }}</small></p></li></ul></section>
+            <ul><li *ngFor="let seat of seats; index as index" [style.--team]="seat.color"><i></i><b>{{ seat.name }}<small *ngIf="seat.own">You</small><small *ngIf="rows[index].chemistry as points">{{ signed(points) }} chemistry</small></b>
+              <p><ng-container *ngFor="let role of roles"><span *ngIf="now.teams[index][role] as card">{{ card.name }} {{ card.season }}</span></ng-container><small *ngIf="toCome(now.teams[index]) as left">{{ left }}</small></p></li></ul></section></div>
         </div>
 
         <div class="friends-end" *ngIf="phase === 'season' || phase === 'result'" [class.told]="season">
           <ol class="friends-table">
             <li *ngFor="let row of rows; index as index" [class.own]="row.own" [style.--team]="row.color">
               <span class="friends-place" *ngIf="season">{{ index + 1 }}</span><i></i>
-              <b class="friends-name">{{ row.name }}<small *ngIf="season">P{{ row.place }} of {{ season.constructors.length }}</small></b>
+              <b class="friends-name">{{ row.name }}<small *ngIf="season">P{{ row.place }} of {{ season.constructors.length }}</small><small *ngIf="row.chemistry !== null">{{ signed(row.chemistry) }} chemistry</small></b>
               <span class="friends-picks"><b>{{ row.picks.driver1?.name }} {{ row.picks.driver1?.season }}</b><b>{{ row.picks.driver2?.name }} {{ row.picks.driver2?.season }}</b><span>Reserve: {{ row.picks.reserve?.name }} {{ row.picks.reserve?.season }}</span></span>
               <span class="friends-picks"><span>{{ row.picks.engine?.name }} {{ row.picks.engine?.season }}</span><span>{{ row.picks.principal?.name }} {{ row.picks.principal?.season }}</span></span>
               <strong *ngIf="season">{{ row.points }}<em> points</em><small>{{ winsText(row.wins) }}</small></strong>

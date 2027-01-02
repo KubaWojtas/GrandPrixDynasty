@@ -35,6 +35,14 @@
 
 An engine or principal who fits both drivers counts once, for the best link. The reserve makes no links.
 
+Every real team has +2. Without that, chemistry would only make the season easier: measured over 1200 drafts, taking the highest rating every time then wins 59% of the titles, against 43% before chemistry. With it:
+
+| Way to draft | Average place | Titles |
+|---|---|---|
+| Any card | 4.4 | 9% |
+| Always the highest rating | 2.2 | 47% |
+| Rating and links together | 2.0 | 52% |
+
 ## Approaches
 
 1. **Skills on the card, one rating on a casual screen (chosen).** The Real draft can use the same cards, and a casual draft stays quick to read.
@@ -45,7 +53,9 @@ An engine or principal who fits both drivers counts once, for the best link. The
 
 - Rain is not in a casual race, because those races have no weather. The skill is there, and counts in the Real draft.
 - Drafts from before this change cannot be worked out again with the new ratings. They keep their teams on screen, without a result. The draft stores which version of the game it was played with, so the rules of the database and the site are published together.
-- The values for the driver weight and chemistry are a start. They are tuned until always taking the highest rating wins less often than looking for links, and until the real teams are still worth racing.
+- Who drove where, and who were team-mates, comes from the race results of 2000 to 2026: the same team in the same race. `scripts/build-draft-catalogue.cjs` writes it into the catalogue. An engine that several teams used that year links the drivers of all of them.
+- Team-mates count in any year, also when the two cards are from other seasons.
+- The values for the driver weight and chemistry were a start. They were tuned until always taking the highest rating wins less often than looking for links, and until the real teams are still worth racing.
 
 ## Not in this design
 
