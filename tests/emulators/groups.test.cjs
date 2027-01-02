@@ -81,6 +81,24 @@ test('only the first player runs the season, for everyone, and never back', asyn
   await go(25);
 });
 
+test('players choose their own reserve, until the season starts', async () => {
+  const { game, group, lise, code, seats } = await twoPlayers('Reserve');
+  const bench = (who, role) => updateDoc(lise.group(code), { [`draft.bench.${who}`]: role });
+  await assert.rejects(bench(lise.me, 'driver1'), denied, 'before all teams are picked');
+  for (let pick = 0; pick < 10; pick++) await (order(seats, pick) === lise ? lise.pick(code, pick % 2) : order(seats, pick).pick(pick % 2));
+  await game.bench(group, 'driver2');
+  for (const role of ['driver1', 'reserve', 'driver2']) await bench(lise.me, role);
+  assert.deepEqual((await lise.look(code)).draft.bench, { [group.me]: 'driver2', [lise.me]: 'driver2' });
+  for (const [who, role] of [[group.me, 'driver1'], ['x', 'driver1'], [lise.me, 'engine'], [lise.me, null], [lise.me, 1]]) await assert.rejects(bench(who, role), denied, `${who} ${role}`);
+  const late = await outsider(); await late.join(code);
+  await assert.rejects(updateDoc(late.group(code), { [`draft.bench.${late.me}`]: 'driver1' }), denied, 'without a team');
+  await game.race(await known(game, code), 1);
+  await assert.rejects(bench(lise.me, 'driver1'), denied, 'the season runs');
+  await game.race(await known(game, code), 25);
+  await game.start(await known(game, code));
+  assert.equal((await known(game, code)).past[0].bench[group.me], 'driver2');
+});
+
 test('no pick can be made up, taken back or made twice', async () => {
   const { code, lise, seats, sam, game } = await twoPlayers('Strict');
   if (seats[0] === sam) { await sam.pick(0); }

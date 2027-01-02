@@ -294,3 +294,14 @@ test('the draft is as wide as the career, in the middle of a wide screen', () =>
   const width = css.match(/\.app-shell>\.main\{padding:22px 28px 28px;max-width:(\d+px)\}/)[1];
   assert.match(css, new RegExp(`\\n\\.draft\\{max-width:${width};margin:0 auto;`));
 });
+
+test('the reserve can change until the season runs, and then drives in it', async () => {
+  browserStore.clear();
+  const page = await openDraft();
+  page.bench('driver1'); assert.equal(page.state.picks.reserve, undefined, 'not while you pick');
+  pickAll(page);
+  const { driver1, reserve } = page.state.picks;
+  page.bench('driver1');
+  page.run();
+  assert.deepEqual([page.result.drivers[0].name, page.result.drivers[2].name], [reserve.name, driver1.name]);
+});

@@ -152,6 +152,10 @@
           <ng-container *ngTemplateOutlet="road; context: { $implicit: teamColor }"></ng-container>
           <h1 tabindex="-1">All five picked.<br>Ready for 24 races.</h1>
           <p>Your team joins the 2027 grid as a twelfth team. Play the season one race at a time, or run it in one go. If a driver is injured, {{ draft.picks.reserve?.name }} takes the seat.</p>
+          <fieldset class="draft-bench">
+            <legend>Who is your reserve?</legend><p>He only races when a driver is injured.</p>
+            <div><button type="button" *ngFor="let choice of benchChoice(draft.picks); trackBy: byName" [attr.aria-pressed]="choice.role === 'reserve'" (click)="bench(choice.role)"><strong>{{ choice.card.rating }}</strong><span><b>{{ choice.card.name }}</b><small>{{ choice.role === 'reserve' ? 'Reserve' : 'Races' }}</small></span></button></div>
+          </fieldset>
           <label for="draft-team-name">Team name</label>
           <input #name id="draft-team-name" type="text" maxlength="24" autocomplete="off" placeholder="Draft Racing" [value]="draft.teamName" (input)="rename(name.value)" />
           <div class="draft-actions"><button type="button" class="ui-btn ui-btn-main" (click)="lightsOut(true)">Lights out: race by race</button><button type="button" class="ui-btn" [disabled]="lightsGoingOut" (click)="lightsOut(false)">Run the whole season</button><button type="button" class="ui-btn" [disabled]="lightsGoingOut" (click)="startOver()">Start over</button></div>

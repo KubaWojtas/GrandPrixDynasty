@@ -3,8 +3,8 @@
  * The group keeps only the order and the picks. Every screen works the teams and the races out from that, so nobody can send in a score.
  */
 import { AccountProblem, problemText } from './account-save';
-import { DRAFT_ROLES, draftRandom, openCards } from './draft-picks';
-import type { DraftCard, DraftCatalogue, DraftPicks, DraftRole } from './draft-picks';
+import { benchDriver, DRAFT_ROLES, draftRandom, openCards } from './draft-picks';
+import type { DraftCard, DraftCatalogue, DraftDriverRole, DraftPicks, DraftRole } from './draft-picks';
 import { DRAFT_TEAM_COLOR, placeWord, realTeams, simulateSharedSeason, type DraftSeasonResult } from './draft-season';
 import { SEASON_PLAYED } from './draft-state';
 import type { GroupCard } from './draft-memory';
@@ -15,8 +15,9 @@ export const PICK_SECONDS = 60;
 /** So many cards more than players are open in a round, so the last one still has a choice. `firestore.rules` counts on it too. */
 export const SPARE_CARDS = 4;
 
-/** `seats` are the players in the order of the first round, which turns around every round. `picks` are the places of the picked cards on the table. `round` is the race the whole group is at, and not there before the first one. */
-export type GroupDraft = { seed: string; seats: string[]; picks: number[]; round?: number };
+/** `seats` are the players in the order of the first round, which turns around every round. `picks` are the places of the picked cards on the table. `round` is the race the whole group is at, and not there before the first one.
+ * `bench` says for players who changed it which of their three picks is the reserve. */
+export type GroupDraft = { seed: string; seats: string[]; picks: number[]; round?: number; bench?: Record<string, DraftDriverRole> };
 /** `order` holds the players as they joined: the first one starts the drafts. `at` is when the turn began, by the clock of the server. `me` is your own id in this group. */
 export type DraftGroup = { code: string; name: string; order: string[]; players: Record<string, { name: string }>; past: GroupDraft[]; draft: GroupDraft | null; at: number; me: string };
 
@@ -60,7 +61,8 @@ export function draftTable(catalogue: DraftCatalogue, draft: GroupDraft): DraftT
       if (now < 3) drivers.push(taken.card.name);
     }
   }
-  return { teams, round, role: DRAFT_ROLES[round], cards, seat: seatOfPick(seats.length, Math.min(picks.length, seats.length * DRAFT_ROLES.length - 1)), last, done: allPicked(draft) };
+  const done = allPicked(draft);
+  return { teams: done ? teams.map((team, index) => benchDriver(team, draft.bench?.[seats[index]] ?? 'reserve')) : teams, round, role: DRAFT_ROLES[round], cards, seat: seatOfPick(seats.length, Math.min(picks.length, seats.length * DRAFT_ROLES.length - 1)), last, done };
 }
 /** The best card that is left. The cards lie from best to worst. */
 export const bestLeft = ({ cards }: DraftTable): number => cards.findIndex(({ seat }) => seat === null);

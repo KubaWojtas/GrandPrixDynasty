@@ -123,6 +123,7 @@ function fakeStore(start) {
     async watch(_, next) { this.watching = next; next(this.data); return () => { this.watching = null; }; },
     async start() { this.tell({ past: this.data.draft ? [...this.data.past, this.data.draft] : [], draft: { seed: `draft ${this.data.past.length + 2}`, seats: this.data.order, picks: [] } }); },
     async pick(known, card) { if (this.fail) throw { code: 'unavailable' }; this.picked.push(card); this.tell({ draft: { ...known.draft, picks: [...known.draft.picks, card] } }); },
+    async bench(known, role) { this.tell({ at: this.data.at, draft: { ...this.data.draft, bench: { ...this.data.draft.bench, [known.me]: role } } }); },
     async race(_, round) { if (this.fail) throw { code: 'unavailable' }; this.races.push(round); this.tell({ at: this.data.at, draft: { ...this.data.draft, round } }); },
     async leave() {},
   };
@@ -196,6 +197,20 @@ test('the others go along with the host, race by race', async () => {
   assert.equal((await openSeason(late.g)).race.round, 7, 'someone who opens the group later comes in at the same race');
   store.tell({ order: ['lise'], players: { lise: group(2).players.lise } });
   assert.equal(last.group.host, null, 'when the host leaves, the next player takes over');
+});
+
+test('each player chooses the reserve before the season, and everyone races with it', async () => {
+  browserStore.clear();
+  const { store, page } = await openFriends(group(2, drafted(2))), own = () => page.rows.find(row => row.own).picks, { driver1, driver2, reserve } = own();
+  for (const [driver, team] of [[driver1, [reserve, driver2, driver1]], [driver2, [driver1, reserve, driver2]], [reserve, [driver1, driver2, reserve]], [driver1, [reserve, driver2, driver1]]]) {
+    await page.bench(driver.name);
+    assert.deepEqual([own().driver1.name, own().driver2.name, own().reserve.name], team.map(card => card.name));
+  }
+  const names = me => { const now = { ...store.data, me }; return groupSeason(DRAFT_CATALOGUE, now, now.draft).rounds[23].drivers.filter(row => row.team === 'Sam').map(row => row.name).sort(); };
+  assert.deepEqual(names('lise'), names('sam'));
+  assert.ok(names('lise').includes(reserve.name));
+  await page.race(1);
+  assert.equal(page.ownPicks, null, 'not any more once the season runs');
 });
 
 test('the next draft calls you back from the season, and the old one can still be seen', async () => {

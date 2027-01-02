@@ -1,5 +1,6 @@
 import { groupCards, groupProblem, type DraftGroup } from '../domain/draft-groups';
 import { browserStorage, writeGroupCards } from '../domain/draft-memory';
+import type { DraftDriverRole } from '../domain/draft-picks';
 import type { GroupStore } from './firebase-groups';
 
 /** Your draft groups. There is one for the whole page. Firebase only comes along once you play with friends. */
@@ -61,6 +62,7 @@ export class DraftGroupState {
 
   async start(group: DraftGroup): Promise<boolean> { return !!await this.run(async store => { await store.start(group); return true; }); }
   async pick(group: DraftGroup, card: number): Promise<boolean> { return !!await this.run(async store => { await store.pick(group, card); return true; }); }
+  async bench(group: DraftGroup, role: DraftDriverRole): Promise<boolean> { return !!await this.run(async store => { await store.bench(group, role); return true; }); }
   /** Takes the whole group to a round of the season. */
   async race(group: DraftGroup, round: number): Promise<boolean> { return !!await this.run(async store => { await store.race(group, round); return true; }); }
   /** Picks for someone whose time is up. Everyone who watches tries it, so it is fine when someone else was first. */
