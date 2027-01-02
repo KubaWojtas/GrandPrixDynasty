@@ -56,7 +56,11 @@ export class HomeScreenComponent implements OnInit, OnChanges {
   readonly openSettings: Action = game => game.openSettingsPanel();
   readonly newCareer: Action = game => game.startNewCareer();
 
-  ngOnInit(): void { this.page = this.g?.homeScreenPage ?? ''; void this.account.start(); void this.refresh(); void this.refreshGroups(); }
+  ngOnInit(): void {
+    // Someone followed the link of a friend to a draft group. The page of the groups reads the code.
+    if (window.location.hash.startsWith('#draft=')) this.run('friends', this.openFriends);
+    this.page = this.g?.homeScreenPage ?? ''; void this.account.start(); void this.refresh(); void this.refreshGroups();
+  }
   /** Asks whose turn it is. Only for players with a group, so Firebase stays away from everyone else. */
   async refreshGroups(): Promise<void> {
     this.groups = readGroupCards(browserStorage);

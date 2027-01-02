@@ -27,16 +27,25 @@ export function draftRandom(seed: string): () => number {
 
 export const sameCard = (a: DraftCard, b: DraftCard): boolean => a.name === b.name && a.team === b.team && a.season === b.season;
 
-/** Three cards for a pick, with three different names. A picked driver never comes back; `not` holds cards to leave out. */
-export function draftOptions(catalogue: DraftCatalogue, picks: DraftPicks, role: DraftRole, random: () => number, not: readonly DraftCard[] = []): DraftCard[] {
-  const cards = role === 'engine' ? catalogue.engines : role === 'principal' ? catalogue.principals : catalogue.drivers;
-  const taken = new Set(DRAFT_DRIVER_ROLES.map(driver => picks[driver]?.name));
-  let left = cards.filter(card => !taken.has(card.name) && !not.some(other => sameCard(card, other)));
-  const options: DraftCard[] = [];
-  while (options.length < CARDS_PER_PICK && left.length) {
+const cardsFor = (catalogue: DraftCatalogue, role: DraftRole): DraftCard[] => role === 'engine' ? catalogue.engines : role === 'principal' ? catalogue.principals : catalogue.drivers;
+/** So many cards out of these, each with another name. */
+function drawCards(left: DraftCard[], count: number, random: () => number): DraftCard[] {
+  const drawn: DraftCard[] = [];
+  while (drawn.length < count && left.length) {
     const card = left[Math.floor(random() * left.length)];
-    options.push(card);
+    drawn.push(card);
     left = left.filter(other => other.name !== card.name);
   }
-  return options;
+  return drawn;
+}
+
+/** The open cards of a round in a draft with friends, the best first. A driver someone has is not on the table again. */
+export function openCards(catalogue: DraftCatalogue, role: DraftRole, taken: readonly string[], count: number, random: () => number): DraftCard[] {
+  return drawCards(cardsFor(catalogue, role).filter(card => !taken.includes(card.name)), count, random).sort((a, b) => b.rating - a.rating);
+}
+
+/** Three cards for a pick, with three different names. A picked driver never comes back; `not` holds cards to leave out. */
+export function draftOptions(catalogue: DraftCatalogue, picks: DraftPicks, role: DraftRole, random: () => number, not: readonly DraftCard[] = []): DraftCard[] {
+  const taken = new Set(DRAFT_DRIVER_ROLES.map(driver => picks[driver]?.name));
+  return drawCards(cardsFor(catalogue, role).filter(card => !taken.has(card.name) && !not.some(other => sameCard(card, other))), CARDS_PER_PICK, random);
 }

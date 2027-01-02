@@ -30,77 +30,62 @@ service cloud.firestore {
       }
     }
 
-    // Draft groups. Whoever has the code can look at the group and join it; it names the players and how far they are.
+    // Draft groups. Whoever has the code can look at the group and join it. It holds the players, the draft that is going on and the ones before it.
     match /groups/{code} {
       function me() { return request.auth.uid; }
       function old() { return resource.data; }
       function next() { return request.resource.data; }
       function changes(fields) { return next().diff(old()).affectedKeys().hasOnly(fields); }
       function onlyMe() { return next().players.diff(old().players).affectedKeys().hasOnly([me()]); }
-      function seed(value) { return value is string && value.size() > 0 && value.size() <= 40; }
-      function newPlayer(round) {
-        let player = next().players[me()];
-        return player.keys().hasOnly(['name', 'from', 'at', 'picked']) && player.name is string && player.name.size() > 0 && player.name.size() <= 24
-          && player.from == round && player.at == round && player.picked == 0;
-      }
+      function newPlayer() { let player = next().players[me()]; return player.keys().hasOnly(['name']) && player.name is string && player.name.size() > 0 && player.name.size() <= 24; }
       function joins() {
-        return changes(['order', 'players']) && onlyMe() && !(me() in old().order) && next().order == old().order.concat([me()])
-          && next().order.size() <= 8 && newPlayer(old().seeds.size());
+        return changes(['order', 'players']) && onlyMe() && !(me() in old().order) && next().order == old().order.concat([me()]) && next().order.size() <= 8 && newPlayer();
       }
       function leaves() {
         return changes(['order', 'players']) && onlyMe() && me() in old().order && !(me() in next().players) && next().order == old().order.removeAll([me()]);
       }
-      function plays() {
-        let player = next().players[me()];
-        return changes(['players']) && onlyMe() && me() in old().players && me() in next().players
-          && player.diff(old().players[me()]).affectedKeys().hasOnly(['at', 'picked'])
-          && player.at == old().seeds.size() && player.picked is int && player.picked >= 0 && player.picked <= 6
-          && (player.picked == 6) == getAfter(/databases/$(database)/documents/groups/$(code)/rounds/$(string(player.at))/results/$(me())).data.done;
+
+      // The first player starts a draft with everyone in the group, once the one before it is done. Groups from before the live draft have no draft yet.
+      function starts() {
+        let before = old().get('draft', null);
+        let draft = next().draft;
+        return changes(['draft', 'past', 'at']) && old().order[0] == me() && next().at == request.time
+          && (before == null || before.picks.size() == before.seats.size() * 5) && next().past == (before == null ? [] : old().past.concat([before]))
+          && draft.keys().hasOnly(['seed', 'seats', 'picks']) && draft.picks == [] && draft.seed is string && draft.seed.size() > 0 && draft.seed.size() <= 40
+          && draft.seats.size() >= 2 && draft.seats.size() == old().order.size() && draft.seats.hasAll(old().order);
       }
-      function startsRound() {
-        return changes(['seeds']) && old().order[0] == me() && next().seeds.size() == old().seeds.size() + 1
-          && next().seeds[0:old().seeds.size()] == old().seeds && seed(next().seeds[old().seeds.size()]);
+
+      // Every round has four cards more than players, from best to worst, and the order turns around each round.
+      function whoseTurn(seats, pick) { return pick / seats.size() % 2 == 0 ? seats[pick % seats.size()] : seats[seats.size() - 1 - pick % seats.size()]; }
+      function thisRound(seats, picks) { return picks.size() % seats.size() == 0 ? [] : picks[picks.size() - picks.size() % seats.size():picks.size()]; }
+      // After 60 seconds, or for someone who left, any player in the group may pick, but only the best card that is left.
+      function forSomeone(player, card, taken) {
+        return (!(player in old().players) || request.time > old().at + duration.value(60, 's')) && (card == 0 || taken.hasAll([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11][0:card]));
+      }
+      function picks() {
+        let before = old().draft.picks;
+        let seats = old().draft.seats;
+        let after = next().draft.picks;
+        let card = after[before.size()];
+        let taken = thisRound(seats, before);
+        let player = whoseTurn(seats, before.size());
+        return changes(['draft', 'at']) && next().at == request.time && next().draft.diff(old().draft).affectedKeys().hasOnly(['picks']) && me() in old().players
+          && before.size() < seats.size() * 5 && after == before.concat([card]) && card is int && card >= 0 && card < seats.size() + 4 && !(card in taken)
+          && (player == me() || forSomeone(player, card, taken));
       }
 
       allow get: if request.auth != null;
       allow list: if request.auth != null && me() in resource.data.order;
       allow create: if request.auth != null && code.matches('^[A-HJKMNP-Z2-9]{8}$')
-        && next().keys().hasOnly(['name', 'order', 'players', 'seeds', 'created']) && next().created == request.time
+        && next().keys().hasOnly(['name', 'order', 'players', 'past', 'draft', 'created', 'at']) && next().created == request.time && next().at == request.time
         && next().name is string && next().name.size() > 0 && next().name.size() <= 24
-        && next().order == [me()] && next().players.keys().hasOnly([me()]) && newPlayer(1)
-        && next().seeds.size() == 1 && seed(next().seeds[0]);
-      allow update: if request.auth != null && (joins() || leaves() || plays() || startsRound());
+        && next().order == [me()] && next().players.keys().hasOnly([me()]) && newPlayer() && next().past == [] && next().draft == null;
+      allow update: if request.auth != null && (joins() || leaves() || starts() || picks());
       allow delete: if request.auth != null && old().order == [me()];
 
-      // What a player picked in a round. Others see it once their own season is done, and no move can be taken back.
+      // What players picked before the live draft. It can only be removed, by leaving the group.
       match /rounds/{round}/results/{player} {
-        function groupPath() { return /databases/$(database)/documents/groups/$(code); }
-        function own() { return request.auth != null && request.auth.uid == player; }
-        function picks(moves) { return moves.removeAll([3]).size(); }
-        function after() { return request.resource.data; }
-        function seen() {
-          let group = get(groupPath()).data;
-          return request.auth.uid in group.players && (int(round) < group.players[request.auth.uid].from
-            || get(/databases/$(database)/documents/groups/$(code)/rounds/$(round)/results/$(request.auth.uid)).data.done);
-        }
-        function inGroup() {
-          let group = getAfter(groupPath()).data;
-          return player in group.players && string(int(round)) == round && int(round) >= group.players[player].from && int(round) <= group.seeds.size()
-            && (!after().done || int(round) < group.seeds.size() || group.players[player].picked == 6);
-        }
-        function shape() { return after().keys().hasOnly(['moves', 'done', 'team']) && after().moves is list && after().done is bool && after().team is string && after().team.size() <= 24; }
-        function oneMore(before) {
-          return !after().done && after().moves.size() == before.size() + 1 && after().moves.size() <= 10 && after().moves[0:before.size()] == before
-            && after().moves[before.size()] in [0, 1, 2, 3] && picks(before) < 5;
-        }
-
-        allow get: if own() || (request.auth != null && seen());
-        allow list: if request.auth != null && seen();
-        allow create: if own() && shape() && inGroup() && after().moves.size() == 1 && !after().done && after().moves[0] in [0, 1, 2, 3];
-        allow update: if own() && shape() && inGroup() && !resource.data.done
-          && (oneMore(resource.data.moves) || (after().done && after().moves == resource.data.moves && picks(after().moves) == 5));
-        // Only together with leaving the group, so nobody starts a round over.
-        allow delete: if own() && (!existsAfter(groupPath()) || !(player in getAfter(groupPath()).data.players));
+        allow delete: if request.auth != null && request.auth.uid == player;
       }
     }
   }

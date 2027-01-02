@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { initializeApp, deleteApp, getApps } = require('firebase/app');
 const { connectAuthEmulator, getAuth, signInAnonymously } = require('firebase/auth');
-const { arrayRemove, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } = require('firebase/firestore/lite');
+const { arrayRemove, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc } = require('firebase/firestore/lite');
 const { loadTs } = require('../helpers/load-ts.cjs');
 
 const { firebaseGroups } = loadTs('src/app/account/firebase-groups.ts');
@@ -21,79 +21,104 @@ test.after(clear);
 async function outsider() {
   const app = initializeApp(config, `outsider-${Math.random()}`), auth = getAuth(app), db = getFirestore(app);
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085);
-  const me = (await signInAnonymously(auth)).user.uid;
-  const group = code => doc(db, 'groups', code), result = (code, round, id = me) => doc(db, 'groups', code, 'rounds', `${round}`, 'results', id);
+  const me = (await signInAnonymously(auth)).user.uid, group = code => doc(db, 'groups', code), look = async code => (await getDoc(group(code))).data();
   return {
-    me, db, group, result,
-    async join(code, over = {}) {
-      const { order, players, seeds } = (await getDoc(group(code))).data();
-      await updateDoc(group(code), { order: [...order, me], players: { ...players, [me]: { name: `P${order.length}`, from: seeds.length, at: seeds.length, picked: 0, ...over } } });
-    },
-    async play(code, round, moves, done = false, picked = done ? 6 : moves.filter(move => move !== 3).length) {
-      const batch = writeBatch(db);
-      batch.set(result(code, round), { moves, done, team: '' });
-      if (picked !== null) batch.update(group(code), { [`players.${me}.at`]: round, [`players.${me}.picked`]: picked });
-      await batch.commit();
-    },
-    async season(code, round, late = false) { for (let count = 1; count <= 5; count++) await this.play(code, round, Array(count).fill(0), false, late ? null : count); await this.play(code, round, Array(5).fill(0), true, late ? null : 6); },
+    me, db, group, look,
+    async join(code, over = {}) { const { order, players } = await look(code); await updateDoc(group(code), { order: [...order, me], players: { ...players, [me]: { name: `P${order.length}`, ...over } } }); },
+    async pick(code, card, over = {}) { await updateDoc(group(code), { 'draft.picks': [...(await look(code)).draft.picks, card], at: serverTimestamp(), ...over }); },
+    async start(code, over = {}, rest = {}) { const { order, draft, past } = await look(code); await updateDoc(group(code), { draft: { seed: 's', seats: order, picks: [], ...over }, past: draft ? [...past, draft] : past, at: serverTimestamp(), ...rest }); },
   };
 }
-const moves = async (game, group, round, list) => { for (let count = 1; count <= list.length; count++) await game.play(group, round, { moves: list.slice(0, count), done: false, team: '' }); await game.play(group, round, { moves: list, done: true, team: 'Sam Racing' }); };
-
-test('friends play a round without an account, and see each other’s picks only when they are done', async () => {
-  const game = await browser();
-  assert.deepEqual(await game.list(), []);
-  const group = await game.create('Friday night draft', 'Sam'), lise = await outsider();
+/** Puts a group in the database past the rules, for a turn that began long ago. */
+const force = (code, fields, mask) => fetch(`http://127.0.0.1:8085/v1/projects/${PROJECT}/databases/(default)/documents/groups/${code}?${mask.map(name => `updateMask.fieldPaths=${name}`).join('&')}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }).then(answer => assert.ok(answer.ok));
+const longAgo = code => force(code, { at: { timestampValue: new Date(Date.now() - 61_000).toISOString() } }, ['at']);
+const known = async (game, code) => (await game.list()).find(group => group.code === code);
+/** Two players, in the order of the seats, with a draft that has just started. */
+async function twoPlayers(name) {
+  const game = await browser(), group = await game.create(name, 'Sam'), lise = await outsider();
   await lise.join(group.code);
-  assert.deepEqual((await game.list()).map(({ name, order }) => [name, order]), [['Friday night draft', [group.me, lise.me]]]);
-  await moves(game, group, 1, [0, 3, 2, 1, 1, 0]);
-  const list = () => getDocs(collection(lise.db, 'groups', group.code, 'rounds', '1', 'results'));
-  await assert.rejects(getDoc(lise.result(group.code, 1, group.me)), denied);
-  await assert.rejects(list(), denied);
-  await lise.season(group.code, 1);
-  assert.equal((await list()).size, 2);
-  const round = await game.round(await game.read(group), 1);
-  assert.equal(round.open, true);
-  assert.deepEqual(round.results[group.me], { moves: [0, 3, 2, 1, 1, 0], done: true, team: 'Sam Racing' });
-  assert.equal((await game.read(group)).players[lise.me].picked, 6);
+  await game.start(await known(game, group.code));
+  const sam = { me: group.me, pick: async card => game.pick(await known(game, group.code), card) }, { draft } = await known(game, group.code);
+  return { game, group, lise, code: group.code, sam, seats: draft.seats.map(id => id === sam.me ? sam : lise) };
+}
+const order = (seats, pick) => seats[Math.floor(pick / seats.length) % 2 ? seats.length - 1 - pick % seats.length : pick % seats.length];
+
+test('friends draft in turn without an account, and everyone sees every pick at once', async () => {
+  const { game, group, lise, code, seats } = await twoPlayers('Friday night draft');
+  const seen = [], stop = await game.watch(group, now => seen.push(now), error => assert.fail(error));
+  for (let pick = 0; pick < 10; pick++) {
+    const card = pick % 2 ? 5 : 0;
+    await assert.rejects(order(seats, pick) === lise ? seats.find(seat => seat !== lise).pick(3) : lise.pick(code, 3), denied, 'out of turn');
+    await (order(seats, pick) === lise ? lise.pick(code, card) : order(seats, pick).pick(card));
+  }
+  for (let wait = 0; wait < 50 && seen.at(-1)?.draft?.picks.length !== 10; wait++) await new Promise(resolve => setTimeout(resolve, 50));
+  stop();
+  assert.deepEqual(seen.at(-1).draft.picks, [0, 5, 0, 5, 0, 5, 0, 5, 0, 5]);
+  assert.ok(seen.length >= 10 && Math.abs(seen.at(-1).at - Date.now()) < 60_000);
+  await assert.rejects(order(seats, 9) === lise ? lise.pick(code, 1) : order(seats, 9).pick(1), denied, 'an eleventh pick');
+  await assert.rejects(lise.start(code), denied, 'only the first player starts');
+  await game.start(await known(game, code));
+  const now = await known(game, code);
+  assert.deepEqual([now.past.length, now.past[0].picks.length, now.draft.picks, [...now.draft.seats].sort()], [1, 10, [], [...now.order].sort()]);
 });
 
-test('no move can be taken back, skipped or made up', async () => {
-  const game = await browser(), { code, me } = await game.create('Strict', 'Sam'), lise = await outsider();
-  await assert.rejects(lise.play(code, 1, [0]), 'not in the group');
+test('no pick can be made up, taken back or made twice', async () => {
+  const { code, lise, seats, sam, game } = await twoPlayers('Strict');
+  if (seats[0] === sam) { await sam.pick(0); }
+  else { for (const card of [-1, 6, 1.5, '0', null]) await assert.rejects(lise.pick(code, card), denied, `${card}`); await lise.pick(code, 0); await sam.pick(1); await sam.pick(0); }
+  // Lise is to move now, whatever the lots were.
+  const { draft } = await lise.look(code), taken = draft.picks.slice(Math.floor(draft.picks.length / 2) * 2);
+  for (const card of [...taken, -1, 6, 1.5, '0', null]) await assert.rejects(lise.pick(code, card), denied, `${card}`);
+  await assert.rejects(lise.pick(code, 4, { 'draft.picks': [4] }), draft.picks.length ? denied : undefined, 'starting over');
+  await assert.rejects(lise.pick(code, 4, { 'draft.picks': [...draft.picks, 4, 3] }), denied, 'two at once');
+  await assert.rejects(lise.pick(code, 4, { 'draft.seed': 'mine' }), denied, 'other cards');
+  await assert.rejects(lise.pick(code, 4, { at: new Date(0) }), denied, 'another time');
+  await assert.rejects(game.start(await known(game, code)), denied, 'a new draft before this one is done');
+  await lise.pick(code, 4);
+});
+
+test('when the time is up any player can pick, but only the best card left', async () => {
+  const { code, lise, sam, seats, game } = await twoPlayers('Slow');
+  if (seats[0] === lise) await lise.pick(code, 0);
+  else { await sam.pick(0); await lise.pick(code, 1); await lise.pick(code, 0); }
+  // Sam is to move.
+  const { draft } = await lise.look(code), best = 1;
+  await assert.rejects(lise.pick(code, best), denied, 'too early');
+  await longAgo(code);
+  await assert.rejects(lise.pick(code, best + 1), denied, 'not the best one');
+  await assert.rejects((await outsider()).pick(code, best), denied, 'someone from outside');
+  await lise.pick(code, best);
+  assert.equal((await lise.look(code)).draft.picks.length, draft.picks.length + 1);
+  assert.ok(Math.abs((await lise.look(code)).at.toMillis() - Date.now()) < 10_000, 'the next turn has its own 60 seconds');
+  assert.ok(await known(game, code));
+});
+
+test('a draft starts with everyone in the group, and with two players at least', async () => {
+  const sam = await outsider(), lise = await outsider(), code = newCode();
+  await setDoc(sam.group(code), { name: 'Lots', order: [sam.me], players: { [sam.me]: { name: 'Sam' } }, past: [], draft: null, created: serverTimestamp(), at: serverTimestamp() });
+  await assert.rejects(sam.start(code), denied, 'alone');
   await lise.join(code);
-  for (const first of [[4], ['0'], [0, 1], []]) await assert.rejects(lise.play(code, 1, first), denied, JSON.stringify(first));
-  await assert.rejects(lise.play(code, 1, [0], true), denied, 'done after one pick');
-  await assert.rejects(lise.play(code, 2, [0], false, null), denied, 'a round that is not there');
-  await lise.play(code, 1, [0]);
-  for (const other of [[1], [1, 1], [0], [0, 1, 2]]) await assert.rejects(lise.play(code, 1, other), denied, JSON.stringify(other));
-  await assert.rejects(deleteDoc(lise.result(code, 1)), denied, 'starting over');
-  await assert.rejects(updateDoc(lise.group(code), { [`players.${lise.me}.picked`]: 6 }), denied, 'done without a season');
-  for (let count = 2; count <= 5; count++) await lise.play(code, 1, Array(count).fill(0));
-  await assert.rejects(lise.play(code, 1, Array(6).fill(0), false, 5), denied, 'a sixth pick');
-  await assert.rejects(lise.play(code, 1, Array(5).fill(0), true, 5), denied, 'done without telling the group');
-  await lise.play(code, 1, Array(5).fill(0), true);
-  await assert.rejects(lise.play(code, 1, Array(5).fill(0), true), denied, 'a second season');
-  await assert.rejects(setDoc(lise.result(code, 1, me), { moves: [0], done: false, team: '' }), denied, 'for someone else');
+  for (const over of [{ seats: [sam.me] }, { seats: [sam.me, sam.me] }, { seats: [sam.me, 'x'] }, { seats: [sam.me, lise.me, 'x'] }, { picks: [0] }, { seed: '' }, { extra: 1 }]) await assert.rejects(sam.start(code, over), denied, JSON.stringify(over));
+  await assert.rejects(sam.start(code, {}, { past: [{ seed: 'x' }] }), denied, 'a draft that never was');
+  await sam.start(code, { seats: [lise.me, sam.me] });
 });
 
 test('nobody changes the group for someone else', async () => {
   const game = await browser(), { code, me } = await game.create('Mine', 'Sam'), lise = await outsider();
   await assert.rejects(getDocs(collection(lise.db, 'groups')), denied, 'all groups');
-  for (const change of [{ name: 'Yours' }, { seeds: ['a', 'b'] }, { order: [lise.me] }, { [`players.${me}.name`]: 'X' }]) await assert.rejects(updateDoc(lise.group(code), change), denied, JSON.stringify(change));
-  for (const over of [{ name: '' }, { name: 'x'.repeat(25) }, { picked: 6 }, { from: 0 }, { extra: 1 }]) await assert.rejects(lise.join(code, over), denied, JSON.stringify(over));
+  for (const change of [{ name: 'Yours' }, { order: [lise.me] }, { [`players.${me}.name`]: 'X' }, { at: serverTimestamp() }]) await assert.rejects(updateDoc(lise.group(code), change), denied, JSON.stringify(change));
+  for (const over of [{ name: '' }, { name: 'x'.repeat(25) }, { extra: 1 }]) await assert.rejects(lise.join(code, over), denied, JSON.stringify(over));
   await lise.join(code);
   await assert.rejects(updateDoc(lise.group(code), { order: arrayRemove(me), [`players.${me}`]: deleteField() }), denied, 'sending someone away');
-  await assert.rejects(updateDoc(lise.group(code), { seeds: [(await getDoc(lise.group(code))).data().seeds[0], 'next'] }), denied, 'only the first player starts a round');
   await assert.rejects(deleteDoc(lise.group(code)), denied);
-  const entry = { name: 'L', from: 1, at: 1, picked: 0 }, fresh = { name: 'New', order: [lise.me], players: { [lise.me]: entry }, seeds: ['s'], created: serverTimestamp() };
-  for (const [id, over] of [['short', {}], ['ABCDEFG2', { order: [me] }], ['ABCDEFG2', { extra: 1 }], ['ABCDEFG2', { seeds: [] }], ['ABCDEFG2', { name: '' }]]) await assert.rejects(setDoc(lise.group(id), { ...fresh, ...over }), denied, JSON.stringify([id, over]));
+  const fresh = { name: 'New', order: [lise.me], players: { [lise.me]: { name: 'L' } }, past: [], draft: null, created: serverTimestamp(), at: serverTimestamp() };
+  for (const [id, over] of [['short', {}], ['ABCDEFG2', { order: [me] }], ['ABCDEFG2', { extra: 1 }], ['ABCDEFG2', { past: [1] }], ['ABCDEFG2', { draft: {} }], ['ABCDEFG2', { name: '' }]]) await assert.rejects(setDoc(lise.group(id), { ...fresh, ...over }), denied, JSON.stringify([id, over]));
 });
 
 test('a group holds eight players with their own names', async () => {
   await clear();
   const setup = await outsider(), code = newCode();
-  await setDoc(setup.group(code), { name: 'Full', order: [setup.me], players: { [setup.me]: { name: 'Sam', from: 1, at: 1, picked: 0 } }, seeds: ['s'], created: serverTimestamp() });
+  await setDoc(setup.group(code), { name: 'Full', order: [setup.me], players: { [setup.me]: { name: 'Sam' } }, past: [], draft: null, created: serverTimestamp(), at: serverTimestamp() });
   const game = firebaseGroups(config, true);
   await assert.rejects(game.join('ZZZZZZZZ', 'Noor'), /no group with this code/);
   await assert.rejects(game.join(code, 'sam'), /has that name already/);
@@ -101,45 +126,38 @@ test('a group holds eight players with their own names', async () => {
   assert.deepEqual([joined.players[joined.me].name, (await game.join(code, 'Noor')).order.length], ['Noor', 2], 'joining twice changes nothing');
   for (let count = 3; count <= 8; count++) await (await outsider()).join(code);
   await assert.rejects((await outsider()).join(code), denied);
+  // With eight players the last cards of a round still count as the best ones left.
+  await setup.start(code);
+  const seats = (await setup.look(code)).order;
+  for (let card = 0; card < 8; card++) { await longAgo(code); await setup.pick(code, card); }
+  assert.equal((await setup.look(code)).draft.picks.length, seats.length);
   await game.leave(joined);
   await (await outsider()).join(code);
   await assert.rejects(game.join(code, 'Noor'), /full/);
 });
 
-test('a late player finishes an old round, and someone who joined later can look back', async () => {
-  const game = await browser(), group = await game.create('Rounds', 'Sam'), lise = await outsider(), noor = await outsider();
-  await lise.join(group.code);
-  await moves(game, group, 1, [0, 0, 0, 0, 0]);
-  await game.newRound(await game.read(group));
-  const now = await game.read(group);
-  assert.equal(now.seeds.length, 2);
-  await noor.join(group.code);
-  assert.equal((await getDocs(collection(noor.db, 'groups', group.code, 'rounds', '1', 'results'))).size, 1);
-  await assert.rejects(noor.play(group.code, 1, [0], false, null), denied, 'a round from before');
-  await assert.rejects(getDocs(collection(lise.db, 'groups', group.code, 'rounds', '1', 'results')), denied);
-  await lise.season(group.code, 1, true);
-  assert.equal(Object.keys((await game.round(now, 1)).results).length, 2);
-});
-
-test('a new round that starts while you draft does not stop you', async () => {
-  const game = await browser(), group = await game.create('Meanwhile', 'Sam');
-  await game.play(group, 1, { moves: [0], done: false, team: '' });
-  await game.newRound(group);
-  await game.play(group, 1, { moves: [0, 1], done: false, team: '' });
-  assert.deepEqual((await game.round(group, 1)).results[group.me].moves, [0, 1]);
-});
-
-test('leaving takes your results along, and the next player takes over', async () => {
-  const game = await browser(), group = await game.create('Leaving', 'Sam'), lise = await outsider();
-  await lise.join(group.code);
-  await moves(game, group, 1, [0, 0, 0, 0, 0]);
-  await lise.season(group.code, 1);
+test('someone who leaves keeps a team without a name, and the others pick for it at once', async () => {
+  const { game, group, lise, code, seats, sam } = await twoPlayers('Leaving');
+  if (seats[0] === lise) await lise.pick(code, 0);
   await game.leave(group);
   assert.deepEqual(await game.list(), []);
-  const left = (await getDoc(lise.group(group.code))).data();
-  assert.deepEqual([left.order, Object.keys(left.players)], [[lise.me], [lise.me]]);
-  assert.equal((await getDocs(collection(lise.db, 'groups', group.code, 'rounds', '1', 'results'))).size, 1);
-  await updateDoc(lise.group(group.code), { seeds: [...left.seeds, 'next'] });
+  const left = await lise.look(code);
+  assert.deepEqual([left.order, Object.keys(left.players), left.draft.seats.includes(sam.me)], [[lise.me], [lise.me], true]);
+  await lise.pick(code, left.draft.picks.length);
+  assert.equal((await lise.look(code)).draft.picks.length, left.draft.picks.length + 1);
+});
+
+test('a group from before the live draft can start one, and leaving clears the old results', async () => {
+  const game = await browser(), group = await game.create('Old', 'Sam'), lise = await outsider(), { code, me } = group;
+  await lise.join(code);
+  const old = id => ({ mapValue: { fields: { name: { stringValue: id === me ? 'Sam' : 'Lise' }, from: { integerValue: 1 }, at: { integerValue: 1 }, picked: { integerValue: 6 } } } });
+  await force(code, { seeds: { arrayValue: { values: [{ stringValue: 'one' }] } }, players: { mapValue: { fields: { [me]: old(me), [lise.me]: old(lise.me) } } } }, ['seeds', 'players', 'past', 'draft', 'at']);
+  const before = await known(game, code);
+  assert.deepEqual([before.past, before.draft, before.at], [[], null, 0]);
+  await game.start(before);
+  assert.equal((await known(game, code)).draft.seats.length, 2);
+  await game.leave(group);
+  assert.deepEqual((await lise.look(code)).order, [lise.me]);
 });
 
 test('an account plays as itself, next to the guest, and takes its groups along when it is deleted', async () => {

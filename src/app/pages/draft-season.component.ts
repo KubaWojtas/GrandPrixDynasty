@@ -4,7 +4,7 @@ import type { AppComponent } from '../app.component';
 import { DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftPicks, type DraftRole } from '../domain/draft-picks';
 import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
 import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
-import { OTHER_CARDS, replayDraft, type GroupResult } from '../domain/draft-groups';
+import { FRIEND_COLORS } from '../domain/draft-groups';
 import { TopCarComponent } from '../pit-wall/top-car.component';
 import { TrackMapComponent } from '../pit-wall/track-map.component';
 
@@ -22,14 +22,13 @@ const ROLE_TEXT: Record<DraftRole, RoleText> = {
 };
 
 /**
- * A draft in a group of friends. The moves go to the group instead of this browser, and there is one season.
- * `player` is the friend whose finished season you look at, empty for your own.
+ * The one season of a draft with friends, told for your team. The picks were made on the page of the group.
+ * `round` is where you are in it, and `called` turns true when the next draft has started without you.
  */
-export interface GroupDraft {
-  readonly title: string; readonly seed: string; readonly result: GroupResult; readonly player: string;
-  readonly busy: boolean; readonly problem: string;
-  /** False when it did not reach the group; then `problem` says why. */
-  save(result: GroupResult): Promise<boolean>;
+export interface GroupSeasonView {
+  readonly title: string; readonly name: string; readonly picks: DraftPicks; readonly result: DraftSeasonResult; readonly round: number;
+  readonly called: boolean;
+  save(round: number): void;
   back(): void;
 }
 
@@ -47,9 +46,8 @@ export class DraftSeasonComponent implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** The game, only to go back to the home screen. */
   @Input({ required: true }) g!: AppComponent;
-  /** Set when you draft in a group of friends. It stays the same until the page closes, so a late answer never ends up in your own draft. */
-  group: GroupDraft | null = null;
-  private moves: number[] = [];
+  /** Set for the season of a group of friends. It stays the same until the page closes, so it never ends up in your own draft. */
+  group: GroupSeasonView | null = null;
   readonly maxName = 24;
   readonly teamColor = DRAFT_TEAM_COLOR;
   readonly kerb = Array.from({ length: 40 }, (_, index) => index);
@@ -84,9 +82,9 @@ export class DraftSeasonComponent implements OnInit {
 
   async load(): Promise<void> {
     this.loadFailed = false;
-    this.group = this.g?.groupDraft ?? null;
+    this.group = this.g?.groupSeason ?? null;
+    if (this.group) { const { name, picks, round } = this.group; this.keep({ seed: '', picks, options: [], rerolled: false, teamName: name, seasons: 1, round, best: null }); return; }
     try { this.catalogue = await this.readCards(); } catch { this.loadFailed = true; return; }
-    if (this.group) { this.moves = this.group.result.moves; this.show(replayDraft(this.catalogue, this.group.seed, this.group.result)); return; }
     // Stored at once, so opening the page again does not give other cards.
     this.keep(readDraft(browserStorage) ?? this.fresh(readBest(browserStorage)));
   }
@@ -107,24 +105,21 @@ export class DraftSeasonComponent implements OnInit {
     });
   }
 
+  /** The team of a friend: no real team has one of these colours. */
+  friend({ color, own }: { color: string; own: boolean }): boolean { return !own && FRIEND_COLORS.includes(color); }
   /** Whether a small screen leaves this row of the table out: it shows the five teams around your own. */
-  farAway(index: number, place: number): boolean {
-    const first = Math.min(Math.max(place - 3, 0), 7);
+  farAway(index: number, place: number, teams: number): boolean {
+    const first = Math.min(Math.max(place - 3, 0), teams - 5);
     return !this.allTeams && (index < first || index > first + 4);
   }
 
   choose(card: DraftCard): void { this.chosen = card; }
   confirm(): void {
     if (!this.state || !this.chosen) return;
-    this.move(pickCard(this.state, this.catalogue, this.chosen), this.state.options.indexOf(this.chosen), () => this.focusTitle());
+    this.keep(pickCard(this.state, this.catalogue, this.chosen));
+    this.focusTitle();
   }
-  reroll(): void { if (this.state) this.move(rerollCards(this.state, this.catalogue), OTHER_CARDS); }
-  /** In a group a move counts once the group has it, so a reload cannot take it back. */
-  private move(next: DraftState, move: number, then = (): void => {}): void {
-    if (!this.group) { this.keep(next); then(); return; }
-    const moves = [...this.moves, move];
-    void this.group.save({ moves, done: false, team: '' }).then(saved => { if (saved) { this.moves = moves; this.keep(next); then(); } });
-  }
+  reroll(): void { if (this.state) this.keep(rerollCards(this.state, this.catalogue)); }
   rename(name: string): void { if (this.state) { this.state = { ...this.state, teamName: name }; this.store(this.state); } }
   /** What the bar at the bottom does after this race. */
   nextStep(race: DraftRound): { label: string; hint: string } {
@@ -145,9 +140,8 @@ export class DraftSeasonComponent implements OnInit {
   ownPlace(race: DraftRound): number { return race.standings.findIndex(row => row.own) + 1; }
 
   /** The lights go out, then the season runs, or its first race. Without the effect for players who asked for less motion. */
-  async lightsOut(raceByRace: boolean): Promise<void> {
+  lightsOut(raceByRace: boolean): void {
     if (this.lightsGoingOut) return;
-    if (this.group && !await this.group.save({ moves: this.moves, done: true, team: this.teamName })) return;
     this.lightsGoingOut = true;
     setTimeout(() => { this.lightsGoingOut = false; raceByRace ? this.raceByRace() : this.run(); this.focusTitle(); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : LIGHTS_OUT_MS);
   }
@@ -168,7 +162,7 @@ export class DraftSeasonComponent implements OnInit {
   }
   finishSeason(): void {
     if (!this.state || !this.race) return;
-    this.show({ ...this.state, round: SEASON_PLAYED });
+    this.keep({ ...this.state, round: SEASON_PLAYED });
     this.countScore();
     this.focusTitle();
   }
@@ -186,15 +180,15 @@ export class DraftSeasonComponent implements OnInit {
     this.state = state;
     this.chosen = state.options[0] ?? null;
     // The draft and the number of the season give the same season again after a reload, so only the picks are stored.
-    this.result = state.seasons && !nextRole(state)
+    this.result = this.group ? this.group.result : state.seasons && !nextRole(state)
       ? simulateDraftSeason({ name: this.teamName, picks: state.picks as Required<DraftPicks> }, `${state.seed}|season ${state.seasons}`) : null;
     this.race = this.result?.rounds[state.round - 1] ?? null;
     this.openRound = null;
   }
   /** Shows a draft and stores it, so a reload gives the same cards. */
   private keep(state: DraftState): void { this.show(state); this.store(state); }
-  /** A draft in a group never touches the one in this browser. */
-  private store(state: DraftState): void { if (!this.group) writeDraft(browserStorage, state); }
+  /** The season of a group never touches your own draft. */
+  private store(state: DraftState): void { if (this.group) this.group.save(state.round); else writeDraft(browserStorage, state); }
   /** The pressed button makes place for the next pick, so the title takes the focus and is read out. */
   private focusTitle(): void { setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus()); }
 }

@@ -1,19 +1,26 @@
-// Draft with friends: the same cards for everyone, one season that counts, and a table every screen works out itself.
+// Draft with friends: picking in turn from the same open cards, and one season with all teams in it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadDomain, loadPage, browserStore } = require('./helpers/real-game.cjs');
 
-const { cleanName, groupCards, groupProblem, groupSeason, groupTable, groupTitle, newCode, openRounds, readCode, replayDraft, showCode, yourTurn } = loadDomain('draft-groups');
+const { allPicked, bestLeft, cleanName, draftTable, fieldText, FRIEND_COLORS, groupCards, groupProblem, groupRows, groupSeason, lobbyTitle, newCode, pickTitle, readCode, resultTitle, seatOfPick, seatsOf, showCode } = loadDomain('draft-groups');
 const { DRAFT_CATALOGUE } = loadDomain('draft-catalogue');
-const { newDraft } = loadDomain('draft-state');
+const { DRAFT_TEAM_COLOR, placeWord, realTeams } = loadDomain('draft-season');
+const { startSeason } = loadDomain('start-seasons');
 const { DraftGroupState } = loadPage('../account/draft-group-state.ts');
 const { DraftSeasonComponent } = loadPage('draft-season.component.ts');
 const { DraftFriendsComponent } = loadPage('draft-friends.component.ts');
 const KEY = 'gpd-draft-season-v1';
 
-const player = (name, picked = 0, at = 1, from = 1) => ({ name, from, at, picked });
-const group = (players, seeds = ['one'], me = 'sam') => ({ code: 'K7RB4XQ2', name: 'Friday', order: Object.keys(players), players, seeds, me });
-const done = (...moves) => ({ moves: moves.length ? moves : [0, 0, 0, 0, 0], done: true, team: '' });
+const NAMES = ['Sam', 'Lise', 'Noor', 'Daan', 'Eva', 'Tom', 'Ada', 'Bo'];
+const ids = count => NAMES.slice(0, count).map(name => name.toLowerCase());
+const group = (count, draft = null, past = [], me = 'sam') => ({ code: 'K7RB4XQ2', name: 'Friday', order: ids(count), players: Object.fromEntries(ids(count).map((id, index) => [id, { name: NAMES[index] }])), past, draft, at: 0, me });
+/** A draft in which so many cards are picked, always the best one left. */
+function drafted(count, picks = count * 5, seed = 'one') {
+  const draft = { seed, seats: ids(count), picks: [] };
+  while (draft.picks.length < picks) draft.picks.push(bestLeft(draftTable(DRAFT_CATALOGUE, draft)));
+  return draft;
+}
 
 test('a code is easy to pass on, however it is typed', () => {
   for (let count = 0; count < 200; count++) { const code = newCode(); assert.match(code, /^[A-HJKMNP-Z2-9]{8}$/); assert.equal(readCode(showCode(code)), code); }
@@ -22,114 +29,199 @@ test('a code is easy to pass on, however it is typed', () => {
   assert.equal(cleanName(`  Sam   de  ${'x'.repeat(40)}`).length, 24);
 });
 
-test('everyone gets the same cards, and the moves bring a draft back exactly', () => {
-  assert.deepEqual(replayDraft(DRAFT_CATALOGUE, 'one', { moves: [], done: false, team: '' }).options, newDraft(DRAFT_CATALOGUE, 'one', null).options);
-  const state = replayDraft(DRAFT_CATALOGUE, 'one', done(2, 3, 1, 0, 0, 1));
-  assert.equal(Object.keys(state.picks).length, 5);
-  assert.deepEqual(groupSeason(state), groupSeason(replayDraft(DRAFT_CATALOGUE, 'one', done(2, 3, 1, 0, 0, 1))));
-  for (const odd of [done(0, 0), done(7, 'x', -1), done(3, 3, 3)]) assert.equal(groupSeason(replayDraft(DRAFT_CATALOGUE, 'one', odd)), null, 'half a draft has no season');
+test('the order turns around each round', () => {
+  assert.deepEqual(Array.from({ length: 7 }, (_, pick) => seatOfPick(3, pick)), [0, 1, 2, 2, 1, 0, 0]);
 });
 
-test('the table hides the others until you are done, and then ranks by points', () => {
-  const before = group({ lise: player('Lise', 6), sam: player('Sam'), daan: player('Daan', 2) });
-  const hidden = groupTable(DRAFT_CATALOGUE, before, 1, { 1: { open: false, results: {} } });
-  assert.deepEqual(hidden.map(row => [row.name, row.status, row.points, row.picks]), [['Lise', 'Done', null, null], ['Sam', 'Not started yet', null, null], ['Daan', 'Two of five picked', null, null]]);
-  assert.equal(groupTitle(before, 1, hidden).title, 'Round 1: your turn');
-  const after = group({ lise: player('Lise', 6), sam: player('Sam', 6), daan: player('Daan', 2) });
-  const rows = groupTable(DRAFT_CATALOGUE, after, 1, { 1: { open: true, results: { lise: done(), sam: done(1, 1, 1, 1, 1), daan: { moves: [0, 0], done: false, team: '' } } } });
-  assert.ok(rows[0].points >= rows[1].points && rows[1].points !== null);
-  assert.deepEqual([rows[0].place, rows[2].name, rows[2].place], [1, 'Daan', null]);
-  assert.match(groupTitle(after, 1, rows).title, /^Round 1: (Lise leads|you lead)$/);
-  assert.match(groupTitle(after, 1, rows).note, /^Two of three players are done\./);
+test('a round has four cards more than players, a picked card is gone, and so is its driver', () => {
+  for (const count of [2, 5, 8]) for (const seed of ['a', 'b', 'c']) {
+    const names = new Set();
+    for (let picks = 0; picks < count * 5; picks += count) {
+      const { cards, round } = draftTable(DRAFT_CATALOGUE, drafted(count, picks, seed));
+      assert.deepEqual([cards.length, new Set(cards.map(({ card }) => card.name)).size, round], [count + 4, count + 4, picks / count]);
+      assert.ok(cards.every(({ card }, index) => !index || card.rating <= cards[index - 1].card.rating), 'from best to worst');
+      if (round < 3) assert.ok(cards.every(({ card }) => !names.has(card.name)), 'a picked driver does not come back');
+      draftTable(DRAFT_CATALOGUE, drafted(count, picks + count, seed)).teams.forEach(team => Object.values(team).forEach(card => names.add(card.name)));
+    }
+    const done = draftTable(DRAFT_CATALOGUE, drafted(count, count * 5, seed));
+    assert.ok(done.done && done.teams.every(team => Object.keys(team).length === 5));
+  }
+  const { cards, seat, last } = draftTable(DRAFT_CATALOGUE, { seed: 'one', seats: ids(3), picks: [2, 0] });
+  assert.deepEqual([cards[2].seat, cards[0].seat, cards[1].seat, seat, last.seat], [0, 1, null, 2, 1]);
 });
 
-test('a round is won once a new one has started, and level players both win it', () => {
-  const now = group({ lise: player('Lise', 6), sam: player('Sam', 0, 1), noor: player('Noor', 0, 2, 2) }, ['one', 'two']);
-  const rounds = { 1: { open: true, results: { lise: done(), sam: done() } }, 2: { open: false, results: {} } };
-  const rows = groupTable(DRAFT_CATALOGUE, now, 2, rounds);
-  assert.deepEqual(rows.map(row => [row.name, row.wins, row.status]), [['Lise', 1, 'Not started yet'], ['Sam', 1, 'Not started yet'], ['Noor', 0, 'Not started yet']]);
-  const first = groupTable(DRAFT_CATALOGUE, now, 1, rounds);
-  assert.deepEqual(first.map(row => [row.name, row.place]), [['Lise', 1], ['Sam', 1]], 'Noor was not there yet');
-  assert.equal(groupTitle(now, 1, first).title, 'Round 1: level at the top');
-  assert.deepEqual(openRounds(now, rounds), []);
-  assert.deepEqual(openRounds(now, { ...rounds, 1: { open: false, results: {} } }), [1]);
-  assert.deepEqual([yourTurn(now), groupCards([now])], [true, [{ name: 'Friday', round: 2, turn: true }]]);
+test('up to four drafted teams join the real ones, and from the fifth on each replaces the weakest', () => {
+  const real = startSeason(2027).teams.map(team => team.name);
+  assert.deepEqual(realTeams(4).map(team => team.name), real);
+  assert.deepEqual(real.filter(name => !realTeams(8).some(team => team.name === name)).sort(), ['Aston Martin', 'Audi', 'Cadillac', 'Haas']);
+  for (const [count, teams] of [[2, 13], [4, 15], [5, 15], [8, 15]]) {
+    const draft = drafted(count), season = groupSeason(DRAFT_CATALOGUE, group(count, draft), draft);
+    assert.equal(season.constructors.length, teams);
+    assert.ok(season.rounds.every(round => round.cars.length === teams * 2 && round.standings.length === teams));
+    assert.equal(season.constructors.reduce((sum, row) => sum + row.points, 0), 24 * 101, 'every point is given once');
+  }
+  assert.equal(fieldText(6), 'Your teams race nine real teams on the 2027 grid.');
+  assert.deepEqual([12, 21, 22, 33, 38].map(placeWord), ['twelfth', '21st', '22nd', '33rd', '38th']);
+});
+
+test('everyone sees the same season, each with their own team in gold', () => {
+  const draft = drafted(4), cars = me => groupSeason(DRAFT_CATALOGUE, group(4, draft, [], me), draft);
+  const plain = season => season.rounds.map(round => round.cars.map(({ name, place, grid, points, team }) => [name, place, grid, points, team]));
+  const sam = cars('sam'), noor = cars('noor'), guest = cars('someone');
+  assert.deepEqual(plain(sam), plain(noor));
+  assert.deepEqual(plain(sam), plain(guest));
+  assert.deepEqual([sam, noor, guest].map(season => season.constructors.filter(row => row.own).map(row => [row.name, row.color])), [[['Sam', DRAFT_TEAM_COLOR]], [['Noor', DRAFT_TEAM_COLOR]], []]);
+  assert.equal(noor.points, noor.drafted[2].points);
+  const colors = startSeason(2027).teams.map(team => team.color);
+  assert.ok(FRIEND_COLORS.length === 8 && ![...FRIEND_COLORS, DRAFT_TEAM_COLOR].some(color => colors.includes(color)));
+});
+
+test('the words say whose turn it is and what comes next', () => {
+  const words = (picks, me = 'sam') => pickTitle(seatsOf(group(3, null, [], me), ids(3)), draftTable(DRAFT_CATALOGUE, drafted(3, picks)));
+  assert.deepEqual([words(0).title, words(0).note], ['Your pick', 'Round 1 of 5: your first driver.']);
+  assert.equal(words(1).title, 'Lise is picking');
+  assert.match(words(1).note, /^Round 1 of 5: first drivers\. You picked .+ 20\d\d\.$/);
+  assert.equal(words(1).after, 'After Noor, round 2 starts: the second drivers. Noor then picks first, and you are third.');
+  assert.equal(words(0, 'lise').after, 'You are next.');
+  assert.equal(words(0, 'noor').after, 'Your turn comes after Lise.');
+  assert.equal(words(13).after, 'After Noor, the season can start.');
+  assert.match(words(0, 'late').after, /next one/);
+  assert.equal(lobbyTitle(group(4)).title, 'Four players have joined');
+});
+
+test('the result ranks the friends, and counts the drafts they won', () => {
+  const draft = drafted(4), now = group(4, draft), season = groupSeason(DRAFT_CATALOGUE, now, draft), rows = groupRows(DRAFT_CATALOGUE, now, draft, season);
+  assert.deepEqual(rows.map(row => row.place), rows.map(row => row.place).sort((a, b) => a - b));
+  assert.deepEqual(rows.map(row => [row.name, row.points]).sort(), season.drafted.map(row => [row.name, row.points]).sort());
+  const best = rows[0], { title, note } = resultTitle(DRAFT_CATALOGUE, now, rows, [draft]);
+  assert.equal(title, `${best.own ? 'You win' : `${best.name} wins`} the ${best.place === 1 ? 'title' : 'draft'}`);
+  assert.match(note, /^You finish [\w]+.*\. (You have won 1 draft|\w+ has won 1 draft, you none)\.$/);
+  assert.ok(groupRows(DRAFT_CATALOGUE, now, draft, null).every(row => row.place === null), 'nothing is told before the season');
+  const { [best.id]: _, ...players } = now.players;
+  assert.match(groupRows(DRAFT_CATALOGUE, { ...now, players }, draft, season)[0].name, /^Player \d$/, 'someone who left keeps the team, without the name');
+});
+
+test('the home screen says what waits for you', () => {
+  const card = (draft, season = null) => groupCards([group(2, draft)], () => season)[0];
+  assert.deepEqual(card(null), { name: 'Friday', turn: false, status: 'Waiting for the next draft.' });
+  assert.deepEqual(card(drafted(2, 3)), { name: 'Friday', turn: true, status: 'A draft is going on.' });
+  assert.deepEqual(card(drafted(2), { seed: 'one', round: 4 }), { name: 'Friday', turn: true, status: 'Your season is ready.' });
+  assert.equal(card(drafted(2), { seed: 'one', round: 25 }).turn, false);
 });
 
 test('a problem is told in words', () => {
   for (const code of ['permission-denied', 'unavailable', 'auth/operation-not-allowed', 'something-new']) assert.match(groupProblem({ code }), /^[A-Z][^{}]+\.$/);
 });
 
-/** A store that keeps one group in memory. */
-function fakeStore() {
-  let data = group({ sam: player('Sam') }), results = {};
-  return {
-    fail: false, saved: [], get data() { return data; },
-    list: async () => [data], read: async () => data,
-    round: async (_, round) => ({ open: !!results[round]?.done, results: results[round] ? { sam: results[round] } : {} }),
-    async play(_, round, result) { if (this.fail) throw { code: 'unavailable' }; this.saved.push(result); results[round] = result; data = { ...data, players: { sam: player('Sam', result.done ? 6 : result.moves.filter(move => move !== 3).length, round) } }; },
-    async newRound() { data = { ...data, seeds: [...data.seeds, 'two'] }; }, async leave() {},
+/** A store that keeps one group in memory, and tells whoever watches. */
+function fakeStore(start) {
+  const store = {
+    fail: false, data: start, picked: [], watching: null,
+    tell(data) { this.data = { ...this.data, at: Date.now(), ...data }; this.watching?.(this.data); },
+    list: async () => [store.data], create: async () => store.data, join: async () => store.data,
+    async watch(_, next) { this.watching = next; next(this.data); return () => { this.watching = null; }; },
+    async start() { this.tell({ past: this.data.draft ? [...this.data.past, this.data.draft] : [], draft: { seed: `draft ${this.data.past.length + 2}`, seats: this.data.order, picks: [] } }); },
+    async pick(known, card) { if (this.fail) throw { code: 'unavailable' }; this.picked.push(card); this.tell({ draft: { ...known.draft, picks: [...known.draft.picks, card] } }); },
+    async leave() {},
   };
+  return store;
 }
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
-async function openFriends() {
-  const store = fakeStore(), page = new DraftFriendsComponent(), state = new DraftGroupState();
+async function openFriends(start) {
+  const store = fakeStore(start), page = new DraftFriendsComponent(), state = new DraftGroupState();
   state.connect = async () => store;
   Object.defineProperty(page, 'state', { value: state });
-  page.g = { draftOpen: false, draftFriendsOpen: true, groupDraft: null };
-  await page.load();
+  page.g = { draftOpen: false, draftFriendsOpen: true, groupSeason: null };
+  await page.load(); await settle();
   return { store, page, state, g: page.g };
 }
-async function openDraft(g) { const draft = new DraftSeasonComponent(); draft.g = g; await draft.load(); return draft; }
+async function openSeason(g) { const season = new DraftSeasonComponent(); season.g = g; await season.load(); return season; }
 
-test('a draft in a group is kept move by move, apart from your own draft, and ends in one season', async () => {
+test('a draft goes from the lobby to the picks, the season and the result, without touching your own draft', async () => {
   browserStore.clear(); browserStore.set(KEY, '{"best":531}');
-  const { store, page, g } = await openFriends();
-  assert.equal(page.heading.title, 'Round 1: your turn');
-  page.play(1);
-  assert.equal(g.draftOpen, true);
-  let draft = await openDraft(g);
-  draft.reroll(); await settle();
-  draft.choose(draft.state.options[1]); const card = draft.chosen;
-  draft.confirm(); await settle();
-  assert.deepEqual(store.saved.at(-1), { moves: [3, 1], done: false, team: '' });
-  store.fail = true; draft.confirm(); await settle();
-  assert.deepEqual([draft.role, draft.group.problem], ['driver2', 'The group could not be reached. Check your connection and try again.'], 'a pick that did not arrive does not count');
-  store.fail = false;
-  // Closed halfway, and opened again.
-  draft.close(); await settle();
-  assert.deepEqual([g.draftOpen, g.groupDraft, page.rows[0].status], [false, null, 'One of five picked']);
-  page.play(1); draft = await openDraft(g);
-  assert.deepEqual(draft.state.picks.driver1, card);
-  while (draft.role) { draft.confirm(); await settle(); }
-  draft.rename('Sam Racing');
-  await draft.lightsOut(false);
-  draft.run(); // The timers of the page stand still here.
-  assert.deepEqual([store.saved.at(-1).done, store.saved.at(-1).team], [true, 'Sam Racing']);
-  const points = draft.result.points;
-  draft.close(); await settle();
-  assert.deepEqual([page.rows[0].points, page.done, browserStore.get(KEY)], [points, true, '{"best":531}']);
-  assert.deepEqual(JSON.parse(browserStore.get('gpd-draft-groups')), [{ name: 'Friday', round: 1, turn: false }]);
-  await page.newRound();
-  assert.deepEqual([page.round, page.heading.title, page.rows[0].wins], [2, 'Round 2: your turn', 1]);
+  const { store, page, g } = await openFriends(group(2));
+  assert.deepEqual([page.phase, page.heading.title], ['lobby', 'Two players have joined']);
+  await page.start();
+  assert.deepEqual([page.phase, page.yourTurn, page.turns.map(turn => turn.status)], ['picking', true, ['Picking', 'Next']]);
+  page.choose(3);
+  store.fail = true; await page.confirm();
+  assert.deepEqual([page.state.problem, page.chosen], ['The group could not be reached. Check your connection and try again.', 3], 'a pick that did not arrive does not count');
+  store.fail = false; await page.confirm();
+  assert.deepEqual([store.picked, page.yourTurn, page.chosen], [[3], false, null]);
+  page.choose(0);
+  assert.equal(page.chosen, null, 'not your turn');
+  while (!allPicked(store.data.draft)) store.tell({ draft: { ...store.data.draft, picks: [...store.data.draft.picks, bestLeft(draftTable(DRAFT_CATALOGUE, store.data.draft))] } });
+  assert.deepEqual([page.phase, page.season, page.rows.every(row => row.place === null)], ['season', null, true]);
+  page.watchSeason(1);
+  let season = await openSeason(g);
+  assert.deepEqual([g.draftOpen, season.race.round, season.teamName, season.race.cars.length], [true, 1, 'Sam', 26]);
+  season.nextRace(); season.close();
+  assert.deepEqual([g.draftOpen, g.groupSeason, page.phase, page.startedSeason], [false, null, 'season', true]);
+  page.watchSeason(); season = await openSeason(g);
+  assert.equal(season.race.round, 2, 'it goes on where you were');
+  season.finishSeason(); season.close();
+  assert.equal(page.phase, 'result');
+  assert.equal(page.rows.find(row => row.own).points, season.result.points);
+  assert.equal(browserStore.get(KEY), '{"best":531}');
+  assert.deepEqual(JSON.parse(browserStore.get('gpd-draft-groups')), [{ name: 'Friday', turn: false, status: 'Waiting for the next draft.' }]);
 });
 
-test('leaving while a pick is on its way keeps it, and leaves your own draft alone', async () => {
-  browserStore.clear(); browserStore.set(KEY, '{"best":531}');
-  const { store, page, g } = await openFriends(), play = store.play;
-  store.play = async function (...move) { await settle(); return play.apply(this, move); };
-  page.play(1);
-  const draft = await openDraft(g);
-  draft.confirm(); draft.close();
-  await settle(); await settle(); await settle();
-  assert.deepEqual([page.rows[0].status, browserStore.get(KEY)], ['One of five picked', '{"best":531}']);
-  // Away from the group before it was read again.
-  const read = page.refresh(); page.group = null; await read;
-  assert.equal(page.group, null);
+test('the next draft calls you back from the season, and the old one can still be seen', async () => {
+  browserStore.clear();
+  const { store, page, g } = await openFriends(group(2, drafted(2)));
+  page.watchSeason(1);
+  const season = await openSeason(g);
+  assert.equal(season.group.called, false);
+  await store.start();
+  assert.equal(season.group.called, true);
+  season.close();
+  assert.deepEqual([page.phase, page.number], ['picking', 2]);
+  page.see(1);
+  assert.deepEqual([page.phase, page.latest], ['result', false]);
+  page.watchSeason();
+  assert.equal((await openSeason(g)).race, null, 'it opens at the end');
+});
+
+test('when the time is up the best card left is picked, by someone who is watching', async () => {
+  browserStore.clear();
+  const { store, page } = await openFriends(group(2));
+  await page.start();
+  store.data.at = Date.now() - 30_000; page.show(store.data);
+  assert.deepEqual([page.secondsLeft, page.time], [30, '0:30']);
+  page.group = { ...store.data, at: Date.now() - 61_000 }; page.tick(); await settle();
+  assert.deepEqual([store.picked, page.seats[page.table.seat].name], [[0], 'Lise']);
+  page.group = { ...store.data, at: Date.now() - 60_500 }; page.waitUntil = 0; page.tick(); await settle();
+  assert.equal(store.picked.length, 1, 'Lise gets a moment to do it herself');
+  page.group = { ...store.data, at: Date.now() - 62_000 }; page.tick(); await settle();
+  assert.deepEqual(store.picked, [0, 1]);
+});
+
+test('the clock follows the server when this device is off', async () => {
+  const state = new DraftGroupState(), store = fakeStore({ ...group(2), at: Date.now() - 3_600_000 });
+  state.connect = async () => store;
+  state.watch(store.data, () => {}); await settle();
+  for (const off of [40_000, -40_000]) {
+    state.measured = false;
+    store.tell({ at: Date.now() + off });
+    assert.ok(Math.abs(state.since(store.data)) < 100, `${off}`);
+  }
+});
+
+test('someone who joins during a draft watches it, and has no season of their own', async () => {
+  const watching = await openFriends({ ...group(3, { ...drafted(2), seats: ['lise', 'noor'] }) });
+  assert.deepEqual([watching.page.phase, watching.page.seated], ['result', false]);
+  assert.match(watching.page.heading.note, /^You had no team in this draft\./);
+});
+
+test('closing the page ends what it follows', async () => {
+  const { store, page } = await openFriends(group(2));
+  assert.ok(store.watching);
+  page.ngOnDestroy();
+  assert.equal(store.watching, null);
 });
 
 test('the home screen and the page can ask for your groups at the same moment', async () => {
-  const { page, state } = await openFriends();
+  const { page, state } = await openFriends(group(1));
   page.group = null;
   const home = state.refresh();
   await page.load();
@@ -137,9 +229,9 @@ test('the home screen and the page can ask for your groups at the same moment', 
 });
 
 test('a name and a whole code are asked for before anything is sent', async () => {
-  const { page, store } = await openFriends();
+  const { page, store } = await openFriends(group(1));
   page.playerName = ' '; await page.create(); assert.match(page.missing, /your name/);
   page.playerName = 'Sam'; await page.create(); assert.match(page.missing, /group a name/);
   page.code = 'K7'; await page.join(); assert.match(page.missing, /eight letters and digits/);
-  assert.equal(store.saved.length, 0);
+  assert.equal(store.picked.length, 0);
 });
