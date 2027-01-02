@@ -3,6 +3,7 @@ import type { AppComponent } from '../app.component';
 import type { FilmFrame } from '../domain/film';
 import { FINISH_SECONDS, finishFrame } from '../domain/finish-film';
 import { stopFrame, stopSeconds } from '../domain/stop-film';
+import { TABLE_SECONDS, tableFrame } from '../domain/table-film';
 import type { Film } from '../features/films.feature';
 
 /**
@@ -36,8 +37,11 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
   }
   ngOnDestroy(): void { cancelAnimationFrame(this.frame); }
 
-  get button(): string { return this.film.kind === 'stop' ? 'Back to the race' : this.over ? 'See the results' : 'Skip to the result'; }
-  /** While the finish plays one press shows its end; after that it goes on. A pit stop closes at once. */
+  get button(): string {
+    if (this.film.kind === 'stop') return 'Back to the race';
+    return !this.over ? 'Skip to the result' : this.film.kind === 'table' ? 'Back to the game' : 'See the results';
+  }
+  /** While the finish or the table plays one press shows its end; after that it goes on. A pit stop closes at once. */
   @HostListener('keydown.escape')
   press(): void {
     if (this.over || this.film.kind === 'stop') return this.g.leaveFilm();
@@ -47,7 +51,7 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
     this.draw();
   }
 
-  private get seconds(): number { return this.film.kind === 'stop' ? stopSeconds(this.film) : FINISH_SECONDS; }
+  private get seconds(): number { return this.film.kind === 'stop' ? stopSeconds(this.film) : this.film.kind === 'table' ? TABLE_SECONDS : FINISH_SECONDS; }
   private play(): void {
     // A quick race gets quicker stops, but never so quick that the screen only flashes.
     const speed = this.film.kind === 'stop' ? Math.min(2, Math.max(1, this.g.racePlaybackSpeed)) : 1;
@@ -64,7 +68,7 @@ export class FilmComponent implements AfterViewInit, OnDestroy {
     this.frame = requestAnimationFrame(step);
   }
   private draw(): void {
-    this.now = this.film.kind === 'stop' ? stopFrame(this.film, this.t) : finishFrame(this.film, this.t);
+    this.now = this.film.kind === 'stop' ? stopFrame(this.film, this.t) : this.film.kind === 'table' ? tableFrame(this.film, this.t) : finishFrame(this.film, this.t);
     this.art.nativeElement.innerHTML = this.now.art;
     this.view.detectChanges();
   }
