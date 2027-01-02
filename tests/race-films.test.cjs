@@ -167,3 +167,53 @@ test('the lap film shows the real times and who goes through', () => {
   }
   assert.ok(close && last, `${close} close, ${last} in the last session`);
 });
+
+const { carFrame, CAR_SECONDS } = loadTs('src/app/domain/car-film.ts');
+const { signingFrame, SIGNING_SECONDS } = loadTs('src/app/domain/signing-film.ts');
+const { buildingFrame, BUILDING_SECONDS } = loadTs('src/app/domain/building-film.ts');
+test('the new car is shown once a season, when the first race week starts', () => {
+  const game = newCareer('Haas', 3, 2027), shown = [];
+  game.maybeGenerateDepartmentDispute = () => {};
+  for (let day = 0; day < 60 && !game.flight; day++) { game.advanceCareerDays(1); shown.push(...game.films.splice(0)); }
+  assert.deepEqual(shown.map(film => film.kind), ['car']);
+  assert.ok(game.flight, 'the flight comes after it');
+  const [film] = shown, end = carFrame(film, CAR_SECONDS), row = game.carGrid().find(car => car.own);
+  assert.equal(end.facts[0].value, `P${row.place} of 11`);
+  for (const area of game.carAreaLosses()) assert.ok(end.art.includes(area.text), area.label);
+  assert.equal(carFrame(film, 1).facts[0].value, '–', 'nothing is told under the cover');
+});
+
+test('a driver who takes one of your race seats signs his contract on screen', () => {
+  const game = newCareer('Williams', 4, 2027), before = game.seatNames();
+  game.careerBudget = 500_000_000;
+  const target = game.careerDriverMarket.find(driver => !game.marketLicenceBlock(driver) && game.canSignMarketDriver(driver, 1));
+  assert.ok(target, 'somebody can be signed');
+  game.signMarketDriver(target, 1);
+  const [film, ...more] = game.films, contract = game.driverContracts[target.name];
+  assert.deepEqual([film.kind, film.name, film.replaces, film.until, more.length], ['signing', target.name, before[1], contract.contractEndYear, 0]);
+  const end = signingFrame(film, SIGNING_SECONDS);
+  assert.deepEqual([end.head, end.facts[0].value, end.facts[1].value], ['Welcome', `Until ${contract.contractEndYear}`, game.shortMoney(contract.annualSalary)]);
+  game.films = [];
+  game.showSignings(game.seatNames());
+  assert.equal(game.films.length, 0, 'the same drivers sign nothing');
+});
+
+test('a building is shown on the day it opens, with its real level and building time', () => {
+  for (const level of [1, 3]) {
+    const game = newCareer('Haas', 5, 2027);
+    game.facilities.windTunnel = level - 1;
+    game.facilityConstruction = { windTunnel: { targetLevel: level, daysRemaining: 2, startedOn: game.careerCalendarDateIso } };
+    game.advanceCareerDays(1);
+    assert.equal(game.films.length, 0);
+    game.advanceCareerDays(1);
+    const [film] = game.films, end = buildingFrame(film, BUILDING_SECONDS);
+    assert.deepEqual([end.head, end.facts[0].value, end.facts[1].value], [level === 1 ? 'Open' : 'Level 3', '2 days', `${level} of 3`]);
+    assert.ok(end.sub.includes(game.facilityEffect('windTunnel')));
+  }
+});
+
+test('a typed name cannot break the drawing of a film', () => {
+  const end = signingFrame({ kind: 'signing', name: 'A <b>"x"</b>', team: 'T', color: '#fff', until: 2030, salary: '', replaces: '' }, SIGNING_SECONDS);
+  assert.doesNotMatch(end.art, /<b>/i);
+  assert.equal(end.facts.length, 1);
+});

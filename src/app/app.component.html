@@ -77,7 +77,7 @@
     @defer (on immediate) { <div class="race-summary-overlay" *ngIf="!films.length && showRaceSummary && lastRaceSummary as raceSummary" role="dialog" aria-modal="true" aria-labelledby="raceSummaryTitle" gpdRaceSummary [g]="this" [raceSummary]="raceSummary"></div> }
     @defer (on immediate) { <div class="awards-evening" *ngIf="awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="awardsEveningTitle" gpdAwardsEvening [g]="this"></div> }
     @defer (on immediate) { <div class="flight film" *ngFor="let film of films.slice(0, 1)" role="dialog" aria-modal="true" aria-labelledby="filmTitle" gpdFilm [g]="this" [film]="film"></div> }
-    @defer (on immediate) { <div class="flight" *ngIf="flight as way" role="dialog" aria-modal="true" aria-labelledby="flightTitle" (keydown.escape)="leaveFlight()" gpdFlight [g]="this" [flight]="way"></div> }
+    @defer (on immediate) { <div class="flight" *ngIf="!films.length && flight as way" role="dialog" aria-modal="true" aria-labelledby="flightTitle" (keydown.escape)="leaveFlight()" gpdFlight [g]="this" [flight]="way"></div> }
     @defer (on immediate) { <div class="season-summary-overlay" *ngIf="seasonComplete && showSeasonSummary && !awardsEveningOpen()" role="dialog" aria-modal="true" aria-labelledby="seasonSummaryTitle" gpdSeasonSummary [g]="this"></div> }
       @defer (on immediate) { <div class="negotiation-backdrop" *ngIf="partChoice as choice" (click)="partChoice = null" gpdPartChoice [g]="this" [choice]="choice"></div> }
       @defer (on immediate) { <div class="negotiation-backdrop" *ngIf="facilityTalk as talk" (click)="closeFacilityTalk()" gpdFacilityTalk [g]="this" [talk]="talk"></div> }

@@ -1,17 +1,22 @@
 import type { AppComponent } from '../app.component';
 import type { Race, RaceLapSnapshot } from '../app.models';
+import type { BuildingFilm } from '../domain/building-film';
+import { BUILDING_KEYS, HIGHEST_LEVEL, buildingInfo } from '../domain/buildings';
+import type { CarFilm } from '../domain/car-film';
 import { announcedTimePenalties } from '../domain/classification';
 import type { FinishFilm } from '../domain/finish-film';
 import { lapToShow, type LapFilm } from '../domain/lap-film';
+import { seatsOf } from '../domain/league-seasons';
+import type { SigningFilm } from '../domain/signing-film';
 import type { StopFilm } from '../domain/stop-film';
 import type { TableFilm } from '../domain/table-film';
 import { trackOutlineFor } from '../domain/track-outlines';
 import { TYRE_RING } from './pit-wall.feature';
 
-export type Film = FinishFilm | StopFilm | TableFilm | LapFilm;
+export type Film = FinishFilm | StopFilm | TableFilm | LapFilm | CarFilm | SigningFilm | BuildingFilm;
 
 /**
- * The short full-screen films of a race weekend. They show what the game already decided and change nothing in it.
+ * The short full-screen films of a race weekend and of the days between. They show what the game already decided and change nothing in it.
  * Mixed into AppComponent (see app.component.ts): each method runs with `this` bound to the component.
  */
 export class FilmsFeature {
@@ -59,6 +64,31 @@ export class FilmsFeature {
     if (!race || !rows.some(row => row.fantasy)) return;
     this.films = [{ kind: 'table', round: race.round, rounds: this.seasonRaceCount, teams: rows.map(row => ({ name: row.name, color: row.color, own: row.fantasy, points: row.points,
       gained: row.fantasy ? race.fantasyPoints : race.results.reduce((sum, result) => sum + (result.team === row.name ? result.points : 0), 0) })) }];
+  }
+  /** Your car of this season, before its first race. In the lower leagues every team has the same car. */
+  showCar(this: AppComponent): void {
+    if (this.lowerLeague) return;
+    const grid = this.carGrid(), { place, name } = grid.find(row => row.own)!, { value } = this.carGapNote();
+    this.films = [...this.films, { kind: 'car', year: this.seasonYear, team: name, color: this.carColor(), place, cars: grid.length, speed: this.carSpeedSentence(), gap: value, against: this.carBenchmark()?.name ?? '', areas: this.carAreaLosses() }];
+  }
+  /** Who is new in your race seats since `before`. A driver who only stands in for a weekend gets no film. */
+  showSignings(this: AppComponent, before: string[]): void {
+    const now = this.seatNames(), gone = before.filter(name => !now.includes(name));
+    now.forEach((name, seat) => {
+      if (before.includes(name)) return;
+      const contract = this.driverContracts[name], until = this.leagueState ? seatsOf(this.leagueState)[seat]?.until : contract?.contractEndYear;
+      this.films = [...this.films, { kind: 'signing', name, team: this.selectedCareerConstructorName, color: this.carColor(), until: until ?? this.seasonYear, salary: contract && !this.leagueState ? this.shortMoney(contract.annualSalary) : '', replaces: gone.shift() ?? '' }];
+    });
+  }
+  seatNames(this: AppComponent): string[] { return this.fantasyDriverAssets.map(asset => asset.displayName || asset.name); }
+  /** The buildings that were under construction yesterday and are open today. */
+  showBuildings(this: AppComponent, yesterday: AppComponent['facilityConstruction']): void {
+    for (const key of BUILDING_KEYS) {
+      const work = yesterday[key], level = this.facilities[key];
+      if (!work || this.facilityConstruction[key] || level < work.targetLevel) continue;
+      const { name, inText } = buildingInfo(key), days = Math.round((Date.parse(this.careerCalendarDateIso) - Date.parse(work.startedOn)) / 86_400_000);
+      this.films = [...this.films, { kind: 'building', name, inText, level, highest: HIGHEST_LEVEL, days, color: this.carColor(), effect: this.facilityEffect(key) }];
+    }
   }
   /** The film on screen is over. A race goes on at once when its next lap was waiting for it. */
   leaveFilm(this: AppComponent): void {
