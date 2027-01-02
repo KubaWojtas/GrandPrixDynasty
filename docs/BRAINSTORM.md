@@ -31,7 +31,8 @@ Play with other people. Signing in is always an option, never a requirement.
 | Ticket | Idea | Notes |
 | --- | --- | --- |
 | GPD-72 | Penpot design | Inviting friends, the lobby, waiting for other players. Time moves when everyone is ready. An assistant takes over for a player who is away; the host sets after how long (24 hours to start with, or never) and the other league rules. |
-| GPD-74 | A shared career online | One world for several players, each with their own team. |
+| GPD-136 | Several player teams in one world | The base for GPD-74, without a new screen: the career can hold more than one player team. The plan is in `docs/superpowers/specs/2027-01-01-several-player-teams-design.md`. |
+| GPD-74 | A shared career online | One world for several players, each with their own team. Needs GPD-136. |
 | GPD-75 | Race weekends together | Everyone is ready before the race runs, and all players see the same race. |
 
 ### GPD-84: Two cars, one team (epic)
