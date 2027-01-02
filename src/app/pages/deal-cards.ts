@@ -28,3 +28,17 @@ export function dealCards(list: HTMLElement | null, later: ArrayLike<HTMLElement
     void Promise.allSettled(moves.map(move => move.finished)).then(() => list.removeEventListener('click', end, { capture: true }));
   });
 }
+
+/** The picked card goes to its place in the team. Only for the eye: the next pick does not wait for it. */
+export function flyCard(card: HTMLElement | null, slot: HTMLElement | null): void {
+  if (!card || !slot || typeof card.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const from = card.getBoundingClientRect(), to = slot.getBoundingClientRect();
+  if (to.bottom < 0 || to.top > innerHeight) return;
+  const flying = card.cloneNode(true) as HTMLElement;
+  flying.setAttribute('aria-hidden', 'true'); flying.tabIndex = -1;
+  Object.assign(flying.style, { position: 'fixed', zIndex: '9', left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, margin: '0', transformOrigin: '0 0', pointerEvents: 'none' });
+  // Inside the page of the draft, where its styles hold, but not in the list that is replaced.
+  card.closest('.draft')!.append(flying);
+  void flying.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`, opacity: 0.4 }],
+    { duration: 420, easing: 'cubic-bezier(.77, 0, .175, 1)' }).finished.finally(() => flying.remove());
+}

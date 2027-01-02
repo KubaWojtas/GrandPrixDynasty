@@ -11,7 +11,8 @@ import { startSeason } from './start-seasons';
 
 export const DRAFT_TEAM_COLOR = '#e5b053';
 
-export type DraftTeam = { name: string; picks: Required<DraftPicks> };
+/** `chemistry` is what the people in the team bring each other, in rating points for the whole team. */
+export type DraftTeam = { name: string; picks: Required<DraftPicks>; chemistry: number };
 /** Drafted teams that join the 11 real ones. From the next one on, each takes the place of the weakest real team. */
 export const EXTRA_TEAMS = 4;
 export type DraftStanding = { name: string; color: string; points: number; wins: number; own: boolean };
@@ -51,6 +52,11 @@ export const draftPace = (driver: number, car: number, reliability: number): num
 /** In a draft the driver counts for more, so a weak one seldom beats a star in the same car. */
 export const draftSeasonPace = (driver: number, car: number, reliability: number): number => driver * 0.65 + car * 0.58 + reliability * 0.06;
 
+/** A rating point for the whole team is one for the drivers and one for the car. */
+const CHEMISTRY_PACE = draftSeasonPace(1, 1, 0);
+/** The people in a real team know each other too. Without this, chemistry would only make the season easier. */
+export const REAL_TEAM_CHEMISTRY = 2;
+
 /** Works out one race without laps: qualifying, then the race from that grid. `luck` rolls around zero within a spread. `oneLap` is the pace in qualifying when it is not the one of the race. */
 export function quickRace<T extends { pace: number; oneLap?: number; reliability: number }>(seats: readonly T[], luck: (spread: number) => number, random: () => number) {
   const grid = seats.map(entry => ({ entry, score: (entry.oneLap ?? entry.pace) + luck(QUALIFYING_LUCK) })).sort((a, b) => b.score - a.score);
@@ -67,7 +73,7 @@ export function raceFromGrid<T extends { pace: number; reliability: number }>(gr
 
 type Seat = { driver: DraftDriverResult; standing: DraftStanding; pace: number; oneLap: number; reliability: number };
 
-export function draftCar(picks: Required<DraftPicks>): { rating: number; reliability: number } {
+export function draftCar(picks: Required<Pick<DraftPicks, 'engine' | 'principal'>>): { rating: number; reliability: number } {
   return { rating: Math.round(picks.engine.rating * 7 + picks.principal.rating * 3) / 10, reliability: picks.principal.rating };
 }
 
@@ -98,11 +104,11 @@ export function simulateSharedSeason(drafted: (DraftTeam & { color: string })[],
 
   const rivals = realTeams(drafted.length).map(rival => ({ rival, standing: { name: rival.name, color: rival.color, points: 0, wins: 0, own: false } }));
   const rivalSeats = rivals.flatMap(({ rival, standing }) => {
-    const form = luck(CAR_LUCK);
+    const form = luck(CAR_LUCK) + REAL_TEAM_CHEMISTRY * CHEMISTRY_PACE;
     return rival.drivers.map(driver => seat(driver.name, driver.rating, rival, form, standing));
   });
-  const crews = drafted.map(({ name, color, picks }, index) => {
-    const standing: DraftStanding = { name, color, points: 0, wins: 0, own: index === view }, car = draftCar(picks), form = luck(CAR_LUCK);
+  const crews = drafted.map(({ name, color, picks, chemistry }, index) => {
+    const standing: DraftStanding = { name, color, points: 0, wins: 0, own: index === view }, car = draftCar(picks), form = luck(CAR_LUCK) + chemistry * CHEMISTRY_PACE;
     const [first, second, reserve] = [picks.driver1, picks.driver2, picks.reserve].map(driver => seat(driver.name, driver.rating, car, form, standing));
     return { standing, first, second, reserve, injured: null as Seat | null, racesOut: 0 };
   });

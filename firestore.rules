@@ -52,7 +52,7 @@ service cloud.firestore {
         let draft = next().draft;
         return changes(['draft', 'past', 'at']) && old().order[0] == me() && next().at == request.time
           && (before == null || before.picks.size() == before.seats.size() * 5) && next().past == (before == null ? [] : old().past.concat([before]))
-          && draft.keys().hasOnly(['seed', 'seats', 'picks', 'version']) && draft.version == 2 && draft.picks == [] && draft.seed is string && draft.seed.size() > 0 && draft.seed.size() <= 40
+          && draft.keys().hasOnly(['seed', 'seats', 'picks', 'version']) && draft.version == 3 && draft.picks == [] && draft.seed is string && draft.seed.size() > 0 && draft.seed.size() <= 40
           && draft.seats.size() >= 2 && draft.seats.size() == old().order.size() && draft.seats.hasAll(old().order);
       }
 

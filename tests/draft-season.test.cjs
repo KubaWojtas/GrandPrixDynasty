@@ -5,12 +5,14 @@ const path = require('node:path');
 const { loadTs } = require('./helpers/load-ts.cjs');
 
 const domain = file => loadTs(path.join(__dirname, '..', 'src', 'app', 'domain', file));
-const { draftCar, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason } = domain('draft-season.ts');
+const { draftCar, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, REAL_TEAM_CHEMISTRY, simulateDraftSeason } = domain('draft-season.ts');
 const { DRAFT_CATALOGUE } = domain('draft-catalogue.ts');
+const { chemistry } = domain('draft-chemistry.ts');
 const { newDraft, nextRole, pickCard } = domain('draft-state.ts');
 
 const card = (name, rating) => ({ name, team: 'Team', season: 2004, rating, color: '#ffffff' });
-const team = (rating, name = 'Draft Racing') => ({ name, picks: {
+/** People who know each other as well as those in a real team do. */
+const team = (rating, name = 'Draft Racing') => ({ name, chemistry: REAL_TEAM_CHEMISTRY, picks: {
   driver1: card('First Driver', rating), driver2: card('Second Driver', rating), reserve: card('Reserve Driver', rating), engine: card('Engine', rating), principal: card('Principal', rating),
 } });
 const sum = numbers => numbers.reduce((total, number) => total + number, 0);
@@ -70,7 +72,7 @@ test('the better driver is clearly ahead in the same car, but not always', () =>
   const ahead = (star, other) => {
     let races = 0, won = 0;
     for (const seed of seasons) {
-      const { rounds } = simulateDraftSeason({ name: 'Draft Racing', picks: { ...team(90).picks, driver1: card('Star', star), driver2: card('Other', other) } }, seed);
+      const { rounds } = simulateDraftSeason({ ...team(90), picks: { ...team(90).picks, driver1: card('Star', star), driver2: card('Other', other) } }, seed);
       for (const { cars } of rounds) {
         const [first, second] = ['Star', 'Other'].map(name => cars.find(car => car.name === name)?.place);
         if (first && second) { races++; if (second < first) won++; }
@@ -103,7 +105,7 @@ test('great picks usually win, poor picks do not, and a random draft ends in the
   const random = sum(places(seed => {
     let state = newDraft(DRAFT_CATALOGUE, seed, null);
     while (nextRole(state)) state = pickCard(state, DRAFT_CATALOGUE, state.options[0]);
-    return { name: 'Draft Racing', picks: state.picks };
+    return { name: 'Draft Racing', picks: state.picks, chemistry: chemistry(DRAFT_CATALOGUE, state.picks) };
   })) / seasons.length;
   const found = `titles ${titles}, poor ${poor}, random ${random}`;
   assert.ok(titles >= 0.6 && titles <= 0.95, found);

@@ -40,7 +40,7 @@ test('the same seed gives the same cards', () => {
 });
 
 test('every season from 2000 to 2026 has drivers, engines and principals', () => {
-  for (const cards of Object.values(catalogue)) {
+  for (const cards of [catalogue.drivers, catalogue.engines, catalogue.principals]) {
     for (let season = 2000; season <= 2026; season++) assert.ok(cards.filter(card => card.season === season).length >= 3, `${season}`);
     for (const card of cards) {
       assert.ok(Number.isInteger(card.rating) && card.rating >= 68 && card.rating <= 99, JSON.stringify(card));

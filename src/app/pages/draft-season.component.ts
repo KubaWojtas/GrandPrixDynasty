@@ -2,23 +2,24 @@ import { CommonModule } from '@angular/common';
 import { Component, DoCheck, ElementRef, inject, Input, OnInit } from '@angular/core';
 import type { AppComponent } from '../app.component';
 import { benchChoice, benchDriver, DRAFT_ROLES, type DraftCard, type DraftCatalogue, type DraftDriverRole, type DraftPicks, type DraftRole } from '../domain/draft-picks';
-import { DRAFT_TEAM_COLOR, draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
+import { draftDriverNote, draftMoments, draftNews, draftRaceChips, draftRaceSummary, draftSeasonNote, draftSeasonTitle, simulateDraftSeason, type DraftDriverStanding, type DraftRound, type DraftSeasonResult } from '../domain/draft-season';
 import { SEASON_PLAYED, browserStorage, newDraft, nextRole, pickCard, readBest, readDraft, renewDraft, rerollCards, writeDraft, type DraftState } from '../domain/draft-state';
+import { cardLink, chemistry, signed, type ChemistryLink } from '../domain/draft-chemistry';
 import { DRAFT_VERSION } from '../domain/draft-memory';
 import { FRIEND_COLORS } from '../domain/draft-groups';
-import { TopCarComponent } from '../pit-wall/top-car.component';
 import { TrackMapComponent } from '../pit-wall/track-map.component';
-import { dealCards } from './deal-cards';
+import { dealCards, flyCard } from './deal-cards';
+import { TeamBoardComponent } from '../pit-wall/team-board.component';
 
 const DEFAULT_TEAM_NAME = 'Draft Racing';
-/** How long the five lights take to go out before the result shows. */
-const LIGHTS_OUT_MS = 500;
+/** How long the lights are out and the car drives off before the result shows. */
+const LIGHTS_OUT_MS = 900;
 
 type RoleText = { label: string; title: string; kind: string; help: string };
 const ROLE_TEXT: Record<DraftRole, RoleText> = {
   driver1: { label: 'Driver 1', title: 'Pick your first driver', kind: 'drivers', help: 'Races the whole season.' },
   driver2: { label: 'Driver 2', title: 'Pick your second driver', kind: 'drivers', help: 'Races the whole season.' },
-  reserve: { label: 'Reserve', title: 'Pick your reserve driver', kind: 'drivers', help: 'Only races when a driver is injured.' },
+  reserve: { label: 'Reserve', title: 'Pick your reserve driver', kind: 'drivers', help: 'Only races when a driver is injured, and adds no chemistry.' },
   engine: { label: 'Engine', title: 'Pick your engine', kind: 'engines', help: 'Counts for 70% of your car.' },
   principal: { label: 'Principal', title: 'Pick your team principal', kind: 'team principals', help: 'Counts for 30% of your car, and decides how reliable it is.' },
 };
@@ -43,7 +44,7 @@ export interface GroupSeasonView {
 @Component({
   selector: '[gpdDraftSeason]',
   standalone: true,
-  imports: [CommonModule, TopCarComponent, TrackMapComponent],
+  imports: [CommonModule, TeamBoardComponent, TrackMapComponent],
   templateUrl: './draft-season.component.html'
 })
 export class DraftSeasonComponent implements OnInit, DoCheck {
@@ -53,8 +54,6 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   /** Set for the season of a group of friends. It stays the same until the page closes, so it never ends up in your own draft. */
   group: GroupSeasonView | null = null;
   readonly maxName = 24;
-  readonly teamColor = DRAFT_TEAM_COLOR;
-  readonly kerb = Array.from({ length: 40 }, (_, index) => index);
   /** The cards are a file of their own, so players who never draft do not download them. */
   readCards = (): Promise<DraftCatalogue> => import('../domain/draft-catalogue').then(file => file.DRAFT_CATALOGUE);
   loadFailed = false;
@@ -80,7 +79,10 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   readonly raceSummary = draftRaceSummary;
   readonly raceChips = draftRaceChips;
   readonly news = draftNews;
-  private catalogue!: DraftCatalogue;
+  readonly signed = signed;
+  catalogue!: DraftCatalogue;
+  /** The cards on offer, with what each of them brings the team. */
+  offers: { card: DraftCard; link: ChemistryLink | null }[] = [];
 
   ngOnInit(): void { void this.load(); }
   /** The host went on to another race: this screen goes along. */
@@ -104,11 +106,8 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   get role(): DraftRole | null { return this.state && nextRole(this.state); }
   get text(): RoleText { return ROLE_TEXT[this.role ?? 'driver1']; }
   get teamName(): string { return this.state?.teamName.trim().slice(0, this.maxName) || DEFAULT_TEAM_NAME; }
-  /** What two drivers are worth together, while the second one is picked. */
-  get average(): number | null {
-    const first = this.state?.picks.driver1;
-    return this.role === 'driver2' && first && this.chosen ? Math.round((first.rating + this.chosen.rating) / 2) : null;
-  }
+  /** Only these picks can make a link with the ones before. */
+  get links(): boolean { return this.role === 'driver2' || this.role === 'engine' || this.role === 'principal'; }
 
   lights(): { role: DraftRole; label: string; card?: DraftCard; now: boolean; status: string }[] {
     return DRAFT_ROLES.map(role => {
@@ -128,12 +127,14 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   choose(card: DraftCard): void { this.chosen = card; }
   confirm(): void {
     if (!this.state || !this.chosen) return;
+    const page = this.host.nativeElement;
+    flyCard(page.querySelector('.draft-card[aria-pressed=true]'), page.querySelector(`[data-slot=${this.role}]`));
     this.keep(pickCard(this.state, this.catalogue, this.chosen));
     this.deal();
     this.focusTitle();
   }
   /** New cards come on the table. What tells about the marked card waits until they are open. */
-  private deal(): void { setTimeout(() => { const page = this.host.nativeElement; dealCards(page.querySelector('.draft-cards'), page.querySelectorAll<HTMLElement>('.draft-show, .draft-average, .draft-cards > .ui-btn-main')); }); }
+  private deal(): void { setTimeout(() => { const page = this.host.nativeElement; dealCards(page.querySelector('.draft-cards'), page.querySelectorAll<HTMLElement>('.draft-slot.maybe, .draft-board line:not(.sure), .draft-tag:not(.sure), .draft-cards > .ui-btn-main')); }); }
   readonly benchChoice = benchChoice;
   byName(_: number, { card }: { card: DraftCard }): string { return card.name; }
   /** Before the season: this driver becomes the reserve, and the reserve races. */
@@ -200,9 +201,11 @@ export class DraftSeasonComponent implements OnInit, DoCheck {
   private show(state: DraftState): void {
     this.state = state;
     this.chosen = state.options[0] ?? null;
+    const role = nextRole(state);
+    this.offers = state.options.map(card => ({ card, link: role && cardLink(this.catalogue, state.picks, role, card) }));
     // The draft and the number of the season give the same season again after a reload, so only the picks are stored.
     this.result = this.group ? this.group.result : state.seasons && !nextRole(state)
-      ? simulateDraftSeason({ name: this.teamName, picks: state.picks as Required<DraftPicks> }, `${state.seed}|season ${state.seasons}`) : null;
+      ? simulateDraftSeason({ name: this.teamName, picks: state.picks as Required<DraftPicks>, chemistry: chemistry(this.catalogue, state.picks) }, `${state.seed}|season ${state.seasons}`) : null;
     this.race = this.result?.rounds[state.round - 1] ?? null;
     this.openRound = null;
   }

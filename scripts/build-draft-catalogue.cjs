@@ -96,7 +96,7 @@ async function season(year) {
     const place = PLACES[`${team.id}-${year}`] ?? (Number(row.position) || teams.size);
     const supplier = corrected(ENGINES, team.id, year) ?? history.engineSupplierFor(team.name, year);
     return {
-      team: team.name, season: year, color: corrected(COLORS, team.id, year) ?? history.historicalTeamColor(team.name),
+      id: team.id, team: team.name, season: year, color: corrected(COLORS, team.id, year) ?? history.historicalTeamColor(team.name),
       rating: Math.max(78, Math.round(98 - 20 * (place - 1) / (teams.size - 1))),
       engine: history.engineVersionName(supplier, year), principal: corrected(PRINCIPALS, team.id, year) ?? history.principalFor(team.name, year), drivers: team.drivers.slice(0, 2),
     };
@@ -145,15 +145,32 @@ async function seasonRatings(cards, year, levelOf) {
   });
 }
 
-(async () => {
-  const drivers = [], engines = [], principals = [];
+/** Where the drivers of the cards raced, and who really raced next to whom: in the same team in the same race. */
+async function careersOf(drivers, teamNames) {
+  const known = new Set(drivers.map(card => card.name)), careers = {}, mates = {};
   for (let year = FIRST; year <= LAST; year++) {
-    const engineNames = new Set();
-    for (const { team, season: at, color, rating, engine, principal, drivers: names } of await season(year)) {
+    const rows = (await rounds(year, 'results')).map(row => ({ ...row, name: DRIVER_NAMES[row.name] ?? row.name, team: teamNames.get(`${row.team}|${year}`) })).filter(row => known.has(row.name) && row.team);
+    for (const { round, name, team } of rows) {
+      const years = (careers[name] ??= {})[team] ??= [];
+      if (!years.includes(year)) years.push(year);
+      for (const mate of rows) if (mate.round === round && mate.team === team && mate.name > name) mates[`${name}|${mate.name}`] = team;
+    }
+  }
+  return { careers, mates };
+}
+
+(async () => {
+  const drivers = [], engines = [], principals = [], teamNames = new Map();
+  for (let year = FIRST; year <= LAST; year++) {
+    const engineCards = new Map();
+    for (const { id, team, season: at, color, rating, engine, principal, drivers: names } of await season(year)) {
       const card = (name, value) => ({ name, team, season: at, rating: value, color });
       for (const name of names) drivers.push(card(name, driverRating(name, year)));
-      if (!engineNames.has(engine)) engines.push(card(engine, rating));
-      engineNames.add(engine);
+      teamNames.set(`${id}|${year}`, team);
+      // An engine that several teams used is one card, which names the best of them. The others are in `teams`.
+      const shared = engineCards.get(engine);
+      if (shared) (shared.teams ??= []).push(team);
+      else { engineCards.set(engine, card(engine, rating)); engines.push(engineCards.get(engine)); }
       principals.push(card(principal, rating));
       console.log(`${year} | ${team} | ${rating} | ${engine} | ${principal} | ${names.join(', ')}`);
     }
@@ -169,6 +186,7 @@ async function seasonRatings(cards, year, levelOf) {
   // The ratings of 2026 are those of the start grid of 2027, which follows the results already.
   for (let year = FIRST; year <= LAST; year++) { const cards = drivers.filter(card => card.season === year); rated.push(...year === 2026 ? cards : await seasonRatings(cards, year, levelIn(year))); }
   for (const card of rated.filter(card => Math.abs(card.rating - (card.before ?? card.rating)) >= 5)) console.log(`${card.season} ${card.name}: ${card.before} to ${card.rating}`);
+  const { careers, mates } = await careersOf(drivers, teamNames), lines = facts => `{\n${Object.entries(facts).map(([key, value]) => `    ${JSON.stringify(key)}: ${JSON.stringify(value)},`).join('\n')}\n  }`;
   const list = cards => `[\n${cards.map(card => `    ${JSON.stringify(card)},`).join('\n')}\n  ]`;
   fs.writeFileSync(OUT, `import type { DraftCatalogue } from './draft-picks';
 
@@ -177,6 +195,8 @@ export const DRAFT_CATALOGUE: DraftCatalogue = {
   drivers: ${list(rated)},
   engines: ${list(engines)},
   principals: ${list(principals)},
+  careers: ${lines(careers)},
+  mates: ${lines(mates)},
 };
 `);
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

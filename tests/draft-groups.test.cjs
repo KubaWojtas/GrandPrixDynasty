@@ -308,7 +308,7 @@ test('a draft from before the new ratings keeps its teams, without a result, and
   const teams = draftTable({ ...DRAFT_CATALOGUE, drivers }, { ...old, version }).teams;
   const { store, page, g } = await openFriends(group(2, old));
   assert.deepEqual([page.phase, page.season, page.racing, g.draftOpen], ['result', null, false, false]);
-  assert.deepEqual(page.heading, { title: 'From an earlier version', note: 'The ratings have changed since, so this draft has no result.' });
+  assert.deepEqual(page.heading, { title: 'From an earlier version', note: 'The draft has changed since, so this one has no result.' });
   assert.deepEqual(page.rows.map(row => [row.place, ...Object.values(row.picks).map(card => `${card.name} ${card.season}`)]), teams.map(team => [null, ...Object.values(team).map(card => `${card.name} ${card.season}`)]));
   assert.equal(groupCards([store.data])[0].status, 'Waiting for the next draft.');
   await page.start();
